@@ -1,0 +1,61 @@
+import { mkdir } from "node:fs/promises";
+import { loadConfig } from "./config.js";
+import { PgJobStore } from "./store.js";
+import { BullJobQueue, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
+import { buildServer } from "./server.js";
+import { CancelRegistry, createProcessor } from "./processor.js";
+import { SandboxRunner } from "./sandbox.js";
+
+async function main() {
+  const config = loadConfig();
+  await mkdir(config.DATA_DIR, { recursive: true });
+
+  const store = new PgJobStore(config.DATABASE_URL);
+  await store.migrate();
+
+  const redis = createRedis(config.REDIS_URL);
+  const bus = new RedisEventBus(redis);
+  const queue = new BullJobQueue(redis);
+  const closers: (() => Promise<unknown>)[] = [];
+
+  if (config.ROLE === "api" || config.ROLE === "all") {
+    const app = await buildServer({ config, store, queue, bus });
+    await app.listen({ host: config.HOST, port: config.PORT });
+    closers.push(() => app.close());
+  }
+
+  if (config.ROLE === "worker" || config.ROLE === "all") {
+    const sandbox = new SandboxRunner(config.DATA_DIR, {
+      memory: config.SANDBOX_MEMORY,
+      cpus: config.SANDBOX_CPUS,
+      maxSeconds: config.SANDBOX_MAX_SECONDS,
+      allowedImages: config.allowedImages,
+    });
+    const registry = new CancelRegistry();
+    const processJob = createProcessor({
+      config, store, bus, sandbox,
+      llmKeys: { anthropic: config.ANTHROPIC_API_KEY, openai: config.OPENAI_API_KEY },
+      isCancelled: (id) => bus.isCancelled(id),
+    }, registry);
+    const worker = startBullWorker(createRedis(config.REDIS_URL), config.WORKER_CONCURRENCY, (id) => processJob(id));
+    worker.on("failed", (job, err) => console.error(`job ${job?.id} failed: ${err.message}`));
+    closers.push(() => worker.close());
+  }
+
+  const shutdown = async (signal: string) => {
+    console.log(`${signal} received, shutting down`);
+    for (const c of closers.reverse()) await c().catch(() => {});
+    await queue.close().catch(() => {});
+    await bus.close().catch(() => {});
+    await redis.quit().catch(() => {});
+    await store.close().catch(() => {});
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

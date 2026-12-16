@@ -1,0 +1,63 @@
+# SmartCode Worker Server
+#   1. cp ../.env.example .env  and fill in the values
+#   2. docker compose run --rm api node dist/cli/createToken.js   (put the hash in .env)
+#   3. docker compose up -d
+# Put a TLS reverse proxy (Caddy, Traefik, nginx) in front of port 8787 — the app requires HTTPS.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smartcode
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: smartcode
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartcode"]
+      interval: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ROLE: api
+      DATABASE_URL: postgresql://smartcode:${POSTGRES_PASSWORD}@postgres:5432/smartcode
+      REDIS_URL: redis://redis:6379
+    ports: ["127.0.0.1:8787:8787"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ROLE: worker
+      DATABASE_URL: postgresql://smartcode:${POSTGRES_PASSWORD}@postgres:5432/smartcode
+      REDIS_URL: redis://redis:6379
+      DATA_DIR: /var/lib/smartcode
+    user: "0:0"   # needs access to the Docker socket to start sandbox containers
+    volumes:
+      # SECURITY: access to the Docker socket is root-equivalent on the host.
+      # Run the worker on a dedicated machine/VM or use rootless Docker. See WORKERS.md.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Same path inside and outside so sandbox bind mounts resolve on the host.
+      - /var/lib/smartcode:/var/lib/smartcode
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,137 @@
+import Fastify, { type FastifyInstance } from "fastify";
+import rateLimit from "@fastify/rate-limit";
+import os from "node:os";
+import { VERSION, type Config } from "./config.js";
+import type { JobStore } from "./store.js";
+import type { EventBus, JobQueue } from "./queue.js";
+import { createJobBody } from "./schemas.js";
+import { bearer, redact, sha256Hex, verifyToken } from "./security.js";
+
+export interface ServerDeps {
+  config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">;
+  store: JobStore;
+  queue: JobQueue;
+  bus: EventBus;
+}
+
+export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    bodyLimit: 12 * 1024 * 1024,
+    logger: deps.config.NODE_ENV === "test" ? false : {
+      level: "info",
+      redact: { paths: ["req.headers.authorization", "req.headers.cookie"], censor: "[REDACTED]" },
+    },
+  });
+
+  await app.register(rateLimit, {
+    max: deps.config.RATE_LIMIT_PER_MINUTE,
+    timeWindow: "1 minute",
+    keyGenerator: (req) => {
+      const t = bearer(req.headers.authorization);
+      return t ? sha256Hex(t).slice(0, 16) : req.ip;
+    },
+  });
+
+  // Unauthenticated liveness probe for Docker; reveals nothing.
+  app.get("/healthz", async () => ({ ok: true }));
+
+  app.addHook("onRequest", async (req, reply) => {
+    if (!req.url.startsWith("/v1/")) return;
+    if (!verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) {
+      return reply.code(401).send({ error: "unauthorized" });
+    }
+  });
+
+  const actor = (auth: string | undefined) => `token:${sha256Hex(bearer(auth) ?? "").slice(0, 8)}`;
+
+  app.get("/v1/health", async () => ({
+    status: "ok",
+    version: VERSION,
+    queue: await deps.queue.counts(),
+    sandbox: deps.config.SANDBOX_RUNTIME,
+    llmJobs: deps.config.LLM_DAILY_BUDGET_USD > 0,
+    resources: {
+      loadAverage: os.loadavg(),
+      freeMemoryMB: Math.round(os.freemem() / 1024 / 1024),
+      rssMB: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    },
+  }));
+
+  app.post("/v1/jobs", async (req, reply) => {
+    const parsed = createJobBody.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "invalid request", issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
+    }
+    const body = parsed.data;
+    if (body.type === "sandbox.exec" && deps.config.SANDBOX_RUNTIME !== "docker") {
+      return reply.code(503).send({ error: "sandbox execution is disabled on this server" });
+    }
+    if (body.type === "llm.complete" && deps.config.LLM_DAILY_BUDGET_USD <= 0) {
+      return reply.code(403).send({ error: "LLM jobs are disabled (LLM_DAILY_BUDGET_USD is 0)" });
+    }
+    const job = await deps.store.create(body.type, body.payload);
+    await deps.store.addEvent(job.id, "status", { status: "waiting" });
+    await deps.queue.add(job.id, body.type);
+    await deps.store.audit(actor(req.headers.authorization), "job.create", `${body.type} ${job.id}`);
+    return reply.code(201).send(job);
+  });
+
+  app.get("/v1/jobs", async (req) => {
+    const limit = Number((req.query as { limit?: string }).limit ?? 50);
+    return { jobs: await deps.store.list(Number.isFinite(limit) ? limit : 50) };
+  });
+
+  app.get<{ Params: { id: string } }>("/v1/jobs/:id", async (req, reply) => {
+    const job = await deps.store.get(req.params.id);
+    if (!job) return reply.code(404).send({ error: "not found" });
+    const { payload: _payload, ...rest } = job;
+    return rest;
+  });
+
+  app.post<{ Params: { id: string } }>("/v1/jobs/:id/cancel", async (req, reply) => {
+    const job = await deps.store.get(req.params.id);
+    if (!job) return reply.code(404).send({ error: "not found" });
+    if (job.status === "completed" || job.status === "failed" || job.status === "cancelled") return { ok: true, status: job.status };
+    await deps.bus.requestCancel(job.id);
+    if (await deps.queue.removeWaiting(job.id)) {
+      await deps.store.update(job.id, { status: "cancelled", error: "cancelled" });
+      const e = await deps.store.addEvent(job.id, "status", { status: "cancelled" });
+      await deps.bus.publish(job.id, e);
+    }
+    await deps.store.audit(actor(req.headers.authorization), "job.cancel", job.id);
+    return { ok: true };
+  });
+
+  /** Server-sent events: backlog from the database, then live events via Redis. */
+  app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {
+    const job = await deps.store.get(req.params.id);
+    if (!job) return reply.code(404).send({ error: "not found" });
+
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache, no-transform",
+      connection: "keep-alive",
+      "x-accel-buffering": "no",
+    });
+    let lastId = Number(req.headers["last-event-id"] ?? 0) || 0;
+    const send = (e: { id: number; kind: string; data: unknown }) => {
+      if (e.id <= lastId) return;
+      lastId = e.id;
+      res.write(`id: ${e.id}\nevent: ${e.kind}\ndata: ${redact(JSON.stringify(e))}\n\n`);
+    };
+    const unsubscribe = deps.bus.subscribe(job.id, (e) => send(e as { id: number; kind: string; data: unknown }));
+    for (const e of await deps.store.events(job.id, lastId)) send(e);
+    const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
+    req.raw.on("close", () => { clearInterval(keepAlive); unsubscribe(); });
+  });
+
+  app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
+    const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
+    if (status >= 500) app.log.error({ err: redact(err.message) }, "request failed");
+    void reply.code(status).send({ error: status >= 500 ? "internal error" : redact(err.message) });
+  });
+
+  return app;
+}
