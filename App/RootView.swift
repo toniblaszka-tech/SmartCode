@@ -65,6 +65,8 @@ struct DetailRouter: View {
                 AgentsView(toggleSidebar: toggleSidebar)
             case .work:
                 WorkListView(toggleSidebar: toggleSidebar)
+            case .tools:
+                DevToolsView(toggleSidebar: toggleSidebar)
             }
         }
     }

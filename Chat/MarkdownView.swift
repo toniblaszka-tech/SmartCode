@@ -12,6 +12,7 @@ struct MarkdownView: View {
                 view(for: block)
             }
         }
+        .lineSpacing(3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }
@@ -69,7 +70,19 @@ enum MarkdownBlock: Equatable {
 }
 
 enum MarkdownParser {
+    private final class Box { let blocks: [MarkdownBlock]; init(_ b: [MarkdownBlock]) { blocks = b } }
+    private static let cache: NSCache<NSString, Box> = { let c = NSCache<NSString, Box>(); c.countLimit = 300; return c }()
+
+    /// Cached: finished messages are parsed once instead of on every render.
     static func blocks(_ text: String) -> [MarkdownBlock] {
+        let key = text as NSString
+        if let hit = cache.object(forKey: key) { return hit.blocks }
+        let parsed = parse(text)
+        cache.setObject(Box(parsed), forKey: key)
+        return parsed
+    }
+
+    static func parse(_ text: String) -> [MarkdownBlock] {
         var blocks: [MarkdownBlock] = []
         let lines = text.components(separatedBy: "\n")
         var i = 0
@@ -210,12 +223,31 @@ struct CodeBlockView: View {
     let language: String?
     let code: String
     @State private var copied = false
+    @State private var showLineNumbers = false
+    @State private var wrap = false
+    @State private var preview = false
+
+    private var lang: String { (language ?? "").lowercased() }
+    private var canPreview: Bool { ["html", "svg", "xml"].contains(lang) && code.count < 400_000 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(language ?? "code").font(.caption.monospaced()).foregroundStyle(.secondary)
+            HStack(spacing: DS.Spacing.m) {
+                Text(language?.isEmpty == false ? language! : "code")
+                    .font(.caption.monospaced().weight(.medium))
+                    .foregroundStyle(CodeTheme.muted)
                 Spacer()
+                if canPreview {
+                    Button { preview = true } label: { Image(systemName: "play.fill") }
+                        .accessibilityLabel(String(localized: "Preview"))
+                }
+                Menu {
+                    Toggle(String(localized: "Line numbers"), isOn: $showLineNumbers)
+                    Toggle(String(localized: "Wrap lines"), isOn: $wrap)
+                    if let url = CodeFile.temporaryURL(code: code, language: lang) {
+                        ShareLink(item: url) { Label(String(localized: "Save as file"), systemImage: "square.and.arrow.down") }
+                    }
+                } label: { Image(systemName: "ellipsis") }
                 Button {
                     UIPasteboard.general.string = code
                     copied = true
@@ -223,50 +255,149 @@ struct CodeBlockView: View {
                     Task { try? await Task.sleep(nanoseconds: 1_500_000_000); copied = false }
                 } label: {
                     Label(copied ? String(localized: "Copied") : String(localized: "Copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.caption)
+                        .labelStyle(.titleAndIcon)
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
             }
+            .font(.caption)
+            .foregroundStyle(CodeTheme.muted)
+            .buttonStyle(.plain)
             .padding(.horizontal, DS.Spacing.m)
-            .padding(.vertical, DS.Spacing.s)
-            Divider()
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(SyntaxHighlighter.highlight(code, language: language))
-                    .font(.system(.footnote, design: .monospaced))
-                    .padding(DS.Spacing.m)
+            .padding(.vertical, 9)
+            .background(CodeTheme.header)
+
+            Group {
+                if wrap {
+                    codeText.padding(DS.Spacing.m)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) { codeText.padding(DS.Spacing.m) }
+                }
             }
         }
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(CodeTheme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.06)))
+        .environment(\.colorScheme, .dark)
+        .sheet(isPresented: $preview) { CodePreviewSheet(code: code, language: lang) }
+    }
+
+    private var codeText: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.m) {
+            if showLineNumbers {
+                Text((1...max(1, code.components(separatedBy: "\n").count)).map(String.init).joined(separator: "\n"))
+                    .foregroundStyle(CodeTheme.muted.opacity(0.6))
+                    .multilineTextAlignment(.trailing)
+            }
+            Text(SyntaxHighlighter.highlight(code, language: language))
+                .textSelection(.enabled)
+        }
+        .font(.system(size: 13, design: .monospaced))
+        .lineSpacing(2)
     }
 }
 
-/// Small, dependency-free highlighter: keywords, strings, comments, numbers.
+/// Dark code theme (like most IDEs and ChatGPT), used in light and dark mode.
+enum CodeTheme {
+    static let background = Color(red: 0.08, green: 0.09, blue: 0.11)
+    static let header = Color(red: 0.12, green: 0.13, blue: 0.16)
+    static let muted = Color(white: 0.62)
+    static let text = Color(white: 0.9)
+    static let keyword = Color(red: 0.99, green: 0.47, blue: 0.66)
+    static let string = Color(red: 0.62, green: 0.86, blue: 0.48)
+    static let number = Color(red: 0.98, green: 0.72, blue: 0.42)
+    static let comment = Color(white: 0.5)
+    static let type = Color(red: 0.45, green: 0.82, blue: 0.93)
+    static let function = Color(red: 0.55, green: 0.69, blue: 1.0)
+}
+
+/// Writes code to a temporary file with a fitting extension (for "Save to Files"/share).
+enum CodeFile {
+    static let extensions: [String: String] = [
+        "swift": "swift", "python": "py", "py": "py", "javascript": "js", "js": "js", "typescript": "ts", "ts": "ts",
+        "tsx": "tsx", "jsx": "jsx", "html": "html", "css": "css", "json": "json", "yaml": "yml", "yml": "yml",
+        "bash": "sh", "sh": "sh", "shell": "sh", "zsh": "sh", "sql": "sql", "java": "java", "kotlin": "kt", "go": "go",
+        "rust": "rs", "c": "c", "cpp": "cpp", "c++": "cpp", "csharp": "cs", "cs": "cs", "ruby": "rb", "php": "php",
+        "markdown": "md", "md": "md", "xml": "xml", "svg": "svg", "dockerfile": "Dockerfile", "toml": "toml",
+    ]
+
+    static func temporaryURL(code: String, language: String) -> URL? {
+        let ext = extensions[language] ?? "txt"
+        let name = ext == "Dockerfile" ? "Dockerfile" : "snippet.\(ext)"
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("code-\(abs(code.hashValue))")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            guard (try? code.write(to: url, atomically: true, encoding: .utf8)) != nil else { return nil }
+        }
+        return url
+    }
+}
+
+/// Fast, dependency-free highlighter with per-language comments, strings, numbers, types and calls.
+/// Results are cached, so long chats scroll smoothly.
 enum SyntaxHighlighter {
+    private static let cache = NSCache<NSString, NSAttributedStringBox>()
+
+    final class NSAttributedStringBox { let value: AttributedString; init(_ v: AttributedString) { value = v } }
+
     static let keywords: Set<String> = [
-        "func", "let", "var", "if", "else", "guard", "return", "struct", "class", "enum", "protocol", "extension",
-        "import", "for", "in", "while", "switch", "case", "default", "try", "await", "async", "throw", "throws",
-        "public", "private", "static", "self", "true", "false", "nil", "null", "def", "const", "function",
-        "export", "interface", "type", "new", "from", "package", "fn", "pub", "impl", "use", "match", "None", "True", "False",
+        // Swift / Kotlin / C-family
+        "func", "let", "var", "if", "else", "guard", "return", "struct", "class", "enum", "protocol", "extension", "import",
+        "for", "in", "while", "repeat", "switch", "case", "default", "break", "continue", "try", "catch", "await", "async",
+        "throw", "throws", "public", "private", "internal", "fileprivate", "static", "final", "override", "init", "self",
+        "Self", "super", "true", "false", "nil", "null", "undefined", "some", "any", "where", "defer", "do", "is", "as",
+        "inout", "mutating", "weak", "unowned", "lazy", "actor", "nonisolated", "typealias", "associatedtype",
+        // JS / TS
+        "const", "function", "export", "interface", "type", "new", "from", "of", "this", "typeof", "instanceof",
+        "implements", "extends", "yield", "delete", "void", "readonly", "keyof", "declare", "namespace",
+        // Python
+        "def", "lambda", "pass", "raise", "with", "elif", "except", "finally", "global", "nonlocal", "not", "and", "or",
+        "None", "True", "False", "print",
+        // Go / Rust / Java / C#
+        "package", "fn", "pub", "impl", "use", "mod", "match", "loop", "mut", "ref", "go", "chan", "defer", "select",
+        "map", "interface", "abstract", "synchronized", "volatile", "namespace", "using", "virtual", "sealed",
+        // SQL
+        "SELECT", "FROM", "WHERE", "JOIN", "LEFT", "RIGHT", "INNER", "ON", "GROUP", "BY", "ORDER", "INSERT", "INTO",
+        "VALUES", "UPDATE", "SET", "DELETE", "CREATE", "TABLE", "INDEX", "LIMIT", "AND", "OR", "NOT", "AS", "DISTINCT",
     ]
 
     static func highlight(_ code: String, language: String?) -> AttributedString {
+        let key = "\(language ?? "")|\(code)" as NSString
+        if let hit = cache.object(forKey: key) { return hit.value }
         var result = AttributedString(code)
-        guard code.count < 40_000 else { return result }
-        func apply(_ pattern: String, _ color: Color) {
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines]) else { return }
+        result.foregroundColor = CodeTheme.text
+        guard code.count < 60_000 else { return result }
+        let lang = (language ?? "").lowercased()
+
+        func apply(_ pattern: String, _ color: Color, options: NSRegularExpression.Options = [.anchorsMatchLines], group: Int = 0) {
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return }
             let ns = code as NSString
             for m in regex.matches(in: code, range: NSRange(location: 0, length: ns.length)) {
-                guard let r = Range(m.range, in: code),
+                let range = m.range(at: group)
+                guard range.location != NSNotFound, let r = Range(range, in: code),
                       let lower = AttributedString.Index(r.lowerBound, within: result),
                       let upper = AttributedString.Index(r.upperBound, within: result) else { continue }
                 result[lower..<upper].foregroundColor = color
             }
         }
-        apply(#"\b\d+(\.\d+)?\b"#, .orange)
-        apply("\\b(" + keywords.joined(separator: "|") + ")\\b", .pink)
-        apply(#""(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'"#, .green)
-        apply(#"(//|#).*$"#, .gray)
+
+        if ["html", "xml", "svg"].contains(lang) {
+            apply(#"</?[A-Za-z][\w:-]*"#, CodeTheme.keyword)
+            apply(#"\s([\w:-]+)="#, CodeTheme.type, group: 1)
+            apply(#""[^"]*""#, CodeTheme.string)
+            apply(#"<!--[\s\S]*?-->"#, CodeTheme.comment, options: [])
+        } else {
+            apply(#"\b[A-Z][A-Za-z0-9_]*\b"#, CodeTheme.type)
+            apply(#"\b([a-zA-Z_][A-Za-z0-9_]*)\s*\("#, CodeTheme.function, group: 1)
+            apply(#"\b(0x[0-9a-fA-F]+|\d+(\.\d+)?)\b"#, CodeTheme.number)
+            apply("\\b(" + keywords.sorted().joined(separator: "|") + ")\\b", CodeTheme.keyword)
+            apply(#""(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`]*`"#, CodeTheme.string)
+            let hashComments = ["python", "py", "bash", "sh", "shell", "zsh", "ruby", "rb", "yaml", "yml", "toml", "dockerfile", "r"].contains(lang)
+            let sqlComments = lang == "sql"
+            apply(hashComments ? #"#.*$"# : sqlComments ? #"--.*$"# : #"//.*$"#, CodeTheme.comment)
+            apply(#"/\*[\s\S]*?\*/"#, CodeTheme.comment, options: [])
+        }
+        cache.setObject(NSAttributedStringBox(result), forKey: key)
         return result
     }
 }

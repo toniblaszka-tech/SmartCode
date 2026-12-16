@@ -54,6 +54,8 @@ targets:
       - Settings
       - Storage
       - Workers
+      - Plugins
+      - Tools
       - Resources
     dependencies:
       - target: SmartCodeKit

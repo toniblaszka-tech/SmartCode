@@ -21,6 +21,7 @@ struct SidebarView: View {
                         app.sidebarDestination = .chats
                     }
                     navRow(String(localized: "Projects"), "folder", id: "sidebarProjects") { app.sidebarDestination = .projects }
+                    navRow(String(localized: "Developer Tools"), "wrench.and.screwdriver", id: "sidebarTools") { app.sidebarDestination = .tools }
                 }
 
                 let visible = filtered.filter { !$0.isArchived }
@@ -76,8 +77,10 @@ struct SidebarView: View {
     private var filtered: [ChatThread] {
         let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return threads }
+        // Titles always; full-text search from 3 characters on (keeps typing fast in long histories).
         return threads.filter { t in
-            t.displayTitle.localizedCaseInsensitiveContains(q) || t.messages.contains { $0.text.localizedCaseInsensitiveContains(q) }
+            t.displayTitle.localizedCaseInsensitiveContains(q)
+                || (q.count >= 3 && t.messages.contains { $0.text.localizedCaseInsensitiveContains(q) })
         }
     }
 

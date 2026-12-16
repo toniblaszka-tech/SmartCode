@@ -225,6 +225,16 @@ final class ChatViewModel {
 
     private func systemPrompt(for thread: ChatThread) -> String {
         var parts = ["You are SmartCode, a helpful assistant inside a native iOS app. Answer in the user's language. Use Markdown."]
+        let lastUser = thread.sortedMessages.last { $0.role == .user }?.text ?? ""
+        let kind = app.engine.classifier.classify(messages: [ChatMessage(role: .user, text: lastUser)]).dominantKind
+        if kind == .coding {
+            parts.append("""
+            Coding guidelines: give complete, runnable code (no placeholders like "..." unless asked); always tag code fences \
+            with the language; when several files are involved, start each block with a line `File: path/name.ext`; keep \
+            explanations short and focused on decisions; mention edge cases and how to test; prefer current, stable APIs.
+            """)
+        }
+        if let pluginText = app.plugins.instructions(for: lastUser) { parts.append(pluginText) }
         let instructions = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
         if !instructions.isEmpty { parts.append("User instructions:\n\(instructions)") }
         if let projectID = thread.projectID,

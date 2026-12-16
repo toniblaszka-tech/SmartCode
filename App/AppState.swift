@@ -47,6 +47,7 @@ final class AppState {
     let accounts: AccountManager
     let worker: WorkerClient
     let sync: SyncService
+    let plugins = PluginStore()
 
     private(set) var models: [AIModel] = []
     private(set) var modelErrors: [ProviderID: String] = [:]
@@ -66,7 +67,7 @@ final class AppState {
     }
     var sidebarDestination: SidebarDestination = .chats
 
-    enum SidebarDestination: Hashable { case chats, projects, agents, work, archived }
+    enum SidebarDestination: Hashable { case chats, projects, agents, work, archived, tools }
 
     init(inMemory: Bool = false) {
         let settings = AppSettings(defaults: inMemory ? UserDefaults(suiteName: "smartcode.uitests")! : .standard)

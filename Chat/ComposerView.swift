@@ -13,6 +13,7 @@ struct ComposerView: View {
     @State private var speech = SpeechRecognizer()
     @State private var showVoiceMode = false
     @FocusState private var focused: Bool
+    @Environment(AppState.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
@@ -33,6 +34,31 @@ struct ComposerView: View {
                     }
                 }
                 .padding(.horizontal, DS.Spacing.s)
+            }
+
+            // Slash commands from plugins: type "/" to see them.
+            let suggestions = app.plugins.suggestions(for: vm.input)
+            if !suggestions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(suggestions) { p in
+                        Button {
+                            vm.input = "/\(p.command ?? "") "
+                            Haptics.tap()
+                        } label: {
+                            HStack(spacing: DS.Spacing.m) {
+                                Image(systemName: p.icon).frame(width: 22)
+                                Text("/\(p.command ?? "")").font(.body.monospaced().weight(.medium))
+                                Text(p.summary).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, DS.Spacing.m)
+                            .padding(.vertical, 9)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
             // One clean row like ChatGPT: [+] text … [mic] [send / voice]
@@ -92,6 +118,7 @@ struct ComposerView: View {
             }
             .foregroundStyle(.primary)
             .animation(.snappy(duration: 0.2), value: vm.input.isEmpty)
+            .animation(.snappy(duration: 0.2), value: vm.input.hasPrefix("/"))
             if let speechError = speech.errorMessage {
                 Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }

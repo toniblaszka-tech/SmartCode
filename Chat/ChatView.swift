@@ -106,12 +106,15 @@ struct ChatView: View {
     }
 
     private func messageList(_ vm: ChatViewModel) -> some View {
-        ScrollViewReader { proxy in
+        // Sort once per render instead of for every row.
+        let messages = vm.messages
+        let lastID = messages.last?.id
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                    ForEach(vm.messages) { message in
+                    ForEach(messages) { message in
                         MessageView(message: message,
-                                    isLast: message.id == vm.messages.last?.id,
+                                    isLast: message.id == lastID,
                                     showRouting: app.settings.data.showRoutingExplanation,
                                     onRegenerate: { vm.regenerate() },
                                     onEdit: { editText = message.text; editing = message },
@@ -119,7 +122,7 @@ struct ChatView: View {
                                         if let id = vm.branch(from: message) { app.openThread(id) }
                                     },
                                     onRemember: { vm.remember(message.text) },
-                                    liveStatus: vm.isGenerating && message.id == vm.messages.last?.id ? vm.statusText : nil)
+                                    liveStatus: vm.isGenerating && message.id == lastID ? vm.statusText : nil)
                         .id(message.id)
                         .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                                 removal: .opacity))
@@ -127,7 +130,7 @@ struct ChatView: View {
                     if vm.isGenerating && !vm.agentProgress.isEmpty {
                         AgentProgressView(lines: vm.agentProgress)
                     }
-                    if vm.isGenerating, vm.messages.last?.role == .user, vm.agentProgress.isEmpty {
+                    if vm.isGenerating, messages.last?.role == .user, vm.agentProgress.isEmpty {
                         HStack(spacing: DS.Spacing.s) {
                             TypingIndicator()
                             if let status = vm.statusText { Text(status).font(.footnote).foregroundStyle(.secondary) }

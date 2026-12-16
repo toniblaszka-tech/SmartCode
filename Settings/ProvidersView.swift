@@ -31,16 +31,16 @@ struct ProvidersView: View {
     var body: some View {
         let manager = app.accounts
         List {
-            Section {
+            Section(String(localized: "Sign in with subscription")) {
                 ForEach(manager.accounts.filter { $0.mode == .subscription }) { a in
                     HStack(spacing: DS.Spacing.m) {
                         ProviderIcon(provider: .openAI)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(a.label)
-                            StatusText(status: a.status)
+                            Text("ChatGPT").font(.body.weight(.medium))
+                            Text(a.label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer()
-                        if a.isActive { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        StatusBadge(status: a.status)
                     }
                     .swipeActions {
                         Button(String(localized: "Remove"), role: .destructive) {
@@ -53,25 +53,21 @@ struct ProvidersView: View {
                 } label: {
                     HStack(spacing: DS.Spacing.m) {
                         ProviderIcon(provider: .openAI)
-                        Text("Sign in with ChatGPT")
+                        Text(manager.accounts.contains { $0.mode == .subscription }
+                             ? String(localized: "Add another ChatGPT account") : String(localized: "Sign in with ChatGPT"))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.tertiary)
                     }
                 }
                 .disabled(manager.isWorking)
                 .accessibilityIdentifier("signInWithChatGPT")
-            } header: {
-                Text("Subscriptions")
-            } footer: {
-                Text("ChatGPT Plus/Pro via OpenAI's official sign-in. Claude subscriptions cannot be used by third-party apps (Anthropic policy) — use an Anthropic API key below.")
             }
 
-            Section {
+            Section(String(localized: "Connect with API key")) {
                 ForEach(ProviderID.allCases, id: \.self) { p in
                     NavigationLink { ProviderDetailView(provider: p) } label: { row(p) }
                 }
-            } header: {
-                Text("AI providers")
-            } footer: {
-                Text("Connect any provider with your own API key. Usage is billed by the provider and stays off until you allow it.")
             }
 
             if let error = manager.lastError {
@@ -85,23 +81,39 @@ struct ProvidersView: View {
 
     private func row(_ p: ProviderID) -> some View {
         let connected = app.accounts.hasAPIKey(p)
-        let count = app.models.filter { $0.provider == p && $0.accessMode == .api }.count
         let allowed = app.settings.data.apiApproved.contains(p)
         return HStack(spacing: DS.Spacing.m) {
             ProviderIcon(provider: p)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(p.displayName)
-                Group {
-                    if !connected { Text("Not connected") }
-                    else if !allowed { Text("Key stored · usage not allowed yet").foregroundStyle(.orange) }
-                    else { Text(String(localized: "Connected · \(count) models")).foregroundStyle(.green) }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
+            Text(p.displayName)
             Spacer()
-            if p.supportsWebSearch { Image(systemName: "globe").font(.caption).foregroundStyle(.secondary) }
+            if connected {
+                Text(allowed ? String(localized: "On") : String(localized: "Paused"))
+                    .font(.subheadline)
+                    .foregroundStyle(allowed ? .green : .orange)
+            }
         }
+    }
+}
+
+/// Small, aligned status pill.
+struct StatusBadge: View {
+    let status: ConnectionStatus
+    var body: some View {
+        let (text, color): (String, Color) = {
+            switch status {
+            case .connected: return (String(localized: "Connected"), .green)
+            case .expired: return (String(localized: "Sign in again"), .orange)
+            case .notConnected: return (String(localized: "Not connected"), .secondary)
+            case .unavailable: return (String(localized: "Not available"), .orange)
+            case .error: return (String(localized: "Error"), .red)
+            }
+        }()
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(.caption.weight(.medium)).foregroundStyle(color)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(color.opacity(0.12), in: Capsule())
     }
 }
 
@@ -141,9 +153,7 @@ struct ProviderDetailView: View {
                     .disabled(key.isEmpty || manager.isWorking)
                 }
                 Link(String(localized: "Get an API key"), destination: provider.apiKeyPageURL)
-            } header: { Text("API key") } footer: {
-                Text("Stored only in the iOS Keychain on this device. Checked with a free request before saving.")
-            }
+            } header: { Text("API key") }
 
             Section {
                 Toggle(String(localized: "Allow paid usage"), isOn: Binding(
@@ -152,8 +162,6 @@ struct ProviderDetailView: View {
                         if on { settings.data.apiApproved.insert(provider) } else { settings.data.apiApproved.remove(provider) }
                         Task { await AuditLog.shared.record(on ? "api.consent.granted" : "api.consent.revoked", provider.rawValue) }
                     }))
-            } footer: {
-                Text("Requests are billed by \(provider.displayName) per token. Your cost limits in Settings › Subscriptions & Usage apply.")
             }
 
             if !models.isEmpty {
