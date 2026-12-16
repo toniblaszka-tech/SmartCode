@@ -1,4 +1,5 @@
 import SwiftUI
+import SmartCodeKit
 
 /// Full-screen voice conversation like ChatGPT's voice mode:
 /// listen → (pause detected) → send → think → speak the answer → listen again.
