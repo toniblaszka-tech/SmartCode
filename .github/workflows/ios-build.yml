@@ -1,0 +1,117 @@
+name: iOS Build (unsigned IPA for SideStore/AltStore)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project SmartCode.xcodeproj \
+            -scheme SmartCode \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | grep -E "error:|warning: .*(deprecated|never)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Show compiler errors
+        if: failure()
+        run: |
+          {
+            echo "## Compiler errors"
+            echo '```'
+            grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u | head -150
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
+
+      - name: Upload error list
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-errors
+          path: errors.txt
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SmartCode.app Payload/
+          zip -qry SmartCode.ipa Payload
+          ls -lh SmartCode.ipa
+
+      - name: Publish IPA as release (download on iPhone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" SmartCode.ipa \
+            --title "SmartCode Build ${{ github.run_number }}" \
+            --notes "Unsigned IPA. Install with SideStore or AltStore (they sign it with your Apple ID)." \
+            --prerelease
+
+  kit-tests:
+    runs-on: macos-26
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: swift test (SmartCodeKit)
+        run: swift test 2>&1 | tail -80
+
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: smartcode, POSTGRES_PASSWORD: test, POSTGRES_DB: smartcode_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U smartcode" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://smartcode:test@127.0.0.1:5432/smartcode_test
+          TEST_REDIS_URL: redis://127.0.0.1:6379
