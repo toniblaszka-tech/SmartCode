@@ -21,8 +21,9 @@ services:
         value: api
       - key: SANDBOX_RUNTIME
         value: disabled
+      # open = everyone using the SmartCode app can create an account on this server.
       - key: REGISTRATION
-        value: first-user-only
+        value: open
       - key: DATA_DIR
         value: /tmp/smartcode
       - key: NODE_ENV

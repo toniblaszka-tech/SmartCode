@@ -28,6 +28,13 @@ final class SyncService {
 
     var isSignedIn: Bool { email != nil && serverURL != nil }
 
+    /// Server built into the app (Info.plist `SmartCodeServerURL`), so users only enter e-mail + password.
+    static var builtInServer: String? {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "SmartCodeServerURL") as? String,
+              !raw.trimmingCharacters(in: .whitespaces).isEmpty, !raw.hasPrefix("$(") else { return nil }
+        return raw
+    }
+
     private let store: CredentialStore
     private let session = URLSession(configuration: .ephemeral)
     private var container: ModelContainer?
@@ -68,6 +75,7 @@ final class SyncService {
 
     func signIn(server raw: String, email: String, password: String, register: Bool) async -> Bool {
         lastError = nil
+        let raw = raw.trimmingCharacters(in: .whitespaces).isEmpty ? (Self.builtInServer ?? "") : raw
         guard let url = Self.normalizedURL(raw) else {
             lastError = String(localized: "Please enter a valid HTTPS server address.")
             return false
@@ -109,6 +117,21 @@ final class SyncService {
             try? context.save()
         }
         await AuditLog.shared.record("sync.signout")
+    }
+
+    /// Deletes the account and all synced chats on the server (App Store requirement).
+    func deleteAccount() async -> Bool {
+        guard let url = serverURL, let token = try? await store.readString(Self.tokenKey) else { return false }
+        do {
+            struct OK: Decodable { var ok: Bool }
+            let _: OK = try await request(url, "/v1/me", method: "DELETE", data: nil, token: token)
+            await AuditLog.shared.record("sync.account.deleted")
+            await signOut()
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
     }
 
     // MARK: Sync

@@ -19,8 +19,13 @@ final class SmartCodeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["modelPickerButton"].exists)
     }
 
-    func testSendDisabledWhenEmpty() {
-        XCTAssertFalse(app.buttons["sendButton"].isEnabled)
+    func testEmptyComposerOffersVoiceModeThenSend() {
+        XCTAssertTrue(app.buttons["voiceModeButton"].waitForExistence(timeout: 5))
+        let field = app.textFields["composerField"].exists ? app.textFields["composerField"] : app.textViews["composerField"]
+        field.tap()
+        field.typeText("Hallo")
+        XCTAssertTrue(app.buttons["sendButton"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["sendButton"].isEnabled)
     }
 
     func testModelPickerOpens() {

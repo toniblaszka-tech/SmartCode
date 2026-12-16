@@ -11,6 +11,8 @@ struct SmartCodeAccountView: View {
     @State private var registrationOpen = false
     @State private var working = false
     @State private var confirmSignOut = false
+    @State private var confirmDelete = false
+    @State private var showCustomServer = false
 
     var body: some View {
         let sync = app.sync
@@ -38,14 +40,19 @@ struct SmartCodeAccountView: View {
                 }
                 Section {
                     Button(String(localized: "Sign out"), role: .destructive) { confirmSignOut = true }
+                    Button(String(localized: "Delete account"), role: .destructive) { confirmDelete = true }
+                } footer: {
+                    Text("Deleting your account removes it and all synced chats from the server. Chats on this iPhone stay.")
                 }
             } else {
+                if SyncService.builtInServer == nil || showCustomServer {
                 Section {
                     TextField("smartcode.example.com", text: $server)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .onSubmit { Task { registrationOpen = await sync.registrationOpen(at: server) } }
                 } header: { Text("Server") } footer: {
                     Text("The address of your SmartCode server (see Documentation/SYNC.md for the one-time setup).")
+                }
                 }
                 Section {
                     TextField(String(localized: "E-mail"), text: $email)
@@ -74,7 +81,11 @@ struct SmartCodeAccountView: View {
                             if working { Spacer(); ProgressView() }
                         }
                     }
-                    .disabled(working || server.isEmpty || email.isEmpty || password.count < 10)
+                    .disabled(working || (server.isEmpty && SyncService.builtInServer == nil) || email.isEmpty || password.count < 10)
+                    if SyncService.builtInServer != nil && !showCustomServer {
+                        Button(String(localized: "Use my own server")) { showCustomServer = true }
+                            .font(.footnote)
+                    }
                 }
             }
             if let error = sync.lastError {
@@ -87,6 +98,12 @@ struct SmartCodeAccountView: View {
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 if value == server { registrationOpen = await sync.registrationOpen(at: value) }
             }
+        }
+        .task { if server.isEmpty, let builtIn = SyncService.builtInServer { registrationOpen = await sync.registrationOpen(at: builtIn) } }
+        .confirmationDialog(String(localized: "Delete your SmartCode account?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(String(localized: "Delete account"), role: .destructive) { Task { _ = await sync.deleteAccount() } }
+        } message: {
+            Text("This cannot be undone.")
         }
         .confirmationDialog(String(localized: "Sign out of SmartCode?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(String(localized: "Sign out"), role: .destructive) { Task { await sync.signOut() } }

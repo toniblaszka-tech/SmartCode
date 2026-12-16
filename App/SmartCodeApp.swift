@@ -5,6 +5,7 @@ import AppIntents
 @main
 struct SmartCodeApp: App {
     private static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uitesting")
+    static var isUITestingShared: Bool { isUITesting }
     @State private var appState = AppState(inMemory: SmartCodeApp.isUITesting)
     private let container = Persistence.makeContainer(inMemory: SmartCodeApp.isUITesting)
 

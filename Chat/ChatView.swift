@@ -118,7 +118,8 @@ struct ChatView: View {
                                     onBranch: {
                                         if let id = vm.branch(from: message) { app.openThread(id) }
                                     },
-                                    onRemember: { vm.remember(message.text) })
+                                    onRemember: { vm.remember(message.text) },
+                                    liveStatus: vm.isGenerating && message.id == vm.messages.last?.id ? vm.statusText : nil)
                         .id(message.id)
                         .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                                 removal: .opacity))
@@ -127,7 +128,10 @@ struct ChatView: View {
                         AgentProgressView(lines: vm.agentProgress)
                     }
                     if vm.isGenerating, vm.messages.last?.role == .user, vm.agentProgress.isEmpty {
-                        TypingIndicator()
+                        HStack(spacing: DS.Spacing.s) {
+                            TypingIndicator()
+                            if let status = vm.statusText { Text(status).font(.footnote).foregroundStyle(.secondary) }
+                        }
                             .padding(.leading, DS.Spacing.xs)
                             .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                             .id("typing")

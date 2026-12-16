@@ -115,10 +115,15 @@ public struct OpenAIProvider: AIProvider {
                     }
                     var parser = SSEParser()
                     var functionCalls: [String: (name: String, callID: String)] = [:]
+                    var sources: [SourceRef] = []
                     for try await line in lines {
                         try Task.checkCancellation()
                         guard let event = parser.consume(line), event.data != "[DONE]",
                               let json = JSON.object(event.data) else { continue }
+                        Self.collectSources(json, into: &sources, continuation: continuation)
+                        if json["type"] as? String == "response.completed", !sources.isEmpty {
+                            continuation.yield(.sources(sources))
+                        }
                         let done = try Self.handle(json, continuation: continuation, functionCalls: &functionCalls)
                         if done { break }
                     }
@@ -168,6 +173,28 @@ public struct OpenAIProvider: AIProvider {
             break
         }
         return false
+    }
+
+    /// Web search progress and `url_citation` annotations (Deep Research).
+    static func collectSources(_ json: [String: Any], into sources: inout [SourceRef],
+                               continuation: AsyncThrowingStream<StreamEvent, Error>.Continuation) {
+        let type = json["type"] as? String ?? ""
+        func add(_ annotation: [String: Any]) {
+            guard annotation["type"] as? String == "url_citation", let url = annotation["url"] as? String,
+                  !sources.contains(where: { $0.url == url }) else { return }
+            sources.append(SourceRef(title: annotation["title"] as? String ?? url, url: url))
+        }
+        if type == "response.web_search_call.searching" || type == "response.web_search_call.in_progress" {
+            continuation.yield(.status(String(localized: "Searching the web…")))
+        } else if type == "response.output_text.annotation.added", let a = json["annotation"] as? [String: Any] {
+            add(a)
+        } else if type == "response.completed", let output = (json["response"] as? [String: Any])?["output"] as? [[String: Any]] {
+            for item in output {
+                for content in item["content"] as? [[String: Any]] ?? [] {
+                    for a in content["annotations"] as? [[String: Any]] ?? [] { add(a) }
+                }
+            }
+        }
     }
 
     static func mapStreamError(code: String?, message: String?) -> AIProviderError {
@@ -226,12 +253,12 @@ public struct OpenAIProvider: AIProvider {
         if let effort = request.reasoningEffort, request.model.capabilities.contains(.reasoning) {
             body["reasoning"] = ["effort": effort.rawValue]
         }
-        if !request.tools.isEmpty {
-            body["tools"] = request.tools.map { tool -> [String: Any] in
-                ["type": "function", "name": tool.name, "description": tool.description,
-                 "parameters": JSON.object(tool.inputSchemaJSON) ?? [:]]
-            }
+        var tools: [[String: Any]] = request.tools.map { tool -> [String: Any] in
+            ["type": "function", "name": tool.name, "description": tool.description,
+             "parameters": JSON.object(tool.inputSchemaJSON) ?? [:]]
         }
+        if request.webSearch { tools.append(["type": "web_search"]) }
+        if !tools.isEmpty { body["tools"] = tools }
         return body
     }
 
@@ -239,7 +266,7 @@ public struct OpenAIProvider: AIProvider {
 
     private func authorizedRequest(_ url: URL) async throws -> URLRequest {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 300
+        request.timeoutInterval = 900
         switch credentials {
         case .chatGPTPlan(let manager):
             request.setValue("Bearer \(try await manager.validAccessToken())", forHTTPHeaderField: "Authorization")

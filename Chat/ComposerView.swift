@@ -11,6 +11,7 @@ struct ComposerView: View {
     @State private var showFileImporter = false
     @State private var showCamera = false
     @State private var speech = SpeechRecognizer()
+    @State private var showVoiceMode = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -75,7 +76,8 @@ struct ComposerView: View {
                 }
                 .accessibilityLabel(String(localized: "Dictate"))
 
-                SendButton(isGenerating: vm.isGenerating, canSend: vm.canSend) {
+                SendButton(isGenerating: vm.isGenerating, canSend: vm.canSend,
+                           onVoiceMode: { speech.stop(); showVoiceMode = true }) {
                     if vm.isGenerating {
                         vm.stop()
                     } else {
@@ -113,6 +115,9 @@ struct ComposerView: View {
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { urls.forEach(vm.addFile(url:)) }
         }
+        .fullScreenCover(isPresented: $showVoiceMode) {
+            VoiceModeView(vm: vm)
+        }
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in
                 if let jpeg = image.downscaled(maxDimension: 2048).jpegData(compressionQuality: 0.85) { vm.addImage(jpeg) }
@@ -127,26 +132,42 @@ struct ComposerView: View {
 struct SendButton: View {
     let isGenerating: Bool
     let canSend: Bool
+    var onVoiceMode: (() -> Void)? = nil
     let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     private var active: Bool { isGenerating || canSend }
+    /// Like ChatGPT: with an empty field the button starts voice mode.
+    private var showsVoice: Bool { !active && onVoiceMode != nil }
+    /// Solid white in dark mode, solid black in light mode — never tinted.
+    private var fill: Color { scheme == .dark ? .white : .black }
+    private var glyph: Color { scheme == .dark ? .black : .white }
+
+    private var symbol: String {
+        if isGenerating { return "stop.fill" }
+        if showsVoice { return "waveform" }
+        return "arrow.up"
+    }
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+        Button {
+            if showsVoice { onVoiceMode?() } else { action() }
+        } label: {
+            Image(systemName: symbol)
                 .font(.system(size: isGenerating ? 13 : 16, weight: .bold))
                 .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(active ? Color(uiColor: .systemBackground) : Color.secondary)
+                .foregroundStyle(active || showsVoice ? glyph : Color.secondary)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(active ? Color.primary : Color.secondary.opacity(0.18)))
-                .scaleEffect(active ? 1 : 0.9)
+                .background(Circle().fill(active || showsVoice ? fill : Color.secondary.opacity(0.18)))
+                .scaleEffect(active || showsVoice ? 1 : 0.9)
+                .compositingGroup()
         }
         .buttonStyle(.plain)
-        .disabled(!active)
+        .disabled(!active && !showsVoice)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: active)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isGenerating)
-        .accessibilityLabel(isGenerating ? String(localized: "Stop") : String(localized: "Send"))
-        .accessibilityIdentifier(isGenerating ? "stopButton" : "sendButton")
+        .accessibilityLabel(isGenerating ? String(localized: "Stop") : showsVoice ? String(localized: "Voice mode") : String(localized: "Send"))
+        .accessibilityIdentifier(isGenerating ? "stopButton" : showsVoice ? "voiceModeButton" : "sendButton")
     }
 }
 
@@ -162,6 +183,7 @@ extension ModelSelection {
         case .agent: return "person.crop.circle.badge.checkmark"
         case .multiAgent: return "person.3"
         case .work: return "hammer"
+        case .deepResearch: return "globe.europe.africa"
         }
     }
 }

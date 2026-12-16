@@ -81,6 +81,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
+        SmartCodeServerURL: $(SMARTCODE_SERVER_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.ios
@@ -88,6 +89,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: App/SmartCode.entitlements
+        # Built-in SmartCode server for accounts + sync (set by CI from the repository variable).
+        SMARTCODE_SERVER_URL: ""
 
   SmartCodeKitTests:
     type: bundle.unit-test

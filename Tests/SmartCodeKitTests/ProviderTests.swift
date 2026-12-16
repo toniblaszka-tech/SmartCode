@@ -180,3 +180,47 @@ final class ChatGPTInvalidGrantTests: XCTestCase {
         }
     }
 }
+
+final class CompatibleProviderTests: XCTestCase {
+    func testStreamsChatCompletionsAndPerplexitySources() async throws {
+        let store = InMemoryCredentialStore()
+        try await store.writeString("pplx-test-key-1234567", for: ProviderID.perplexity.apiKeyStorageKey)
+        let t = StubTransport()
+        t.streamLines = [
+            #"data: {"choices":[{"delta":{"content":"Hal"}}]}"#,
+            #"data: {"choices":[{"delta":{"content":"lo"},"finish_reason":"stop"}],"citations":["https://a.example"],"usage":{"prompt_tokens":3,"completion_tokens":2}}"#,
+            "data: [DONE]",
+        ]
+        let p = CompatibleProvider(id: .perplexity, store: store, consent: FixedConsent(approved: [.perplexity]), transport: t)!
+        let events = try await collect(p.stream(ChatRequest(model: .test("sonar", .perplexity, .api), messages: [ChatMessage(role: .user, text: "Hi")])))
+        XCTAssertEqual(events, [.textDelta("Hal"), .textDelta("lo"), .sources([SourceRef(title: "https://a.example", url: "https://a.example")]),
+                                .usage(TokenUsage(inputTokens: 3, outputTokens: 2)), .completed(stopReason: "stop")])
+        XCTAssertEqual(t.lastRequest?.url?.absoluteString, "https://api.perplexity.ai/chat/completions")
+    }
+
+    func testEveryCompatibleProviderHasBaseURLAndRequiresConsent() async throws {
+        for id in ProviderID.allCases where id.compatibleBaseURL != nil {
+            let p = CompatibleProvider(id: id, store: InMemoryCredentialStore(), consent: FixedConsent(approved: []), transport: StubTransport())!
+            do {
+                _ = try await collect(p.stream(ChatRequest(model: .test("m", id, .api), messages: [ChatMessage(role: .user, text: "Hi")])))
+                XCTFail("\(id) must require consent")
+            } catch let e as AIProviderError {
+                XCTAssertEqual(e, .apiCostsNotApproved(id))
+            }
+        }
+    }
+
+    func testWebSearchToolsAreAdded() {
+        let req = ChatRequest(model: .test("gpt-5", .openAI, .api), messages: [ChatMessage(role: .user, text: "x")], webSearch: true)
+        let tools = OpenAIProvider.responsesBody(req)["tools"] as? [[String: Any]]
+        XCTAssertEqual(tools?.first?["type"] as? String, "web_search")
+        let creq = ChatRequest(model: .test("claude-sonnet", .anthropic, .api), messages: [ChatMessage(role: .user, text: "x")], webSearch: true)
+        let ctools = AnthropicProvider.messagesBody(creq)["tools"] as? [[String: Any]]
+        XCTAssertEqual(ctools?.first?["type"] as? String, "web_search_20250305")
+    }
+
+    func testGeminiAndOpenRouterProfiles() {
+        XCTAssertEqual(CapabilityRegistry.shared.profile(for: .test("gemini-3-pro", .gemini, .api)).tier, .frontier)
+        XCTAssertEqual(CapabilityRegistry.shared.profile(for: .test("anthropic/claude-haiku-5", .openrouter, .api)).tier, .fast)
+    }
+}

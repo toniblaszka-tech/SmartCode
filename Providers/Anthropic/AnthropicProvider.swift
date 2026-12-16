@@ -104,6 +104,7 @@ public struct AnthropicProvider: AIProvider {
     }
 
     struct StreamState {
+        var sources: [SourceRef] = []
         var usage = TokenUsage()
         var stopReason: String?
         var toolBlocks: [Int: (id: String, name: String, json: String)] = [:]
@@ -116,9 +117,21 @@ public struct AnthropicProvider: AIProvider {
             let usage = (json["message"] as? [String: Any])?["usage"] as? [String: Any]
             state.usage.inputTokens = usage?["input_tokens"] as? Int ?? 0
         case "content_block_start":
-            if let block = json["content_block"] as? [String: Any], block["type"] as? String == "tool_use",
-               let index = json["index"] as? Int {
-                state.toolBlocks[index] = (block["id"] as? String ?? "", block["name"] as? String ?? "", "")
+            let block = json["content_block"] as? [String: Any]
+            switch block?["type"] as? String {
+            case "tool_use":
+                if let index = json["index"] as? Int {
+                    state.toolBlocks[index] = (block?["id"] as? String ?? "", block?["name"] as? String ?? "", "")
+                }
+            case "server_tool_use":
+                continuation.yield(.status(String(localized: "Searching the web…")))
+            case "web_search_tool_result":
+                for r in block?["content"] as? [[String: Any]] ?? [] {
+                    guard let url = r["url"] as? String, !state.sources.contains(where: { $0.url == url }) else { continue }
+                    state.sources.append(SourceRef(title: r["title"] as? String ?? url, url: url))
+                }
+            default:
+                break
             }
         case "content_block_delta":
             let delta = json["delta"] as? [String: Any]
@@ -141,6 +154,7 @@ public struct AnthropicProvider: AIProvider {
             }
             state.stopReason = (json["delta"] as? [String: Any])?["stop_reason"] as? String
         case "message_stop":
+            if !state.sources.isEmpty { continuation.yield(.sources(state.sources)) }
             continuation.yield(.usage(state.usage))
             continuation.yield(.completed(stopReason: state.stopReason))
             return true
@@ -198,10 +212,10 @@ public struct AnthropicProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["system"] = systemText }
-        if !request.tools.isEmpty {
-            body["tools"] = request.tools.map { ["name": $0.name, "description": $0.description,
-                                                 "input_schema": JSON.object($0.inputSchemaJSON) ?? ["type": "object"]] }
-        }
+        var tools: [[String: Any]] = request.tools.map { ["name": $0.name, "description": $0.description,
+                                                          "input_schema": JSON.object($0.inputSchemaJSON) ?? ["type": "object"]] }
+        if request.webSearch { tools.append(["type": "web_search_20250305", "name": "web_search", "max_uses": 8]) }
+        if !tools.isEmpty { body["tools"] = tools }
         return body
     }
 
@@ -213,7 +227,7 @@ public struct AnthropicProvider: AIProvider {
             throw AIProviderError.notConnected(.anthropic)
         }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 300
+        request.timeoutInterval = 900
         request.setValue(key, forHTTPHeaderField: "x-api-key")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "anthropic-version")
         return request

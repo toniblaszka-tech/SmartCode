@@ -15,6 +15,8 @@ final class ChatViewModel {
     var providerSwitchRequest: ProviderSwitchRequest?
     var activeModelName: String?
     var agentProgress: [String] = []
+    /// Visible progress of the current answer, e.g. "Searching the web…".
+    var statusText: String?
     private(set) var thread: ChatThread?
     var selection: ModelSelection
 
@@ -55,6 +57,7 @@ final class ChatViewModel {
         case .agent: return "Agent"
         case .multiAgent: return "Multi-Agent"
         case .work: return "Work"
+        case .deepResearch: return "Deep Research"
         }
     }
 
@@ -192,11 +195,11 @@ final class ChatViewModel {
         isGenerating = true
         generationTask = Task { [weak self] in
             guard let self else { return }
-            defer { self.isGenerating = false; self.activeModelName = nil }
+            defer { self.isGenerating = false; self.activeModelName = nil; self.statusText = nil }
             switch self.selection {
             case .agent, .multiAgent, .work:
                 await self.runAgents(thread: thread)
-            case .auto, .model:
+            case .auto, .model, .deepResearch:
                 await self.runChat(thread: thread)
             }
         }
@@ -232,6 +235,18 @@ final class ChatViewModel {
                     throw AIProviderError.apiCostsNotApproved(m.provider)
                 }
                 model = m
+            case .deepResearch:
+                let searchModels = app.usableModels.filter { $0.capabilities.contains(.webSearch) }
+                guard !searchModels.isEmpty else {
+                    throw AIProviderError.unsupported(String(localized: "Deep Research needs OpenAI (ChatGPT or API key), an Anthropic API key or Perplexity."))
+                }
+                // Prefer a dedicated deep-research model, then the strongest reasoning model.
+                var prefs = app.settings.routingPreferences
+                prefs.speedBias = -1
+                let plan = try await app.engine.plan(messages: history, candidates: searchModels, preferences: prefs)
+                model = searchModels.first { $0.slug.contains("deep-research") } ?? plan.decision.model
+                decision = plan.decision
+                lastRoutingExplanation = String(localized: "Deep Research with web search.")
             default:
                 let plan = try await app.engine.plan(messages: history, candidates: app.usableModels, preferences: app.settings.routingPreferences)
                 model = plan.decision.model
@@ -256,8 +271,15 @@ final class ChatViewModel {
         reply.thread = thread
         context.insert(reply)
 
-        let request = ChatRequest(model: model, messages: history, systemPrompt: systemPrompt(for: thread),
-                                  maxOutputTokens: 8_000, reasoningEffort: model.capabilities.contains(.reasoning) ? .medium : nil)
+        let deep = selection == .deepResearch
+        var prompt = systemPrompt(for: thread)
+        if deep {
+            prompt += "\n\nDeep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
+        }
+        let request = ChatRequest(model: model, messages: history, systemPrompt: prompt,
+                                  maxOutputTokens: deep ? 16_000 : 8_000,
+                                  reasoningEffort: model.capabilities.contains(.reasoning) ? (deep ? .high : .medium) : nil,
+                                  webSearch: deep)
         let buffer = TextCollector()
         let flusher = Task { @MainActor [weak reply] in
             while !Task.isCancelled {
@@ -278,7 +300,19 @@ final class ChatViewModel {
                                                           reply.providerRaw = m.provider.rawValue
                                                       } },
                                                       onEvent: { event in
-                                                          if case .textDelta(let t) = event { await buffer.append(t) }
+                                                          switch event {
+                                                          case .textDelta(let t):
+                                                              await buffer.append(t)
+                                                          case .status(let s):
+                                                              await MainActor.run { [weak self] in self?.statusText = s }
+                                                          case .sources(let list):
+                                                              let md = list.prefix(20).enumerated()
+                                                                  .map { "\($0.offset + 1). [\($0.element.title)](\($0.element.url))" }
+                                                                  .joined(separator: "\n")
+                                                              await buffer.append("\n\n**" + String(localized: "Sources") + "**\n" + md)
+                                                          default:
+                                                              break
+                                                          }
                                                       })
             reply.text = await buffer.text
             reply.isComplete = true

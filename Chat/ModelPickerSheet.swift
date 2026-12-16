@@ -14,6 +14,7 @@ struct ModelPickerSheet: View {
                     row(.auto, title: "Auto", subtitle: String(localized: "Smart Engine picks the best available model."))
                     row(.agent, title: "Agent", subtitle: String(localized: "One specialised agent works on the task."))
                     row(.multiAgent, title: "Multi-Agent", subtitle: String(localized: "A team of agents plans, builds and reviews."))
+                    row(.deepResearch, title: "Deep Research", subtitle: String(localized: "Searches the web in depth and answers with sources."))
                     row(.work, title: "Work", subtitle: String(localized: "Large tasks with files, progress and results."))
                 }
 
@@ -28,8 +29,13 @@ struct ModelPickerSheet: View {
                 ForEach(ProviderID.allCases, id: \.self) { provider in
                     let models = app.models.filter { $0.provider == provider }
                     if !models.isEmpty {
-                        Section(provider == .openAI ? String(localized: "GPT models") : String(localized: "Claude models")) {
+                        Section {
                             ForEach(models) { modelRow($0) }
+                        } header: {
+                            HStack(spacing: 6) {
+                                ProviderIcon(provider: provider, size: 18)
+                                Text(String(localized: "\(provider.modelFamilyName) models"))
+                            }
                         }
                     }
                 }

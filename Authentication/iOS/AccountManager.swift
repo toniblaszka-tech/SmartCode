@@ -76,6 +76,15 @@ final class AccountManager {
         } else {
             await registry.remove(.anthropic, mode: .api)
         }
+        // Gemini, Mistral, DeepSeek, Grok, Perplexity, Groq, OpenRouter …
+        for id in ProviderID.allCases where id.compatibleBaseURL != nil {
+            if (try? await store.readString(id.apiKeyStorageKey))?.isEmpty == false,
+               let provider = CompatibleProvider(id: id, store: store, consent: consent) {
+                await registry.register(provider, mode: .api)
+            } else {
+                await registry.remove(id, mode: .api)
+            }
+        }
     }
 
     /// Re-checks every connection (also detects expired sessions and refreshes tokens).
@@ -90,14 +99,12 @@ final class AccountManager {
                                            label: entry.label, status: status, isActive: entry.subject == active))
         }
         for provider in await registry.all() {
-            if let p = provider as? OpenAIProvider, p.accessMode == .api {
-                result.append(ConnectedAccount(id: "openai:api", provider: .openAI, mode: .api, label: String(localized: "OpenAI API key"),
-                                               status: await p.connectionStatus(), isActive: true))
-            } else if provider is AnthropicProvider {
-                result.append(ConnectedAccount(id: "anthropic:api", provider: .anthropic, mode: .api, label: String(localized: "Anthropic API key"),
-                                               status: await provider.connectionStatus(), isActive: true))
-            }
+            if let p = provider as? OpenAIProvider, p.accessMode == .subscription { continue }
+            result.append(ConnectedAccount(id: "\(provider.id.rawValue):api", provider: provider.id, mode: .api,
+                                           label: String(localized: "\(provider.id.displayName) API key"),
+                                           status: await provider.connectionStatus(), isActive: true))
         }
+        result.sort { ($0.mode == .subscription ? 0 : 1, $0.provider.displayName) < ($1.mode == .subscription ? 0 : 1, $1.provider.displayName) }
         accounts = result
     }
 
@@ -166,7 +173,7 @@ final class AccountManager {
     /// Validates a key with a free request before storing it in the Keychain.
     func saveAPIKey(_ rawKey: String, for provider: ProviderID) async -> Bool {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard key.count >= 20, !key.contains(" ") else {
+        guard key.count >= 16, !key.contains(" ") else {
             lastError = String(localized: "This does not look like a valid API key.")
             return false
         }
@@ -177,13 +184,14 @@ final class AccountManager {
             switch provider {
             case .anthropic:
                 try await AnthropicProvider(store: store, consent: PersistedConsent()).validate(apiKey: key)
-                try await store.writeString(key, for: AnthropicProvider.apiKeyStorageKey)
             case .openAI:
                 // Validate via the free model list.
                 let temp = TemporaryStore(key: key)
                 _ = try await OpenAIProvider(credentials: .apiKey(store: temp, key: "k"), consent: AlwaysConsent()).availableModels()
-                try await store.writeString(key, for: OpenAIProvider.apiKeyStorageKey)
+            default:
+                try await CompatibleProvider(id: provider, store: store, consent: AlwaysConsent())?.validate(apiKey: key)
             }
+            try await store.writeString(key, for: provider.apiKeyStorageKey)
             await AuditLog.shared.record("apikey.saved", provider.rawValue)
             await changed()
             return true
@@ -194,8 +202,7 @@ final class AccountManager {
     }
 
     func removeAPIKey(for provider: ProviderID) async {
-        let key = provider == .openAI ? OpenAIProvider.apiKeyStorageKey : AnthropicProvider.apiKeyStorageKey
-        try? await store.delete(key)
+        try? await store.delete(provider.apiKeyStorageKey)
         await AuditLog.shared.record("apikey.removed", provider.rawValue)
         await changed()
     }
@@ -206,8 +213,8 @@ final class AccountManager {
 
     func removeAll() async {
         for entry in chatGPTIndex { await removeChatGPT(subject: entry.subject) }
-        await removeAPIKey(for: .openAI)
-        await removeAPIKey(for: .anthropic)
+        for p in ProviderID.allCases { try? await store.delete(p.apiKeyStorageKey) }
+        await changed()
     }
 
     private func changed() async {

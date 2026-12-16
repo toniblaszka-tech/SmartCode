@@ -17,7 +17,7 @@ struct SettingsView: View {
                         } label: { Label(String(localized: "SmartCode Account & Sync"), systemImage: "arrow.triangle.2.circlepath.icloud") }
                     }
                     NavigationLink { ProfileView() } label: { Label(String(localized: "My Profile"), systemImage: "person.crop.circle") }
-                    NavigationLink { ConnectedAccountsView() } label: { Label(String(localized: "Connected Accounts"), systemImage: "link") }
+                    NavigationLink { ProvidersView() } label: { Label(String(localized: "AI Providers"), systemImage: "square.grid.2x2") }
                         .accessibilityIdentifier("connectedAccountsLink")
                     NavigationLink { UsageView() } label: { Label(String(localized: "Subscriptions & Usage"), systemImage: "chart.bar") }
                 }

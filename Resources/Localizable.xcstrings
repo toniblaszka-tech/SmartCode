@@ -4160,6 +4160,416 @@
           }
         }
       }
+    },
+    "Searching the web…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche im Web …"
+          }
+        }
+      }
+    },
+    "Sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen"
+          }
+        }
+      }
+    },
+    "Deep Research with web search.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Research mit Websuche."
+          }
+        }
+      }
+    },
+    "Deep Research needs OpenAI (ChatGPT or API key), an Anthropic API key or Perplexity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Research braucht OpenAI (ChatGPT oder API-Schlüssel), einen Anthropic-API-Schlüssel oder Perplexity."
+          }
+        }
+      }
+    },
+    "Searches the web in depth and answers with sources.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsucht das Web gründlich und antwortet mit Quellen."
+          }
+        }
+      }
+    },
+    "%@ models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Modelle"
+          }
+        }
+      }
+    },
+    "%@ API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-API-Schlüssel"
+          }
+        }
+      }
+    },
+    "AI Providers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Anbieter"
+          }
+        }
+      }
+    },
+    "AI providers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Anbieter"
+          }
+        }
+      }
+    },
+    "ChatGPT Plus/Pro via OpenAI's official sign-in. Claude subscriptions cannot be used by third-party apps (Anthropic policy) — use an Anthropic API key below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT Plus/Pro über OpenAIs offizielle Anmeldung. Claude-Abos dürfen Drittanbieter-Apps nicht nutzen (Richtlinie von Anthropic) – nutze unten einen Anthropic-API-Schlüssel."
+          }
+        }
+      }
+    },
+    "Connect any provider with your own API key. Usage is billed by the provider and stays off until you allow it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde jeden Anbieter mit deinem eigenen API-Schlüssel. Die Nutzung rechnet der Anbieter ab; sie bleibt aus, bis du sie erlaubst."
+          }
+        }
+      }
+    },
+    "Key stored · usage not allowed yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel gespeichert · Nutzung noch nicht erlaubt"
+          }
+        }
+      }
+    },
+    "Connected · %lld models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden · %lld Modelle"
+          }
+        }
+      }
+    },
+    "Remove key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel entfernen"
+          }
+        }
+      }
+    },
+    "Paste API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel einfügen"
+          }
+        }
+      }
+    },
+    "Save key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel speichern"
+          }
+        }
+      }
+    },
+    "Get an API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel erstellen"
+          }
+        }
+      }
+    },
+    "Stored only in the iOS Keychain on this device. Checked with a free request before saving.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird nur im iOS-Schlüsselbund dieses Geräts gespeichert und vorher mit einer kostenlosen Anfrage geprüft."
+          }
+        }
+      }
+    },
+    "Allow paid usage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige Nutzung erlauben"
+          }
+        }
+      }
+    },
+    "Requests are billed by %@ per token. Your cost limits in Settings › Subscriptions & Usage apply.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfragen rechnet %@ pro Token ab. Deine Kostenlimits unter Einstellungen › Abonnements & Nutzung gelten."
+          }
+        }
+      }
+    },
+    "Voice mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodus"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stummschaltung aufheben"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stummschalten"
+          }
+        }
+      }
+    },
+    "End voice mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodus beenden"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet …"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich höre zu"
+          }
+        }
+      }
+    },
+    "Thinking…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt nach …"
+          }
+        }
+      }
+    },
+    "Tap to interrupt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen zum Unterbrechen"
+          }
+        }
+      }
+    },
+    "Microphone muted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon stumm"
+          }
+        }
+      }
+    },
+    "Speech recognition failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spracherkennung fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "Speech recognition is not available right now. Check your internet connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spracherkennung ist gerade nicht verfügbar. Prüfe deine Internetverbindung."
+          }
+        }
+      }
+    },
+    "No microphone input is available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Mikrofon verfügbar."
+          }
+        }
+      }
+    },
+    " (code omitted) ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (Code ausgelassen) "
+          }
+        }
+      }
+    },
+    "Welcome to SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei SmartCode"
+          }
+        }
+      }
+    },
+    "ChatGPT, Claude, Gemini and more in one app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT, Claude, Gemini und mehr in einer App."
+          }
+        }
+      }
+    },
+    "Your chats are stored on the SmartCode server and appear on all your devices and in the web app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Chats werden auf dem SmartCode-Server gespeichert und erscheinen auf all deinen Geräten und in der Web-App."
+          }
+        }
+      }
+    },
+    "Continue without account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Konto fortfahren"
+          }
+        }
+      }
+    },
+    "Use my own server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen Server verwenden"
+          }
+        }
+      }
+    },
+    "Delete account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto löschen"
+          }
+        }
+      }
+    },
+    "Deleting your account removes it and all synced chats from the server. Chats on this iPhone stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Löschen werden dein Konto und alle synchronisierten Chats vom Server entfernt. Die Chats auf diesem iPhone bleiben."
+          }
+        }
+      }
+    },
+    "Delete your SmartCode account?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Konto löschen?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

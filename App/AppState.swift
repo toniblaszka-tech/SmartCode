@@ -10,9 +10,11 @@ enum ModelSelection: Hashable {
     case agent
     case multiAgent
     case work
+    case deepResearch
 
     init(raw: String) {
         switch raw {
+        case "deepResearch": self = .deepResearch
         case "agent": self = .agent
         case "multiAgent": self = .multiAgent
         case "work": self = .work
@@ -28,6 +30,7 @@ enum ModelSelection: Hashable {
         case .agent: return "agent"
         case .multiAgent: return "multiAgent"
         case .work: return "work"
+        case .deepResearch: return "deepResearch"
         }
     }
 }

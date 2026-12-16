@@ -36,6 +36,11 @@ struct RootView: View {
         .sheet(isPresented: $app.showSettings) {
             SettingsView()
         }
+        .fullScreenCover(isPresented: Binding(
+            get: { !app.settings.data.hasCompletedOnboarding && !app.isLocked && !SmartCodeApp.isUITestingShared },
+            set: { if !$0 { app.settings.data.hasCompletedOnboarding = true } })) {
+            WelcomeView()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
             if phase == .active { Task { await app.accounts.refreshStatuses() } }

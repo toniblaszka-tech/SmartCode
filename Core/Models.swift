@@ -2,16 +2,113 @@ import Foundation
 
 // MARK: - Provider identity
 
-/// Identifies an AI provider. New providers (Gemini, Mistral, DeepSeek, Ollama …)
-/// are added as new cases plus a type conforming to `AIProvider`.
+/// Identifies an AI provider. Providers with an OpenAI-compatible Chat Completions API only need
+/// a case here (base URL, key page); the generic `CompatibleProvider` does the rest.
 public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
     case openAI = "openai"
     case anthropic = "anthropic"
+    case gemini = "gemini"
+    case mistral = "mistral"
+    case deepseek = "deepseek"
+    case xai = "xai"
+    case perplexity = "perplexity"
+    case groq = "groq"
+    case openrouter = "openrouter"
 
     public var displayName: String {
         switch self {
         case .openAI: return "OpenAI"
         case .anthropic: return "Anthropic"
+        case .gemini: return "Google Gemini"
+        case .mistral: return "Mistral"
+        case .deepseek: return "DeepSeek"
+        case .xai: return "xAI Grok"
+        case .perplexity: return "Perplexity"
+        case .groq: return "Groq"
+        case .openrouter: return "OpenRouter"
+        }
+    }
+
+    /// Short name for model lists ("GPT", "Claude", …).
+    public var modelFamilyName: String {
+        switch self {
+        case .openAI: return "GPT"
+        case .anthropic: return "Claude"
+        case .gemini: return "Gemini"
+        case .xai: return "Grok"
+        default: return displayName
+        }
+    }
+
+    /// Neutral icon (SF Symbol) used in the UI; no third-party logos are bundled.
+    public var symbolName: String {
+        switch self {
+        case .openAI: return "circle.hexagongrid.fill"
+        case .anthropic: return "asterisk"
+        case .gemini: return "sparkle"
+        case .mistral: return "wind"
+        case .deepseek: return "water.waves"
+        case .xai: return "xmark"
+        case .perplexity: return "magnifyingglass"
+        case .groq: return "bolt.fill"
+        case .openrouter: return "arrow.triangle.branch"
+        }
+    }
+
+    /// Accent colour for the icon tile (hex RGB).
+    public var colorHex: String {
+        switch self {
+        case .openAI: return "10A37F"
+        case .anthropic: return "D97757"
+        case .gemini: return "4285F4"
+        case .mistral: return "FA520F"
+        case .deepseek: return "4D6BFE"
+        case .xai: return "1A1A1A"
+        case .perplexity: return "20808D"
+        case .groq: return "F55036"
+        case .openrouter: return "6467F2"
+        }
+    }
+
+    /// Base URL of an OpenAI-compatible Chat Completions API (nil = dedicated provider type).
+    public var compatibleBaseURL: URL? {
+        switch self {
+        case .openAI, .anthropic: return nil
+        case .gemini: return URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")
+        case .mistral: return URL(string: "https://api.mistral.ai/v1")
+        case .deepseek: return URL(string: "https://api.deepseek.com")
+        case .xai: return URL(string: "https://api.x.ai/v1")
+        case .perplexity: return URL(string: "https://api.perplexity.ai")
+        case .groq: return URL(string: "https://api.groq.com/openai/v1")
+        case .openrouter: return URL(string: "https://openrouter.ai/api/v1")
+        }
+    }
+
+    /// Where users create an API key.
+    public var apiKeyPageURL: URL {
+        let s: String
+        switch self {
+        case .openAI: s = "https://platform.openai.com/api-keys"
+        case .anthropic: s = "https://platform.claude.com/"
+        case .gemini: s = "https://aistudio.google.com/apikey"
+        case .mistral: s = "https://console.mistral.ai/api-keys"
+        case .deepseek: s = "https://platform.deepseek.com/api_keys"
+        case .xai: s = "https://console.x.ai/"
+        case .perplexity: s = "https://www.perplexity.ai/settings/api"
+        case .groq: s = "https://console.groq.com/keys"
+        case .openrouter: s = "https://openrouter.ai/keys"
+        }
+        return URL(string: s)!
+    }
+
+    /// Keychain key of the user's API key for this provider.
+    public var apiKeyStorageKey: String { "\(rawValue).api.key" }
+
+    /// Whether the provider offers web search (used by Deep Research).
+    public var supportsWebSearch: Bool {
+        switch self {
+        case .openAI, .anthropic, .perplexity: return true
+        default: return false
         }
     }
 }
@@ -176,19 +273,23 @@ public struct ChatRequest: Sendable {
     public var maxOutputTokens: Int
     public var reasoningEffort: ReasoningEffort?
     public var tools: [ToolDefinition]
+    /// Deep Research: let the provider search the web and return sources.
+    public var webSearch: Bool
 
     public init(model: AIModel,
                 messages: [ChatMessage],
                 systemPrompt: String? = nil,
                 maxOutputTokens: Int = 4096,
                 reasoningEffort: ReasoningEffort? = nil,
-                tools: [ToolDefinition] = []) {
+                tools: [ToolDefinition] = [],
+                webSearch: Bool = false) {
         self.model = model
         self.messages = messages
         self.systemPrompt = systemPrompt
         self.maxOutputTokens = maxOutputTokens
         self.reasoningEffort = reasoningEffort
         self.tools = tools
+        self.webSearch = webSearch
     }
 }
 
@@ -204,10 +305,20 @@ public struct TokenUsage: Codable, Sendable, Hashable {
     }
 }
 
+/// A web source returned by search-enabled providers.
+public struct SourceRef: Codable, Sendable, Hashable {
+    public var title: String
+    public var url: String
+    public init(title: String, url: String) { self.title = title; self.url = url }
+}
+
 public enum StreamEvent: Sendable, Equatable {
     case textDelta(String)
     case toolCall(ToolCall)
     case usage(TokenUsage)
+    /// Visible progress such as "Searching the web…" (never hidden model reasoning).
+    case status(String)
+    case sources([SourceRef])
     case completed(stopReason: String?)
 }
 

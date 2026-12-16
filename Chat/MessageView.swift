@@ -10,6 +10,7 @@ struct MessageView: View {
     let onEdit: () -> Void
     let onBranch: () -> Void
     let onRemember: () -> Void
+    var liveStatus: String? = nil
     @State private var showReason = false
 
     var body: some View {
@@ -45,7 +46,13 @@ struct MessageView: View {
     private var assistantBlock: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             if message.text.isEmpty && !message.isComplete {
-                TypingIndicator()
+                HStack(spacing: DS.Spacing.s) {
+                    TypingIndicator()
+                    if let liveStatus {
+                        Text(liveStatus).font(.footnote).foregroundStyle(.secondary)
+                            .transition(.opacity)
+                    }
+                }
             } else {
                 MarkdownView(text: message.text)
             }

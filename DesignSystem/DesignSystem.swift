@@ -35,7 +35,11 @@ struct GlassSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            // Glass only as background: content keeps its exact colours (glassEffect on the
+            // content itself makes it vibrant, which turned the white send button grey).
+            content.background {
+                Color.clear.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            }
         } else {
             content
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
