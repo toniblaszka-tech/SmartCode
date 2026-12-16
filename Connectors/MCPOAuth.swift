@@ -257,12 +257,14 @@ public enum MCPOAuth {
     }
 
     static func canonicalResource(_ endpoint: URL) -> String {
-        var c = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)
-        c?.fragment = nil
-        c?.query = nil
-        c?.scheme = c?.scheme?.lowercased()
-        c?.host = c?.host?.lowercased()
-        return c?.string ?? endpoint.absoluteString
+        guard var c = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else { return endpoint.absoluteString }
+        c.fragment = nil
+        c.query = nil
+        let scheme = c.scheme?.lowercased()
+        let host = c.host?.lowercased()
+        c.scheme = scheme
+        c.host = host
+        return c.string ?? endpoint.absoluteString
     }
 
     static func formEncode(_ form: [String: String]) -> String {
