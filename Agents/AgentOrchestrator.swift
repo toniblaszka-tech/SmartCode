@@ -1,0 +1,253 @@
+import Foundation
+
+public struct AgentResult: Codable, Sendable, Hashable {
+    public var taskID: String
+    public var agentName: String
+    public var output: String
+    public var modelName: String
+    public var usage: TokenUsage
+    public var estimatedCostUSD: Double
+    public var durationSeconds: Double
+}
+
+/// Executes a single agent task. Production: `SmartEngineAgentExecutor`. Tests: mocks.
+public protocol AgentExecutor: Sendable {
+    func run(agent: AgentDefinition, task: AgentTask, sharedContext: String) async throws -> AgentResult
+}
+
+public enum AgentTaskState: String, Codable, Sendable {
+    case pending, running, completed, failed, skipped, cancelled
+}
+
+/// Visible progress events — actual work steps and results, never hidden model reasoning.
+public enum OrchestratorEvent: Sendable, Equatable {
+    case planReady(ExecutionPlan)
+    case taskStarted(id: String, agent: String)
+    case taskRetrying(id: String, attempt: Int)
+    case taskCompleted(AgentResult)
+    case taskFailed(id: String, message: String)
+    case taskSkipped(id: String)
+    case paused
+    case resumed
+    case finished(succeeded: Int, failed: Int)
+}
+
+public struct OrchestratorLimits: Sendable, Equatable {
+    public var maxParallel = 3
+    public var maxTasks = 12
+    public var maxRetries = 1
+    public var totalTimeoutSeconds: Double = 1_800
+    public var costLimitUSD: Double = 2
+    public init() {}
+}
+
+/// Multi-agent orchestrator: dependency-aware parallel execution with retries,
+/// per-task and total timeouts, cost control, pause/resume and cancellation.
+public actor AgentOrchestrator {
+    public nonisolated let events: AsyncStream<OrchestratorEvent>
+    private let continuation: AsyncStream<OrchestratorEvent>.Continuation
+    private let limits: OrchestratorLimits
+    private(set) var states: [String: AgentTaskState] = [:]
+    private var paused = false
+    private var spentUSD = 0.0
+
+    public init(limits: OrchestratorLimits = OrchestratorLimits()) {
+        self.limits = limits
+        (events, continuation) = AsyncStream.makeStream(of: OrchestratorEvent.self, bufferingPolicy: .unbounded)
+    }
+
+    public func pause() { paused = true; continuation.yield(.paused) }
+    public func resume() { paused = false; continuation.yield(.resumed) }
+    public func state(of id: String) -> AgentTaskState? { states[id] }
+
+    /// Runs the plan. Cancel the calling Task to abort everything.
+    public func run(plan: ExecutionPlan, agents: [AgentDefinition], executor: AgentExecutor) async throws -> [AgentResult] {
+        let byRole = Dictionary(agents.map { ($0.role, $0) }, uniquingKeysWith: { a, _ in a })
+        try plan.validate(knownRoles: Set(byRole.keys), maxTasks: limits.maxTasks)
+        continuation.yield(.planReady(plan))
+        for t in plan.tasks { states[t.id] = .pending }
+
+        let deadline = Date().addingTimeInterval(limits.totalTimeoutSeconds)
+        var results: [String: AgentResult] = [:]
+        let tasksByID = Dictionary(uniqueKeysWithValues: plan.tasks.map { ($0.id, $0) })
+
+        do {
+            try await withThrowingTaskGroup(of: (String, Result<AgentResult, Error>).self) { group in
+                var running = 0
+                func startReady() async throws {
+                    while paused {
+                        try Task.checkCancellation()
+                        try await Task.sleep(nanoseconds: 300_000_000)
+                    }
+                    for task in plan.tasks where states[task.id] == .pending && running < limits.maxParallel {
+                        let deps = task.dependsOn.map { states[$0] }
+                        if deps.contains(where: { $0 == .failed || $0 == .skipped || $0 == .cancelled }) {
+                            markSkipped(task.id, tasksByID: tasksByID)
+                            continue
+                        }
+                        guard deps.allSatisfy({ $0 == .completed }) else { continue }
+                        guard let agent = byRole[task.agentRole] else { continue }
+                        states[task.id] = .running
+                        running += 1
+                        continuation.yield(.taskStarted(id: task.id, agent: agent.name))
+                        let context = Self.sharedContext(goal: plan.goal, task: task, results: results)
+                        let maxRetries = limits.maxRetries
+                        let remaining = deadline.timeIntervalSinceNow
+                        let timeout = min(agent.maxRuntimeSeconds, max(remaining, 1))
+                        let cont = continuation
+                        group.addTask {
+                            var attempt = 0
+                            while true {
+                                do {
+                                    let r = try await withTimeout(seconds: timeout) {
+                                        try await executor.run(agent: agent, task: task, sharedContext: context)
+                                    }
+                                    return (task.id, .success(r))
+                                } catch {
+                                    if error is CancellationError || Task.isCancelled { return (task.id, .failure(CancellationError())) }
+                                    if case AIProviderError.budgetExceeded = error { return (task.id, .failure(error)) }
+                                    if case AIProviderError.apiCostsNotApproved = error { return (task.id, .failure(error)) }
+                                    attempt += 1
+                                    if attempt > maxRetries { return (task.id, .failure(error)) }
+                                    cont.yield(.taskRetrying(id: task.id, attempt: attempt))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                try await startReady()
+                while let (id, outcome) = try await group.next() {
+                    running -= 1
+                    switch outcome {
+                    case .success(let r):
+                        results[id] = r
+                        states[id] = .completed
+                        spentUSD += r.estimatedCostUSD
+                        continuation.yield(.taskCompleted(r))
+                        if spentUSD > limits.costLimitUSD {
+                            group.cancelAll()
+                            throw AIProviderError.budgetExceeded(String(format: "Agent run $%.2f / $%.2f", spentUSD, limits.costLimitUSD))
+                        }
+                    case .failure(let error):
+                        if error is CancellationError {
+                            states[id] = .cancelled
+                        } else {
+                            states[id] = .failed
+                            continuation.yield(.taskFailed(id: id, message: error.localizedDescription))
+                        }
+                    }
+                    if Date() > deadline {
+                        group.cancelAll()
+                        throw AIProviderError.budgetExceeded(String(localized: "Total time limit reached"))
+                    }
+                    try Task.checkCancellation()
+                    try await startReady()
+                }
+            }
+        } catch {
+            for (id, s) in states where s == .pending || s == .running { states[id] = .cancelled }
+            finish()
+            throw error is CancellationError ? AIProviderError.cancelled : error
+        }
+
+        // Tasks blocked by failed dependencies that were never reached.
+        for task in plan.tasks where states[task.id] == .pending { markSkipped(task.id, tasksByID: tasksByID) }
+        finish()
+        return plan.tasks.compactMap { results[$0.id] }
+    }
+
+    private func markSkipped(_ id: String, tasksByID: [String: AgentTask]) {
+        guard states[id] == .pending else { return }
+        states[id] = .skipped
+        continuation.yield(.taskSkipped(id: id))
+    }
+
+    private func finish() {
+        let ok = states.values.filter { $0 == .completed }.count
+        let failed = states.values.filter { $0 == .failed }.count
+        continuation.yield(.finished(succeeded: ok, failed: failed))
+    }
+
+    /// Shared project context: goal + results of direct dependencies (bounded size).
+    static func sharedContext(goal: String, task: AgentTask, results: [String: AgentResult]) -> String {
+        var parts = ["Overall goal:\n\(goal)"]
+        for dep in task.dependsOn {
+            if let r = results[dep] {
+                parts.append("Result of \(r.agentName) (\(dep)):\n\(r.output.prefix(12_000))")
+            }
+        }
+        return parts.joined(separator: "\n\n---\n\n")
+    }
+}
+
+/// Runs `operation` with a timeout.
+public func withTimeout<T: Sendable>(seconds: Double, _ operation: @escaping @Sendable () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(nanoseconds: UInt64(max(seconds, 0.001) * 1_000_000_000))
+            throw AIProviderError.server(String(localized: "Time limit of \(Int(seconds)) s exceeded"))
+        }
+        defer { group.cancelAll() }
+        guard let result = try await group.next() else { throw CancellationError() }
+        return result
+    }
+}
+
+/// Production executor: lets the Smart Engine choose (or uses the agent's preferred model).
+public struct SmartEngineAgentExecutor: AgentExecutor {
+    let engine: SmartEngine
+    let candidates: @Sendable () async -> [AIModel]
+    let preferences: RoutingPreferences
+    let limits: CostLimits
+    let projectID: UUID?
+
+    public init(engine: SmartEngine, candidates: @escaping @Sendable () async -> [AIModel],
+                preferences: RoutingPreferences, limits: CostLimits, projectID: UUID?) {
+        self.engine = engine
+        self.candidates = candidates
+        self.preferences = preferences
+        self.limits = limits
+        self.projectID = projectID
+    }
+
+    public func run(agent: AgentDefinition, task: AgentTask, sharedContext: String) async throws -> AgentResult {
+        let messages = [ChatMessage(role: .user, text: "\(sharedContext)\n\n---\n\nYour task (\(task.title)):\n\(task.instructions)")]
+        let models = await candidates()
+        let decision: RoutingDecision?
+        let model: AIModel
+        if let preferred = agent.preferredModelID, let m = models.first(where: { $0.id == preferred }) {
+            model = m
+            decision = nil
+        } else {
+            let plan = try await engine.plan(messages: messages, candidates: models, preferences: preferences)
+            model = plan.decision.model
+            decision = plan.decision
+        }
+        let request = ChatRequest(model: model, messages: messages, systemPrompt: agent.systemPrompt,
+                                  maxOutputTokens: agent.maxOutputTokens)
+        let worstCase = CostManager().estimateCost(model: model, inputTokens: ContextManager.estimateTokens(messages),
+                                                   outputTokens: agent.maxOutputTokens)
+        if worstCase > agent.costLimitUSD {
+            throw AIProviderError.budgetExceeded(String(format: "%@ ≈ $%.2f > $%.2f", agent.name, worstCase, agent.costLimitUSD))
+        }
+        let collector = TextCollector()
+        let started = Date()
+        let result = try await engine.execute(request, decision: decision, limits: limits, projectID: projectID,
+                                              agentName: agent.name, kind: agent.kind) { event in
+            if case .textDelta(let t) = event { await collector.append(t) }
+        }
+        let cost = CostManager().estimateCost(model: result.model, inputTokens: result.usage.inputTokens,
+                                              outputTokens: result.usage.outputTokens)
+        return AgentResult(taskID: task.id, agentName: agent.name, output: await collector.text,
+                           modelName: result.model.displayName, usage: result.usage,
+                           estimatedCostUSD: cost, durationSeconds: Date().timeIntervalSince(started))
+    }
+}
+
+public actor TextCollector {
+    public private(set) var text = ""
+    public init() {}
+    public func append(_ s: String) { text += s }
+}
