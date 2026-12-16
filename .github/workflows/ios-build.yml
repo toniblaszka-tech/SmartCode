@@ -56,6 +56,20 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
 
+      - name: Publish error list to branch ci-results
+        if: failure()
+        run: |
+          cp errors.txt /tmp/errors.txt
+          tail -400 build.log | sed "s|$GITHUB_WORKSPACE/||" > /tmp/build-tail.txt
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-results
+          git rm -rfq . && git clean -fdxq
+          cp /tmp/errors.txt /tmp/build-tail.txt .
+          echo "${{ github.sha }}" > commit.txt
+          git add errors.txt build-tail.txt commit.txt
+          git commit -qm "Build errors for ${{ github.sha }}"
+          git push -f origin ci-results
+
       - name: Upload error list
         if: failure()
         uses: actions/upload-artifact@v4
