@@ -14,6 +14,32 @@ struct ComposerView: View {
     @State private var showVoiceMode = false
     @FocusState private var focused: Bool
     @Environment(AppState.self) private var app
+    @State private var showConnectors = false
+
+    private var effortBinding: Binding<String> {
+        Binding(get: { app.settings.data.reasoningEffortRaw ?? "auto" },
+                set: { app.settings.data.reasoningEffortRaw = $0 == "auto" ? nil : $0; Haptics.tap() })
+    }
+
+    @ViewBuilder private var effortPicker: some View {
+        Picker(String(localized: "Thinking"), selection: effortBinding) {
+            Label("Auto", systemImage: "sparkles").tag("auto")
+            ForEach(ReasoningEffort.allCases, id: \.rawValue) { e in
+                Label(e.title, systemImage: e.icon).tag(e.rawValue)
+            }
+        }
+    }
+
+    @ViewBuilder private var connectorToggles: some View {
+        ForEach(app.connectors.connected) { c in
+            Toggle(isOn: Binding(get: { c.enabled }, set: { v in app.connectors.update(c.id) { $0.enabled = v } })) {
+                Label(c.name, systemImage: c.icon)
+            }
+        }
+        Button { showConnectors = true } label: {
+            Label(String(localized: "Manage connectors…"), systemImage: "point.3.connected.trianglepath.dotted")
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
@@ -72,6 +98,16 @@ struct ComposerView: View {
                     Button { vm.setSelection(vm.selection == .deepResearch ? .auto : .deepResearch) } label: {
                         Label("Deep Research", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
                     }
+                    Menu {
+                        effortPicker
+                    } label: {
+                        Label(String(localized: "Thinking effort"), systemImage: "brain")
+                    }
+                    Menu {
+                        connectorToggles
+                    } label: {
+                        Label(String(localized: "Connectors"), systemImage: "point.3.connected.trianglepath.dotted")
+                    }
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 17, weight: .medium))
@@ -80,10 +116,29 @@ struct ComposerView: View {
                 .accessibilityLabel(String(localized: "Add attachment"))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    if vm.selection == .deepResearch {
-                        Label("Deep Research", systemImage: "globe.europe.africa")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.blue)
+                    let effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:))
+                    let active = app.connectors.connected.filter(\.enabled)
+                    if vm.selection == .deepResearch || effort != nil || !active.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                if vm.selection == .deepResearch {
+                                    ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: .blue)
+                                }
+                                if let effort {
+                                    Menu { effortPicker } label: {
+                                        ComposerChip(title: effort.title, icon: effort.icon, tint: .purple)
+                                    }
+                                    .accessibilityIdentifier("effortChip")
+                                }
+                                if !active.isEmpty {
+                                    Menu { connectorToggles } label: {
+                                        ComposerChip(title: active.count == 1 ? active[0].name : "\(active[0].name) +\(active.count - 1)",
+                                                     icon: "point.3.connected.trianglepath.dotted", tint: .teal)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.top, 4)
                     }
                     TextField(String(localized: "Ask anything"), text: $vm.input, axis: .vertical)
                         .lineLimit(1...8)
@@ -145,6 +200,14 @@ struct ComposerView: View {
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.pdf, .plainText, .sourceCode, .json, .commaSeparatedText, .text],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { urls.forEach(vm.addFile(url:)) }
+        }
+        .sheet(isPresented: $showConnectors) {
+            NavigationStack {
+                ConnectorsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { showConnectors = false } }
+                    }
+            }
         }
         .fullScreenCover(isPresented: $showVoiceMode) {
             VoiceModeView(vm: vm)
@@ -253,5 +316,41 @@ struct CameraPicker: UIViewControllerRepresentable {
         }
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+
+struct ComposerChip: View {
+    let title: String
+    let icon: String
+    let tint: Color
+    var body: some View {
+        Label(title, systemImage: icon)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(tint.opacity(0.14), in: Capsule())
+            .foregroundStyle(tint)
+    }
+}
+
+extension ReasoningEffort {
+    var title: String {
+        switch self {
+        case .low: return String(localized: "Low")
+        case .medium: return String(localized: "Medium")
+        case .high: return String(localized: "High")
+        case .xhigh: return String(localized: "Extra high")
+        case .max: return String(localized: "Max")
+        }
+    }
+    var icon: String {
+        switch self {
+        case .low: return "hare"
+        case .medium: return "brain"
+        case .high: return "brain.head.profile"
+        case .xhigh: return "bolt"
+        case .max: return "flame"
+        }
     }
 }

@@ -77,13 +77,22 @@ public struct AnthropicProvider: AIProvider {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    var urlRequest = try await baseRequest(baseURL.appendingPathComponent("messages"), requireConsent: true)
-                    urlRequest.httpMethod = "POST"
-                    urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
-                    urlRequest.httpBody = try JSON.data(Self.messagesBody(request))
-                    let (lines, response) = try await transport.lines(for: urlRequest)
-                    guard (200..<300).contains(response.statusCode) else {
-                        throw Self.error(status: response.statusCode, body: await transport.collectBody(lines))
+                    var attempt = request
+                    var lines: AsyncThrowingStream<String, Error>
+                    while true {
+                        var urlRequest = try await baseRequest(baseURL.appendingPathComponent("messages"), requireConsent: true)
+                        urlRequest.httpMethod = "POST"
+                        urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
+                        urlRequest.httpBody = try JSON.data(Self.messagesBody(attempt))
+                        let (l, response) = try await transport.lines(for: urlRequest)
+                        if (200..<300).contains(response.statusCode) { lines = l; break }
+                        let body = await transport.collectBody(l)
+                        // A model that rejects the effort level is retried one level lower, then without.
+                        if let effort = attempt.reasoningEffort, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
+                            attempt.reasoningEffort = effort.lower
+                            continue
+                        }
+                        throw Self.error(status: response.statusCode, body: body)
                     }
                     var parser = SSEParser()
                     var state = StreamState()
@@ -108,6 +117,9 @@ public struct AnthropicProvider: AIProvider {
         var usage = TokenUsage()
         var stopReason: String?
         var toolBlocks: [Int: (id: String, name: String, json: String)] = [:]
+        /// Thinking blocks are kept (text + signature) so they can be echoed back after tool use.
+        var thinkingBlocks: [Int: (thinking: String, signature: String)] = [:]
+        var redactedBlocks: [Int: String] = [:]
     }
 
     static func handle(_ json: [String: Any], state: inout StreamState,
@@ -122,6 +134,14 @@ public struct AnthropicProvider: AIProvider {
             case "tool_use":
                 if let index = json["index"] as? Int {
                     state.toolBlocks[index] = (block?["id"] as? String ?? "", block?["name"] as? String ?? "", "")
+                }
+            case "thinking":
+                if let index = json["index"] as? Int {
+                    state.thinkingBlocks[index] = (block?["thinking"] as? String ?? "", block?["signature"] as? String ?? "")
+                }
+            case "redacted_thinking":
+                if let index = json["index"] as? Int, let data = block?["data"] as? String {
+                    state.redactedBlocks[index] = data
                 }
             case "server_tool_use":
                 continuation.yield(.status(String(localized: "Searching the web…")))
@@ -138,6 +158,14 @@ public struct AnthropicProvider: AIProvider {
             switch delta?["type"] as? String {
             case "text_delta":
                 if let text = delta?["text"] as? String { continuation.yield(.textDelta(text)) }
+            case "thinking_delta":
+                if let index = json["index"] as? Int, let t = delta?["thinking"] as? String {
+                    state.thinkingBlocks[index]?.thinking += t
+                }
+            case "signature_delta":
+                if let index = json["index"] as? Int, let sig = delta?["signature"] as? String {
+                    state.thinkingBlocks[index]?.signature += sig
+                }
             case "input_json_delta":
                 if let index = json["index"] as? Int, let partial = delta?["partial_json"] as? String {
                     state.toolBlocks[index]?.json += partial
@@ -145,8 +173,17 @@ public struct AnthropicProvider: AIProvider {
             default: break
             }
         case "content_block_stop":
-            if let index = json["index"] as? Int, let tool = state.toolBlocks.removeValue(forKey: index) {
+            guard let index = json["index"] as? Int else { break }
+            if let tool = state.toolBlocks.removeValue(forKey: index) {
                 continuation.yield(.toolCall(ToolCall(id: tool.id, name: tool.name, argumentsJSON: tool.json.isEmpty ? "{}" : tool.json)))
+            } else if let block = state.thinkingBlocks.removeValue(forKey: index), !block.signature.isEmpty,
+                      let data = try? JSON.data(["type": "thinking", "thinking": block.thinking, "signature": block.signature]),
+                      let text = String(data: data, encoding: .utf8) {
+                continuation.yield(.opaque(provider: "anthropic", json: text))
+            } else if let redacted = state.redactedBlocks.removeValue(forKey: index),
+                      let data = try? JSON.data(["type": "redacted_thinking", "data": redacted]),
+                      let text = String(data: data, encoding: .utf8) {
+                continuation.yield(.opaque(provider: "anthropic", json: text))
             }
         case "message_delta":
             if let usage = json["usage"] as? [String: Any], let out = usage["output_tokens"] as? Int {
@@ -175,10 +212,19 @@ public struct AnthropicProvider: AIProvider {
 
     static func messagesBody(_ request: ChatRequest) -> [String: Any] {
         var messages: [[String: Any]] = []
-        for message in request.messages where message.role == .user || message.role == .assistant {
+        for message in request.messages where message.role != .system {
             var content: [[String: Any]] = []
+            let role = message.role == .assistant ? "assistant" : "user"
+            // Thinking blocks must come first in an assistant turn that used tools.
+            for part in message.parts where message.role == .assistant {
+                if case .opaque(let provider, let json) = part, provider == "anthropic", let block = JSON.object(json) {
+                    content.append(block)
+                }
+            }
             for part in message.parts {
                 switch part {
+                case .toolResult(let callID, _, let output, let isError):
+                    content.append(["type": "tool_result", "tool_use_id": callID, "content": output, "is_error": isError])
                 case .text(let t) where !t.isEmpty:
                     content.append(["type": "text", "text": t])
                 case .image(let data, let mime) where message.role == .user:
@@ -193,14 +239,20 @@ public struct AnthropicProvider: AIProvider {
                 default: break
                 }
             }
+            for part in message.parts where message.role == .assistant {
+                if case .toolUse(let call) = part {
+                    content.append(["type": "tool_use", "id": call.id, "name": call.name,
+                                    "input": JSON.object(call.argumentsJSON) ?? [String: Any]()])
+                }
+            }
             guard !content.isEmpty else { continue }
             // The Messages API requires alternating roles; merge consecutive same-role messages.
-            if let last = messages.last, last["role"] as? String == message.role.rawValue,
+            if let last = messages.last, last["role"] as? String == role,
                var lastContent = last["content"] as? [[String: Any]] {
                 lastContent += content
                 messages[messages.count - 1]["content"] = lastContent
             } else {
-                messages.append(["role": message.role.rawValue, "content": content])
+                messages.append(["role": role, "content": content])
             }
         }
         var body: [String: Any] = [
@@ -212,6 +264,10 @@ public struct AnthropicProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["system"] = systemText }
+        if let requested = request.reasoningEffort, let effort = ReasoningSupport.anthropic(requested, slug: request.model.slug) {
+            body["thinking"] = ["type": "adaptive"]
+            body["output_config"] = ["effort": effort.rawValue]
+        }
         var tools: [[String: Any]] = request.tools.map { ["name": $0.name, "description": $0.description,
                                                           "input_schema": JSON.object($0.inputSchemaJSON) ?? ["type": "object"]] }
         if request.webSearch { tools.append(["type": "web_search_20250305", "name": "web_search", "max_uses": 8]) }

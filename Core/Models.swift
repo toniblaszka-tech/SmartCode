@@ -197,6 +197,14 @@ public enum ContentPart: Codable, Sendable, Hashable {
     case text(String)
     case image(data: Data, mimeType: String)
     case file(name: String, data: Data, mimeType: String)
+    /// A tool call the assistant made (only inside one tool-calling turn).
+    case toolUse(ToolCall)
+    /// The result of a tool call, sent back to the model in a `.tool` message.
+    case toolResult(callID: String, name: String, output: String, isError: Bool)
+    /// Provider-specific item that must be echoed back unchanged within the same turn
+    /// (e.g. Anthropic thinking blocks with signature, OpenAI encrypted reasoning items).
+    /// Never sent to a different provider.
+    case opaque(provider: String, json: String)
 
     public var textValue: String? {
         if case .text(let t) = self { return t }
@@ -262,8 +270,29 @@ public struct ToolCall: Codable, Sendable, Hashable {
 
 // MARK: - Requests and streaming
 
-public enum ReasoningEffort: String, Codable, Sendable {
-    case low, medium, high
+public enum ReasoningEffort: String, Codable, Sendable, CaseIterable {
+    case low, medium, high, xhigh, max
+
+    /// Next lower level, used when a model rejects the requested one.
+    public var lower: ReasoningEffort? {
+        switch self {
+        case .max: return .xhigh
+        case .xhigh: return .high
+        case .high: return .medium
+        case .medium: return .low
+        case .low: return nil
+        }
+    }
+
+    /// Suggested output budget: thinking counts towards the output limit.
+    public var outputTokenBudget: Int {
+        switch self {
+        case .low: return 8_000
+        case .medium: return 16_000
+        case .high: return 32_000
+        case .xhigh, .max: return 64_000
+        }
+    }
 }
 
 public struct ChatRequest: Sendable {
@@ -319,6 +348,8 @@ public enum StreamEvent: Sendable, Equatable {
     /// Visible progress such as "Searching the web…" (never hidden model reasoning).
     case status(String)
     case sources([SourceRef])
+    /// Provider item to echo back in a follow-up tool turn (see `ContentPart.opaque`).
+    case opaque(provider: String, json: String)
     case completed(stopReason: String?)
 }
 

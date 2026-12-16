@@ -86,11 +86,20 @@ public struct CompatibleProvider: AIProvider {
                     if id == .openrouter {
                         urlRequest.setValue("SmartCode", forHTTPHeaderField: "X-Title")
                     }
-                    urlRequest.httpBody = try JSON.data(Self.body(request))
-                    let (lines, response) = try await transport.lines(for: urlRequest)
-                    guard (200..<300).contains(response.statusCode) else {
-                        throw Self.error(status: response.statusCode, body: await transport.collectBody(lines), provider: id)
+                    var attempt = request
+                    var lines: AsyncThrowingStream<String, Error>
+                    while true {
+                        urlRequest.httpBody = try JSON.data(Self.body(attempt))
+                        let (l, response) = try await transport.lines(for: urlRequest)
+                        if (200..<300).contains(response.statusCode) { lines = l; break }
+                        let body = await transport.collectBody(l)
+                        if attempt.reasoningEffort != nil, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
+                            attempt.reasoningEffort = nil
+                            continue
+                        }
+                        throw Self.error(status: response.statusCode, body: body, provider: id)
                     }
+                    var toolCalls: [Int: (id: String, name: String, args: String)] = [:]
                     var parser = SSEParser()
                     var usage = TokenUsage()
                     var sources: [SourceRef] = []
@@ -109,6 +118,15 @@ public struct CompatibleProvider: AIProvider {
                                 outputChars += text.count
                                 continuation.yield(.textDelta(text))
                             }
+                            for call in (choice["delta"] as? [String: Any])?["tool_calls"] as? [[String: Any]] ?? [] {
+                                let index = call["index"] as? Int ?? 0
+                                let fn = call["function"] as? [String: Any]
+                                var current = toolCalls[index] ?? ("", "", "")
+                                if let id = call["id"] as? String, !id.isEmpty { current.id = id }
+                                if let name = fn?["name"] as? String, !name.isEmpty { current.name = name }
+                                if let args = fn?["arguments"] as? String { current.args += args }
+                                toolCalls[index] = current
+                            }
                             if let reason = choice["finish_reason"] as? String { finish = reason }
                         }
                         if let u = json["usage"] as? [String: Any] {
@@ -120,6 +138,11 @@ public struct CompatibleProvider: AIProvider {
                         } else if let urls = json["citations"] as? [String], sources.isEmpty {
                             sources = urls.map { SourceRef(title: $0, url: $0) }
                         }
+                    }
+                    for index in toolCalls.keys.sorted() {
+                        guard let call = toolCalls[index], !call.name.isEmpty else { continue }
+                        continuation.yield(.toolCall(ToolCall(id: call.id.isEmpty ? "call_\(index)" : call.id,
+                                                              name: call.name, argumentsJSON: call.args.isEmpty ? "{}" : call.args)))
                     }
                     if !sources.isEmpty { continuation.yield(.sources(sources)) }
                     if usage.outputTokens == 0 {
@@ -144,7 +167,23 @@ public struct CompatibleProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { messages.append(["role": "system", "content": systemText]) }
-        for m in request.messages where m.role == .user || m.role == .assistant {
+        for m in request.messages where m.role != .system {
+            if m.role == .tool {
+                for part in m.parts {
+                    if case .toolResult(let callID, _, let output, _) = part {
+                        messages.append(["role": "tool", "tool_call_id": callID, "content": output])
+                    }
+                }
+                continue
+            }
+            let calls: [[String: Any]] = m.parts.compactMap { part in
+                guard case .toolUse(let call) = part else { return nil }
+                return ["id": call.id, "type": "function", "function": ["name": call.name, "arguments": call.argumentsJSON]]
+            }
+            if m.role == .assistant, !calls.isEmpty {
+                messages.append(["role": "assistant", "content": m.text.isEmpty ? (NSNull() as Any) : (m.text as Any), "tool_calls": calls])
+                continue
+            }
             let images = m.parts.compactMap { part -> String? in
                 if case .image(let data, let mime) = part, m.role == .user { return "data:\(mime);base64,\(data.base64EncodedString())" }
                 return nil
@@ -172,7 +211,13 @@ public struct CompatibleProvider: AIProvider {
         ]
         if let effort = request.reasoningEffort, request.model.capabilities.contains(.reasoning),
            request.model.provider == .gemini || request.model.provider == .xai {
-            body["reasoning_effort"] = effort.rawValue
+            body["reasoning_effort"] = ReasoningSupport.compatible(effort)
+        }
+        if !request.tools.isEmpty, request.model.capabilities.contains(.toolCalling) {
+            body["tools"] = request.tools.map { tool -> [String: Any] in
+                ["type": "function", "function": ["name": tool.name, "description": tool.description,
+                                                  "parameters": JSON.object(tool.inputSchemaJSON) ?? ["type": "object"]]]
+            }
         }
         return body
     }

@@ -48,6 +48,7 @@ final class AppState {
     let worker: WorkerClient
     let sync: SyncService
     let plugins = PluginStore()
+    let connectors = ConnectorStore()
 
     private(set) var models: [AIModel] = []
     private(set) var modelErrors: [ProviderID: String] = [:]

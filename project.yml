@@ -33,6 +33,7 @@ targets:
       - SmartEngine
       - Agents
       - Authentication/OAuth
+      - Connectors
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.kit
@@ -56,6 +57,7 @@ targets:
       - Workers
       - Plugins
       - Tools
+      - Integrations
       - Resources
     dependencies:
       - target: SmartCodeKit

@@ -55,6 +55,13 @@ struct MessageView: View {
                 }
             } else {
                 MarkdownView(text: message.text)
+                if message.isComplete {
+                    let files = ProjectExport.files(in: message.text)
+                    if ProjectExport.shouldOffer(files) {
+                        ProjectFilesCard(files: files)
+                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    }
+                }
             }
             if let error = message.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary)

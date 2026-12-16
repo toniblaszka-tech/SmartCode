@@ -42,6 +42,8 @@ struct SettingsData: Codable, Equatable {
     /// saved settings still decode.
     var voiceEngine: String?
     var realtimeVoice: String?
+    /// Thinking effort ("low" … "max"); nil = Auto (SmartCode decides). Optional for older saved settings.
+    var reasoningEffortRaw: String?
     var notificationsEnabled = false
     // Security
     var faceIDEnabled = false

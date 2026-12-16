@@ -81,6 +81,10 @@ struct ChatView: View {
                 .accessibilityIdentifier("newChatButton")
             }
         }
+        .sheet(item: Binding(get: { vm.toolApproval },
+                             set: { if $0 == nil, vm.toolApproval != nil { vm.resolveApproval(.deny) } })) { request in
+            ToolApprovalSheet(request: request) { vm.resolveApproval($0) }
+        }
         .sheet(isPresented: $showModelPicker) {
             ModelPickerSheet(selection: vm.selection) { vm.setSelection($0) }
                 .presentationDetents([.medium, .large])

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Connectors (MCP) like Claude/ChatGPT: GitHub, Context7, DeepWiki, Microsoft Learn, Cloudflare Docs, Hugging Face, Notion, Linear, Sentry, Vercel, Supabase, Stripe, custom servers; OAuth with dynamic registration; approval sheet for write actions.
+- Tool calling for OpenAI (Responses), Anthropic and OpenAI-compatible providers, incl. echoing reasoning/thinking items.
+- Thinking effort picker (Auto, Low … Max) mapped per model (GPT-6 Astra up to max, Claude adaptive thinking + effort).
+- Project export: files from answers as ZIP, live website preview, file browser; /website and /project plugins.
+- CI runs SmartCodeKit tests (incl. live MCP servers) after the build.
+
 ## [1.0.0] – 2026-12-16 (Entwicklungsstand, noch nicht veröffentlicht)
 
 ### Hinzugefügt

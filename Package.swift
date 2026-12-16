@@ -15,7 +15,7 @@ let package = Package(
         .target(
             name: "SmartCodeKit",
             path: ".",
-            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth"]
+            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth", "Connectors"]
         ),
         .testTarget(
             name: "SmartCodeKitTests",

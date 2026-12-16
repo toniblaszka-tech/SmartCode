@@ -5650,6 +5650,876 @@
           }
         }
       }
+    },
+    "Ask before changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor Änderungen fragen"
+          }
+        }
+      }
+    },
+    "Always ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer fragen"
+          }
+        }
+      }
+    },
+    "Never ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie fragen"
+          }
+        }
+      }
+    },
+    "Repos, code, issues and pull requests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repos, Code, Issues und Pull Requests"
+          }
+        }
+      }
+    },
+    "Create a fine-grained personal access token: choose the repositories and grant Contents, Issues and Pull requests (read-only or read & write).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstelle ein „Fine-grained personal access token“: Repositories auswählen und Contents, Issues und Pull requests freigeben (nur lesen oder lesen & schreiben)."
+          }
+        }
+      }
+    },
+    "Up-to-date docs for thousands of libraries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelle Doku zu tausenden Bibliotheken"
+          }
+        }
+      }
+    },
+    "Ask questions about any public GitHub repo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen zu jedem öffentlichen GitHub-Repo"
+          }
+        }
+      }
+    },
+    "Official docs for .NET, Azure, C# and more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offizielle Doku zu .NET, Azure, C# und mehr"
+          }
+        }
+      }
+    },
+    "Workers, Pages, R2 and more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workers, Pages, R2 und mehr"
+          }
+        }
+      }
+    },
+    "Search models, datasets, Spaces and papers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle, Datasets, Spaces und Paper suchen"
+          }
+        }
+      }
+    },
+    "Read and write pages and databases": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten und Datenbanken lesen und schreiben"
+          }
+        }
+      }
+    },
+    "Issues, projects and cycles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issues, Projekte und Zyklen"
+          }
+        }
+      }
+    },
+    "Errors, stack traces and releases": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler, Stacktraces und Releases"
+          }
+        }
+      }
+    },
+    "Projects, deployments and logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte, Deployments und Logs"
+          }
+        }
+      }
+    },
+    "Database, tables, SQL and edge functions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenbank, Tabellen, SQL und Edge Functions"
+          }
+        }
+      }
+    },
+    "Customers, payments and docs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunden, Zahlungen und Doku"
+          }
+        }
+      }
+    },
+    "Please enter an https:// address of an MCP server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte gib eine https://-Adresse eines MCP-Servers ein."
+          }
+        }
+      }
+    },
+    "The token was rejected. Check it and its permissions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Token wurde abgelehnt. Prüfe ihn und seine Berechtigungen."
+          }
+        }
+      }
+    },
+    "Sign in again to use this connector.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich erneut an, um diesen Konnektor zu nutzen."
+          }
+        }
+      }
+    },
+    "Your connectors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Konnektoren"
+          }
+        }
+      }
+    },
+    "Add custom MCP server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen MCP-Server hinzufügen"
+          }
+        }
+      }
+    },
+    "Connectors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnektoren"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Documentation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumentation"
+          }
+        }
+      }
+    },
+    "Projects & notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte & Notizen"
+          }
+        }
+      }
+    },
+    "Data & payments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten & Zahlungen"
+          }
+        }
+      }
+    },
+    "%lld tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Werkzeuge"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        }
+      }
+    },
+    "Token saved – enter a new one to replace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token gespeichert – neuen eingeben zum Ersetzen"
+          }
+        }
+      }
+    },
+    "Create token": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token erstellen"
+          }
+        }
+      }
+    },
+    "Save & connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern & verbinden"
+          }
+        }
+      }
+    },
+    "Sign in with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ anmelden"
+          }
+        }
+      }
+    },
+    "Reload tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge neu laden"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde…"
+          }
+        }
+      }
+    },
+    "Use in chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Chats verwenden"
+          }
+        }
+      }
+    },
+    "Approval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe"
+          }
+        }
+      }
+    },
+    "Reset “always allow” (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Immer erlauben“ zurücksetzen (%lld)"
+          }
+        }
+      }
+    },
+    "Tools (%lld/%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge (%1$lld/%2$lld)"
+          }
+        }
+      }
+    },
+    "Read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesen"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt"
+          }
+        }
+      }
+    },
+    "Add access token (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriffstoken hinzufügen (optional)"
+          }
+        }
+      }
+    },
+    "Remove connector": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnektor entfernen"
+          }
+        }
+      }
+    },
+    "Remove %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen?"
+          }
+        }
+      }
+    },
+    "Connector removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnektor entfernt"
+          }
+        }
+      }
+    },
+    "Sign-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung"
+          }
+        }
+      }
+    },
+    "Automatic (OAuth)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch (OAuth)"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "Only add servers you trust: the AI can read what their tools return.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge nur Server hinzu, denen du vertraust: Die KI liest, was ihre Werkzeuge zurückgeben."
+          }
+        }
+      }
+    },
+    "Custom MCP server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigener MCP-Server"
+          }
+        }
+      }
+    },
+    "Allow %@ action?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Aktion erlauben?"
+          }
+        }
+      }
+    },
+    "This action can change or delete data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aktion kann Daten ändern oder löschen."
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben"
+          }
+        }
+      }
+    },
+    "Deny": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen"
+          }
+        }
+      }
+    },
+    "Always allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer erlauben"
+          }
+        }
+      }
+    },
+    "project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "projekt"
+          }
+        }
+      }
+    },
+    "%lld files · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Dateien · %2$@"
+          }
+        }
+      }
+    },
+    "+ %lld more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ %lld weitere"
+          }
+        }
+      }
+    },
+    "Preview unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Toggle desktop layout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desktop-Ansicht umschalten"
+          }
+        }
+      }
+    },
+    "Reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
+    "The project has no HTML file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Projekt enthält keine HTML-Datei."
+          }
+        }
+      }
+    },
+    "Thinking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denken"
+          }
+        }
+      }
+    },
+    "Manage connectors…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnektoren verwalten…"
+          }
+        }
+      }
+    },
+    "Thinking effort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkaufwand"
+          }
+        }
+      }
+    },
+    "Low": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedrig"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittel"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoch"
+          }
+        }
+      }
+    },
+    "Extra high": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra hoch"
+          }
+        }
+      }
+    },
+    "Max": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximal"
+          }
+        }
+      }
+    },
+    "Stopped after too many tool steps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach zu vielen Werkzeug-Schritten gestoppt."
+          }
+        }
+      }
+    },
+    "Sign-in required for this connector.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Konnektor ist eine Anmeldung nötig."
+          }
+        }
+      }
+    },
+    "Unexpected server response: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwartete Server-Antwort: %@"
+          }
+        }
+      }
+    },
+    "This server uses an MCP version SmartCode doesn't support yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Server nutzt eine MCP-Version, die SmartCode noch nicht unterstützt."
+          }
+        }
+      }
+    },
+    "The server does not support %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server unterstützt %@ nicht."
+          }
+        }
+      }
+    },
+    "Protocol version negotiation failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aushandeln der Protokollversion fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "The service does not publish an OAuth sign-in for apps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dienst bietet keine OAuth-Anmeldung für Apps an."
+          }
+        }
+      }
+    },
+    "This service only allows pre-approved apps to sign in. Use an access token if the service offers one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Dienst erlaubt die Anmeldung nur für vorab freigegebene Apps. Nutze einen Zugriffstoken, falls der Dienst einen anbietet."
+          }
+        }
+      }
+    },
+    "App registration was rejected: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Registrierung abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "The service does not support secure sign-in (PKCE).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dienst unterstützt keine sichere Anmeldung (PKCE)."
+          }
+        }
+      }
+    },
+    "Sign-in failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Sign-in response could not be verified and was discarded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmelde-Antwort konnte nicht geprüft werden und wurde verworfen."
+          }
+        }
+      }
+    },
+    "Token request failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token-Anfrage fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Plugins & Skills": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins & Skills"
+          }
+        }
+      }
+    },
+    "Website Builder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website-Builder"
+          }
+        }
+      }
+    },
+    "Complete website as ZIP with live preview.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komplette Website als ZIP mit Live-Vorschau."
+          }
+        }
+      }
+    },
+    "Project Scaffold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt-Gerüst"
+          }
+        }
+      }
+    },
+    "Full starter project with all files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komplettes Starter-Projekt mit allen Dateien."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

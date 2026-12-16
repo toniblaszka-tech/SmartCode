@@ -107,10 +107,18 @@ public struct OpenAIProvider: AIProvider {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let urlRequest = try await makeResponsesRequest(request)
-                    let (lines, response) = try await transport.lines(for: urlRequest)
-                    guard (200..<300).contains(response.statusCode) else {
-                        let body = await transport.collectBody(lines)
+                    // If a model rejects the requested effort, retry one level lower (then without).
+                    var attempt = request
+                    var lines: AsyncThrowingStream<String, Error>
+                    while true {
+                        let urlRequest = try await makeResponsesRequest(attempt)
+                        let (l, response) = try await transport.lines(for: urlRequest)
+                        if (200..<300).contains(response.statusCode) { lines = l; break }
+                        let body = await transport.collectBody(l)
+                        if let effort = attempt.reasoningEffort, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
+                            attempt.reasoningEffort = effort.lower
+                            continue
+                        }
                         throw Self.error(status: response.statusCode, body: body, mode: accessMode)
                     }
                     var parser = SSEParser()
@@ -146,6 +154,13 @@ public struct OpenAIProvider: AIProvider {
         switch type {
         case "response.output_text.delta":
             if let delta = json["delta"] as? String { continuation.yield(.textDelta(delta)) }
+        case "response.output_item.done":
+            // Encrypted reasoning items are echoed back in follow-up tool turns (store=false).
+            if let item = json["item"] as? [String: Any], item["type"] as? String == "reasoning",
+               item["encrypted_content"] is String, let data = try? JSON.data(item),
+               let text = String(data: data, encoding: .utf8) {
+                continuation.yield(.opaque(provider: "openai", json: text))
+            }
         case "response.output_item.added":
             if let item = json["item"] as? [String: Any], item["type"] as? String == "function_call",
                let itemID = item["id"] as? String {
@@ -222,7 +237,22 @@ public struct OpenAIProvider: AIProvider {
     static func responsesBody(_ request: ChatRequest) -> [String: Any] {
         var input: [[String: Any]] = []
         for message in request.messages where message.role != .system {
+            if message.role == .tool {
+                for part in message.parts {
+                    if case .toolResult(let callID, _, let output, _) = part {
+                        input.append(["type": "function_call_output", "call_id": callID, "output": output])
+                    }
+                }
+                continue
+            }
             let isAssistant = message.role == .assistant
+            if isAssistant {
+                for part in message.parts {
+                    if case .opaque(let provider, let json) = part, provider == "openai", let item = JSON.object(json) {
+                        input.append(item)
+                    }
+                }
+            }
             var content: [[String: Any]] = []
             for part in message.parts {
                 switch part {
@@ -239,6 +269,13 @@ public struct OpenAIProvider: AIProvider {
             if !content.isEmpty {
                 input.append(["role": isAssistant ? "assistant" : "user", "content": content])
             }
+            if isAssistant {
+                for part in message.parts {
+                    if case .toolUse(let call) = part {
+                        input.append(["type": "function_call", "call_id": call.id, "name": call.name, "arguments": call.argumentsJSON])
+                    }
+                }
+            }
         }
         var body: [String: Any] = [
             "model": request.model.slug,
@@ -250,8 +287,11 @@ public struct OpenAIProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["instructions"] = systemText }
-        if let effort = request.reasoningEffort, request.model.capabilities.contains(.reasoning) {
+        if let requested = request.reasoningEffort, request.model.capabilities.contains(.reasoning),
+           let effort = ReasoningSupport.openAI(requested, slug: request.model.slug) {
             body["reasoning"] = ["effort": effort.rawValue]
+            // Needed to continue reasoning across tool calls without server-side storage.
+            if !request.tools.isEmpty { body["include"] = ["reasoning.encrypted_content"] }
         }
         var tools: [[String: Any]] = request.tools.map { tool -> [String: Any] in
             ["type": "function", "name": tool.name, "description": tool.description,

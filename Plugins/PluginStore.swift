@@ -65,8 +65,14 @@ final class PluginStore {
             enabled = Set(PluginCatalog.all.filter { $0.command != nil }.map(\.id))
             save()
         }
-        // New catalog plugins appear automatically (not enabled).
-        for p in PluginCatalog.all where !installed.contains(where: { $0.id == p.id }) { installed.append(p) }
+        // New catalog plugins appear automatically; slash commands are ready to use.
+        var added = false
+        for p in PluginCatalog.all where !installed.contains(where: { $0.id == p.id }) {
+            installed.append(p)
+            if p.command != nil { enabled.insert(p.id) }
+            added = true
+        }
+        if added { save() }
     }
 
     private func save() {
@@ -154,6 +160,10 @@ enum PluginCatalog {
     }
 
     static let all: [SmartPlugin] = [
+        make("website", "Website Builder", "globe", "website", "Complete website as ZIP with live preview.",
+             "Build a complete, polished website as a multi-file project: index.html plus css/style.css, js/main.js and further pages if useful, and README.md. Put `File: path` on its own line before every code block. Modern, responsive design (mobile first, CSS grid/flex, custom properties, light/dark), semantic and accessible HTML, meta and Open Graph tags, smooth but subtle animations, realistic content instead of lorem ipsum, no external build step. Ask at most one question first only if the purpose is unclear; otherwise build it directly.", category: "Projects"),
+        make("app", "Project Scaffold", "shippingbox", "project", "Full starter project with all files.",
+             "Create a complete, runnable starter project for what the user describes (pick a sensible, current stack if none is given). Output every file with a `File: path` line before its code block, including config files, README.md with setup and run commands, and .gitignore. Keep it minimal but production-ready.", category: "Projects"),
         make("review", "Code Review", "checkmark.seal", "review", "Finds bugs, risks and style issues.",
              "Review the code like a senior engineer. List findings ordered by severity (Critical, Major, Minor) with line references, explain why, and give a corrected snippet for each. End with a short verdict."),
         make("fix", "Bug Fixer", "ladybug", "fix", "Finds the root cause and fixes it.",

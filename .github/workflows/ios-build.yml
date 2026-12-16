@@ -78,6 +78,32 @@ jobs:
           name: build-errors
           path: errors.txt
 
+      - name: Kit tests (incl. live MCP servers)
+        id: kittests
+        continue-on-error: true
+        env:
+          LIVE_MCP: "1"
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee kit-tests.log | tail -60
+
+      - name: Publish test log to branch ci-results
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -f kit-tests.log ] || exit 0
+          grep -E "error:|failed|passed|skipped|LIVE|Executed|XCTAssert|Test Case .* (failed)" kit-tests.log | sed "s|$GITHUB_WORKSPACE/||" | tail -300 > /tmp/tests.txt || true
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git fetch -q origin ci-results || true
+          rm -rf /tmp/ci && git worktree add -q /tmp/ci origin/ci-results 2>/dev/null || { mkdir -p /tmp/ci; }
+          cd /tmp/ci
+          [ -d .git ] || [ -f .git ] || { git init -q; git checkout -q -b ci-results; }
+          cp /tmp/tests.txt tests.txt
+          echo "${{ github.sha }}" > tests-commit.txt
+          git add tests.txt tests-commit.txt
+          git commit -qm "Kit tests for ${{ github.sha }}" || true
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-results
+
       - name: Package IPA
         run: |
           mkdir -p Payload
