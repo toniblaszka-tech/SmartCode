@@ -1,0 +1,3956 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {},
+    "%@ %@": {},
+    "%@ (%@)": {},
+    "%@ is larger than 25 MB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist größer als 25 MB."
+          }
+        }
+      }
+    },
+    "%@ is not UTF-8 text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist kein UTF-8-Text."
+          }
+        }
+      }
+    },
+    "%@ is not a valid PDF.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist kein gültiges PDF."
+          }
+        }
+      }
+    },
+    "%@ · %@": {},
+    "%@: this file type is not supported. Use PDF or text files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Dieser Dateityp wird nicht unterstützt. Verwende PDF- oder Textdateien."
+          }
+        }
+      }
+    },
+    "%lld active · %lld waiting · %lld failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aktiv · %lld wartend · %lld fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "%lld files written by Work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien von Work geschrieben"
+          }
+        }
+      }
+    },
+    "%lld recent errors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aktuelle Fehler"
+          }
+        }
+      }
+    },
+    "%lld requests · %lld tokens · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Anfragen · %lld Tokens · %@"
+          }
+        }
+      }
+    },
+    "A focused agent can work through this step by step.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein fokussierter Agent kann das Schritt für Schritt bearbeiten."
+          }
+        }
+      }
+    },
+    "A normal answer is sufficient.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine normale Antwort reicht aus."
+          }
+        }
+      }
+    },
+    "A provider is currently unreachable.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Anbieter ist derzeit nicht erreichbar."
+          }
+        }
+      }
+    },
+    "A team of agents plans, builds and reviews.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Agenten-Team plant, entwickelt und prüft."
+          }
+        }
+      }
+    },
+    "API": {},
+    "API Connections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Verbindungen"
+          }
+        }
+      }
+    },
+    "API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel"
+          }
+        }
+      }
+    },
+    "API keys (optional, billed)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel (optional, kostenpflichtig)"
+          }
+        }
+      }
+    },
+    "API usage is billed by the provider to your own key. It stays off until you enable it in API Connections.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Nutzung wird vom Anbieter über deinen eigenen Schlüssel abgerechnet. Sie bleibt aus, bis du sie unter API-Verbindungen aktivierst."
+          }
+        }
+      }
+    },
+    "About SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über SmartCode"
+          }
+        }
+      }
+    },
+    "Access token": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriffstoken"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Active agents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Agenten"
+          }
+        }
+      }
+    },
+    "Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Anthropic API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic-API-Schlüssel hinzufügen"
+          }
+        }
+      }
+    },
+    "Add OpenAI API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-API-Schlüssel hinzufügen"
+          }
+        }
+      }
+    },
+    "Add attachment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhang hinzufügen"
+          }
+        }
+      }
+    },
+    "Add favorite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Favoriten"
+          }
+        }
+      }
+    },
+    "Add item": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eintrag hinzufügen"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweitert"
+          }
+        }
+      }
+    },
+    "Agent": {},
+    "Agent limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten-Limits"
+          }
+        }
+      }
+    },
+    "Agent results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten-Ergebnisse"
+          }
+        }
+      }
+    },
+    "Agent runtime": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten-Laufzeit"
+          }
+        }
+      }
+    },
+    "Agents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten"
+          }
+        }
+      }
+    },
+    "Agents & Workers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents & Workers"
+          }
+        }
+      }
+    },
+    "All data was deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten wurden gelöscht."
+          }
+        }
+      }
+    },
+    "Allow %@ in Auto mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ im Auto-Modus erlauben"
+          }
+        }
+      }
+    },
+    "Allow in iOS Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den iOS-Einstellungen erlauben"
+          }
+        }
+      }
+    },
+    "Analyses the goal, plans, delegates and summarises.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysiert das Ziel, plant, delegiert und fasst zusammen."
+          }
+        }
+      }
+    },
+    "Anthropic API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic-API-Schlüssel"
+          }
+        }
+      }
+    },
+    "Anthropic does not allow third-party apps to sign in with Claude subscriptions. Use an Anthropic API key instead (billed separately).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic erlaubt Drittanbieter-Apps keine Anmeldung mit Claude-Abonnements. Verwende stattdessen einen Anthropic-API-Schlüssel (separat abgerechnet)."
+          }
+        }
+      }
+    },
+    "Anthropic policy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richtlinie von Anthropic"
+          }
+        }
+      }
+    },
+    "App version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Version"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "Application": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anwendung"
+          }
+        }
+      }
+    },
+    "Applies to paid API usage. Requests are stopped automatically when a limit would be exceeded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für kostenpflichtige API-Nutzung. Anfragen werden automatisch gestoppt, wenn ein Limit überschritten würde."
+          }
+        }
+      }
+    },
+    "Approve & start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeben & starten"
+          }
+        }
+      }
+    },
+    "Archive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivieren"
+          }
+        }
+      }
+    },
+    "Archived (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiviert (%lld)"
+          }
+        }
+      }
+    },
+    "Artificial Intelligence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Künstliche Intelligenz"
+          }
+        }
+      }
+    },
+    "Attachment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhang"
+          }
+        }
+      }
+    },
+    "Audit log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audit-Log"
+          }
+        }
+      }
+    },
+    "Authorize": {},
+    "Auto (Smart Engine)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto (Smart Engine)"
+          }
+        }
+      }
+    },
+    "Auto Engine": {},
+    "Automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        }
+      }
+    },
+    "Available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfügbar"
+          }
+        }
+      }
+    },
+    "Binary file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binärdatei"
+          }
+        }
+      }
+    },
+    "Branch from here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab hier verzweigen"
+          }
+        }
+      }
+    },
+    "Built-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriert"
+          }
+        }
+      }
+    },
+    "By model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Modell"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change in iOS Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den iOS-Einstellungen ändern"
+          }
+        }
+      }
+    },
+    "ChatGPT": {},
+    "ChatGPT plan usage is unavailable for this account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT-Abonutzung ist für dieses Konto nicht verfügbar."
+          }
+        }
+      }
+    },
+    "ChatGPT plan usage was not granted for this sign-in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ChatGPT-Abonutzung wurde bei dieser Anmeldung nicht freigegeben."
+          }
+        }
+      }
+    },
+    "Chats": {},
+    "Chats are stored locally on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats werden lokal auf diesem Gerät gespeichert."
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen"
+          }
+        }
+      }
+    },
+    "Claude": {},
+    "Claude models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Modelle"
+          }
+        }
+      }
+    },
+    "Claude subscription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude-Abonnement"
+          }
+        }
+      }
+    },
+    "Clear temporary files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien löschen"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden"
+          }
+        }
+      }
+    },
+    "Connect an AI account to start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde ein KI-Konto, um zu starten."
+          }
+        }
+      }
+    },
+    "Connect an account first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde zuerst ein Konto."
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden"
+          }
+        }
+      }
+    },
+    "Connected Accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbundene Konten"
+          }
+        }
+      }
+    },
+    "Context ≈ %lldk tokens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontext ≈ %lldk Tokens"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortfahren"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieren"
+          }
+        }
+      }
+    },
+    "Cost limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlimit"
+          }
+        }
+      }
+    },
+    "Cost limit reached: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlimit erreicht: %@"
+          }
+        }
+      }
+    },
+    "Cost limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlimits"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellen"
+          }
+        }
+      }
+    },
+    "Create a key in the Claude Console": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel in der Claude Console erstellen"
+          }
+        }
+      }
+    },
+    "Create a key on platform.openai.com": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel auf platform.openai.com erstellen"
+          }
+        }
+      }
+    },
+    "Create agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent erstellen"
+          }
+        }
+      }
+    },
+    "Create plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan erstellen"
+          }
+        }
+      }
+    },
+    "Created files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellte Dateien"
+          }
+        }
+      }
+    },
+    "Created files:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellte Dateien:"
+          }
+        }
+      }
+    },
+    "Current language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelle Sprache"
+          }
+        }
+      }
+    },
+    "Custom agents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Agenten"
+          }
+        }
+      }
+    },
+    "Daily": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täglich"
+          }
+        }
+      }
+    },
+    "Daily limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tageslimit"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
+          }
+        }
+      }
+    },
+    "Data Management": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenverwaltung"
+          }
+        }
+      }
+    },
+    "Defines requirements and breaks work down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definiert Anforderungen und zerlegt Aufgaben."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten löschen"
+          }
+        }
+      }
+    },
+    "Delete agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent löschen"
+          }
+        }
+      }
+    },
+    "Delete all archived chats?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle archivierten Chats löschen?"
+          }
+        }
+      }
+    },
+    "Delete all data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten löschen"
+          }
+        }
+      }
+    },
+    "Delete all memory": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtes Gedächtnis löschen"
+          }
+        }
+      }
+    },
+    "Delete archived chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivierte Chats löschen"
+          }
+        }
+      }
+    },
+    "Delete chat?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat löschen?"
+          }
+        }
+      }
+    },
+    "Delete everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles löschen"
+          }
+        }
+      }
+    },
+    "Delete everything?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles löschen?"
+          }
+        }
+      }
+    },
+    "Deletes all chats, projects, memory, usage statistics, settings and removes all connected accounts and keys from this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löscht alle Chats, Projekte, Gedächtniseinträge, Nutzungsstatistiken und Einstellungen und entfernt alle verbundenen Konten und Schlüssel von diesem Gerät."
+          }
+        }
+      }
+    },
+    "Description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung"
+          }
+        }
+      }
+    },
+    "Details": {},
+    "Developer Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklereinstellungen"
+          }
+        }
+      }
+    },
+    "Developer mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklermodus"
+          }
+        }
+      }
+    },
+    "Device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerät"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnose"
+          }
+        }
+      }
+    },
+    "Dictate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren"
+          }
+        }
+      }
+    },
+    "Discard plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan verwerfen"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennen"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Duplicate task id %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelte Aufgaben-ID %@."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht bearbeiten"
+          }
+        }
+      }
+    },
+    "Enable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivieren"
+          }
+        }
+      }
+    },
+    "Enable app lock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Sperre aktivieren"
+          }
+        }
+      }
+    },
+    "Enable paid API usage?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige API-Nutzung aktivieren?"
+          }
+        }
+      }
+    },
+    "Errors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler"
+          }
+        }
+      }
+    },
+    "Estimated API costs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzte API-Kosten"
+          }
+        }
+      }
+    },
+    "Estimates based on token counts. Actual costs are shown in your provider's billing dashboard.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzungen auf Basis der Tokenanzahl. Die tatsächlichen Kosten siehst du im Abrechnungsbereich deines Anbieters."
+          }
+        }
+      }
+    },
+    "Executes delegated jobs in an isolated worker environment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt delegierte Aufgaben in einer isolierten Worker-Umgebung aus."
+          }
+        }
+      }
+    },
+    "Explain model choice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellwahl erklären"
+          }
+        }
+      }
+    },
+    "Explain this code step by step": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkläre diesen Code Schritt für Schritt"
+          }
+        }
+      }
+    },
+    "Export Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten exportieren"
+          }
+        }
+      }
+    },
+    "Export ZIP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP exportieren"
+          }
+        }
+      }
+    },
+    "Export as Markdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Markdown exportieren"
+          }
+        }
+      }
+    },
+    "Export as ZIP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als ZIP exportieren"
+          }
+        }
+      }
+    },
+    "Exported ZIP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP exportiert"
+          }
+        }
+      }
+    },
+    "Exports all chats, projects and memory as JSON. Credentials are never exported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportiert alle Chats, Projekte und Gedächtniseinträge als JSON. Zugangsdaten werden nie exportiert."
+          }
+        }
+      }
+    },
+    "Fast for a simple request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnell für eine einfache Anfrage."
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorit"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoriten"
+          }
+        }
+      }
+    },
+    "File input is not supported by some models.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Modelle unterstützen keine Dateien."
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien"
+          }
+        }
+      }
+    },
+    "Finds security issues and checks permissions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Findet Sicherheitsprobleme und prüft Berechtigungen."
+          }
+        }
+      }
+    },
+    "GPT models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPT-Modelle"
+          }
+        }
+      }
+    },
+    "Goal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guten Tag"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guten Abend"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guten Morgen"
+          }
+        }
+      }
+    },
+    "Haptic feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptisches Feedback"
+          }
+        }
+      }
+    },
+    "Healthy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabil"
+          }
+        }
+      }
+    },
+    "Hello, I am SmartCode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hallo, ich bin SmartCode."
+          }
+        }
+      }
+    },
+    "High quality for a complex task.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohe Qualität für eine komplexe Aufgabe."
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf"
+          }
+        }
+      }
+    },
+    "How SmartCode handles data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So geht SmartCode mit Daten um"
+          }
+        }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        }
+      }
+    },
+    "Image input requires a vision model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder erfordern ein Modell mit Bildverständnis."
+          }
+        }
+      }
+    },
+    "Import files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien importieren"
+          }
+        }
+      }
+    },
+    "Imported %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ importiert"
+          }
+        }
+      }
+    },
+    "Included in your subscription — no extra cost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deinem Abo enthalten – keine Zusatzkosten."
+          }
+        }
+      }
+    },
+    "Instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anweisungen"
+          }
+        }
+      }
+    },
+    "Invalid URL.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige URL."
+          }
+        }
+      }
+    },
+    "Invalid file: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige Datei: %@"
+          }
+        }
+      }
+    },
+    "Key stored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel gespeichert"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        }
+      }
+    },
+    "Large task with several deliverables — Work mode can plan, build and review it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Aufgabe mit mehreren Ergebnissen – der Work-Modus kann sie planen, umsetzen und prüfen."
+          }
+        }
+      }
+    },
+    "Large tasks with files, progress and results.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Aufgaben mit Dateien, Fortschritt und Ergebnissen."
+          }
+        }
+      }
+    },
+    "Later messages in this chat will be replaced.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spätere Nachrichten in diesem Chat werden ersetzt."
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell"
+          }
+        }
+      }
+    },
+    "Limit reached: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit erreicht: %@"
+          }
+        }
+      }
+    },
+    "Limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits"
+          }
+        }
+      }
+    },
+    "Manager is planning…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manager plant …"
+          }
+        }
+      }
+    },
+    "Max output: %lld tokens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max. Ausgabe: %lld Tokens"
+          }
+        }
+      }
+    },
+    "Max runtime: %lld s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max. Laufzeit: %lld s"
+          }
+        }
+      }
+    },
+    "Max tasks per plan: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max. Aufgaben pro Plan: %lld"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedächtnis"
+          }
+        }
+      }
+    },
+    "Memory is turned off. Enable it in Settings › Memory.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gedächtnis ist aus. Aktiviere es unter Einstellungen › Gedächtnis."
+          }
+        }
+      }
+    },
+    "Message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht"
+          }
+        }
+      }
+    },
+    "Message SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht an SmartCode"
+          }
+        }
+      }
+    },
+    "Messages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachrichten"
+          }
+        }
+      }
+    },
+    "Messages go only to the provider you use, over HTTPS.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachrichten gehen nur an den genutzten Anbieter, per HTTPS."
+          }
+        }
+      }
+    },
+    "Microphone or speech recognition access was denied. You can allow it in the Settings app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff auf Mikrofon oder Spracherkennung wurde verweigert. Du kannst ihn in der Einstellungen-App erlauben."
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell"
+          }
+        }
+      }
+    },
+    "Model unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle"
+          }
+        }
+      }
+    },
+    "Models are loaded live from your connected providers. Capabilities are derived from the model family and may be approximate.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle werden live von deinen verbundenen Anbietern geladen. Fähigkeiten werden aus der Modellfamilie abgeleitet und können ungenau sein."
+          }
+        }
+      }
+    },
+    "Monthly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatlich"
+          }
+        }
+      }
+    },
+    "Monthly limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatslimit"
+          }
+        }
+      }
+    },
+    "My Profile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Profil"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Network error: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerkfehler: %@"
+          }
+        }
+      }
+    },
+    "New Chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Chat"
+          }
+        }
+      }
+    },
+    "New Work task": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Work-Aufgabe"
+          }
+        }
+      }
+    },
+    "New agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Agent"
+          }
+        }
+      }
+    },
+    "New chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Chat"
+          }
+        }
+      }
+    },
+    "New chat in project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Chat im Projekt"
+          }
+        }
+      }
+    },
+    "New project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Projekt"
+          }
+        }
+      }
+    },
+    "No %@ account is connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein %@-Konto verbunden."
+          }
+        }
+      }
+    },
+    "No AI account is connected. Connect one in Settings › Connected Accounts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein KI-Konto verbunden. Verbinde eines unter Einstellungen › Verbundene Konten."
+          }
+        }
+      }
+    },
+    "No accounts connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Konten verbunden."
+          }
+        }
+      }
+    },
+    "No analytics or tracking.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Analyse, kein Tracking."
+          }
+        }
+      }
+    },
+    "No available model fits this request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein verfügbares Modell passt zu dieser Anfrage."
+          }
+        }
+      }
+    },
+    "No entries.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Einträge."
+          }
+        }
+      }
+    },
+    "No internet connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Internetverbindung."
+          }
+        }
+      }
+    },
+    "No key — add one in Connected Accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Schlüssel – füge einen unter Verbundene Konten hinzu"
+          }
+        }
+      }
+    },
+    "No limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Limit"
+          }
+        }
+      }
+    },
+    "No models available yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Modelle verfügbar."
+          }
+        }
+      }
+    },
+    "No models available. Connect an account in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Modelle verfügbar. Verbinde ein Konto in den Einstellungen."
+          }
+        }
+      }
+    },
+    "No projects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Projekte"
+          }
+        }
+      }
+    },
+    "No requests yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Anfragen"
+          }
+        }
+      }
+    },
+    "No result.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Ergebnis."
+          }
+        }
+      }
+    },
+    "No subscription connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Abonnement verbunden."
+          }
+        }
+      }
+    },
+    "No usage yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Nutzung."
+          }
+        }
+      }
+    },
+    "Not available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden"
+          }
+        }
+      }
+    },
+    "Not supported: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht unterstützt: %@"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen"
+          }
+        }
+      }
+    },
+    "Notify when Work tasks finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benachrichtigen, wenn Work-Aufgaben fertig sind"
+          }
+        }
+      }
+    },
+    "OAuth configuration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OAuth-Konfiguration"
+          }
+        }
+      }
+    },
+    "Off by default. While off, SmartCode never sends billed API requests. Cost limits apply when on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardmäßig aus. Solange aus, sendet SmartCode keine kostenpflichtigen API-Anfragen. Wenn an, gelten die Kostenlimits."
+          }
+        }
+      }
+    },
+    "Older": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älter"
+          }
+        }
+      }
+    },
+    "One specialised agent works on the task.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein spezialisierter Agent bearbeitet die Aufgabe."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "OpenAI API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-API-Schlüssel"
+          }
+        }
+      }
+    },
+    "Opens a new SmartCode chat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet einen neuen SmartCode-Chat."
+          }
+        }
+      }
+    },
+    "Optional. Normal chats work without a server. The Worker Server runs long jobs and isolated code execution in Docker. Setup: Documentation/WORKERS.md": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Normale Chats funktionieren ohne Server. Der Worker Server führt lange Aufgaben und isolierte Code-Ausführung in Docker aus. Einrichtung: Documentation/WORKERS.md"
+          }
+        }
+      }
+    },
+    "Paid %@ API usage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige %@-API-Nutzung"
+          }
+        }
+      }
+    },
+    "Paid %@ API usage is turned off. Enable it in Settings › API Connections.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige %@-API-Nutzung ist aus. Aktiviere sie unter Einstellungen › API-Verbindungen."
+          }
+        }
+      }
+    },
+    "Paid API usage is not enabled.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige API-Nutzung ist nicht aktiviert."
+          }
+        }
+      }
+    },
+    "Paid API usage is off — enable it in Settings › API Connections.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenpflichtige API-Nutzung ist aus – aktiviere sie unter Einstellungen › API-Verbindungen."
+          }
+        }
+      }
+    },
+    "Parallel agents: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallele Agenten: %lld"
+          }
+        }
+      }
+    },
+    "Passcode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Pause after current tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach laufenden Aufgaben pausieren"
+          }
+        }
+      }
+    },
+    "Per agent run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Agentenlauf"
+          }
+        }
+      }
+    },
+    "Per project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Projekt"
+          }
+        }
+      }
+    },
+    "Performed well on similar tasks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat bei ähnlichen Aufgaben gut abgeschnitten."
+          }
+        }
+      }
+    },
+    "Personal Instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönliche Anweisungen"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        }
+      }
+    },
+    "Pin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anheften"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angeheftet"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
+    "Plan a small iOS app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plane eine kleine iOS-App"
+          }
+        }
+      }
+    },
+    "Plans are validated (no cycles, bounded size). Runs stop at the time and cost limits.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pläne werden geprüft (keine Zyklen, begrenzte Größe). Läufe stoppen an Zeit- und Kostenlimits."
+          }
+        }
+      }
+    },
+    "Prefer included subscription usage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthaltene Abonutzung bevorzugen"
+          }
+        }
+      }
+    },
+    "Prepare export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export vorbereiten"
+          }
+        }
+      }
+    },
+    "Previous 7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte sieben Tage"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        }
+      }
+    },
+    "Privacy & Security": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz & Sicherheit"
+          }
+        }
+      }
+    },
+    "Profile & Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil & Einstellungen"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "Project created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt erstellt"
+          }
+        }
+      }
+    },
+    "Project files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektdateien"
+          }
+        }
+      }
+    },
+    "Project limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektlimit"
+          }
+        }
+      }
+    },
+    "Project memory": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektgedächtnis"
+          }
+        }
+      }
+    },
+    "Projects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte"
+          }
+        }
+      }
+    },
+    "Projects keep chats, files, instructions and memory together.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte bündeln Chats, Dateien, Anweisungen und Gedächtnis."
+          }
+        }
+      }
+    },
+    "Provider approval missing: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieterfreigabe fehlt: %@"
+          }
+        }
+      }
+    },
+    "Provider had recent errors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Anbieter hatte zuletzt Fehler."
+          }
+        }
+      }
+    },
+    "Providers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieter"
+          }
+        }
+      }
+    },
+    "Quality ↔ Speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualität ↔ Geschwindigkeit"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warteschlange"
+          }
+        }
+      }
+    },
+    "Re-check connections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungen erneut prüfen"
+          }
+        }
+      }
+    },
+    "Read aloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlesen"
+          }
+        }
+      }
+    },
+    "Read answers aloud automatically": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten automatisch vorlesen"
+          }
+        }
+      }
+    },
+    "Read project files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektdateien lesen"
+          }
+        }
+      }
+    },
+    "Recent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt verwendet"
+          }
+        }
+      }
+    },
+    "Recent jobs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Jobs"
+          }
+        }
+      }
+    },
+    "Redirect": {},
+    "Regenerate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu generieren"
+          }
+        }
+      }
+    },
+    "Reload models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle neu laden"
+          }
+        }
+      }
+    },
+    "Remaining limits are not provided by OpenAI for this integration. You'll be notified when a limit is reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI stellt für diese Integration keine verbleibenden Limits bereit. Du wirst informiert, sobald ein Limit erreicht ist."
+          }
+        }
+      }
+    },
+    "Remember this": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merken"
+          }
+        }
+      }
+    },
+    "Remote push for server-side Work jobs requires an APNs setup on your Worker Server (see WORKERS.md).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push-Mitteilungen für serverseitige Work-Jobs erfordern eine APNs-Einrichtung auf deinem Worker Server (siehe WORKERS.md)."
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove attachment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhang entfernen"
+          }
+        }
+      }
+    },
+    "Remove favorite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Favoriten entfernen"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        }
+      }
+    },
+    "Rename chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat umbenennen"
+          }
+        }
+      }
+    },
+    "Requests with your %@ API key are billed by %@ per token. Your cost limits will be enforced.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfragen mit deinem %@-API-Schlüssel werden von %@ pro Token abgerechnet. Deine Kostenlimits werden durchgesetzt."
+          }
+        }
+      }
+    },
+    "Researches, checks and compares sources.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherchiert, prüft und vergleicht Quellen."
+          }
+        }
+      }
+    },
+    "Result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsetzen"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Reviews results and improves quality.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüft Ergebnisse und verbessert die Qualität."
+          }
+        }
+      }
+    },
+    "Run code on worker": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code auf Worker ausführen"
+          }
+        }
+      }
+    },
+    "Run tests on worker": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests auf Worker ausführen"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        }
+      }
+    },
+    "Save & regenerate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern & neu generieren"
+          }
+        }
+      }
+    },
+    "Saved items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Einträge"
+          }
+        }
+      }
+    },
+    "Scope": {},
+    "Search chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats durchsuchen"
+          }
+        }
+      }
+    },
+    "Security": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheit"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden"
+          }
+        }
+      }
+    },
+    "Send chat to another provider?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat an anderen Anbieter senden?"
+          }
+        }
+      }
+    },
+    "Sent with every request, e.g. preferred language, tone or tech stack.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird mit jeder Anfrage gesendet, z. B. bevorzugte Sprache, Tonfall oder Tech-Stack."
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
+    "Server error: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverfehler: %@"
+          }
+        }
+      }
+    },
+    "Session expired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung abgelaufen"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Several parts that benefit from specialised agents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere Teile, die von spezialisierten Agenten profitieren."
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        }
+      }
+    },
+    "Share export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export teilen"
+          }
+        }
+      }
+    },
+    "Show decision": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entscheidung anzeigen"
+          }
+        }
+      }
+    },
+    "Sidebar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenleiste"
+          }
+        }
+      }
+    },
+    "Sign in again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut anmelden"
+          }
+        }
+      }
+    },
+    "Sign in with ChatGPT": {},
+    "Signed in, but ChatGPT plan usage was not granted. Plan usage requires ChatGPT Plus or Pro and an approved client.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet, aber die ChatGPT-Abonutzung wurde nicht freigegeben. Sie erfordert ChatGPT Plus oder Pro und einen freigegebenen Client."
+          }
+        }
+      }
+    },
+    "Smart Engine picks the best available model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Smart Engine wählt das beste verfügbare Modell."
+          }
+        }
+      }
+    },
+    "SmartCode": {},
+    "SmartCode follows your system language (German or English). You can set a different language for SmartCode only in the iOS Settings app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode folgt deiner Systemsprache (Deutsch oder Englisch). Eine eigene Sprache nur für SmartCode kannst du in der iOS-Einstellungen-App festlegen."
+          }
+        }
+      }
+    },
+    "SmartCode is an independent app. ChatGPT is a trademark of OpenAI; Claude is a trademark of Anthropic. SmartCode is not affiliated with or endorsed by either company.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ist eine unabhängige App. ChatGPT ist eine Marke von OpenAI, Claude eine Marke von Anthropic. SmartCode steht mit keinem der Unternehmen in Verbindung und wird von keinem unterstützt."
+          }
+        }
+      }
+    },
+    "SmartCode is locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ist gesperrt"
+          }
+        }
+      }
+    },
+    "Some models reached their usage limit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Modelle haben ihr Nutzungslimit erreicht."
+          }
+        }
+      }
+    },
+    "Some providers are excluded by your privacy settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Anbieter sind durch deine Datenschutzeinstellungen ausgeschlossen."
+          }
+        }
+      }
+    },
+    "Speaking rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprechtempo"
+          }
+        }
+      }
+    },
+    "Specialty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spezialgebiet"
+          }
+        }
+      }
+    },
+    "Speech recognition is not available right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spracherkennung ist gerade nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Start Work task": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work-Aufgabe starten"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestoppt"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher"
+          }
+        }
+      }
+    },
+    "Strong at %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stark bei %@."
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo"
+          }
+        }
+      }
+    },
+    "Subscriptions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnements"
+          }
+        }
+      }
+    },
+    "Subscriptions & Usage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnements & Nutzung"
+          }
+        }
+      }
+    },
+    "Suggestion: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag: %@"
+          }
+        }
+      }
+    },
+    "Summarise a PDF for me": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasse ein PDF für mich zusammen"
+          }
+        }
+      }
+    },
+    "Supports extended reasoning.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterstützt erweitertes Reasoning."
+          }
+        }
+      }
+    },
+    "Switching providers in a chat asks for consent first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Anbieterwechsel im Chat fragt vorher nach deiner Zustimmung."
+          }
+        }
+      }
+    },
+    "System default": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemstandard"
+          }
+        }
+      }
+    },
+    "System instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemanweisungen"
+          }
+        }
+      }
+    },
+    "Temporary files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporäre Dateien"
+          }
+        }
+      }
+    },
+    "Test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        }
+      }
+    },
+    "Test voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme testen"
+          }
+        }
+      }
+    },
+    "The Smart Engine analyses task type, complexity, capabilities, context length, limits, costs, provider health and past success. Paid API models are only considered when enabled.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Smart Engine bewertet Aufgabenart, Komplexität, Fähigkeiten, Kontextlänge, Limits, Kosten, Anbieterzustand und bisherige Erfolge. Kostenpflichtige API-Modelle werden nur berücksichtigt, wenn aktiviert."
+          }
+        }
+      }
+    },
+    "The Worker Server must use HTTPS.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Worker Server muss HTTPS verwenden."
+          }
+        }
+      }
+    },
+    "The conversation is too long for some models.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Unterhaltung ist für einige Modelle zu lang."
+          }
+        }
+      }
+    },
+    "The image is larger than 15 MB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bild ist größer als 15 MB."
+          }
+        }
+      }
+    },
+    "The key is checked with a free request and stored only in the iOS Keychain on this device. Requests made with it are billed by %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel wird mit einer kostenlosen Anfrage geprüft und nur im iOS-Schlüsselbund dieses Geräts gespeichert. Anfragen damit rechnet %@ ab."
+          }
+        }
+      }
+    },
+    "The model %@ is currently not available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell %@ ist derzeit nicht verfügbar."
+          }
+        }
+      }
+    },
+    "The plan contains a dependency cycle.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan enthält eine zyklische Abhängigkeit."
+          }
+        }
+      }
+    },
+    "The plan contains no tasks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan enthält keine Aufgaben."
+          }
+        }
+      }
+    },
+    "The plan has too many tasks (%lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan hat zu viele Aufgaben (%lld)."
+          }
+        }
+      }
+    },
+    "The response was cancelled.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort wurde abgebrochen."
+          }
+        }
+      }
+    },
+    "The usage limit has been reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Nutzungslimit ist erreicht."
+          }
+        }
+      }
+    },
+    "This cannot be undone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies kann nicht widerrufen werden."
+          }
+        }
+      }
+    },
+    "This conversation will be sent to %@ (%@) to continue it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Unterhaltung wird an %@ (%@) gesendet, um sie fortzusetzen."
+          }
+        }
+      }
+    },
+    "This does not look like a valid API key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sieht nicht nach einem gültigen API-Schlüssel aus."
+          }
+        }
+      }
+    },
+    "This looks like sensitive data (password, key or card number) and was not saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sieht nach sensiblen Daten aus (Passwort, Schlüssel oder Kartennummer) und wurde nicht gespeichert."
+          }
+        }
+      }
+    },
+    "This month": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Monat"
+          }
+        }
+      }
+    },
+    "Time limit of %lld s exceeded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitlimit von %lld s überschritten"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        }
+      }
+    },
+    "Tokens and API keys are stored in the iOS Keychain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens und API-Schlüssel liegen im iOS-Schlüsselbund."
+          }
+        }
+      }
+    },
+    "Tools & permissions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge & Berechtigungen"
+          }
+        }
+      }
+    },
+    "Tools that write files or run code always ask for your approval.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeuge, die Dateien schreiben oder Code ausführen, fragen immer nach deiner Freigabe."
+          }
+        }
+      }
+    },
+    "Total time limit reached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtzeitlimit erreicht"
+          }
+        }
+      }
+    },
+    "Try a request…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage ausprobieren …"
+          }
+        }
+      }
+    },
+    "Unarchive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Archiv holen"
+          }
+        }
+      }
+    },
+    "Unarchive all chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Chats aus dem Archiv holen"
+          }
+        }
+      }
+    },
+    "Unexpected response: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwartete Antwort: %@"
+          }
+        }
+      }
+    },
+    "Unknown agent %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Agent %@."
+          }
+        }
+      }
+    },
+    "Unknown dependency %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte Abhängigkeit %@."
+          }
+        }
+      }
+    },
+    "Unlock SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode entsperren"
+          }
+        }
+      }
+    },
+    "Unlock with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ entsperren"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loslösen"
+          }
+        }
+      }
+    },
+    "Untitled project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbenanntes Projekt"
+          }
+        }
+      }
+    },
+    "Use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwenden"
+          }
+        }
+      }
+    },
+    "Use this account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Konto verwenden"
+          }
+        }
+      }
+    },
+    "Uses OpenAI's official \"Sign in with ChatGPT\" with PKCE. Plan usage requires ChatGPT Plus or Pro and is currently a limited OpenAI programme. Your password is never seen or stored by SmartCode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt OpenAIs offizielles „Sign in with ChatGPT“ mit PKCE. Die Abonutzung erfordert ChatGPT Plus oder Pro und ist derzeit ein begrenztes OpenAI-Programm. SmartCode sieht und speichert dein Passwort nie."
+          }
+        }
+      }
+    },
+    "Uses paid API (≈ $%.3f).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt kostenpflichtige API (≈ $%.3f)."
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
+    "Voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme"
+          }
+        }
+      }
+    },
+    "Warn at %lld %%": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnen bei %lld %%"
+          }
+        }
+      }
+    },
+    "Warning threshold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnschwelle"
+          }
+        }
+      }
+    },
+    "Web research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webrecherche"
+          }
+        }
+      }
+    },
+    "What should be done?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll erledigt werden?"
+          }
+        }
+      }
+    },
+    "When on, SmartCode includes the items below in new requests. Items are only saved when you choose \"Remember this\" or add them here. Avoid sensitive data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn aktiviert, fügt SmartCode die folgenden Einträge neuen Anfragen hinzu. Einträge werden nur gespeichert, wenn du „Merken“ wählst oder sie hier hinzufügst. Vermeide sensible Daten."
+          }
+        }
+      }
+    },
+    "Work": {},
+    "Work task completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work-Aufgabe abgeschlossen"
+          }
+        }
+      }
+    },
+    "Work task completed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work-Aufgabe abgeschlossen: %@"
+          }
+        }
+      }
+    },
+    "Worker Server": {},
+    "Worker Server is not configured": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worker Server ist nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "Worker token missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worker-Token fehlt"
+          }
+        }
+      }
+    },
+    "Workers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workers"
+          }
+        }
+      }
+    },
+    "Write files to project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien ins Projekt schreiben"
+          }
+        }
+      }
+    },
+    "Write project files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektdateien schreiben"
+          }
+        }
+      }
+    },
+    "Writes and edits source code, fixes bugs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt und bearbeitet Quellcode, behebt Fehler."
+          }
+        }
+      }
+    },
+    "Writes tests and runs approved tests on a worker.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt Tests und führt freigegebene Tests auf einem Worker aus."
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "Your %@ sign-in has expired. Please sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine %@-Anmeldung ist abgelaufen. Bitte melde dich erneut an."
+          }
+        }
+      }
+    },
+    "Your ChatGPT plan limit has been reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein ChatGPT-Abolimit ist erreicht."
+          }
+        }
+      }
+    },
+    "Your agents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Agenten"
+          }
+        }
+      }
+    },
+    "Your name is stored only on this device and used for the greeting.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name wird nur auf diesem Gerät gespeichert und für die Begrüßung verwendet."
+          }
+        }
+      }
+    },
+    "coding": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programmierung"
+          }
+        }
+      }
+    },
+    "conversation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterhaltung"
+          }
+        }
+      }
+    },
+    "document analysis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumentenanalyse"
+          }
+        }
+      }
+    },
+    "https://worker.example.com": {},
+    "iOS": {},
+    "image understanding": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildverständnis"
+          }
+        }
+      }
+    },
+    "math and reasoning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mathematik und logisches Denken"
+          }
+        }
+      }
+    },
+    "research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche"
+          }
+        }
+      }
+    },
+    "writing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        }
+      }
+    },
+    "≈ $%.2f / $%.2f per 1M tokens (estimate)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ $%.2f / $%.2f pro 1 Mio. Tokens (Schätzung)"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

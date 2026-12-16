@@ -1,0 +1,141 @@
+# XcodeGen spec — generate the Xcode project with:  xcodegen generate
+# (brew install xcodegen). See Documentation/INSTALLATION.md.
+name: SmartCode
+options:
+  bundleIdPrefix: app.smartcode
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""            # set your Apple Developer Team ID
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  SmartCodeKit:
+    type: framework
+    platform: iOS
+    sources:
+      - Core
+      - Networking
+      - Providers
+      - SmartEngine
+      - Agents
+      - Authentication/OAuth
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.kit
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  SmartCode:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Authentication/iOS
+      - Chat
+      - DesignSystem
+      - Memory
+      - Projects
+      - Security
+      - Settings
+      - Storage
+      - Workers
+      - Resources
+    dependencies:
+      - target: SmartCodeKit
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SmartCode
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de]
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CFBundleURLTypes:
+          - CFBundleURLName: app.smartcode.ios
+            CFBundleURLSchemes: [smartcode]
+        NSCameraUsageDescription: "SmartCode uses the camera to attach photos to a chat."
+        NSPhotoLibraryUsageDescription: "SmartCode lets you attach images from your photo library."
+        NSMicrophoneUsageDescription: "SmartCode uses the microphone for dictation."
+        NSSpeechRecognitionUsageDescription: "SmartCode converts your speech to text for messages."
+        NSFaceIDUsageDescription: "SmartCode can be locked with Face ID."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: App/SmartCode.entitlements
+
+  SmartCodeKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/SmartCodeKitTests]
+    dependencies:
+      - target: SmartCodeKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+  SmartCodeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/SmartCodeAppTests]
+    dependencies:
+      - target: SmartCode
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/SmartCode.app/SmartCode
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  SmartCodeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: SmartCode
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SmartCode
+
+schemes:
+  SmartCode:
+    build:
+      targets:
+        SmartCode: all
+        SmartCodeKit: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - SmartCodeKitTests
+        - SmartCodeTests
+        - SmartCodeUITests
+    archive:
+      config: Release

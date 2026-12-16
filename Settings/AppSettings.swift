@@ -1,0 +1,113 @@
+import Foundation
+import Observation
+import SmartCodeKit
+
+enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return String(localized: "Automatic")
+        case .light: return String(localized: "Light")
+        case .dark: return String(localized: "Dark")
+        }
+    }
+}
+
+/// All user settings. Persisted as JSON in UserDefaults (no secrets — those live in the Keychain).
+struct SettingsData: Codable, Equatable {
+    // Account / profile
+    var profileName = ""
+    // AI
+    var apiApproved: Set<ProviderID> = []        // explicit consent for paid API usage
+    var excludedProviders: Set<ProviderID> = []
+    var preferSubscription = true
+    var speedBias = 0.0
+    var showRoutingExplanation = true
+    var costLimits = CostLimits()
+    var maxParallelAgents = 3
+    var maxAgentTasks = 12
+    var memoryEnabled = false                     // opt-in
+    var personalInstructions = ""
+    var favoriteModelIDs: [String] = []
+    var recentModelIDs: [String] = []
+    var defaultSelection = "auto"
+    // Application
+    var appearance: AppearanceMode = .system
+    var hapticsEnabled = true
+    var speechRate: Float = 0.5
+    var voiceIdentifier: String?
+    var autoSpeakResponses = false
+    var notificationsEnabled = false
+    // Security
+    var faceIDEnabled = false
+    // Advanced
+    var workerServerURL = ""
+    var developerMode = false
+    var hasCompletedOnboarding = false
+}
+
+@Observable
+@MainActor
+final class AppSettings {
+    static let defaultsKey = "smartcode.settings.v1"
+    private let defaults: UserDefaults
+
+    var data: SettingsData {
+        didSet { save() }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        data = Self.load(from: defaults)
+    }
+
+    nonisolated static func load(from defaults: UserDefaults) -> SettingsData {
+        guard let raw = defaults.data(forKey: defaultsKey),
+              let decoded = try? JSONDecoder().decode(SettingsData.self, from: raw) else { return SettingsData() }
+        return decoded
+    }
+
+    private func save() {
+        if let raw = try? JSONEncoder().encode(data) { defaults.set(raw, forKey: Self.defaultsKey) }
+    }
+
+    func reset() {
+        data = SettingsData()
+    }
+
+    var routingPreferences: RoutingPreferences {
+        var p = RoutingPreferences()
+        p.preferSubscription = data.preferSubscription
+        p.apiApprovedProviders = data.apiApproved
+        p.excludedProviders = data.excludedProviders
+        p.speedBias = data.speedBias
+        return p
+    }
+
+    var orchestratorLimits: OrchestratorLimits {
+        var l = OrchestratorLimits()
+        l.maxParallel = data.maxParallelAgents
+        l.maxTasks = data.maxAgentTasks
+        l.costLimitUSD = data.costLimits.perAgentRunUSD ?? 2
+        return l
+    }
+
+    func noteRecent(_ modelID: String) {
+        var r = data.recentModelIDs.filter { $0 != modelID }
+        r.insert(modelID, at: 0)
+        data.recentModelIDs = Array(r.prefix(6))
+    }
+
+    func toggleFavorite(_ modelID: String) {
+        if data.favoriteModelIDs.contains(modelID) { data.favoriteModelIDs.removeAll { $0 == modelID } }
+        else { data.favoriteModelIDs.append(modelID) }
+    }
+}
+
+/// Thread-safe consent check used by providers (reads persisted settings).
+struct PersistedConsent: APIConsentChecking {
+    func isAPIUsageApproved(for provider: ProviderID) async -> Bool {
+        AppSettings.load(from: .standard).apiApproved.contains(provider)
+    }
+}
