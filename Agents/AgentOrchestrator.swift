@@ -67,34 +67,24 @@ public actor AgentOrchestrator {
         continuation.yield(.planReady(plan))
         for t in plan.tasks { states[t.id] = .pending }
 
+        let limits = self.limits
+        let cont = continuation
         let deadline = Date().addingTimeInterval(limits.totalTimeoutSeconds)
         var results: [String: AgentResult] = [:]
-        let tasksByID = Dictionary(uniqueKeysWithValues: plan.tasks.map { ($0.id, $0) })
 
         do {
+            // The group body runs outside the actor; actor state is only touched via `await self.…`.
             try await withThrowingTaskGroup(of: (String, Result<AgentResult, Error>).self) { group in
                 var running = 0
+
                 func startReady() async throws {
-                    while paused {
-                        try Task.checkCancellation()
-                        try await Task.sleep(nanoseconds: 300_000_000)
-                    }
-                    for task in plan.tasks where states[task.id] == .pending && running < limits.maxParallel {
-                        let deps = task.dependsOn.map { states[$0] }
-                        if deps.contains(where: { $0 == .failed || $0 == .skipped || $0 == .cancelled }) {
-                            markSkipped(task.id, tasksByID: tasksByID)
-                            continue
-                        }
-                        guard deps.allSatisfy({ $0 == .completed }) else { continue }
-                        guard let agent = byRole[task.agentRole] else { continue }
-                        states[task.id] = .running
+                    try await self.waitWhilePaused()
+                    let ready = await self.takeReady(plan: plan, byRole: byRole, capacity: limits.maxParallel - running)
+                    for (task, agent) in ready {
                         running += 1
-                        continuation.yield(.taskStarted(id: task.id, agent: agent.name))
-                        let context = Self.sharedContext(goal: plan.goal, task: task, results: results)
+                        let context = AgentOrchestrator.sharedContext(goal: plan.goal, task: task, results: results)
                         let maxRetries = limits.maxRetries
-                        let remaining = deadline.timeIntervalSinceNow
-                        let timeout = min(agent.maxRuntimeSeconds, max(remaining, 1))
-                        let cont = continuation
+                        let timeout = min(agent.maxRuntimeSeconds, max(deadline.timeIntervalSinceNow, 1))
                         group.addTask {
                             var attempt = 0
                             while true {
@@ -122,20 +112,13 @@ public actor AgentOrchestrator {
                     switch outcome {
                     case .success(let r):
                         results[id] = r
-                        states[id] = .completed
-                        spentUSD += r.estimatedCostUSD
-                        continuation.yield(.taskCompleted(r))
-                        if spentUSD > limits.costLimitUSD {
+                        let spent = await self.markCompleted(r)
+                        if spent > limits.costLimitUSD {
                             group.cancelAll()
-                            throw AIProviderError.budgetExceeded(String(format: "Agent run $%.2f / $%.2f", spentUSD, limits.costLimitUSD))
+                            throw AIProviderError.budgetExceeded(String(format: "Agent run $%.2f / $%.2f", spent, limits.costLimitUSD))
                         }
                     case .failure(let error):
-                        if error is CancellationError {
-                            states[id] = .cancelled
-                        } else {
-                            states[id] = .failed
-                            continuation.yield(.taskFailed(id: id, message: error.localizedDescription))
-                        }
+                        await self.markFailed(id, error: error)
                     }
                     if Date() > deadline {
                         group.cancelAll()
@@ -152,12 +135,53 @@ public actor AgentOrchestrator {
         }
 
         // Tasks blocked by failed dependencies that were never reached.
-        for task in plan.tasks where states[task.id] == .pending { markSkipped(task.id, tasksByID: tasksByID) }
+        for task in plan.tasks where states[task.id] == .pending { markSkipped(task.id) }
         finish()
         return plan.tasks.compactMap { results[$0.id] }
     }
 
-    private func markSkipped(_ id: String, tasksByID: [String: AgentTask]) {
+    private func waitWhilePaused() async throws {
+        while paused {
+            try Task.checkCancellation()
+            try await Task.sleep(nanoseconds: 300_000_000)
+        }
+    }
+
+    /// Marks ready tasks as running (and blocked ones as skipped) and returns those to start.
+    private func takeReady(plan: ExecutionPlan, byRole: [String: AgentDefinition], capacity: Int) -> [(AgentTask, AgentDefinition)] {
+        var ready: [(AgentTask, AgentDefinition)] = []
+        for task in plan.tasks where states[task.id] == .pending && ready.count < capacity {
+            let deps = task.dependsOn.map { states[$0] }
+            if deps.contains(where: { $0 == .failed || $0 == .skipped || $0 == .cancelled }) {
+                markSkipped(task.id)
+                continue
+            }
+            guard deps.allSatisfy({ $0 == .completed }), let agent = byRole[task.agentRole] else { continue }
+            states[task.id] = .running
+            continuation.yield(.taskStarted(id: task.id, agent: agent.name))
+            ready.append((task, agent))
+        }
+        return ready
+    }
+
+    /// Records a completed task and returns the total spent so far.
+    private func markCompleted(_ r: AgentResult) -> Double {
+        states[r.taskID] = .completed
+        spentUSD += r.estimatedCostUSD
+        continuation.yield(.taskCompleted(r))
+        return spentUSD
+    }
+
+    private func markFailed(_ id: String, error: Error) {
+        if error is CancellationError {
+            states[id] = .cancelled
+        } else {
+            states[id] = .failed
+            continuation.yield(.taskFailed(id: id, message: error.localizedDescription))
+        }
+    }
+
+    private func markSkipped(_ id: String) {
         guard states[id] == .pending else { return }
         states[id] = .skipped
         continuation.yield(.taskSkipped(id: id))
