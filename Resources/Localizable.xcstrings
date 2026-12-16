@@ -3950,6 +3950,16 @@
           }
         }
       }
+    },
+    "Sign-in could not be completed (invalid_grant). Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung konnte nicht abgeschlossen werden (invalid_grant). Bitte versuche es erneut."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
