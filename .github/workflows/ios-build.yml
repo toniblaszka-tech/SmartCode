@@ -96,6 +96,8 @@ jobs:
             --prerelease
 
   kit-tests:
+    # Manual only: free accounts get few macOS runners and the app build has priority.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 30
     continue-on-error: true
