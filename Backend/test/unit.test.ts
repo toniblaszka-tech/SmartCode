@@ -48,7 +48,10 @@ describe("schemas", () => {
 
 describe("config", () => {
   it("requires token hashes and validates them", () => {
-    expect(() => loadConfig({ DATABASE_URL: "postgres://a@b/c", REDIS_URL: "redis://x" } as any)).toThrow(/WORKER_TOKEN_HASHES/);
+    expect(() => loadConfig({ DATABASE_URL: "postgres://a@b/c", REDIS_URL: "redis://x", ACCOUNTS_ENABLED: "false" } as any)).toThrow(/WORKER_TOKEN_HASHES/);
+    const syncOnly = loadConfig({ DATABASE_URL: "postgres://a@b/c" } as any);
+    expect(syncOnly.ROLE).toBe("api"); // no Redis -> API only
+    expect(syncOnly.REGISTRATION).toBe("first-user-only");
     const c = loadConfig({ DATABASE_URL: "postgres://a@b/c", REDIS_URL: "redis://x", WORKER_TOKEN_HASHES: sha256Hex("t".repeat(40)) } as any);
     expect(c.tokenHashes).toHaveLength(1);
     expect(c.LLM_DAILY_BUDGET_USD).toBe(0); // LLM jobs off by default

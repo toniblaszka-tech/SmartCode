@@ -1,6 +1,9 @@
 import { mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
+import { PgAccountStore } from "./accounts.js";
 import { BullJobQueue, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
 import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
@@ -12,19 +15,23 @@ async function main() {
 
   const store = new PgJobStore(config.DATABASE_URL);
   await store.migrate();
+  const accounts = config.accountsEnabled ? PgAccountStore.fromUrl(config.DATABASE_URL) : undefined;
+  await accounts?.migrate();
 
-  const redis = createRedis(config.REDIS_URL);
-  const bus = new RedisEventBus(redis);
-  const queue = new BullJobQueue(redis);
+  const redis = config.REDIS_URL ? createRedis(config.REDIS_URL) : null;
+  const bus = redis ? new RedisEventBus(redis) : null;
+  const queue = redis ? new BullJobQueue(redis) : null;
   const closers: (() => Promise<unknown>)[] = [];
 
+  const webDir = fileURLToPath(new URL("../web", import.meta.url));
+
   if (config.ROLE === "api" || config.ROLE === "all") {
-    const app = await buildServer({ config, store, queue, bus });
+    const app = await buildServer({ config, store, queue, bus, accounts, webDir: existsSync(webDir) ? webDir : undefined });
     await app.listen({ host: config.HOST, port: config.PORT });
     closers.push(() => app.close());
   }
 
-  if (config.ROLE === "worker" || config.ROLE === "all") {
+  if ((config.ROLE === "worker" || config.ROLE === "all") && redis && bus) {
     const sandbox = new SandboxRunner(config.DATA_DIR, {
       memory: config.SANDBOX_MEMORY,
       cpus: config.SANDBOX_CPUS,
@@ -37,7 +44,7 @@ async function main() {
       llmKeys: { anthropic: config.ANTHROPIC_API_KEY, openai: config.OPENAI_API_KEY },
       isCancelled: (id) => bus.isCancelled(id),
     }, registry);
-    const worker = startBullWorker(createRedis(config.REDIS_URL), config.WORKER_CONCURRENCY, (id) => processJob(id));
+    const worker = startBullWorker(createRedis(config.REDIS_URL!), config.WORKER_CONCURRENCY, (id) => processJob(id));
     worker.on("failed", (job, err) => console.error(`job ${job?.id} failed: ${err.message}`));
     closers.push(() => worker.close());
   }
@@ -45,9 +52,9 @@ async function main() {
   const shutdown = async (signal: string) => {
     console.log(`${signal} received, shutting down`);
     for (const c of closers.reverse()) await c().catch(() => {});
-    await queue.close().catch(() => {});
-    await bus.close().catch(() => {});
-    await redis.quit().catch(() => {});
+    await queue?.close().catch(() => {});
+    await bus?.close().catch(() => {});
+    await redis?.quit().catch(() => {});
     await store.close().catch(() => {});
     process.exit(0);
   };

@@ -6,12 +6,21 @@ import type { JobStore } from "./store.js";
 import type { EventBus, JobQueue } from "./queue.js";
 import { createJobBody } from "./schemas.js";
 import { bearer, redact, sha256Hex, verifyToken } from "./security.js";
+import fastifyStatic from "@fastify/static";
+import type { AccountStore } from "./accounts.js";
+import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 
 export interface ServerDeps {
-  config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">;
+  config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
+    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number };
   store: JobStore;
-  queue: JobQueue;
-  bus: EventBus;
+  /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
+  queue: JobQueue | null;
+  bus: EventBus | null;
+  /** SmartCode accounts + chat sync. */
+  accounts?: AccountStore;
+  /** Directory of the web app, served at "/". */
+  webDir?: string;
 }
 
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
@@ -35,19 +44,54 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   // Unauthenticated liveness probe for Docker; reveals nothing.
   app.get("/healthz", async () => ({ ok: true }));
 
+  // Security headers for everything (web app included).
+  app.addHook("onSend", async (_req, reply) => {
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "no-referrer");
+    reply.header("x-frame-options", "DENY");
+    reply.header("content-security-policy",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+      "img-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://api.anthropic.com; " +
+      "frame-ancestors 'none'; base-uri 'none'");
+  });
+
+  // Account/sync routes authenticate with user sessions themselves.
+  const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/");
+
   app.addHook("onRequest", async (req, reply) => {
     if (!req.url.startsWith("/v1/")) return;
-    if (!verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) {
-      return reply.code(401).send({ error: "unauthorized" });
-    }
+    if (deps.accounts && selfAuthenticated(req.url)) return;
+    if (verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) return;
+    // Signed-in SmartCode users may also use the job API.
+    if (deps.accounts && (await sessionUser(req, deps.accounts))) return;
+    return reply.code(401).send({ error: "unauthorized" });
   });
+
+  if (deps.accounts) {
+    registerAccountRoutes(app, {
+      accounts: deps.accounts,
+      registration: deps.config.REGISTRATION ?? "first-user-only",
+      sessionDays: deps.config.SESSION_DAYS ?? 90,
+      audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
+    });
+  }
+
+  if (deps.webDir) {
+    await app.register(fastifyStatic, { root: deps.webDir, prefix: "/", index: ["index.html"] });
+  }
+
+  const queue = deps.queue;
+  const bus = deps.bus;
+  const jobsDisabled = (reply: { code: (n: number) => { send: (b: unknown) => unknown } }) =>
+    reply.code(503).send({ error: "jobs are disabled on this server (no REDIS_URL configured)" });
 
   const actor = (auth: string | undefined) => `token:${sha256Hex(bearer(auth) ?? "").slice(0, 8)}`;
 
   app.get("/v1/health", async () => ({
     status: "ok",
     version: VERSION,
-    queue: await deps.queue.counts(),
+    queue: queue ? await queue.counts() : null,
+    accounts: Boolean(deps.accounts),
     sandbox: deps.config.SANDBOX_RUNTIME,
     llmJobs: deps.config.LLM_DAILY_BUDGET_USD > 0,
     resources: {
@@ -58,6 +102,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   }));
 
   app.post("/v1/jobs", async (req, reply) => {
+    if (!queue || !bus) return jobsDisabled(reply);
     const parsed = createJobBody.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid request", issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
@@ -71,7 +116,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     }
     const job = await deps.store.create(body.type, body.payload);
     await deps.store.addEvent(job.id, "status", { status: "waiting" });
-    await deps.queue.add(job.id, body.type);
+    await queue.add(job.id, body.type);
     await deps.store.audit(actor(req.headers.authorization), "job.create", `${body.type} ${job.id}`);
     return reply.code(201).send(job);
   });
@@ -89,14 +134,15 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   });
 
   app.post<{ Params: { id: string } }>("/v1/jobs/:id/cancel", async (req, reply) => {
+    if (!queue || !bus) return jobsDisabled(reply);
     const job = await deps.store.get(req.params.id);
     if (!job) return reply.code(404).send({ error: "not found" });
     if (job.status === "completed" || job.status === "failed" || job.status === "cancelled") return { ok: true, status: job.status };
-    await deps.bus.requestCancel(job.id);
-    if (await deps.queue.removeWaiting(job.id)) {
+    await bus.requestCancel(job.id);
+    if (await queue.removeWaiting(job.id)) {
       await deps.store.update(job.id, { status: "cancelled", error: "cancelled" });
       const e = await deps.store.addEvent(job.id, "status", { status: "cancelled" });
-      await deps.bus.publish(job.id, e);
+      await bus.publish(job.id, e);
     }
     await deps.store.audit(actor(req.headers.authorization), "job.cancel", job.id);
     return { ok: true };
@@ -104,6 +150,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   /** Server-sent events: backlog from the database, then live events via Redis. */
   app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {
+    if (!queue || !bus) return jobsDisabled(reply);
     const job = await deps.store.get(req.params.id);
     if (!job) return reply.code(404).send({ error: "not found" });
 
@@ -121,7 +168,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       lastId = e.id;
       res.write(`id: ${e.id}\nevent: ${e.kind}\ndata: ${redact(JSON.stringify(e))}\n\n`);
     };
-    const unsubscribe = deps.bus.subscribe(job.id, (e) => send(e as { id: number; kind: string; data: unknown }));
+    const unsubscribe = bus.subscribe(job.id, (e) => send(e as { id: number; kind: string; data: unknown }));
     for (const e of await deps.store.events(job.id, lastId)) send(e);
     const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
     req.raw.on("close", () => { clearInterval(keepAlive); unsubscribe(); });

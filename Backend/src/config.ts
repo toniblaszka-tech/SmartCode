@@ -8,9 +8,14 @@ const schema = z.object({
   HOST: z.string().default("0.0.0.0"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   DATABASE_URL: z.string().url(),
-  REDIS_URL: z.string().url(),
-  /** Comma-separated SHA-256 hex hashes of allowed bearer tokens (never the tokens themselves). */
-  WORKER_TOKEN_HASHES: z.string().min(64, "Set WORKER_TOKEN_HASHES (npm run token:create)"),
+  /** Optional: without Redis the server runs accounts + sync + web app only (no job queue). */
+  REDIS_URL: z.string().url().optional(),
+  /** Comma-separated SHA-256 hex hashes of allowed worker bearer tokens (never the tokens themselves). */
+  WORKER_TOKEN_HASHES: z.string().default(""),
+  /** SmartCode accounts: who may register. first-user-only = only the owner's account. */
+  REGISTRATION: z.enum(["open", "first-user-only", "closed"]).default("first-user-only"),
+  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),
   DATA_DIR: z.string().default("/var/lib/smartcode"),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
   SANDBOX_RUNTIME: z.enum(["docker", "disabled"]).default("docker"),
@@ -28,6 +33,7 @@ const schema = z.object({
 export type Config = z.infer<typeof schema> & {
   tokenHashes: string[];
   allowedImages: string[];
+  accountsEnabled: boolean;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -40,7 +46,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   for (const h of tokenHashes) {
     if (!/^[0-9a-f]{64}$/.test(h)) throw new Error("WORKER_TOKEN_HASHES must contain SHA-256 hex digests");
   }
-  return { ...parsed.data, tokenHashes, allowedImages: csv(parsed.data.SANDBOX_ALLOWED_IMAGES) };
+  if (tokenHashes.length === 0 && parsed.data.ACCOUNTS_ENABLED === "false") {
+    throw new Error("Invalid configuration: set WORKER_TOKEN_HASHES (npm run token:create) or enable accounts");
+  }
+  if (parsed.data.ROLE !== "api" && !parsed.data.REDIS_URL) {
+    // Without Redis there is no queue, so only the API role makes sense.
+    parsed.data.ROLE = "api";
+  }
+  return { ...parsed.data, tokenHashes, allowedImages: csv(parsed.data.SANDBOX_ALLOWED_IMAGES),
+           accountsEnabled: parsed.data.ACCOUNTS_ENABLED === "true" };
 }
 
 export const VERSION = "1.0.0";

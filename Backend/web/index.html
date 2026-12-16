@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>SmartCode</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Login -->
+  <main id="auth" class="auth" hidden>
+    <div class="auth-card">
+      <div class="logo big"><span>&lt;/&gt;</span></div>
+      <h1>SmartCode</h1>
+      <p class="muted" id="auth-sub" data-i18n="signInSub">Melde dich an, um deine Chats zu sehen.</p>
+      <form id="auth-form" autocomplete="on">
+        <input id="email" type="email" required autocomplete="username" data-i18n-ph="email" placeholder="E-Mail">
+        <input id="password" type="password" required minlength="10" autocomplete="current-password" data-i18n-ph="password" placeholder="Passwort (min. 10 Zeichen)">
+        <button type="submit" class="primary" id="auth-submit" data-i18n="signIn">Anmelden</button>
+      </form>
+      <button class="link" id="auth-toggle" hidden data-i18n="createAccount">Konto erstellen</button>
+      <p class="error" id="auth-error" hidden></p>
+    </div>
+  </main>
+
+  <!-- App -->
+  <div id="app" class="app" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <button class="row-btn" id="new-chat"><span class="i">＋</span> <span data-i18n="newChat">Neuer Chat</span></button>
+        <input id="search" type="search" data-i18n-ph="search" placeholder="Chats durchsuchen">
+      </div>
+      <nav id="thread-list" class="thread-list"></nav>
+      <div class="sidebar-bottom">
+        <button class="profile" id="open-settings">
+          <span class="avatar" id="avatar">S</span>
+          <span id="profile-email" class="ellipsis"></span>
+          <span class="i">⚙︎</span>
+        </button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <section class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="toggle-sidebar" aria-label="Seitenleiste">☰</button>
+        <div class="title">SmartCode<small id="sync-state"></small></div>
+        <button class="icon-btn" id="new-chat-top" aria-label="Neuer Chat">✎</button>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <div id="empty" class="empty">
+        <div class="logo"><span>&lt;/&gt;</span></div>
+        <h2 id="greeting"></h2>
+        <p class="muted" id="empty-hint"></p>
+      </div>
+
+      <div class="composer-wrap">
+        <p class="error banner" id="chat-error" hidden></p>
+        <form id="composer" class="composer">
+          <textarea id="input" rows="1" data-i18n-ph="message" placeholder="Nachricht an SmartCode"></textarea>
+          <div class="composer-bar">
+            <select id="model" aria-label="Modell"></select>
+            <span class="spacer"></span>
+            <button type="submit" id="send" class="send" aria-label="Senden" disabled>
+              <svg viewBox="0 0 24 24" class="arrow"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 24 24" class="stop"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings -->
+  <dialog id="settings">
+    <form method="dialog" class="sheet">
+      <header><h3 data-i18n="settings">Einstellungen</h3><button class="link" value="close" data-i18n="done">Fertig</button></header>
+      <section>
+        <h4 data-i18n="account">Konto</h4>
+        <p id="settings-email" class="muted"></p>
+        <button type="button" class="row-btn danger" id="logout" data-i18n="signOut">Abmelden</button>
+      </section>
+      <section>
+        <h4 data-i18n="apiKeys">API-Schlüssel (nur auf diesem PC gespeichert)</h4>
+        <p class="muted small" data-i18n="apiKeysHint">Antworten im Browser laufen über deinen eigenen API-Schlüssel und werden vom Anbieter abgerechnet. Die Schlüssel bleiben in diesem Browser und werden nie an den SmartCode-Server gesendet. Dein ChatGPT-Abo funktioniert nur in der iPhone-App.</p>
+        <label>OpenAI <input id="key-openai" type="password" autocomplete="off" placeholder="sk-…"></label>
+        <label>Anthropic <input id="key-anthropic" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+        <button type="button" class="row-btn" id="save-keys" data-i18n="saveKeys">Schlüssel speichern & Modelle laden</button>
+        <p class="muted small" id="keys-state"></p>
+      </section>
+    </form>
+  </dialog>
+
+  <template id="thread-menu">
+    <div class="menu">
+      <button data-act="rename" data-i18n="rename">Umbenennen</button>
+      <button data-act="pin" data-i18n="pin">Anheften</button>
+      <button data-act="archive" data-i18n="archive">Archivieren</button>
+      <button data-act="export" data-i18n="export">Exportieren</button>
+      <button data-act="delete" class="danger" data-i18n="delete">Löschen</button>
+    </div>
+  </template>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
