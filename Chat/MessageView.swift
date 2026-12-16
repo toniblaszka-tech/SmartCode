@@ -120,7 +120,7 @@ struct AttachmentStrip: View {
                         Label(name, systemImage: "doc").font(.caption)
                             .padding(DS.Spacing.s)
                             .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                    case .text:
+                    default:
                         EmptyView()
                     }
                 }

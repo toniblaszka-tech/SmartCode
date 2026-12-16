@@ -12,6 +12,9 @@ public struct ContextManager: Sendable {
                 case .text(let t): return sum + max(1, t.count / 4)
                 case .image: return sum + 1_600
                 case .file(_, let data, _): return sum + data.count / 4
+                case .toolUse(let call): return sum + 10 + call.argumentsJSON.count / 4
+                case .toolResult(_, _, let output, _): return sum + 4 + output.count / 4
+                case .opaque(_, let json): return sum + json.count / 6
                 }
             }
         }
