@@ -1,0 +1,26 @@
+// swift-tools-version:5.10
+// SwiftPM manifest for the platform-independent SmartCodeKit (core, providers,
+// Smart Engine, agents). Lets you run `swift test` on macOS without the iOS app.
+// The iOS app itself is generated from project.yml (XcodeGen).
+import PackageDescription
+
+let package = Package(
+    name: "SmartCodeKit",
+    defaultLocalization: "en",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [
+        .library(name: "SmartCodeKit", targets: ["SmartCodeKit"]),
+    ],
+    targets: [
+        .target(
+            name: "SmartCodeKit",
+            path: ".",
+            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth"]
+        ),
+        .testTarget(
+            name: "SmartCodeKitTests",
+            dependencies: ["SmartCodeKit"],
+            path: "Tests/SmartCodeKitTests"
+        ),
+    ]
+)

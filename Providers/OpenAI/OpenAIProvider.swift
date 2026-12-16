@@ -1,0 +1,274 @@
+import Foundation
+
+/// Checks whether the user explicitly enabled paid API usage for a provider.
+/// Providers in `.api` mode refuse to send requests without it (defense in depth;
+/// the Cost Manager checks budgets before routing as well).
+public protocol APIConsentChecking: Sendable {
+    func isAPIUsageApproved(for provider: ProviderID) async -> Bool
+}
+
+/// OpenAI provider.
+/// - `.subscription`: Sign in with ChatGPT plan usage via the Responses API
+///   (`store: false`, `stream: true` are mandatory in this flow).
+/// - `.api`: the official OpenAI API with the user's own key (opt-in, billed).
+public struct OpenAIProvider: AIProvider {
+    public enum Credentials: Sendable {
+        case chatGPTPlan(ChatGPTTokenManager)
+        case apiKey(store: CredentialStore, key: String)
+    }
+
+    public static let apiKeyStorageKey = "openai.api.key"
+    public let id: ProviderID = .openAI
+    public let accessMode: AccessMode
+    private let credentials: Credentials
+    private let transport: HTTPTransport
+    private let consent: APIConsentChecking
+    private let registry: CapabilityRegistry
+    private let baseURL: URL
+
+    public init(credentials: Credentials,
+                consent: APIConsentChecking,
+                registry: CapabilityRegistry = .shared,
+                transport: HTTPTransport = URLSessionTransport(),
+                baseURL: URL = URL(string: "https://api.openai.com/v1")!) {
+        self.credentials = credentials
+        self.consent = consent
+        self.registry = registry
+        self.transport = transport
+        self.baseURL = baseURL
+        switch credentials {
+        case .chatGPTPlan: accessMode = .subscription
+        case .apiKey: accessMode = .api
+        }
+    }
+
+    // MARK: Status
+
+    public func connectionStatus() async -> ConnectionStatus {
+        switch credentials {
+        case .chatGPTPlan(let manager):
+            do {
+                guard let tokens = try await manager.current() else { return .notConnected }
+                guard tokens.canUsePlan else {
+                    return .unavailable(reason: String(localized: "ChatGPT plan usage was not granted for this sign-in."))
+                }
+                if tokens.isExpired() {
+                    do { try await manager.forceRefresh(tokens) } catch { return .expired }
+                }
+                return .connected(accountLabel: tokens.accountEmail ?? tokens.accountName ?? "ChatGPT")
+            } catch {
+                return .error(error.localizedDescription)
+            }
+        case .apiKey(let store, let key):
+            let stored = try? await store.readString(key)
+            return (stored?.isEmpty == false) ? .connected(accountLabel: String(localized: "OpenAI API key")) : .notConnected
+        }
+    }
+
+    public func usageInfo() async -> UsageSnapshot? {
+        // No official usage endpoint is documented for SIWC plan usage; limits surface as
+        // `subscription_sharing_usage_limit_exceeded` errors during streaming.
+        nil
+    }
+
+    // MARK: Models
+
+    public func availableModels() async throws -> [AIModel] {
+        var request = try await authorizedRequest(baseURL.appendingPathComponent("models"))
+        request.httpMethod = "GET"
+        let (data, response) = try await transport.data(for: request)
+        try checkStatus(response, data: data)
+        guard let json = JSON.object(data) else { throw AIProviderError.invalidResponse("models") }
+        return Self.parseModels(json, accessMode: accessMode, registry: registry)
+    }
+
+    /// Supports both shapes: SIWC (`models[]` with `slug`, `display_name`, `visibility`)
+    /// and the public API (`data[]` with `id`).
+    static func parseModels(_ json: [String: Any], accessMode: AccessMode, registry: CapabilityRegistry) -> [AIModel] {
+        var result: [AIModel] = []
+        if let models = json["models"] as? [[String: Any]] {
+            for m in models where (m["visibility"] as? String ?? "list") == "list" {
+                guard let slug = m["slug"] as? String else { continue }
+                let name = m["display_name"] as? String ?? slug
+                result.append(registry.model(slug: slug, displayName: name, provider: .openAI, accessMode: accessMode))
+            }
+        } else if let data = json["data"] as? [[String: Any]] {
+            for m in data {
+                guard let slug = m["id"] as? String, registry.isChatModel(slug: slug, provider: .openAI) else { continue }
+                result.append(registry.model(slug: slug, displayName: slug, provider: .openAI, accessMode: accessMode))
+            }
+        }
+        return result
+    }
+
+    // MARK: Streaming
+
+    public func stream(_ request: ChatRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let urlRequest = try await makeResponsesRequest(request)
+                    let (lines, response) = try await transport.lines(for: urlRequest)
+                    guard (200..<300).contains(response.statusCode) else {
+                        let body = await transport.collectBody(lines)
+                        throw Self.error(status: response.statusCode, body: body, mode: accessMode)
+                    }
+                    var parser = SSEParser()
+                    var functionCalls: [String: (name: String, callID: String)] = [:]
+                    for try await line in lines {
+                        try Task.checkCancellation()
+                        guard let event = parser.consume(line), event.data != "[DONE]",
+                              let json = JSON.object(event.data) else { continue }
+                        let done = try Self.handle(json, continuation: continuation, functionCalls: &functionCalls)
+                        if done { break }
+                    }
+                    continuation.finish()
+                } catch is CancellationError {
+                    continuation.finish(throwing: AIProviderError.cancelled)
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Handles one Responses API stream event. Returns true when the response is finished.
+    static func handle(_ json: [String: Any],
+                       continuation: AsyncThrowingStream<StreamEvent, Error>.Continuation,
+                       functionCalls: inout [String: (name: String, callID: String)]) throws -> Bool {
+        let type = json["type"] as? String ?? ""
+        switch type {
+        case "response.output_text.delta":
+            if let delta = json["delta"] as? String { continuation.yield(.textDelta(delta)) }
+        case "response.output_item.added":
+            if let item = json["item"] as? [String: Any], item["type"] as? String == "function_call",
+               let itemID = item["id"] as? String {
+                functionCalls[itemID] = (item["name"] as? String ?? "", item["call_id"] as? String ?? itemID)
+            }
+        case "response.function_call_arguments.done":
+            if let itemID = json["item_id"] as? String, let call = functionCalls[itemID] {
+                continuation.yield(.toolCall(ToolCall(id: call.callID, name: call.name, argumentsJSON: json["arguments"] as? String ?? "{}")))
+            }
+        case "response.completed", "response.incomplete":
+            let response = json["response"] as? [String: Any]
+            if let usage = response?["usage"] as? [String: Any] {
+                continuation.yield(.usage(TokenUsage(inputTokens: usage["input_tokens"] as? Int ?? 0,
+                                                     outputTokens: usage["output_tokens"] as? Int ?? 0)))
+            }
+            let reason = (response?["incomplete_details"] as? [String: Any])?["reason"] as? String
+            continuation.yield(.completed(stopReason: reason ?? (type == "response.completed" ? "completed" : "incomplete")))
+            return true
+        case "response.failed":
+            let err = (json["response"] as? [String: Any])?["error"] as? [String: Any]
+            throw mapStreamError(code: err?["code"] as? String, message: err?["message"] as? String)
+        case "error":
+            throw mapStreamError(code: json["code"] as? String, message: json["message"] as? String)
+        default:
+            break
+        }
+        return false
+    }
+
+    static func mapStreamError(code: String?, message: String?) -> AIProviderError {
+        switch code {
+        case "subscription_sharing_usage_limit_exceeded":
+            return .usageLimitReached(message ?? String(localized: "Your ChatGPT plan limit has been reached."))
+        case "subscription_sharing_usage_unavailable":
+            return .providerApprovalMissing(message ?? String(localized: "ChatGPT plan usage is unavailable for this account."))
+        case "model_not_found":
+            return .modelUnavailable(message ?? "")
+        default:
+            return .server(message ?? code ?? "unknown")
+        }
+    }
+
+    func makeResponsesRequest(_ request: ChatRequest) async throws -> URLRequest {
+        var urlRequest = try await authorizedRequest(baseURL.appendingPathComponent("responses"))
+        urlRequest.httpMethod = "POST"
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        urlRequest.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        urlRequest.httpBody = try JSON.data(Self.responsesBody(request))
+        return urlRequest
+    }
+
+    static func responsesBody(_ request: ChatRequest) -> [String: Any] {
+        var input: [[String: Any]] = []
+        for message in request.messages where message.role != .system {
+            let isAssistant = message.role == .assistant
+            var content: [[String: Any]] = []
+            for part in message.parts {
+                switch part {
+                case .text(let t):
+                    content.append(["type": isAssistant ? "output_text" : "input_text", "text": t])
+                case .image(let data, let mime) where !isAssistant:
+                    content.append(["type": "input_image", "image_url": "data:\(mime);base64,\(data.base64EncodedString())"])
+                case .file(let name, let data, let mime) where !isAssistant:
+                    content.append(["type": "input_file", "filename": name, "file_data": "data:\(mime);base64,\(data.base64EncodedString())"])
+                default:
+                    break
+                }
+            }
+            if !content.isEmpty {
+                input.append(["role": isAssistant ? "assistant" : "user", "content": content])
+            }
+        }
+        var body: [String: Any] = [
+            "model": request.model.slug,
+            "input": input,
+            "stream": true,
+            "store": false,
+            "max_output_tokens": request.maxOutputTokens,
+        ]
+        let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
+        if !systemText.isEmpty { body["instructions"] = systemText }
+        if let effort = request.reasoningEffort, request.model.capabilities.contains(.reasoning) {
+            body["reasoning"] = ["effort": effort.rawValue]
+        }
+        if !request.tools.isEmpty {
+            body["tools"] = request.tools.map { tool -> [String: Any] in
+                ["type": "function", "name": tool.name, "description": tool.description,
+                 "parameters": JSON.object(tool.inputSchemaJSON) ?? [:]]
+            }
+        }
+        return body
+    }
+
+    // MARK: Helpers
+
+    private func authorizedRequest(_ url: URL) async throws -> URLRequest {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 300
+        switch credentials {
+        case .chatGPTPlan(let manager):
+            request.setValue("Bearer \(try await manager.validAccessToken())", forHTTPHeaderField: "Authorization")
+        case .apiKey(let store, let key):
+            guard await consent.isAPIUsageApproved(for: .openAI) else { throw AIProviderError.apiCostsNotApproved(.openAI) }
+            guard let apiKey = try await store.readString(key), !apiKey.isEmpty else { throw AIProviderError.notConnected(.openAI) }
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        return request
+    }
+
+    private func checkStatus(_ response: HTTPURLResponse, data: Data) throws {
+        guard !(200..<300).contains(response.statusCode) else { return }
+        throw Self.error(status: response.statusCode, body: String(data: data, encoding: .utf8) ?? "", mode: accessMode)
+    }
+
+    static func error(status: Int, body: String, mode: AccessMode) -> AIProviderError {
+        let json = JSON.object(body)
+        let err = json?["error"] as? [String: Any]
+        let message = err?["message"] as? String ?? (body.isEmpty ? HTTPURLResponse.localizedString(forStatusCode: status) : String(body.prefix(300)))
+        if let code = err?["code"] as? String, code.hasPrefix("subscription_sharing") {
+            return mapStreamError(code: code, message: message)
+        }
+        switch status {
+        case 401: return mode == .subscription ? .sessionExpired(.openAI) : .http(status: 401, message: message)
+        case 404: return .modelUnavailable(message)
+        case 429: return .usageLimitReached(message)
+        case 500...: return .server(message)
+        default: return .http(status: status, message: message)
+        }
+    }
+}
