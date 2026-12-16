@@ -114,7 +114,14 @@ final class AccountManager {
                 let manager = ChatGPTTokenManager(store: store, client: authClient, accountSubject: subject)
                 savedClientID = try await manager.current()?.clientID
             }
-            let tokens = try await coordinator.signIn(client: authClient, savedClientID: savedClientID, hostID: hostID)
+            let tokens: ChatGPTTokenSet
+            do {
+                tokens = try await coordinator.signIn(client: authClient, savedClientID: savedClientID, hostID: hostID)
+            } catch ChatGPTAuthError.invalidGrant(let issuedClientID, _) {
+                // OpenAI: discard the code and start a fresh authorization with the issued client ID.
+                await AuditLog.shared.record("account.retry", "chatgpt invalid_grant")
+                tokens = try await coordinator.signIn(client: authClient, savedClientID: issuedClientID, hostID: hostID)
+            }
             let manager = ChatGPTTokenManager(store: store, client: authClient, accountSubject: tokens.accountSubject)
             try await manager.save(tokens)
             let label = tokens.accountEmail ?? tokens.accountName ?? "ChatGPT"

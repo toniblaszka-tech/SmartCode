@@ -164,3 +164,19 @@ final class AnthropicProviderTests: XCTestCase {
         if case .unavailable = AnthropicProvider.subscriptionStatus {} else { XCTFail() }
     }
 }
+
+final class ChatGPTInvalidGrantTests: XCTestCase {
+    func testInvalidGrantCarriesIssuedClientID() async throws {
+        let transport = StubTransport()
+        transport.replies["/oauth/token"] = .init(status: 400, body: #"{"error":"invalid_grant"}"#)
+        let client = ChatGPTAuthClient(transport: transport, verifier: StubVerifier())
+        let pending = try client.beginAuthorization(savedClientID: nil, hostID: "urn:uuid:x")
+        let cb = URL(string: "http://127.0.0.1:1455/auth/callback?code=abc&state=\(pending.pkce.state)&client_id=oaiapp_7")!
+        do {
+            _ = try await client.completeAuthorization(callback: cb, pending: pending)
+            XCTFail("expected invalid_grant")
+        } catch ChatGPTAuthError.invalidGrant(let id, _) {
+            XCTAssertEqual(id, "oaiapp_7")
+        }
+    }
+}

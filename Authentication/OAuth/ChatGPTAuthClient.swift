@@ -50,6 +50,20 @@ public struct ChatGPTTokenSet: Codable, Sendable, Equatable {
     }
 }
 
+/// Errors of the SIWC flow that callers must handle specifically.
+public enum ChatGPTAuthError: Error, LocalizedError, Equatable {
+    /// The authorization code was rejected. Per OpenAI: discard the code and start a fresh
+    /// authorization, keeping the issued client ID.
+    case invalidGrant(issuedClientID: String, detail: String?)
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidGrant(_, let detail):
+            return String(localized: "Sign-in could not be completed (invalid_grant). Please try again.") + (detail.map { " (\($0))" } ?? "")
+        }
+    }
+}
+
 /// A pending authorization: everything needed to validate the callback.
 public struct PendingAuthorization: Sendable {
     public let url: URL
@@ -148,6 +162,8 @@ public struct ChatGPTAuthClient: Sendable {
             ])
         } catch AIProviderError.http(let status, _) where status == 400 || status == 401 {
             throw AIProviderError.sessionExpired(.openAI)
+        } catch is ChatGPTAuthError {
+            throw AIProviderError.sessionExpired(.openAI)
         }
         return try await makeTokenSet(from: json, clientID: tokens.clientID, expectedNonce: nil, previous: tokens)
     }
@@ -162,8 +178,14 @@ public struct ChatGPTAuthClient: Sendable {
         request.httpBody = Self.formEncode(fields).data(using: .utf8)
         let (data, response) = try await transport.data(for: request)
         guard (200..<300).contains(response.statusCode) else {
-            let msg = JSON.object(data).flatMap { ($0["error_description"] ?? $0["error"]) as? String } ?? "Token request failed"
-            throw AIProviderError.http(status: response.statusCode, message: msg)
+            let body = JSON.object(data)
+            let code = body?["error"] as? String
+            let description = body?["error_description"] as? String
+            if code == "invalid_grant", let clientID = fields["client_id"] {
+                throw ChatGPTAuthError.invalidGrant(issuedClientID: clientID, detail: description)
+            }
+            let msg = [code, description].compactMap { $0 }.joined(separator: ": ")
+            throw AIProviderError.http(status: response.statusCode, message: msg.isEmpty ? "Token request failed" : msg)
         }
         guard let json = JSON.object(data) else { throw AIProviderError.invalidResponse("Token response is not JSON") }
         return json
