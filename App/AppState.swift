@@ -43,6 +43,7 @@ final class AppState {
     let engine: SmartEngine
     let accounts: AccountManager
     let worker: WorkerClient
+    let sync: SyncService
 
     private(set) var models: [AIModel] = []
     private(set) var modelErrors: [ProviderID: String] = [:]
@@ -78,6 +79,7 @@ final class AppState {
         self.engine = SmartEngine(registry: providers, usage: usage)
         self.accounts = AccountManager(store: credentials, registry: providers)
         self.worker = WorkerClient(store: credentials)
+        self.sync = SyncService(store: credentials)
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
         accounts.onChange = { [weak self] in await self?.refreshModels() }

@@ -294,7 +294,10 @@ struct DataManagementView: View {
         .navigationTitle(String(localized: "Data Management"))
         .confirmationDialog(String(localized: "Delete all archived chats?"), isPresented: $confirmArchived, titleVisibility: .visible) {
             Button(String(localized: "Delete"), role: .destructive) {
-                (try? context.fetch(FetchDescriptor<ChatThread>(predicate: #Predicate { $0.isArchived })))?.forEach { context.delete($0) }
+                (try? context.fetch(FetchDescriptor<ChatThread>(predicate: #Predicate { $0.isArchived })))?.forEach {
+                    DeletedRecord.track($0, in: context)
+                    context.delete($0)
+                }
                 try? context.save()
             }
         }
@@ -373,6 +376,8 @@ struct DeleteDataView: View {
                     try? context.delete(model: MemoryItem.self)
                     try? context.delete(model: CustomAgent.self)
                     try? context.delete(model: WorkSessionRecord.self)
+                    try? context.delete(model: DeletedRecord.self)
+                    await app.sync.signOut()
                     try? context.save()
                     await app.accounts.removeAll()
                     try? await app.worker.disconnect()

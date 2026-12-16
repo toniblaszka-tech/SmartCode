@@ -191,7 +191,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Account"
+            "value": "Konto"
           }
         }
       }
@@ -3967,6 +3967,196 @@
           "stringUnit": {
             "state": "translated",
             "value": "SmartCode antwortet"
+          }
+        }
+      }
+    },
+    "Not signed in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht angemeldet"
+          }
+        }
+      }
+    },
+    "SmartCode Account & Sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Konto & Sync"
+          }
+        }
+      }
+    },
+    "SmartCode Account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Konto"
+          }
+        }
+      }
+    },
+    "Last sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Synchronisierung"
+          }
+        }
+      }
+    },
+    "Sync now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt synchronisieren"
+          }
+        }
+      }
+    },
+    "Open web app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web-App öffnen"
+          }
+        }
+      }
+    },
+    "Send link to PC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link an PC senden"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden"
+          }
+        }
+      }
+    },
+    "Create account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto erstellen"
+          }
+        }
+      }
+    },
+    "E-mail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail"
+          }
+        }
+      }
+    },
+    "Password (min. 10 characters)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort (min. 10 Zeichen)"
+          }
+        }
+      }
+    },
+    "Sign out of SmartCode?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von SmartCode abmelden?"
+          }
+        }
+      }
+    },
+    "Please enter a valid HTTPS server address.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte gib eine gültige HTTPS-Serveradresse ein."
+          }
+        }
+      }
+    },
+    "Your SmartCode session has expired. Please sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine SmartCode-Sitzung ist abgelaufen. Bitte melde dich erneut an."
+          }
+        }
+      }
+    },
+    "Your chats sync automatically. Image and PDF attachments stay on this iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Chats werden automatisch synchronisiert. Bilder und PDFs bleiben auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Open this address in the browser on your PC and sign in with the same e-mail and password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne diese Adresse im Browser am PC und melde dich mit derselben E-Mail und demselben Passwort an."
+          }
+        }
+      }
+    },
+    "The address of your SmartCode server (see Documentation/SYNC.md for the one-time setup).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Adresse deines SmartCode-Servers (einmalige Einrichtung: siehe Documentation/SYNC.md)."
+          }
+        }
+      }
+    },
+    "Chats stay on this iPhone and on the server, but stop syncing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Chats bleiben auf dem iPhone und dem Server, werden aber nicht mehr synchronisiert."
           }
         }
       }

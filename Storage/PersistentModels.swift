@@ -17,6 +17,8 @@ final class ChatThread {
     var selectionRaw: String
     /// Providers the user consented to send this chat's history to (comma separated).
     var consentedProvidersRaw: String
+    /// Hash of the synced fields at the last successful sync (nil = never synced).
+    var syncHash: String? = nil
     @Relationship(deleteRule: .cascade, inverse: \StoredMessage.thread)
     var messages: [StoredMessage] = []
 
@@ -55,6 +57,7 @@ final class StoredMessage {
     var errorMessage: String?
     var isComplete: Bool
     var createdAt: Date
+    var syncHash: String? = nil
     var thread: ChatThread?
 
     init(role: MessageRole, text: String, attachments: [ContentPart] = [], modelName: String? = nil, provider: ProviderID? = nil) {
@@ -197,9 +200,36 @@ final class WorkSessionRecord {
     }
 }
 
+/// Remembers local deletions until they were sent to the SmartCode server.
+@Model
+final class DeletedRecord {
+    @Attribute(.unique) var id: UUID
+    var kind: String          // "thread" | "message"
+    var threadID: UUID?
+    var deletedAt: Date
+
+    init(id: UUID, kind: String, threadID: UUID? = nil) {
+        self.id = id
+        self.kind = kind
+        self.threadID = threadID
+        self.deletedAt = Date()
+    }
+
+    /// Call before deleting a thread so other devices delete it too.
+    static func track(_ thread: ChatThread, in context: ModelContext) {
+        guard thread.syncHash != nil else { return } // never synced: nothing to delete remotely
+        context.insert(DeletedRecord(id: thread.id, kind: "thread"))
+    }
+
+    static func track(_ message: StoredMessage, in context: ModelContext) {
+        guard message.syncHash != nil else { return }
+        context.insert(DeletedRecord(id: message.id, kind: "message", threadID: message.thread?.id))
+    }
+}
+
 enum Persistence {
     static let schema = Schema([ChatThread.self, StoredMessage.self, Project.self, ProjectFile.self,
-                                MemoryItem.self, CustomAgent.self, WorkSessionRecord.self])
+                                MemoryItem.self, CustomAgent.self, WorkSessionRecord.self, DeletedRecord.self])
 
     static func makeContainer(inMemory: Bool) -> ModelContainer {
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)

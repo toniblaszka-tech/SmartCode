@@ -112,6 +112,7 @@ final class ChatViewModel {
     func regenerate() {
         guard !isGenerating, let thread else { return }
         if let last = thread.sortedMessages.last, last.role == .assistant {
+            DeletedRecord.track(last, in: context)
             context.delete(last)
             try? context.save()
         }
@@ -121,7 +122,10 @@ final class ChatViewModel {
     /// Edits a user message: following messages are removed and the answer is regenerated.
     func edit(_ message: StoredMessage, newText: String) {
         guard !isGenerating, let thread else { return }
-        for m in thread.sortedMessages where m.createdAt > message.createdAt { context.delete(m) }
+        for m in thread.sortedMessages where m.createdAt > message.createdAt {
+            DeletedRecord.track(m, in: context)
+            context.delete(m)
+        }
         message.text = newText
         try? context.save()
         startGeneration()
@@ -280,6 +284,7 @@ final class ChatViewModel {
             reply.isComplete = true
             reply.modelName = result.model.displayName
             thread.updatedAt = Date()
+            app.sync.scheduleSync()
             if app.settings.data.selectionUsesAutoSpeak { SpeechSynthesizer.shared.speak(reply.text, settings: app.settings.data) }
             Haptics.success()
         } catch {

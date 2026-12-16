@@ -11,6 +11,11 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section(String(localized: "Account")) {
+                    NavigationLink { SmartCodeAccountView() } label: {
+                        LabeledContent {
+                            Text(app.sync.email ?? String(localized: "Not signed in")).font(.footnote)
+                        } label: { Label(String(localized: "SmartCode Account & Sync"), systemImage: "arrow.triangle.2.circlepath.icloud") }
+                    }
                     NavigationLink { ProfileView() } label: { Label(String(localized: "My Profile"), systemImage: "person.crop.circle") }
                     NavigationLink { ConnectedAccountsView() } label: { Label(String(localized: "Connected Accounts"), systemImage: "link") }
                         .accessibilityIdentifier("connectedAccountsLink")

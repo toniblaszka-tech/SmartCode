@@ -13,7 +13,10 @@ struct SmartCodeApp: App {
             RootView()
                 .environment(appState)
                 .preferredColorScheme(colorScheme)
-                .task { await appState.bootstrap() }
+                .task {
+                    appState.sync.attach(container)
+                    await appState.bootstrap()
+                }
                 .onOpenURL { url in
                     // smartcode://oauth/complete is consumed by ASWebAuthenticationSession;
                     // smartcode://new opens a new chat (App Shortcut / widget).

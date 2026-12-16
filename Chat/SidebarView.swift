@@ -46,6 +46,7 @@ struct SidebarView: View {
                 }
             }
             .listStyle(.sidebar)
+            .refreshable { await app.sync.syncNow() }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search chats"))
             .safeAreaInset(edge: .bottom) { profileButton }
             .navigationTitle("SmartCode")
@@ -64,6 +65,7 @@ struct SidebarView: View {
             Button(String(localized: "Delete"), role: .destructive) {
                 if let d = deleting {
                     if app.selectedThreadID == d.id { app.openThread(nil) }
+                    DeletedRecord.track(d, in: context)
                     context.delete(d)
                     try? context.save()
                 }
