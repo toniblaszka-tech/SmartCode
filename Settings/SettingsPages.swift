@@ -379,7 +379,7 @@ struct DeleteDataView: View {
                     await app.usage.clear()
                     await AuditLog.shared.clear()
                     app.settings.reset()
-                    app.selectedThreadID = nil
+                    app.openThread(nil)
                     done = true
                 }
             }

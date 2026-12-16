@@ -74,7 +74,7 @@ struct ProjectDetailView: View {
                 Button { newChat() } label: { Label(String(localized: "New chat in project"), systemImage: "square.and.pencil") }
                 ForEach(threads) { t in
                     Button(t.displayTitle) {
-                        app.selectedThreadID = t.id
+                        app.openThread(t.id)
                         app.sidebarDestination = .chats
                     }
                 }
@@ -123,7 +123,7 @@ struct ProjectDetailView: View {
         let t = ChatThread(selection: app.settings.data.defaultSelection, projectID: project.id)
         context.insert(t)
         try? context.save()
-        app.selectedThreadID = t.id
+        app.openThread(t.id)
         app.sidebarDestination = .chats
     }
 

@@ -53,6 +53,8 @@ struct ChatView: View {
             }
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
         }
+        .animation(.smooth(duration: 0.35), value: vm.messages.isEmpty)
+        .animation(.smooth(duration: 0.25), value: vm.errorMessage)
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -71,7 +73,7 @@ struct ChatView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    app.selectedThreadID = nil
+                    app.openThread(nil)
                     app.sidebarDestination = .chats
                     Haptics.tap()
                 } label: { Image(systemName: "square.and.pencil") }
@@ -114,21 +116,28 @@ struct ChatView: View {
                                     onRegenerate: { vm.regenerate() },
                                     onEdit: { editText = message.text; editing = message },
                                     onBranch: {
-                                        if let id = vm.branch(from: message) { app.selectedThreadID = id }
+                                        if let id = vm.branch(from: message) { app.openThread(id) }
                                     },
                                     onRemember: { vm.remember(message.text) })
                         .id(message.id)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                                removal: .opacity))
                     }
                     if vm.isGenerating && !vm.agentProgress.isEmpty {
                         AgentProgressView(lines: vm.agentProgress)
                     }
-                    if vm.isGenerating, vm.messages.last?.role == .user {
-                        ProgressView().padding(.leading, DS.Spacing.s).id("typing")
+                    if vm.isGenerating, vm.messages.last?.role == .user, vm.agentProgress.isEmpty {
+                        TypingIndicator()
+                            .padding(.leading, DS.Spacing.xs)
+                            .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
+                            .id("typing")
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, DS.Spacing.l)
                 .padding(.vertical, DS.Spacing.l)
+                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: vm.messages.count)
+                .animation(.easeInOut(duration: 0.2), value: vm.isGenerating)
                 .frame(maxWidth: DS.maxReadableWidth)
                 .frame(maxWidth: .infinity)
             }
@@ -138,7 +147,10 @@ struct ChatView: View {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onChange(of: vm.messages.count) { _, _ in
-                withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
+            .onChange(of: vm.isGenerating) { _, _ in
+                withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
         }
     }

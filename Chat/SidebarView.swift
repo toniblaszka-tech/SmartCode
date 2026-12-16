@@ -17,7 +17,7 @@ struct SidebarView: View {
             List {
                 Section {
                     navRow(String(localized: "New chat"), "square.and.pencil", id: "sidebarNewChat") {
-                        app.selectedThreadID = nil
+                        app.openThread(nil)
                         app.sidebarDestination = .chats
                     }
                     navRow(String(localized: "Projects"), "folder", id: "sidebarProjects") { app.sidebarDestination = .projects }
@@ -63,7 +63,7 @@ struct SidebarView: View {
         .confirmationDialog(String(localized: "Delete chat?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button(String(localized: "Delete"), role: .destructive) {
                 if let d = deleting {
-                    if app.selectedThreadID == d.id { app.selectedThreadID = nil }
+                    if app.selectedThreadID == d.id { app.openThread(nil) }
                     context.delete(d)
                     try? context.save()
                 }
@@ -89,7 +89,7 @@ struct SidebarView: View {
 
     private func threadRow(_ t: ChatThread) -> some View {
         Button {
-            app.selectedThreadID = t.id
+            app.openThread(t.id)
             app.sidebarDestination = .chats
             onSelect()
         } label: {

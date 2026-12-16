@@ -3960,6 +3960,16 @@
           }
         }
       }
+    },
+    "SmartCode is answering": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode antwortet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

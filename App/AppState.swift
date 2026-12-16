@@ -49,7 +49,17 @@ final class AppState {
     private(set) var isLoadingModels = false
     var isLocked = false
     var showSettings = false
+    /// Highlighted chat in the sidebar. Set by the chat itself when it creates its thread.
     var selectedThreadID: UUID?
+    /// Identity of the chat screen. Changes only when the user opens another chat, so creating
+    /// a thread while sending does not rebuild the screen mid-generation.
+    private(set) var chatSessionID = UUID()
+
+    func openThread(_ id: UUID?) {
+        selectedThreadID = id
+        chatSessionID = UUID()
+        sidebarDestination = .chats
+    }
     var sidebarDestination: SidebarDestination = .chats
 
     enum SidebarDestination: Hashable { case chats, projects, agents, work, archived }

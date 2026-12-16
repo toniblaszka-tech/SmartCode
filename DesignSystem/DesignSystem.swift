@@ -97,3 +97,25 @@ struct ErrorBanner: View {
         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
+
+/// Three softly pulsing dots shown while SmartCode is answering.
+struct TypingIndicator: View {
+    var body: some View {
+        TimelineView(.animation) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { i in
+                    let wave = max(0, sin(t * 5 - Double(i) * 0.8))
+                    Circle()
+                        .fill(Color.secondary)
+                        .frame(width: 7, height: 7)
+                        .opacity(0.3 + 0.7 * wave)
+                        .scaleEffect(0.75 + 0.3 * wave)
+                }
+            }
+            .frame(height: 20)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "SmartCode is answering"))
+    }
+}

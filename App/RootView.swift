@@ -53,7 +53,7 @@ struct DetailRouter: View {
             switch app.sidebarDestination {
             case .chats, .archived:
                 ChatView(threadID: app.selectedThreadID, toggleSidebar: toggleSidebar)
-                    .id(app.selectedThreadID)
+                    .id(app.chatSessionID)
             case .projects:
                 ProjectsView(toggleSidebar: toggleSidebar)
             case .agents:

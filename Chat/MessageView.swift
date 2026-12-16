@@ -45,7 +45,7 @@ struct MessageView: View {
     private var assistantBlock: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             if message.text.isEmpty && !message.isComplete {
-                ProgressView()
+                TypingIndicator()
             } else {
                 MarkdownView(text: message.text)
             }
@@ -88,8 +88,10 @@ struct MessageView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .buttonStyle(.plain)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+        .animation(.easeOut(duration: 0.25), value: message.isComplete)
         .contextMenu {
             Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
             Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }

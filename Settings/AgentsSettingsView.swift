@@ -27,7 +27,7 @@ struct AgentsView: View {
         Button {
             let t = ChatThread(title: a.name, selection: "agent")
             context.insert(t); try? context.save()
-            app.selectedThreadID = t.id
+            app.openThread(t.id)
             app.sidebarDestination = .chats
         } label: { agentLabel(a) }
         .foregroundStyle(.primary)

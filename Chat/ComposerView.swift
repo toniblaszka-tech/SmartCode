@@ -75,25 +75,14 @@ struct ComposerView: View {
                 }
                 .accessibilityLabel(String(localized: "Dictate"))
 
-                if vm.isGenerating {
-                    Button { vm.stop(); Haptics.tap() } label: {
-                        Image(systemName: "stop.fill").font(.caption.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .background(Color.primary, in: Circle())
-                            .foregroundStyle(Color(uiColor: .systemBackground))
+                SendButton(isGenerating: vm.isGenerating, canSend: vm.canSend) {
+                    if vm.isGenerating {
+                        vm.stop()
+                    } else {
+                        speech.stop()
+                        vm.send()
                     }
-                    .accessibilityLabel(String(localized: "Stop"))
-                    .accessibilityIdentifier("stopButton")
-                } else {
-                    Button { speech.stop(); vm.send() } label: {
-                        Image(systemName: "arrow.up").font(.body.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .background(vm.canSend ? Color.primary : Color.secondary.opacity(0.3), in: Circle())
-                            .foregroundStyle(Color(uiColor: .systemBackground))
-                    }
-                    .disabled(!vm.canSend)
-                    .accessibilityLabel(String(localized: "Send"))
-                    .accessibilityIdentifier("sendButton")
+                    Haptics.tap()
                 }
             }
             .foregroundStyle(.primary)
@@ -130,6 +119,34 @@ struct ComposerView: View {
             }
             .ignoresSafeArea()
         }
+    }
+}
+
+/// Send/stop button: grey while empty, turns solid (white in dark mode) as soon as there is
+/// something to send, and morphs into a stop button while a response is generated.
+struct SendButton: View {
+    let isGenerating: Bool
+    let canSend: Bool
+    let action: () -> Void
+
+    private var active: Bool { isGenerating || canSend }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+                .font(.system(size: isGenerating ? 13 : 16, weight: .bold))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(active ? Color(uiColor: .systemBackground) : Color.secondary)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(active ? Color.primary : Color.secondary.opacity(0.18)))
+                .scaleEffect(active ? 1 : 0.9)
+        }
+        .buttonStyle(.plain)
+        .disabled(!active)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: active)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isGenerating)
+        .accessibilityLabel(isGenerating ? String(localized: "Stop") : String(localized: "Send"))
+        .accessibilityIdentifier(isGenerating ? "stopButton" : "sendButton")
     }
 }
 
