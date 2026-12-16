@@ -38,6 +38,10 @@ struct SettingsData: Codable, Equatable {
     var speechRate: Float = 0.5
     var voiceIdentifier: String?
     var autoSpeakResponses = false
+    /// "realtime" (natural OpenAI voice, needs API key) or "device" (iPhone voice). Optional so older
+    /// saved settings still decode.
+    var voiceEngine: String?
+    var realtimeVoice: String?
     var notificationsEnabled = false
     // Security
     var faceIDEnabled = false

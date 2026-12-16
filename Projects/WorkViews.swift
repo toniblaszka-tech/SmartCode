@@ -7,7 +7,7 @@ import SmartCodeKit
 struct WorkListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkSessionRecord.createdAt, order: .reverse) private var sessions: [WorkSessionRecord]
-    let toggleSidebar: () -> Void
+    var toggleSidebar: (() -> Void)? = nil
 
     var body: some View {
         List {
@@ -28,7 +28,11 @@ struct WorkListView: View {
             }
         }
         .navigationTitle("Work")
-        .toolbar { ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } } }
+        .toolbar {
+            if let toggleSidebar {
+                ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } }
+            }
+        }
     }
 }
 

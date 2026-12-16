@@ -157,6 +157,24 @@ final class ChatViewModel {
         generationTask?.cancel()
     }
 
+    /// Saves one spoken exchange from the realtime voice mode into this chat.
+    func appendVoiceTurn(user: String, assistant: String) {
+        let thread = ensureThread()
+        if !user.isEmpty {
+            let m = StoredMessage(role: .user, text: user)
+            m.thread = thread
+            context.insert(m)
+            if thread.title.isEmpty { thread.title = Self.autoTitle(from: user) }
+        }
+        let reply = StoredMessage(role: .assistant, text: assistant, modelName: "OpenAI Voice", provider: .openAI)
+        reply.createdAt = Date().addingTimeInterval(0.001)
+        reply.thread = thread
+        context.insert(reply)
+        thread.updatedAt = Date()
+        try? context.save()
+        app.sync.scheduleSync()
+    }
+
     func approveProviderSwitch(_ request: ProviderSwitchRequest) {
         thread?.consentedProviders.insert(request.model.provider)
         try? context.save()

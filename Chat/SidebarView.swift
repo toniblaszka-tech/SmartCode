@@ -21,8 +21,6 @@ struct SidebarView: View {
                         app.sidebarDestination = .chats
                     }
                     navRow(String(localized: "Projects"), "folder", id: "sidebarProjects") { app.sidebarDestination = .projects }
-                    navRow(String(localized: "Agents"), "person.3", id: "sidebarAgents") { app.sidebarDestination = .agents }
-                    navRow(String(localized: "Work"), "hammer", id: "sidebarWork") { app.sidebarDestination = .work }
                 }
 
                 let visible = filtered.filter { !$0.isArchived }

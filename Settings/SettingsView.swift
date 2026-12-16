@@ -10,59 +10,114 @@ struct SettingsView: View {
         @Bindable var settings = app.settings
         NavigationStack {
             Form {
-                Section(String(localized: "Account")) {
+                Section {
                     NavigationLink { SmartCodeAccountView() } label: {
-                        LabeledContent {
-                            Text(app.sync.email ?? String(localized: "Not signed in")).font(.footnote)
-                        } label: { Label(String(localized: "SmartCode Account & Sync"), systemImage: "arrow.triangle.2.circlepath.icloud") }
-                    }
-                    NavigationLink { ProfileView() } label: { Label(String(localized: "My Profile"), systemImage: "person.crop.circle") }
-                    NavigationLink { ProvidersView() } label: { Label(String(localized: "AI Providers"), systemImage: "square.grid.2x2") }
-                        .accessibilityIdentifier("connectedAccountsLink")
-                    NavigationLink { UsageView() } label: { Label(String(localized: "Subscriptions & Usage"), systemImage: "chart.bar") }
-                }
-                Section(String(localized: "Artificial Intelligence")) {
-                    NavigationLink { ModelsSettingsView() } label: { Label(String(localized: "Models"), systemImage: "cpu") }
-                    NavigationLink { AutoEngineSettingsView() } label: { Label(String(localized: "Auto Engine"), systemImage: "sparkles") }
-                    NavigationLink { AgentsSettingsView() } label: { Label(String(localized: "Agents & Workers"), systemImage: "person.3") }
-                    NavigationLink { MemorySettingsView() } label: { Label(String(localized: "Memory"), systemImage: "brain") }
-                    NavigationLink { PersonalInstructionsView() } label: { Label(String(localized: "Personal Instructions"), systemImage: "text.quote") }
-                }
-                Section(String(localized: "Application")) {
-                    NavigationLink { AppearanceSettingsView() } label: { Label(String(localized: "Appearance"), systemImage: "circle.lefthalf.filled") }
-                    NavigationLink { LanguageSettingsView() } label: { Label(String(localized: "Language"), systemImage: "globe") }
-                    NavigationLink { VoiceSettingsView() } label: { Label(String(localized: "Voice"), systemImage: "waveform") }
-                    NavigationLink { NotificationSettingsView() } label: { Label(String(localized: "Notifications"), systemImage: "bell") }
-                    NavigationLink { StorageSettingsView() } label: { Label(String(localized: "Storage"), systemImage: "internaldrive") }
-                }
-                Section(String(localized: "Security")) {
-                    Toggle(isOn: Binding(get: { settings.data.faceIDEnabled }, set: { newValue in
-                        Task {
-                            // Require successful authentication before enabling the lock.
-                            let allowed = newValue ? await BiometricLock.authenticate(reason: String(localized: "Enable app lock")) : true
-                            if allowed {
-                                settings.data.faceIDEnabled = newValue
-                                await AuditLog.shared.record("security.applock", newValue ? "on" : "off")
+                        HStack(spacing: DS.Spacing.m) {
+                            let name = app.settings.data.profileName
+                            Circle().fill(Color.primary).frame(width: 44, height: 44)
+                                .overlay(Text(String((app.sync.email ?? name).prefix(1)).uppercased().ifEmpty("S"))
+                                    .font(.headline).foregroundStyle(Color(uiColor: .systemBackground)))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name.isEmpty ? (app.sync.email ?? String(localized: "SmartCode Account")) : name).font(.headline)
+                                Text(app.sync.isSignedIn ? String(localized: "Synced") : String(localized: "Not signed in"))
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                    })) { Label(BiometricLock.biometryName, systemImage: "faceid") }
-                    NavigationLink { PrivacySecurityView() } label: { Label(String(localized: "Privacy & Security"), systemImage: "hand.raised") }
-                    NavigationLink { DataManagementView() } label: { Label(String(localized: "Data Management"), systemImage: "externaldrive") }
-                    NavigationLink { ExportDataView() } label: { Label(String(localized: "Export Data"), systemImage: "square.and.arrow.up") }
-                    NavigationLink { DeleteDataView() } label: { Label(String(localized: "Delete Data"), systemImage: "trash") }
+                    }
                 }
-                Section(String(localized: "Advanced")) {
-                    NavigationLink { APIConnectionsView() } label: { Label(String(localized: "API Connections"), systemImage: "key") }
-                    NavigationLink { WorkerServerSettingsView() } label: { Label(String(localized: "Worker Server"), systemImage: "server.rack") }
-                    NavigationLink { DeveloperSettingsView() } label: { Label(String(localized: "Developer Settings"), systemImage: "hammer") }
-                    NavigationLink { DiagnosticsView() } label: { Label(String(localized: "Diagnostics"), systemImage: "stethoscope") }
-                    NavigationLink { AboutView() } label: { Label(String(localized: "About SmartCode"), systemImage: "info.circle") }
+                Section {
+                    row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }
+                        .accessibilityIdentifier("connectedAccountsLink")
+                    row(String(localized: "Usage & Costs"), "chart.bar.fill", .green) { UsageView() }
+                }
+                Section {
+                    row(String(localized: "Personal Instructions"), "text.quote", .orange) { PersonalInstructionsView() }
+                    row(String(localized: "Memory"), "brain", .pink) { MemorySettingsView() }
+                }
+                Section {
+                    row(String(localized: "Voice & Language"), "waveform", .purple) { VoiceSettingsView() }
+                    row(String(localized: "Appearance"), "circle.lefthalf.filled", .gray) { AppearanceSettingsView() }
+                    row(String(localized: "Notifications"), "bell.fill", .red) { NotificationSettingsView() }
+                    row(String(localized: "Privacy & Security"), "hand.raised.fill", .blue) { PrivacyHubView() }
+                }
+                Section {
+                    row(String(localized: "Advanced"), "slider.horizontal.3", .gray) { AdvancedSettingsView() }
+                    row(String(localized: "About SmartCode"), "info.circle.fill", .gray) { AboutView() }
                 }
             }
             .navigationTitle(String(localized: "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(String(localized: "Done")) { dismiss() } } }
         }
+    }
+}
+
+extension String {
+    func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
+}
+
+extension SettingsView {
+    /// iOS-Settings-style row with a coloured icon tile.
+    func row<Destination: View>(_ title: String, _ icon: String, _ color: Color,
+                                @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: DS.Spacing.m) {
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color.gradient)
+                    .frame(width: 29, height: 29)
+                    .overlay(Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white))
+                Text(title)
+            }
+        }
+    }
+}
+
+/// Face ID, privacy info and data tools on one page.
+struct PrivacyHubView: View {
+    @Environment(AppState.self) private var app
+    var body: some View {
+        @Bindable var settings = app.settings
+        Form {
+            Section {
+                Toggle(isOn: Binding(get: { settings.data.faceIDEnabled }, set: { newValue in
+                    Task {
+                        let allowed = newValue ? await BiometricLock.authenticate(reason: String(localized: "Enable app lock")) : true
+                        if allowed {
+                            settings.data.faceIDEnabled = newValue
+                            await AuditLog.shared.record("security.applock", newValue ? "on" : "off")
+                        }
+                    }
+                })) { Label(BiometricLock.biometryName, systemImage: "faceid") }
+            }
+            Section {
+                NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }
+                NavigationLink(String(localized: "Export Data")) { ExportDataView() }
+                NavigationLink(String(localized: "Data Management")) { DataManagementView() }
+                NavigationLink(String(localized: "Delete Data")) { DeleteDataView() }
+            }
+        }
+        .navigationTitle(String(localized: "Privacy & Security"))
+    }
+}
+
+/// Everything technical in one place, so the main settings stay simple.
+struct AdvancedSettingsView: View {
+    var body: some View {
+        Form {
+            Section(String(localized: "AI")) {
+                NavigationLink(String(localized: "Models")) { ModelsSettingsView() }
+                NavigationLink(String(localized: "Auto Engine")) { AutoEngineSettingsView() }
+                NavigationLink(String(localized: "Agents & Workers")) { AgentsSettingsView() }
+                NavigationLink(String(localized: "Work history")) { WorkListView() }
+                NavigationLink(String(localized: "API Connections")) { APIConnectionsView() }
+            }
+            Section(String(localized: "System")) {
+                NavigationLink(String(localized: "Worker Server")) { WorkerServerSettingsView() }
+                NavigationLink(String(localized: "Storage")) { StorageSettingsView() }
+                NavigationLink(String(localized: "Developer Settings")) { DeveloperSettingsView() }
+                NavigationLink(String(localized: "Diagnostics")) { DiagnosticsView() }
+            }
+        }
+        .navigationTitle(String(localized: "Advanced"))
     }
 }
 

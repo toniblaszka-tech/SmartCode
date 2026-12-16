@@ -59,7 +59,7 @@ struct MessageView: View {
             if let error = message.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary)
             }
-            if message.isComplete {
+            if message.isComplete && isLast {
                 HStack(spacing: DS.Spacing.l) {
                     Button { UIPasteboard.general.string = message.text; Haptics.tap() } label: { Image(systemName: "doc.on.doc") }
                         .accessibilityLabel(String(localized: "Copy"))
@@ -72,25 +72,6 @@ struct MessageView: View {
                             .accessibilityLabel(String(localized: "Regenerate"))
                     }
                     Spacer()
-                    if let model = message.modelName {
-                        Button {
-                            if showRouting && message.routingReason != nil { showReason.toggle() }
-                        } label: {
-                            HStack(spacing: 2) {
-                                Text(model)
-                                if showRouting && message.routingReason != nil { Image(systemName: "info.circle") }
-                            }
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                        }
-                        .buttonStyle(.plain)
-                        .popover(isPresented: $showReason) {
-                            Text(message.routingReason ?? "")
-                                .font(.footnote)
-                                .padding()
-                                .presentationCompactAdaptation(.popover)
-                        }
-                    }
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -101,8 +82,15 @@ struct MessageView: View {
         .animation(.easeOut(duration: 0.25), value: message.isComplete)
         .contextMenu {
             Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
+            ShareLink(item: message.text) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
+            Button { SpeechSynthesizer.shared.toggle(message.text) } label: { Label(String(localized: "Read aloud"), systemImage: "speaker.wave.2") }
             Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
             if isLast { Button(action: onRegenerate) { Label(String(localized: "Regenerate"), systemImage: "arrow.clockwise") } }
+            if let model = message.modelName {
+                Section(showRouting ? (message.routingReason ?? model) : model) {
+                    Text(model)
+                }
+            }
         }
     }
 }

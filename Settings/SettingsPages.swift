@@ -169,26 +169,74 @@ struct LanguageSettingsView: View {
 
 struct VoiceSettingsView: View {
     @Environment(AppState.self) private var app
-    private var voices: [AVSpeechSynthesisVoice] {
-        let lang = Locale.current.language.languageCode?.identifier ?? "en"
-        return AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang) || $0.language.hasPrefix("en") }
+    @State private var realtimeReady = false
+
+    private var deviceVoices: [AVSpeechSynthesisVoice] {
+        let lang = String((Locale.preferredLanguages.first ?? "en").prefix(2))
+        return AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix(lang) }
+            .sorted { $0.quality.rawValue > $1.quality.rawValue }
     }
 
     var body: some View {
         @Bindable var settings = app.settings
+        let engine = settings.data.voiceEngine ?? "realtime"
         Form {
-            Picker(String(localized: "Voice"), selection: $settings.data.voiceIdentifier) {
-                Text("System default").tag(String?.none)
-                ForEach(voices, id: \.identifier) { v in Text("\(v.name) (\(v.language))").tag(Optional(v.identifier)) }
+            Section {
+                Picker(String(localized: "Voice"), selection: Binding(get: { engine }, set: { settings.data.voiceEngine = $0 })) {
+                    Text("Natural (OpenAI)").tag("realtime")
+                    Text("iPhone voice (free)").tag("device")
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: { Text("Voice mode") } footer: {
+                if engine == "realtime" {
+                    Text(realtimeReady
+                         ? String(localized: "Uses OpenAI's realtime voice like ChatGPT: natural, fast and interruptible. Billed to your OpenAI API key.")
+                         : String(localized: "Needs an OpenAI API key with paid usage allowed (AI Providers › OpenAI). Until then the iPhone voice is used."))
+                } else {
+                    Text("Free and private, but sounds less natural.")
+                }
             }
-            VStack(alignment: .leading) {
-                Text("Speaking rate")
-                Slider(value: $settings.data.speechRate, in: AVSpeechUtteranceMinimumSpeechRate...AVSpeechUtteranceMaximumSpeechRate)
+
+            if engine == "realtime" {
+                Section(String(localized: "Natural voice")) {
+                    Picker(String(localized: "Voice"), selection: Binding(get: { settings.data.realtimeVoice ?? "marin" },
+                                                                         set: { settings.data.realtimeVoice = $0 })) {
+                        ForEach(RealtimeVoiceSession.voices, id: \.self) { v in
+                            Text(v.capitalized + (v == "marin" || v == "cedar" ? " ★" : "")).tag(v)
+                        }
+                    }
+                }
             }
-            Toggle(String(localized: "Read answers aloud automatically"), isOn: $settings.data.autoSpeakResponses)
-            Button(String(localized: "Test voice")) { SpeechSynthesizer.shared.speak(String(localized: "Hello, I am SmartCode."), settings: settings.data) }
+
+            Section {
+                Picker(String(localized: "iPhone voice"), selection: $settings.data.voiceIdentifier) {
+                    Text("Best available").tag(String?.none)
+                    ForEach(deviceVoices, id: \.identifier) { v in
+                        Text("\(v.name)\(v.quality == .premium ? " (Premium)" : v.quality == .enhanced ? " (Enhanced)" : "")").tag(Optional(v.identifier))
+                    }
+                }
+                VStack(alignment: .leading) {
+                    Text("Speaking rate")
+                    Slider(value: $settings.data.speechRate, in: AVSpeechUtteranceMinimumSpeechRate...AVSpeechUtteranceMaximumSpeechRate)
+                }
+                Toggle(String(localized: "Read answers aloud automatically"), isOn: $settings.data.autoSpeakResponses)
+                Button(String(localized: "Test voice")) { SpeechSynthesizer.shared.speak(String(localized: "Hello, I am SmartCode."), settings: settings.data) }
+            } header: { Text("Read aloud") } footer: {
+                Text("Tip: free, much better sounding iPhone voices: Settings app › Accessibility › Read & Speak › Voices › choose a voice marked “Premium” and download it.")
+            }
+
+            Section(String(localized: "Language")) {
+                LabeledContent(String(localized: "App language"),
+                               value: Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "—")
+                Button(String(localized: "Change in iOS Settings")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+            }
         }
-        .navigationTitle(String(localized: "Voice"))
+        .navigationTitle(String(localized: "Voice & Language"))
+        .task { realtimeReady = await RealtimeVoiceSession.isAvailable(store: app.credentials) }
     }
 }
 

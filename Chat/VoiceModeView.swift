@@ -12,6 +12,8 @@ struct VoiceModeView: View {
     @State private var heard = ""
     @State private var muted = false
     @State private var turn: Task<Void, Never>?
+    /// Natural OpenAI realtime voice when an OpenAI API key is allowed; otherwise iPhone voice.
+    @State private var realtime: RealtimeVoiceSession?
 
     enum Phase: Equatable { case starting, listening, thinking, speaking, paused, failed(String) }
 
@@ -30,7 +32,7 @@ struct VoiceModeView: View {
                 Spacer()
 
                 Button(action: orbTapped) {
-                    VoiceOrb(level: recognizer.level, phase: phase)
+                    VoiceOrb(level: realtime.map { max($0.inputLevel, $0.outputLevel) } ?? recognizer.level, phase: displayPhase)
                         .frame(width: 240, height: 240)
                 }
                 .buttonStyle(.plain)
@@ -41,7 +43,7 @@ struct VoiceModeView: View {
                         .font(.title3.weight(.medium))
                         .foregroundStyle(.white)
                         .contentTransition(.opacity)
-                    Text(heard.isEmpty ? " " : heard)
+                    Text(liveText.isEmpty ? " " : liveText)
                         .font(.callout)
                         .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
@@ -76,15 +78,31 @@ struct VoiceModeView: View {
             .padding(.top)
         }
         .preferredColorScheme(.dark)
-        .task { await listen() }
+        .task { await begin() }
         .onDisappear { stopEverything() }
         .onChange(of: recognizer.errorMessage) { _, error in
             if let error { phase = .failed(error) }
         }
     }
 
+    private var liveText: String {
+        guard let realtime else { return heard }
+        return realtime.assistantTranscript.isEmpty ? realtime.userTranscript : realtime.assistantTranscript
+    }
+
+    /// Phase shown by the orb (realtime state mapped onto the same phases).
+    private var displayPhase: Phase {
+        guard let realtime else { return phase }
+        switch realtime.state {
+        case .idle, .connecting: return .starting
+        case .listening, .userSpeaking: return muted ? .paused : .listening
+        case .responding: return realtime.outputLevel > 0.02 ? .speaking : .thinking
+        case .failed(let message): return .failed(message)
+        }
+    }
+
     private var statusText: String {
-        switch phase {
+        switch displayPhase {
         case .starting: return String(localized: "Starting…")
         case .listening: return String(localized: "Listening")
         case .thinking: return vm.statusText ?? String(localized: "Thinking…")
@@ -95,6 +113,22 @@ struct VoiceModeView: View {
     }
 
     // MARK: Conversation loop
+
+    private func begin() async {
+        let engine = app.settings.data.voiceEngine ?? "realtime"
+        if engine == "realtime", await RealtimeVoiceSession.isAvailable(store: app.credentials),
+           let key = try? await app.credentials.readString(ProviderID.openAI.apiKeyStorageKey) {
+            let session = RealtimeVoiceSession()
+            session.onTurn = { user, answer in vm.appendVoiceTurn(user: user, assistant: answer) }
+            realtime = session
+            var instructions = "You are SmartCode, a friendly voice assistant. Answer briefly and naturally in the user's language."
+            let personal = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !personal.isEmpty { instructions += "\n\nUser instructions:\n\(personal)" }
+            await session.start(apiKey: key, instructions: instructions, voice: app.settings.data.realtimeVoice ?? "marin")
+        } else {
+            await listen()
+        }
+    }
 
     private func listen() async {
         guard !muted else { phase = .paused; return }
@@ -134,6 +168,16 @@ struct VoiceModeView: View {
     }
 
     private func orbTapped() {
+        if let realtime {
+            if case .failed = realtime.state {
+                realtime.stop()
+                self.realtime = nil
+                Task { await begin() }
+            } else {
+                realtime.interrupt()
+            }
+            return
+        }
         switch phase {
         case .speaking:
             SpeechSynthesizer.shared.stop()       // the turn continues with listening
@@ -152,6 +196,7 @@ struct VoiceModeView: View {
     private func toggleMute() {
         muted.toggle()
         Haptics.tap()
+        if let realtime { realtime.muted = muted; return }
         if muted {
             recognizer.stop()
             if phase == .listening { phase = .paused }
@@ -161,6 +206,7 @@ struct VoiceModeView: View {
     }
 
     private func stopEverything() {
+        realtime?.stop()
         turn?.cancel()
         recognizer.stop(deactivateSession: true)
         SpeechSynthesizer.shared.stop()

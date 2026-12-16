@@ -43,14 +43,6 @@ struct ChatView: View {
                     .padding(.horizontal)
                     .padding(.bottom, DS.Spacing.s)
             }
-            if let suggestion = vm.modeSuggestion {
-                ModeSuggestionView(mode: suggestion.mode, reason: suggestion.reason) {
-                    vm.setSelection(suggestion.mode.selection)
-                    vm.modeSuggestion = nil
-                } dismiss: { vm.modeSuggestion = nil }
-                .padding(.horizontal)
-                .padding(.bottom, DS.Spacing.s)
-            }
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
         }
         .animation(.smooth(duration: 0.35), value: vm.messages.isEmpty)
@@ -64,12 +56,20 @@ struct ChatView: View {
                     .accessibilityIdentifier("sidebarButton")
             }
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text("SmartCode").font(.headline)
-                    if let model = vm.activeModelName {
-                        Text(model).font(.caption2).foregroundStyle(.secondary)
+                // Model selection lives in the title, like ChatGPT.
+                Button { showModelPicker = true } label: {
+                    HStack(spacing: 4) {
+                        Text(vm.activeModelName ?? (vm.selection == .auto ? "SmartCode" : vm.selectionTitle))
+                            .font(.headline)
+                            .lineLimit(1)
+                            .contentTransition(.opacity)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
                     }
+                    .foregroundStyle(.primary)
                 }
+                .accessibilityIdentifier("modelPickerButton")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -186,47 +186,17 @@ struct EmptyChatView: View {
     let onSuggestion: (String) -> Void
     let openSettings: () -> Void
 
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let name = app.settings.data.profileName
-        let base: String
-        switch hour {
-        case 5..<12: base = String(localized: "Good morning")
-        case 12..<18: base = String(localized: "Good afternoon")
-        default: base = String(localized: "Good evening")
-        }
-        return name.isEmpty ? base : "\(base), \(name)"
-    }
-
-    private let suggestions = [
-        String(localized: "Explain this code step by step"),
-        String(localized: "Plan a small iOS app"),
-        String(localized: "Summarise a PDF for me"),
-    ]
-
     var body: some View {
-        VStack(spacing: DS.Spacing.l) {
+        VStack(spacing: DS.Spacing.m) {
             Spacer()
-            SmartCodeLogo(size: 56)
-            Text(greeting).font(.title2.weight(.semibold))
-            if hasConnection {
-                VStack(spacing: DS.Spacing.s) {
-                    ForEach(suggestions, id: \.self) { s in
-                        Button { onSuggestion(s) } label: {
-                            Text(s).font(.subheadline).foregroundStyle(.secondary)
-                                .padding(.horizontal, DS.Spacing.l).padding(.vertical, DS.Spacing.s)
-                                .glassSurface(cornerRadius: 18)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.top, DS.Spacing.s)
-            } else {
-                VStack(spacing: DS.Spacing.s) {
-                    Text("Connect an AI account to start.").foregroundStyle(.secondary)
-                    Button(String(localized: "Open Settings"), action: openSettings)
-                        .buttonStyle(.bordered)
-                }
+            Text(hasConnection ? String(localized: "What can I help with?") : String(localized: "Connect an AI to get started"))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+            if !hasConnection {
+                Button(String(localized: "Connect")) { openSettings() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.primary)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
             }
             Spacer()
         }

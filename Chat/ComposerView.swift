@@ -32,49 +32,52 @@ struct ComposerView: View {
                         }
                     }
                 }
+                .padding(.horizontal, DS.Spacing.s)
             }
 
-            TextField(String(localized: "Message SmartCode"), text: $vm.input, axis: .vertical)
-                .lineLimit(1...8)
-                .focused($focused)
-                .submitLabel(.return)
-                .accessibilityIdentifier("composerField")
-
-            HStack(spacing: DS.Spacing.m) {
+            // One clean row like ChatGPT: [+] text … [mic] [send / voice]
+            HStack(alignment: .bottom, spacing: DS.Spacing.s) {
                 Menu {
                     Button { showPhotoPicker = true } label: { Label(String(localized: "Photos"), systemImage: "photo.on.rectangle") }
                     Button { showCamera = true } label: { Label(String(localized: "Camera"), systemImage: "camera") }
                         .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
                     Button { showFileImporter = true } label: { Label(String(localized: "Files"), systemImage: "folder") }
+                    Divider()
+                    Button { vm.setSelection(vm.selection == .deepResearch ? .auto : .deepResearch) } label: {
+                        Label("Deep Research", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
+                    }
                 } label: {
-                    Image(systemName: "plus").font(.body.weight(.semibold)).frame(width: 32, height: 32)
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .medium))
+                        .frame(width: 36, height: 36)
                 }
                 .accessibilityLabel(String(localized: "Add attachment"))
 
-                Button { showModelPicker = true } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: vm.selection.icon)
-                        Text(vm.selectionTitle).lineLimit(1)
-                        Image(systemName: "chevron.down").font(.caption2)
+                VStack(alignment: .leading, spacing: 2) {
+                    if vm.selection == .deepResearch {
+                        Label("Deep Research", systemImage: "globe.europe.africa")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.blue)
                     }
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Color.secondary.opacity(0.1), in: Capsule())
+                    TextField(String(localized: "Ask anything"), text: $vm.input, axis: .vertical)
+                        .lineLimit(1...8)
+                        .focused($focused)
+                        .padding(.vertical, 8)
+                        .accessibilityIdentifier("composerField")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("modelPickerButton")
 
-                Spacer()
-
-                Button {
-                    Task { await speech.toggle { vm.input = $0 } }
-                } label: {
-                    Image(systemName: speech.isRecording ? "waveform.circle.fill" : "mic")
-                        .font(.body.weight(.medium))
-                        .symbolEffect(.pulse, isActive: speech.isRecording)
-                        .frame(width: 32, height: 32)
+                if vm.input.isEmpty && !vm.isGenerating {
+                    Button {
+                        Task { await speech.toggle { vm.input = $0 } }
+                    } label: {
+                        Image(systemName: speech.isRecording ? "waveform" : "mic")
+                            .font(.system(size: 17, weight: .medium))
+                            .symbolEffect(.variableColor.iterative, isActive: speech.isRecording)
+                            .frame(width: 36, height: 36)
+                    }
+                    .accessibilityLabel(String(localized: "Dictate"))
+                    .transition(.scale.combined(with: .opacity))
                 }
-                .accessibilityLabel(String(localized: "Dictate"))
 
                 SendButton(isGenerating: vm.isGenerating, canSend: vm.canSend,
                            onVoiceMode: { speech.stop(); showVoiceMode = true }) {
@@ -88,12 +91,13 @@ struct ComposerView: View {
                 }
             }
             .foregroundStyle(.primary)
+            .animation(.snappy(duration: 0.2), value: vm.input.isEmpty)
             if let speechError = speech.errorMessage {
-                Text(speechError).font(.caption).foregroundStyle(.secondary)
+                Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }
         }
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.vertical, DS.Spacing.m)
+        .padding(.horizontal, DS.Spacing.s)
+        .padding(.vertical, DS.Spacing.s)
         .glassSurface(cornerRadius: DS.Radius.field)
         .padding(.horizontal, DS.Spacing.m)
         .padding(.bottom, DS.Spacing.s)

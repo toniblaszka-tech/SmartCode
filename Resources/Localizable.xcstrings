@@ -4570,6 +4570,216 @@
           }
         }
       }
+    },
+    "Ask anything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag irgendwas"
+          }
+        }
+      }
+    },
+    "What can I help with?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Womit kann ich helfen?"
+          }
+        }
+      }
+    },
+    "Connect an AI to get started": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde eine KI, um loszulegen"
+          }
+        }
+      }
+    },
+    "Synced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisiert"
+          }
+        }
+      }
+    },
+    "Usage & Costs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzung & Kosten"
+          }
+        }
+      }
+    },
+    "Voice & Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme & Sprache"
+          }
+        }
+      }
+    },
+    "AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "Work history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work-Verlauf"
+          }
+        }
+      }
+    },
+    "Natural (OpenAI)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natürlich (OpenAI)"
+          }
+        }
+      }
+    },
+    "iPhone voice (free)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone-Stimme (kostenlos)"
+          }
+        }
+      }
+    },
+    "Uses OpenAI's realtime voice like ChatGPT: natural, fast and interruptible. Billed to your OpenAI API key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt OpenAIs Echtzeit-Stimme wie ChatGPT: natürlich, schnell und unterbrechbar. Abgerechnet über deinen OpenAI-API-Schlüssel."
+          }
+        }
+      }
+    },
+    "Needs an OpenAI API key with paid usage allowed (AI Providers › OpenAI). Until then the iPhone voice is used.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht einen OpenAI-API-Schlüssel mit erlaubter Nutzung (KI-Anbieter › OpenAI). Bis dahin wird die iPhone-Stimme genutzt."
+          }
+        }
+      }
+    },
+    "Free and private, but sounds less natural.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlos und privat, klingt aber weniger natürlich."
+          }
+        }
+      }
+    },
+    "Natural voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natürliche Stimme"
+          }
+        }
+      }
+    },
+    "iPhone voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone-Stimme"
+          }
+        }
+      }
+    },
+    "Best available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste verfügbare"
+          }
+        }
+      }
+    },
+    "App language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Sprache"
+          }
+        }
+      }
+    },
+    "Tip: free, much better sounding iPhone voices: Settings app › Accessibility › Read & Speak › Voices › choose a voice marked “Premium” and download it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp: Kostenlose, viel schönere iPhone-Stimmen: Einstellungen-App › Bedienungshilfen › Vorlesen & Sprechen › Stimmen › eine Stimme mit „Premium“ wählen und laden."
+          }
+        }
+      }
+    },
+    "Microphone access was denied. You can allow it in the Settings app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonzugriff verweigert. Du kannst ihn in der Einstellungen-App erlauben."
+          }
+        }
+      }
+    },
+    "Voice connection lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachverbindung getrennt."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
