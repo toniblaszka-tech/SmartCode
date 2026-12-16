@@ -34,7 +34,8 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(get: { settings.data.faceIDEnabled }, set: { newValue in
                         Task {
                             // Require successful authentication before enabling the lock.
-                            if !newValue || (await BiometricLock.authenticate(reason: String(localized: "Enable app lock"))) {
+                            let allowed = newValue ? await BiometricLock.authenticate(reason: String(localized: "Enable app lock")) : true
+                            if allowed {
                                 settings.data.faceIDEnabled = newValue
                                 await AuditLog.shared.record("security.applock", newValue ? "on" : "off")
                             }
