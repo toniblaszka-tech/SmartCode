@@ -6,6 +6,7 @@ struct SidebarView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \ChatThread.updatedAt, order: .reverse) private var threads: [ChatThread]
     @State private var search = ""
+    @Environment(\.appTheme) private var theme
     @State private var renaming: ChatThread?
     @State private var renameText = ""
     @State private var deleting: ChatThread?
@@ -45,6 +46,7 @@ struct SidebarView: View {
                 }
             }
             .listStyle(.sidebar)
+            .themedBackground(theme)
             .refreshable { await app.sync.syncNow() }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search chats"))
             .safeAreaInset(edge: .bottom) { profileButton }

@@ -142,13 +142,24 @@ struct AppearanceSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Picker(String(localized: "Appearance"), selection: $settings.data.appearance) {
-                ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+            Section {
+                Picker(String(localized: "Appearance"), selection: $settings.data.appearance) {
+                    ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .disabled(settings.data.theme.forcedScheme != nil)
+            } footer: {
+                if settings.data.theme.forcedScheme != nil {
+                    Text("The current theme has its own background, so light or dark is chosen by the theme.")
+                }
             }
-            .pickerStyle(.inline)
-            Toggle(String(localized: "Haptic feedback"), isOn: Binding(get: { settings.data.hapticsEnabled },
-                                                                     set: { settings.data.hapticsEnabled = $0; Haptics.enabled = $0 }))
+            ThemeSettingsSection()
+            Section {
+                Toggle(String(localized: "Haptic feedback"), isOn: Binding(get: { settings.data.hapticsEnabled },
+                                                                         set: { settings.data.hapticsEnabled = $0; Haptics.enabled = $0 }))
+            }
         }
+        .themedBackground(settings.data.theme)
         .navigationTitle(String(localized: "Appearance"))
     }
 }

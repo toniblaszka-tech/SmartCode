@@ -13,7 +13,10 @@ struct SmartCodeApp: App {
         WindowGroup {
             RootView()
                 .environment(appState)
-                .preferredColorScheme(colorScheme)
+                .environment(\.appTheme, appState.settings.data.theme)
+                .tint(appState.settings.data.theme.isStandard ? nil : appState.settings.data.theme.accent)
+                .preferredColorScheme(appState.settings.data.theme.forcedScheme ?? colorScheme)
+                .onChange(of: appState.settings.data.theme, initial: true) { _, theme in ThemeApplier.applyUIKit(theme) }
                 .task {
                     DiagnosticsCollector.shared.start()
                     NotificationRouter.shared.start()

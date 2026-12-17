@@ -88,6 +88,19 @@ final class ResilienceTests: XCTestCase {
         }
     }
 
+    func testAgentStepRestartsAfterConnectionDropMidAnswer() async throws {
+        let provider = FlakyProvider(failures: 2, error: .network("The network connection was lost."), failAfterText: true)
+        let engine = await engine(with: provider)
+        let model = AIModel.test("claude-sonnet-4-5", .anthropic, .api)
+        let executor = SmartEngineAgentExecutor(engine: engine, candidates: { [model] }, preferences: RoutingPreferences(),
+                                                limits: Self.noLimits, projectID: nil)
+        let agent = AgentDefinition(name: "Coder", role: "coding", summary: "", systemPrompt: "", preferredModelID: model.id)
+        let task = AgentTask(id: "t1", agentRole: "coding", title: "T", instructions: "Do it")
+        let result = try await executor.run(agent: agent, task: task, sharedContext: "")
+        XCTAssertEqual(result.output, "Hallo", "partial text of failed attempts must not leak into the result")
+        XCTAssertEqual(provider.calls, 3)
+    }
+
     func testTransientClassification() {
         XCTAssertTrue(AIProviderError.offline.isTransient)
         XCTAssertTrue(AIProviderError.network("x").isTransient)

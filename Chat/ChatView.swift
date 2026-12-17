@@ -12,6 +12,7 @@ struct ChatView: View {
     @State private var editing: StoredMessage?
     @State private var editText = ""
     @State private var atBottom = true
+    @Environment(\.appTheme) private var theme
     @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
 
     var body: some View {
@@ -68,6 +69,7 @@ struct ChatView: View {
         .animation(.smooth(duration: 0.25), value: vm.errorMessage)
         .animation(.smooth(duration: 0.3), value: NetworkMonitor.shared.isOnline)
         .onChange(of: vm.input) { _, _ in vm.saveDraft() }
+        .themedBackground(theme)
         .environment(\.codeAction, CodeActionHandler { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })
@@ -188,14 +190,12 @@ struct ChatView: View {
                     if vm.isGenerating && !vm.agentProgress.isEmpty {
                         AgentProgressView(lines: vm.agentProgress)
                     }
-                    if vm.isGenerating, messages.last?.role == .user, vm.agentProgress.isEmpty {
-                        HStack(spacing: DS.Spacing.s) {
-                            TypingIndicator()
-                            if let status = vm.statusText { Text(status).font(.footnote).foregroundStyle(.secondary) }
-                        }
-                            .padding(.leading, DS.Spacing.xs)
-                            .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
-                            .id("typing")
+                    if vm.isGenerating {
+                        WorkingStatusView(start: vm.generationStartedAt ?? Date(),
+                                          phase: { vm.workPhase(elapsed: $0) },
+                                          onCancel: { vm.stop() })
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
+                            .id("working")
                     }
                     Color.clear.frame(height: 1).id("bottom")
                         .onAppear { atBottom = true }
@@ -362,6 +362,55 @@ struct ModeSuggestionView: View {
     }
 }
 
+/// "AI is working …" with a live timer and the real current step. No invented percentages.
+struct WorkingStatusView: View {
+    let start: Date
+    let phase: (TimeInterval) -> String
+    let onCancel: () -> Void
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        TimelineView(.periodic(from: start, by: 1)) { context in
+            let elapsed = max(0, context.date.timeIntervalSince(start))
+            HStack(spacing: DS.Spacing.m) {
+                TypingIndicator()
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("AI is working…").font(.subheadline.weight(.semibold))
+                    Text(phase(elapsed))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.opacity)
+                        .animation(.easeInOut(duration: 0.25), value: phase(elapsed))
+                }
+                Spacer(minLength: 8)
+                Text(Self.format(elapsed))
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("workingTimer")
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.primary.opacity(0.08), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("cancelWorkButton")
+            }
+            .padding(.horizontal, DS.Spacing.m)
+            .padding(.vertical, 10)
+            .background((theme.isStandard ? Color.secondary : theme.accent).opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("workingStatus")
+        }
+    }
+
+    static func format(_ t: TimeInterval) -> String {
+        let s = Int(t)
+        return s < 3600 ? String(format: "%d:%02d", s / 60, s % 60) : String(format: "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
+    }
+}
+
 struct AgentProgressView: View {
     let lines: [String]
     var body: some View {
@@ -369,7 +418,6 @@ struct AgentProgressView: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(line).font(.footnote.monospaced()).foregroundStyle(.secondary)
             }
-            ProgressView().padding(.top, DS.Spacing.xs)
         }
         .padding(DS.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)

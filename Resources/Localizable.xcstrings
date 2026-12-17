@@ -7480,6 +7480,846 @@
           }
         }
       }
+    },
+    "images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder"
+          }
+        }
+      }
+    },
+    "PDFs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDFs"
+          }
+        }
+      }
+    },
+    "text files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textdateien"
+          }
+        }
+      }
+    },
+    "%@ can't read %@. Choose another model (e.g. ChatGPT or Claude) or remove the attachment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann keine %@ lesen. Wähle ein anderes Modell (z. B. ChatGPT oder Claude) oder entferne den Anhang."
+          }
+        }
+      }
+    },
+    "None of your connected models can read %@. Connect ChatGPT or Claude, or remove the attachment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keines deiner verbundenen Modelle kann %@ lesen. Verbinde ChatGPT oder Claude oder entferne den Anhang."
+          }
+        }
+      }
+    },
+    "Agents are working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten arbeiten"
+          }
+        }
+      }
+    },
+    "Writing code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt Code"
+          }
+        }
+      }
+    },
+    "Writing the answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt Antwort"
+          }
+        }
+      }
+    },
+    "Reading attachments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liest Anhänge"
+          }
+        }
+      }
+    },
+    "Reading project files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liest Projektdateien"
+          }
+        }
+      }
+    },
+    "Thinking it through": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt nach"
+          }
+        }
+      }
+    },
+    "Summarising…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasse zusammen …"
+          }
+        }
+      }
+    },
+    "The summary could not be created (connection problem). These are the agents' full results.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zusammenfassung konnte nicht erstellt werden (Verbindungsproblem). Hier sind die vollständigen Ergebnisse der Agenten."
+          }
+        }
+      }
+    },
+    "AI is working…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI arbeitet …"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei"
+          }
+        }
+      }
+    },
+    "Save to Files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Dateien sichern"
+          }
+        }
+      }
+    },
+    "No preview for this file type – showing the content.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Vorschau für diesen Dateityp – der Inhalt wird angezeigt."
+          }
+        }
+      }
+    },
+    "Show less": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger anzeigen"
+          }
+        }
+      }
+    },
+    "Show all %lld files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Dateien anzeigen"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
+    "Ocean": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ozean"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wald"
+          }
+        }
+      }
+    },
+    "Sunset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnenuntergang"
+          }
+        }
+      }
+    },
+    "Lavender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavendel"
+          }
+        }
+      }
+    },
+    "Midnight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitternacht"
+          }
+        }
+      }
+    },
+    "Graphite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphit"
+          }
+        }
+      }
+    },
+    "Paper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papier"
+          }
+        }
+      }
+    },
+    "Themes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Themes"
+          }
+        }
+      }
+    },
+    "Main colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptfarbe"
+          }
+        }
+      }
+    },
+    "Accent colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akzentfarbe"
+          }
+        }
+      }
+    },
+    "Own background colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Hintergrundfarbe"
+          }
+        }
+      }
+    },
+    "Background colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintergrundfarbe"
+          }
+        }
+      }
+    },
+    "Update my theme": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Theme aktualisieren"
+          }
+        }
+      }
+    },
+    "Use my theme": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Theme verwenden"
+          }
+        }
+      }
+    },
+    "My theme": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Theme"
+          }
+        }
+      }
+    },
+    "Create your own": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes erstellen"
+          }
+        }
+      }
+    },
+    "With your own background, SmartCode picks light or dark text automatically so everything stays readable.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit eigenem Hintergrund wählt SmartCode automatisch helle oder dunkle Schrift, damit alles lesbar bleibt."
+          }
+        }
+      }
+    },
+    "Reset to standard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Standard zurücksetzen"
+          }
+        }
+      }
+    },
+    "Build me a login screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bau mir einen Login-Screen"
+          }
+        }
+      }
+    },
+    "Here is a clean SwiftUI login screen with validation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist ein sauberer SwiftUI-Login-Screen mit Prüfung der Eingaben."
+          }
+        }
+      }
+    },
+    "The current theme has its own background, so light or dark is chosen by the theme.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das aktuelle Theme hat einen eigenen Hintergrund, daher bestimmt es Hell oder Dunkel."
+          }
+        }
+      }
+    },
+    "Tutorials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutorials"
+          }
+        }
+      }
+    },
+    "%lld of %lld completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld abgeschlossen"
+          }
+        }
+      }
+    },
+    "%lld steps · %lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Schritte · %lld Min."
+          }
+        }
+      }
+    },
+    "Completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeschlossen"
+          }
+        }
+      }
+    },
+    "Reset progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt zurücksetzen"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
+    "Start a chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat starten"
+          }
+        }
+      }
+    },
+    "Tap the pencil icon at the top right. Every chat is saved and appears in the side menu (☰).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe oben rechts auf das Stift-Symbol. Jeder Chat wird gespeichert und erscheint im Seitenmenü (☰)."
+          }
+        }
+      }
+    },
+    "Ask your question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage stellen"
+          }
+        }
+      }
+    },
+    "Type in the field at the bottom and tap the round send button. You can also tap the microphone to dictate.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib unten ins Feld und tippe auf den runden Senden-Knopf. Du kannst auch über das Mikrofon diktieren."
+          }
+        }
+      }
+    },
+    "Watch or stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusehen oder stoppen"
+          }
+        }
+      }
+    },
+    "While the AI works you see \"AI is working…\" with a timer and what it is doing. Tap Cancel to stop at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während die KI arbeitet, siehst du „KI arbeitet …“ mit Timer und was sie gerade tut. Mit „Abbrechen“ stoppst du jederzeit."
+          }
+        }
+      }
+    },
+    "Choose a model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell auswählen"
+          }
+        }
+      }
+    },
+    "Open the model menu": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellmenü öffnen"
+          }
+        }
+      }
+    },
+    "Tap the name at the top of the chat (e.g. \"SmartCode\").": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe oben im Chat auf den Namen (z. B. „SmartCode“)."
+          }
+        }
+      }
+    },
+    "Auto mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Modus"
+          }
+        }
+      }
+    },
+    "Auto picks a suitable connected model for each task – fast models for quick questions, strong ones for code. The model used is shown at the top while it answers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto wählt für jede Aufgabe ein passendes verbundenes Modell – schnelle für kurze Fragen, starke für Code. Das verwendete Modell steht oben, während es antwortet."
+          }
+        }
+      }
+    },
+    "Pick one yourself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbst wählen"
+          }
+        }
+      }
+    },
+    "Choose a specific model to always use it in this chat. Connect more models under Settings › AI Providers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein bestimmtes Modell, um es in diesem Chat immer zu nutzen. Weitere Modelle verbindest du unter Einstellungen › KI-Anbieter."
+          }
+        }
+      }
+    },
+    "Attach images and files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder und Dateien anhängen"
+          }
+        }
+      }
+    },
+    "Tap +": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf + tippen"
+          }
+        }
+      }
+    },
+    "Next to the text field. Choose Photos, Camera or Files (PDF, text and code files).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neben dem Textfeld. Wähle Fotos, Kamera oder Dateien (PDF, Text- und Code-Dateien)."
+          }
+        }
+      }
+    },
+    "Check before sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem Senden prüfen"
+          }
+        }
+      }
+    },
+    "Attachments appear above the text field with a preview or the file name. Tap ✕ to remove one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhänge erscheinen über dem Textfeld mit Vorschau oder Dateinamen. Mit ✕ entfernst du einen."
+          }
+        }
+      }
+    },
+    "If a model can't read it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn ein Modell es nicht lesen kann"
+          }
+        }
+      }
+    },
+    "SmartCode tells you before sending, e.g. when a model can't read PDFs, so nothing is silently dropped.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode sagt es dir vor dem Senden, z. B. wenn ein Modell keine PDFs lesen kann – nichts geht still verloren."
+          }
+        }
+      }
+    },
+    "Explain and improve code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code erklären und verbessern"
+          }
+        }
+      }
+    },
+    "Explain button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erklären-Knopf"
+          }
+        }
+      }
+    },
+    "Every code block has an \"Explain\" button. Touch and hold it for Improve, Write tests and Find bugs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Codeblock hat einen „Erklären“-Knopf. Halte ihn gedrückt für Verbessern, Tests schreiben und Fehler finden."
+          }
+        }
+      }
+    },
+    "Tap \"Copy\" in the code block header to copy the code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe oben im Codeblock auf „Kopieren“, um den Code zu kopieren."
+          }
+        }
+      }
+    },
+    "Paste an error message. SmartCode recognises it and answers with cause, fix and prevention.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge eine Fehlermeldung ein. SmartCode erkennt sie und antwortet mit Ursache, Lösung und Vorbeugung."
+          }
+        }
+      }
+    },
+    "Open and download files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien öffnen und herunterladen"
+          }
+        }
+      }
+    },
+    "File cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateikarten"
+          }
+        }
+      }
+    },
+    "When the AI creates files, they appear as cards with name and type below the answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn die KI Dateien erstellt, erscheinen sie als Karten mit Name und Typ unter der Antwort."
+          }
+        }
+      }
+    },
+    "Tap a card to open it. Files iOS can show open in a preview; others show their content.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Karte, um sie zu öffnen. Dateien, die iOS anzeigen kann, öffnen sich in der Vorschau, andere zeigen ihren Inhalt."
+          }
+        }
+      }
+    },
+    "Tap the download icon and choose \"Save to Files\" – or share the file with another app. Websites can also be downloaded as a ZIP.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf das Download-Symbol und wähle „In Dateien sichern“ – oder teile die Datei mit einer anderen App. Websites gibt es auch als ZIP."
+          }
+        }
+      }
+    },
+    "Projects and ZIP import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte und ZIP-Import"
+          }
+        }
+      }
+    },
+    "Import your code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code importieren"
+          }
+        }
+      }
+    },
+    "In a chat tap + › \"Add project files or ZIP\". The chat becomes a project and the AI knows your files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe im Chat auf + › „Projektdateien oder ZIP hinzufügen“. Der Chat wird zum Projekt und die KI kennt deine Dateien."
+          }
+        }
+      }
+    },
+    "Review changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen prüfen"
+          }
+        }
+      }
+    },
+    "Proposed changes appear below the answer. Tap a file to see the differences and accept them one by one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagene Änderungen erscheinen unter der Antwort. Tippe auf eine Datei, um die Unterschiede zu sehen und einzeln zu übernehmen."
+          }
+        }
+      }
+    },
+    "See what is sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehen, was gesendet wird"
+          }
+        }
+      }
+    },
+    "The hand icon below an answer shows exactly which data went to which provider.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Hand-Symbol unter einer Antwort zeigt genau, welche Daten an welchen Anbieter gingen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

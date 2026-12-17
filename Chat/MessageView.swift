@@ -14,6 +14,7 @@ struct MessageView: View {
     var project: Project? = nil
     var isGenerating = false
     @State private var showSendReport = false
+    @Environment(\.appTheme) private var theme
     var liveStatus: String? = nil
     @State private var showReason = false
 
@@ -58,7 +59,8 @@ struct MessageView: View {
                         .textSelection(.enabled)
                         .padding(.horizontal, DS.Spacing.l)
                         .padding(.vertical, DS.Spacing.m)
-                        .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
+                        .background(theme.isStandard ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
+                                    in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
                 }
             }
         }
@@ -72,15 +74,8 @@ struct MessageView: View {
 
     private var assistantBlock: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            if message.text.isEmpty && !message.isComplete {
-                HStack(spacing: DS.Spacing.s) {
-                    TypingIndicator()
-                    if let liveStatus {
-                        Text(liveStatus).font(.footnote).foregroundStyle(.secondary)
-                            .transition(.opacity)
-                    }
-                }
-            } else if !message.text.isEmpty {
+            // While the answer is still empty, the chat's "AI is working…" row shows the status.
+            if !message.text.isEmpty {
                 MarkdownView(text: message.text, streaming: !message.isComplete)
                 if message.isComplete {
                     let files = ProjectExport.files(in: message.text)
@@ -89,8 +84,8 @@ struct MessageView: View {
                         ProjectChangesCard(text: message.text, project: project)
                             .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     }
-                    if ProjectExport.shouldOffer(files) {
-                        ProjectFilesCard(files: files)
+                    if !files.isEmpty {
+                        GeneratedFilesView(files: files)
                             .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     }
                 }

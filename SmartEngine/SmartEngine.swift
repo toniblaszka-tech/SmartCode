@@ -85,7 +85,7 @@ public actor SmartEngine {
     /// Executes a request with streaming, budget checks, context fitting and fallback.
     /// `onEvent` receives text deltas and model switches.
     /// Waits between quiet retries after transient network errors.
-    public static let transientRetryDelays: [Double] = [0.6, 1.5, 3.5]
+    public static let transientRetryDelays: [Double] = [0.8, 2, 4.5]
 
     public func execute(_ base: ChatRequest,
                         decision: RoutingDecision?,

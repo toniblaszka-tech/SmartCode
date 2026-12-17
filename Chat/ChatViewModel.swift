@@ -75,6 +75,41 @@ final class ChatViewModel {
         }
     }
 
+    /// Shown before sending when the chosen model can't read an attachment.
+    var attachmentWarning: String? {
+        guard !pendingAttachments.isEmpty else { return nil }
+        let parts = pendingAttachments.map(\.part)
+        if case .model(let id) = selection, let m = app.model(id: id) {
+            return AttachmentSupport.message(AttachmentSupport.unsupported(parts, model: m), model: m)
+        }
+        let usable = app.usableModels
+        guard let first = usable.first,
+              !usable.contains(where: { AttachmentSupport.unsupported(parts, model: $0).isEmpty }) else { return nil }
+        let names = AttachmentSupport.names(AttachmentSupport.unsupported(parts, model: first))
+        return String(localized: "None of your connected models can read \(names). Connect ChatGPT or Claude, or remove the attachment.")
+    }
+
+    /// When the current answer started (drives the running timer).
+    var generationStartedAt: Date?
+
+    /// What the AI is doing right now – only real states, no invented progress.
+    func workPhase(elapsed: TimeInterval) -> String {
+        if let s = statusText, !s.isEmpty { return s }
+        switch selection {
+        case .agent, .multiAgent, .work: return String(localized: "Agents are working")
+        default: break
+        }
+        let msgs = messages
+        if let last = msgs.last, last.role == .assistant, !last.isComplete, !last.text.isEmpty {
+            let fences = last.text.components(separatedBy: "```").count - 1
+            return fences % 2 == 1 ? String(localized: "Writing code") : String(localized: "Writing the answer")
+        }
+        let lastUser = msgs.last { $0.role == .user }
+        if let lastUser, !lastUser.attachments.isEmpty, elapsed < 5 { return String(localized: "Reading attachments") }
+        if project != nil && elapsed < 3 { return String(localized: "Reading project files") }
+        return String(localized: "Thinking it through")
+    }
+
     /// "Error help" mode for the next message (from the + menu).
     var errorHelpNext = false
     @ObservationIgnored private var errorHelpMessageIDs: Set<UUID> = []
@@ -377,12 +412,14 @@ final class ChatViewModel {
         guard let thread else { return }
         generationTask?.cancel()
         isGenerating = true
+        generationStartedAt = Date()
         let workID = UUID()
         BackgroundActivity.shared.begin(workID, title: thread.displayTitle)
         generationTask = Task { [weak self] in
             guard let self else { return }
             defer {
                 self.isGenerating = false
+                self.generationStartedAt = nil
                 self.activeModelName = nil
                 self.statusText = nil
                 BackgroundActivity.shared.end(workID)
@@ -500,7 +537,11 @@ final class ChatViewModel {
                 decision = plan.decision
                 lastRoutingExplanation = String(localized: "Deep Research with web search.")
             default:
-                let plan = try await app.engine.plan(messages: history, candidates: app.usableModels, preferences: app.settings.routingPreferences)
+                // Only models that can read this message's attachments (images, PDFs).
+                let lastParts = history.last { $0.role == .user }?.parts ?? []
+                let capable = app.usableModels.filter { AttachmentSupport.unsupported(lastParts, model: $0).isEmpty }
+                let plan = try await app.engine.plan(messages: history, candidates: capable.isEmpty ? app.usableModels : capable,
+                                                     preferences: app.settings.routingPreferences)
                 model = plan.decision.model
                 decision = plan.decision
                 lastRoutingExplanation = plan.decision.reasons.joined(separator: " ")
@@ -511,6 +552,11 @@ final class ChatViewModel {
             if let existing { markFailed(existing, error: error) }
             errorMessage = error.localizedDescription
             return
+        }
+
+        if !continuing, let lastParts = history.last(where: { $0.role == .user })?.parts,
+           let warning = AttachmentSupport.message(AttachmentSupport.unsupported(lastParts, model: model), model: model) {
+            notice = warning
         }
 
         // Consent before sending existing chat data to a different provider.
@@ -598,7 +644,9 @@ final class ChatViewModel {
                                                       onEvent: { event in
                                                           switch event {
                                                           case .textDelta(let t):
+                                                              let first = await buffer.isEmpty
                                                               await buffer.append(t)
+                                                              if first { await MainActor.run { [weak self] in self?.statusText = nil } }
                                                               await turn.addText(t)
                                                           case .toolCall(let call):
                                                               await turn.addCall(call)
@@ -768,14 +816,28 @@ final class ChatViewModel {
             }
             let results = try await orchestrator.run(plan: plan, agents: agents, executor: executor)
             progressTask.cancel()
-            let final: String
+            var final: String
             if results.count > 1 {
-                final = try await pipeline.summarize(goal: goal, results: results, executor: executor).output
+                agentProgress.append(String(localized: "Summarising…"))
+                do {
+                    final = try await pipeline.summarize(goal: goal, results: results, executor: executor).output
+                } catch AIProviderError.cancelled {
+                    throw AIProviderError.cancelled
+                } catch {
+                    // Never lose finished agent work because the last step failed.
+                    final = results.map { "### \($0.agentName)\n\n\($0.output)" }.joined(separator: "\n\n")
+                    final += "\n\n> " + String(localized: "The summary could not be created (connection problem). These are the agents' full results.")
+                }
             } else {
                 final = results.first?.output ?? String(localized: "No result.")
             }
             let files = results.flatMap { FileExtractor.extract(from: $0.output) }
-            reply.text = final + (files.isEmpty ? "" : "\n\n" + String(localized: "Created files:") + "\n" + files.map { "- `\($0.path)`" }.joined(separator: "\n"))
+            let finalFiles = Set(FileExtractor.extract(from: final).map(\.path))
+            let missing = files.filter { !finalFiles.contains($0.path) }
+            reply.text = final + (missing.isEmpty ? "" : "\n\n### " + String(localized: "Created files") + "\n\n" + missing.map { f in
+                let fence = f.content.contains("```") ? "````" : "```"
+                return "File: \(f.path)\n\(fence)\((f.path as NSString).pathExtension)\n\(f.content.hasSuffix("\n") ? String(f.content.dropLast()) : f.content)\n\(fence)"
+            }.joined(separator: "\n\n"))
             if let record {
                 record.results = results
                 record.files = files

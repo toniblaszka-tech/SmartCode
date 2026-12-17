@@ -236,6 +236,9 @@ public struct SmartEngineAgentExecutor: AgentExecutor {
         self.projectID = projectID
     }
 
+    /// Pauses before restarting a step after a transient network error.
+    public static let retryDelays: [Double] = [1, 3, 6]
+
     public func run(agent: AgentDefinition, task: AgentTask, sharedContext: String) async throws -> AgentResult {
         let messages = [ChatMessage(role: .user, text: "\(sharedContext)\n\n---\n\nYour task (\(task.title)):\n\(task.instructions)")]
         let models = await candidates()
@@ -256,12 +259,27 @@ public struct SmartEngineAgentExecutor: AgentExecutor {
         if worstCase > agent.costLimitUSD {
             throw AIProviderError.budgetExceeded(String(format: "%@ ≈ $%.2f > $%.2f", agent.name, worstCase, agent.costLimitUSD))
         }
-        let collector = TextCollector()
         let started = Date()
-        let result = try await engine.execute(request, decision: decision, limits: limits, projectID: projectID,
-                                              agentName: agent.name, kind: agent.kind) { event in
-            if case .textDelta(let t) = event { await collector.append(t) }
+        // Agent output is collected, not shown live, so a step can safely start over after a
+        // dropped connection – even mid-answer (mobile networks drop long streams now and then).
+        var attempt = 0
+        var collector = TextCollector()
+        var executed: SmartEngine.ExecutionResult?
+        while executed == nil {
+            collector = TextCollector()
+            let current = collector
+            do {
+                executed = try await engine.execute(request, decision: decision, limits: limits, projectID: projectID,
+                                                    agentName: agent.name, kind: agent.kind) { event in
+                    if case .textDelta(let t) = event { await current.append(t) }
+                }
+            } catch let error as AIProviderError where error.isTransient && attempt < Self.retryDelays.count {
+                let delay = Self.retryDelays[attempt]
+                attempt += 1
+                do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) } catch { throw AIProviderError.cancelled }
+            }
         }
+        guard let result = executed else { throw AIProviderError.cancelled }
         let cost = CostManager().estimateCost(model: result.model, inputTokens: result.usage.inputTokens,
                                               outputTokens: result.usage.outputTokens)
         return AgentResult(taskID: task.id, agentName: agent.name, output: await collector.text,
@@ -272,6 +290,7 @@ public struct SmartEngineAgentExecutor: AgentExecutor {
 
 public actor TextCollector {
     public private(set) var text = ""
+    public var isEmpty: Bool { text.isEmpty }
     public init() {}
     public func append(_ s: String) { text += s }
 }

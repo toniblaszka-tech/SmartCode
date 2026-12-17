@@ -1,5 +1,7 @@
 import SwiftUI
 import WebKit
+import QuickLook
+import UniformTypeIdentifiers
 import CryptoKit
 import SmartCodeKit
 
@@ -95,17 +97,6 @@ struct ProjectFilesCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(files.prefix(5), id: \.path) { f in
-                    Label(f.path, systemImage: FileIcon.symbol(for: f.path))
-                        .font(.caption.monospaced())
-                        .lineLimit(1)
-                        .foregroundStyle(.secondary)
-                }
-                if files.count > 5 {
-                    Text(String(localized: "+ \(files.count - 5) more")).font(.caption).foregroundStyle(.tertiary)
-                }
             }
             HStack(spacing: DS.Spacing.s) {
                 if hasHTML {
@@ -250,4 +241,162 @@ struct FilePreviewWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+// MARK: - File cards (every generated file is a real, downloadable file)
+
+enum GeneratedFileStore {
+    /// Writes the file with its real name and extension (kept per content, so it can be reopened later).
+    static func url(for file: GeneratedFile) throws -> URL {
+        let key = ProjectExport.hash([file])
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("files/\(key)", isDirectory: true)
+        let name = (file.path as NSString).lastPathComponent
+        let url = dir.appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(file.content.utf8).write(to: url, options: .atomic)
+        }
+        return url
+    }
+
+    static func typeName(for path: String) -> String {
+        let ext = (path as NSString).pathExtension
+        if let type = UTType(filenameExtension: ext), let desc = type.localizedDescription, !desc.isEmpty { return desc }
+        return ext.isEmpty ? String(localized: "File") : ext.uppercased()
+    }
+
+    static func canPreview(_ url: URL) -> Bool {
+        QLPreviewController.canPreview(url as NSURL)
+    }
+}
+
+/// One file as a card: name, type, size; tap to preview; download button saves or shares it.
+struct FileCardRow: View {
+    let file: GeneratedFile
+    @State private var url: URL?
+    @State private var showPreview = false
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.m) {
+            Button { showPreview = true } label: {
+                HStack(spacing: DS.Spacing.m) {
+                    Image(systemName: FileIcon.symbol(for: file.path))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 36, height: 36)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text((file.path as NSString).lastPathComponent)
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text("\(GeneratedFileStore.typeName(for: file.path)) · \(ByteCountFormatter.string(fromByteCount: Int64(file.content.utf8.count), countStyle: .file))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("fileCard-\((file.path as NSString).lastPathComponent)")
+            if let url {
+                ShareLink(item: url) {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel(String(localized: "Save to Files"))
+                .accessibilityIdentifier("downloadFile")
+            }
+        }
+        .padding(.horizontal, DS.Spacing.m)
+        .padding(.vertical, 8)
+        .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+        .task(id: file.content.hashValue) { url = try? GeneratedFileStore.url(for: file) }
+        .sheet(isPresented: $showPreview) { FilePreviewSheet(file: file, url: url) }
+    }
+}
+
+/// Preview of one file: iOS Quick Look where possible, otherwise the content as code.
+struct FilePreviewSheet: View {
+    let file: GeneratedFile
+    let url: URL?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let url, GeneratedFileStore.canPreview(url) {
+                    QuickLookView(url: url).ignoresSafeArea(edges: .bottom)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                            Label(String(localized: "No preview for this file type – showing the content."), systemImage: "eye.slash")
+                                .font(.footnote).foregroundStyle(.secondary)
+                            CodeBlockView(language: (file.path as NSString).pathExtension, code: file.content)
+                        }
+                        .padding()
+                    }
+                }
+            }
+            .navigationTitle((file.path as NSString).lastPathComponent)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Done")) { dismiss() } }
+                if let url {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareLink(item: url) { Label(String(localized: "Save to Files"), systemImage: "square.and.arrow.down") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct QuickLookView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> QLPreviewController {
+        let controller = QLPreviewController()
+        controller.dataSource = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ controller: QLPreviewController, context: Context) {
+        context.coordinator.url = url
+        controller.reloadData()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+
+    final class Coordinator: NSObject, QLPreviewControllerDataSource {
+        var url: URL
+        init(url: URL) { self.url = url }
+        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
+    }
+}
+
+/// All files of an answer: a project card (ZIP, website preview) for several files, plus one card per file.
+struct GeneratedFilesView: View {
+    let files: [GeneratedFile]
+    @State private var showAll = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            if ProjectExport.shouldOffer(files) {
+                ProjectFilesCard(files: files)
+            }
+            let visible = showAll ? files : Array(files.prefix(6))
+            ForEach(visible, id: \.path) { FileCardRow(file: $0) }
+            if files.count > 6 {
+                Button(showAll ? String(localized: "Show less") : String(localized: "Show all \(files.count) files")) {
+                    withAnimation { showAll.toggle() }
+                }
+                .font(.footnote)
+            }
+        }
+    }
 }

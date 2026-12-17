@@ -68,3 +68,19 @@ final class CodeToolsTests: XCTestCase {
         XCTAssertLessThan(r.characters, 6_000)
     }
 }
+
+final class AttachmentSupportTests: XCTestCase {
+    func testPDFOnlyForOpenAIAndAnthropic() {
+        let pdf: [ContentPart] = [.file(name: "a.pdf", data: Data(), mimeType: "application/pdf")]
+        let claude = AIModel.test("claude-sonnet-4-5", .anthropic, .api)
+        let deepseek = AIModel.test("deepseek-chat", .deepseek, .api)
+        XCTAssertTrue(AttachmentSupport.unsupported(pdf, model: claude).isEmpty)
+        XCTAssertEqual(AttachmentSupport.unsupported(pdf, model: deepseek), [.pdf])
+        XCTAssertNotNil(AttachmentSupport.message([.pdf], model: deepseek))
+    }
+
+    func testTextFilesAlwaysWork() {
+        let txt: [ContentPart] = [.file(name: "a.swift", data: Data("x".utf8), mimeType: "text/plain")]
+        XCTAssertTrue(AttachmentSupport.unsupported(txt, model: AIModel.test("deepseek-chat", .deepseek, .api)).isEmpty)
+    }
+}

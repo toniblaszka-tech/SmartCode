@@ -44,11 +44,16 @@ struct SettingsView: View {
                     row(String(localized: "Privacy & Security"), "hand.raised.fill", .blue) { PrivacyHubView() }
                 }
                 Section {
+                    row(String(localized: "Tutorials"), "graduationcap.fill", .orange) { TutorialsView() }
+                        .accessibilityIdentifier("tutorialsLink")
+                }
+                Section {
                     row(String(localized: "Advanced"), "slider.horizontal.3", .gray) { AdvancedSettingsView() }
                     row(String(localized: "About SmartCode"), "info.circle.fill", .gray) { AboutView() }
                 }
             }
             .navigationTitle(String(localized: "Settings"))
+            .themedBackground(app.settings.data.theme)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(String(localized: "Done")) { dismiss() } } }
         }

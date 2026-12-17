@@ -18,6 +18,10 @@ enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
 struct SettingsData: Codable, Equatable {
     // Account / profile
     var profileName = ""
+    // Look (optional so older saved settings still decode)
+    var themeID: String? = nil
+    var customTheme: AppTheme? = nil
+    var completedTutorials: [String]? = nil
     // AI
     var apiApproved: Set<ProviderID> = []        // explicit consent for paid API usage
     var excludedProviders: Set<ProviderID> = []

@@ -235,3 +235,53 @@ public enum ProjectContextBuilder {
         return Result(prompt: prompt, included: included, omitted: omitted, characters: prompt.count)
     }
 }
+
+// MARK: - Attachment support
+
+/// Which attachment types a model can actually read (so the app can say so instead of silently dropping them).
+public enum AttachmentSupport {
+    public enum Kind: String, Sendable, Hashable, CaseIterable {
+        case image, pdf, text
+    }
+
+    public static func kinds(in parts: [ContentPart]) -> Set<Kind> {
+        var kinds = Set<Kind>()
+        for part in parts {
+            switch part {
+            case .image: kinds.insert(.image)
+            case .file(_, _, let mime): kinds.insert(mime == "application/pdf" ? .pdf : .text)
+            default: break
+            }
+        }
+        return kinds
+    }
+
+    public static func canRead(_ kind: Kind, model: AIModel) -> Bool {
+        switch kind {
+        case .text: return true
+        case .image: return model.capabilities.contains(.vision)
+        case .pdf: return (model.provider == .openAI || model.provider == .anthropic) && model.capabilities.contains(.vision)
+        }
+    }
+
+    public static func unsupported(_ parts: [ContentPart], model: AIModel) -> [Kind] {
+        kinds(in: parts).filter { !canRead($0, model: model) }.sorted { $0.rawValue < $1.rawValue }
+    }
+
+    public static func names(_ kinds: [Kind]) -> String {
+        kinds.map { kind -> String in
+            switch kind {
+            case .image: return String(localized: "images")
+            case .pdf: return String(localized: "PDFs")
+            case .text: return String(localized: "text files")
+            }
+        }.joined(separator: " & ")
+    }
+
+    /// A short, friendly explanation, or nil when everything can be read.
+    public static func message(_ kinds: [Kind], model: AIModel) -> String? {
+        guard !kinds.isEmpty else { return nil }
+        let names = names(kinds)
+        return String(localized: "\(model.displayName) can't read \(names). Choose another model (e.g. ChatGPT or Claude) or remove the attachment.")
+    }
+}

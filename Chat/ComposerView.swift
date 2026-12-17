@@ -49,8 +49,16 @@ struct ComposerView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(vm.pendingAttachments) { a in
-                            HStack(spacing: 4) {
-                                Image(systemName: a.part.isImage ? "photo" : "doc")
+                            HStack(spacing: 6) {
+                                if case .image(let data, _) = a.part, let ui = UIImage(data: data) {
+                                    Image(uiImage: ui)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 30, height: 30)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                } else {
+                                    Image(systemName: a.name.lowercased().hasSuffix(".pdf") ? "doc.richtext" : "doc")
+                                }
                                 Text(a.name).lineLimit(1)
                                 Button { vm.pendingAttachments.removeAll { $0.id == a.id } } label: { Image(systemName: "xmark.circle.fill") }
                                     .accessibilityLabel(String(localized: "Remove attachment"))
@@ -62,6 +70,14 @@ struct ComposerView: View {
                     }
                 }
                 .padding(.horizontal, DS.Spacing.s)
+            }
+
+            if let warning = vm.attachmentWarning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, DS.Spacing.s)
+                    .accessibilityIdentifier("attachmentWarning")
             }
 
             // Slash commands from plugins: type "/" to see them.
@@ -278,8 +294,12 @@ struct SendButton: View {
     /// Like ChatGPT: with an empty field the button starts voice mode.
     private var showsVoice: Bool { !active && onVoiceMode != nil }
     /// Solid white in dark mode, solid black in light mode — never tinted.
-    private var fill: Color { scheme == .dark ? .white : .black }
-    private var glyph: Color { scheme == .dark ? .black : .white }
+    @Environment(\.appTheme) private var theme
+    private var fill: Color { theme.primary ?? (scheme == .dark ? .white : .black) }
+    private var glyph: Color {
+        if let hex = theme.primaryHex { return AppTheme.luminance(hex) > 0.5 ? .black : .white }
+        return scheme == .dark ? .black : .white
+    }
 
     private var symbol: String {
         if isGenerating { return "stop.fill" }
