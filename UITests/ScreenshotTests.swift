@@ -90,7 +90,12 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func snap(_ app: XCUIApplication, _ variant: String, _ name: String) {
-        let data = XCUIScreen.main.screenshot().pngRepresentation
-        try? data.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
+        let shot = XCUIScreen.main.screenshot()
+        // Attachment in the result bundle (exported by CI with xcresulttool) – works inside the simulator sandbox.
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "\(device)-\(variant)-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
     }
 }
