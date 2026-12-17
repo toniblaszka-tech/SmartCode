@@ -345,7 +345,7 @@ final class ChatViewModel {
         let settings = app.settings.data
         let prior = thread.sortedMessages.filter { $0.id != message.id && ($0.role == .user || $0.isComplete) && !$0.text.isEmpty }
         let project = self.project
-        let context = PromptContext(
+        let promptContext = PromptContext(
             history: prior.suffix(12).map { .init(isUser: $0.role == .user, text: $0.text) },
             projectName: project?.name,
             projectFiles: project?.files.map(\.path).sorted() ?? [],
@@ -361,7 +361,7 @@ final class ChatViewModel {
         // Same provider only, and only models the user may use without new costs or consent.
         let allowed = app.usableModels.filter { $0.accessMode == .subscription || settings.apiApproved.contains($0.provider) }
         let optimizer = PromptEngine.chooseModel(for: target, among: allowed)
-        var result = await PromptEngine.optimize(message.text, mode: settings.promptMode, context: context,
+        var result = await PromptEngine.optimize(message.text, mode: settings.promptMode, context: promptContext,
                                                  optimizer: optimizer, engine: app.engine, limits: settings.costLimits,
                                                  onStep: { step in
             await MainActor.run { [weak self] in self?.statusText = ChatViewModel.label(for: step) }
