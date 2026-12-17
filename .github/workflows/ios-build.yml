@@ -150,7 +150,7 @@ jobs:
           mkdir -p screens/logs
           xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode \
             -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.big }}" \
-            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee bft.log | tail -40
+            -derivedDataPath "$GITHUB_WORKSPACE/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | tee bft.log | tail -40
           grep -E "error:|BUILD|TEST BUILD" bft.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u | head -150 > screens/logs/build-for-testing.txt || true
       - name: Screenshots
         if: steps.sims.outcome == 'success'
@@ -163,7 +163,7 @@ jobs:
             xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
             TEST_RUNNER_SCREENSHOT_DIR="$PWD/screens" TEST_RUNNER_SIMULATOR_DEVICE_NAME="$NAME" \
             xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode \
-              -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd \
+              -destination "platform=iOS Simulator,id=$ID" -derivedDataPath "$GITHUB_WORKSPACE/dd" \
               -resultBundlePath "results-$NAME.xcresult" \
               -only-testing:SmartCodeUITests/ScreenshotTests 2>&1 | tee "test-$NAME.log" | grep -E "Test Case|error|failed|passed" | tail -60 || true
             grep -E "Test Case|error|failed|passed|skipped|Skip|Testing|SCREENSHOT" "test-$NAME.log" | sed "s|$GITHUB_WORKSPACE/||" | tail -120 > "screens/logs/test-$NAME.txt" || true

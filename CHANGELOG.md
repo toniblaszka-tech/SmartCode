@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased – Dynamic UI Engine, DeepSearch 2.0, motion
+
+- Dynamic UI: answers can contain native components (`smartui` blocks) – interactive tables (sort, filter, horizontal scroll), bar/line/pie charts with tap-to-inspect, key figures, comparisons, timelines, maps, calculators (safe formula parser, no code execution), source cards, checklists, accordions, forms (sent only on tap), progress bars, info cards, code previews. Validated schema with readable text fallback; placeholder while streaming; stored with the chat; export as CSV, Excel, JSON, Markdown, PDF and image. Toggle in Settings › Dynamic answers.
+- DeepSearch 2.0: Research Manager, Search, Crawler, Analysis, Fact-Checking, Source Review, Synthesis and Visualization agents. Official search APIs (Brave, Tavily, SearXNG) plus Wikipedia and OpenAlex; robots.txt, per-host pacing, retries, no private networks, URL and near-duplicate detection, BM25 and on-device embeddings, source tiers, cross-domain corroboration, model fact check, early stop when sources suffice. Modes Quick (20), Standard (100), DeepSearch (1,000), Ultra (10,000 on the Worker Server) and Auto; time, token and cost limits. Live card with real counters, pause and cancel; cited answers with clickable [n] links and a verified source list; research export.
+- Worker Server: new job `research.crawl` with SSE progress, pause/resume and DNS-checked SSRF protection.
+- Motion: one AnimationManager for drawer, tabs, menus, theme cross-fade, messages, composer growth, expanding steps and components; Reduce Motion uses short fades.
+
 ## Unreleased – Prompt Intelligence
 
 - Messages are analysed and optimised by a fast model of the same provider before they are sent (modes Off, Fast, Smart, Advanced, Auto – default Auto). Greetings, code-only messages and error logs are sent unchanged.

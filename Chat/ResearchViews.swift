@@ -112,7 +112,7 @@ struct ResearchCard: View {
                     Text(live && progress.isRunning ? progress.phase.title : summaryTitle)
                         .font(.system(size: 14.5, weight: .semibold))
                         .contentTransition(.opacity)
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    TimelineView(.periodic(from: .now, by: live && progress.isRunning ? 1 : 3_600)) { _ in
                         Text(subtitle).font(.system(size: 12.5)).foregroundStyle(theme.textSecondary).monospacedDigit().lineLimit(1)
                     }
                 }
