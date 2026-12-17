@@ -28,7 +28,7 @@ struct ConnectorsView: View {
         let store = app.connectors
         List {
             if !store.connectors.isEmpty {
-                Section(String(localized: "Your connectors")) {
+                SCSection(String(localized: "Your connectors")) {
                     ForEach(store.connectors) { c in
                         Button { selected = c.id } label: { ConnectorRow(connector: c, busy: store.busy.contains(c.id)) }
                             .buttonStyle(.plain)
@@ -38,7 +38,7 @@ struct ConnectorsView: View {
             ForEach(["Code", "Docs", "Projects", "Data"], id: \.self) { category in
                 let templates = ConnectorCatalog.all.filter { $0.category == category && !store.isAdded($0) }
                 if !templates.isEmpty {
-                    Section(Self.title(category)) {
+                    SCSection(Self.title(category)) {
                         ForEach(templates) { t in
                             Button {
                                 let c = store.add(t)
@@ -62,12 +62,13 @@ struct ConnectorsView: View {
                     }
                 }
             }
-            Section {
+            SCSection {
                 Button { showCustom = true } label: {
                     Label(String(localized: "Add custom MCP server"), systemImage: "link.badge.plus")
                 }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Connectors"))
         .navigationDestination(item: $selected) { id in ConnectorDetailView(id: id) }
         .sheet(isPresented: $showCustom) {
@@ -140,7 +141,7 @@ struct ConnectorDetailView: View {
             let template = ConnectorCatalog.all.first { $0.id == c.templateID }
             let busy = store.busy.contains(id)
             List {
-                Section {
+                SCSection {
                     HStack(spacing: DS.Spacing.m) {
                         ConnectorIcon(icon: c.icon, colorHex: c.colorHex, size: 52)
                         VStack(alignment: .leading, spacing: 4) {
@@ -155,7 +156,7 @@ struct ConnectorDetailView: View {
                     }
                 }
 
-                Section(String(localized: "Connection")) {
+                SCSection(String(localized: "Connection")) {
                     switch c.auth {
                     case .token:
                         SecureField(hasToken ? String(localized: "Token saved – enter a new one to replace") : String(localized: "Access token"), text: $token)
@@ -201,7 +202,7 @@ struct ConnectorDetailView: View {
                 }
 
                 if c.isConnected {
-                    Section {
+                    SCSection {
                         Toggle(String(localized: "Use in chats"), isOn: Binding(get: { c.enabled }, set: { v in store.update(id) { $0.enabled = v } }))
                         Picker(String(localized: "Approval"), selection: Binding(get: { c.approval }, set: { v in store.update(id) { $0.approval = v } })) {
                             ForEach(Connector.Approval.allCases) { Text($0.title).tag($0) }
@@ -213,7 +214,7 @@ struct ConnectorDetailView: View {
                         }
                     }
 
-                    Section(String(localized: "Tools (\(c.activeTools.count)/\(c.tools.count))")) {
+                    SCSection(String(localized: "Tools (\(c.activeTools.count)/\(c.tools.count))")) {
                         ForEach(c.tools) { tool in
                             Toggle(isOn: Binding(get: { !c.disabledTools.contains(tool.name) },
                                                  set: { on in store.update(id) { if on { $0.disabledTools.remove(tool.name) } else { $0.disabledTools.insert(tool.name) } } })) {
@@ -236,7 +237,7 @@ struct ConnectorDetailView: View {
                 }
 
                 if c.auth == .none {
-                    Section {
+                    SCSection {
                         DisclosureGroup(String(localized: "Add access token (optional)")) {
                             SecureField(String(localized: "Access token"), text: $token)
                                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -250,11 +251,12 @@ struct ConnectorDetailView: View {
                     }
                 }
 
-                Section {
+                SCSection {
                     LabeledContent("URL") { Text(c.url).font(.caption.monospaced()).textSelection(.enabled) }
                     Button(String(localized: "Remove connector"), role: .destructive) { confirmRemove = true }
                 }
             }
+            .scScreen()
             .navigationTitle(c.name)
             .navigationBarTitleDisplayMode(.inline)
             .task { hasToken = await store.hasToken(id) }
@@ -282,13 +284,13 @@ struct AddCustomConnectorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                SCSection {
                     TextField(String(localized: "Name"), text: $name)
                     TextField("https://example.com/mcp", text: $url)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .font(.body.monospaced())
                 }
-                Section {
+                SCSection {
                     Picker(String(localized: "Sign-in"), selection: $auth) {
                         Text(String(localized: "Automatic (OAuth)")).tag(Connector.Auth.oauth)
                         Text(String(localized: "Access token")).tag(Connector.Auth.token)
@@ -298,9 +300,10 @@ struct AddCustomConnectorView: View {
                     Text(String(localized: "Only add servers you trust: the AI can read what their tools return."))
                 }
                 if let error {
-                    Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.footnote) }
+                    SCSection { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.footnote) }
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Custom MCP server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

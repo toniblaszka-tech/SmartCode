@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Observation
 import SwiftData
 import SmartCodeKit
@@ -130,9 +131,12 @@ final class AppState {
     }
 
     func openThread(_ id: UUID?) {
-        selectedThreadID = id
-        chatSessionID = UUID()
-        sidebarDestination = .chats
+        // New chat / other chat: a quick cross-fade instead of a hard cut.
+        withAnimation(DS.Motion.quick) {
+            selectedThreadID = id
+            chatSessionID = UUID()
+            sidebarDestination = .chats
+        }
     }
     var sidebarDestination: SidebarDestination = .chats
 

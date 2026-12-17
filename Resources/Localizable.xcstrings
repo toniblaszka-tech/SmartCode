@@ -9710,6 +9710,56 @@
           }
         }
       }
+    },
+    "iOS System": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS-System"
+          }
+        }
+      }
+    },
+    "Options active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionen aktiv"
+          }
+        }
+      }
+    },
+    "Work offline – nothing is sent to an AI.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeiten offline – nichts wird an eine KI gesendet."
+          }
+        }
+      }
+    },
+    "1 file created, done in 6 s  ›": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Datei erstellt, fertig in 6 s  ›"
+          }
+        }
+      }
+    },
+    "Accent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akzent"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

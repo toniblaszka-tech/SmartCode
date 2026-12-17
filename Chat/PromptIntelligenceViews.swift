@@ -107,6 +107,7 @@ struct PromptComparisonSheet: View {
                 }
                 .padding()
             }
+            .scScreen()
             .navigationTitle(String(localized: "Prompt Intelligence"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { dismiss() } } }
@@ -130,7 +131,7 @@ struct PromptComparisonSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.m)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func textCard(_ text: String, index: Int) -> some View {
@@ -170,20 +171,20 @@ struct PromptReviewSheet: View {
         NavigationStack {
             Form {
                 if let intent = request.optimization.intent {
-                    Section { Text(intent) } header: { Text("Understood as") }
+                    SCSection { Text(intent) } header: { Text("Understood as") }
                 }
-                Section {
+                SCSection {
                     TextEditor(text: $edited)
                         .frame(minHeight: 160)
                         .font(.callout)
                         .accessibilityIdentifier("reviewPromptEditor")
                 } header: { Text("Optimised prompt (editable)") }
-                Section {
+                SCSection {
                     DisclosureGroup(String(localized: "Compare with your message"), isExpanded: $showCompare) {
                         Text(PromptDiff.attributed(from: request.optimization.original, to: edited)).font(.footnote)
                     }
                 }
-                Section {
+                SCSection {
                     Button {
                         onDecision(.optimized(edited))
                     } label: {
@@ -199,6 +200,7 @@ struct PromptReviewSheet: View {
                     .accessibilityIdentifier("sendOriginal")
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Check prompt"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -218,7 +220,7 @@ struct PromptIntelligenceSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 ForEach([PromptMode.auto, .fast, .smart, .advanced, .off]) { mode in
                     Button {
                         settings.data.promptMode = mode
@@ -226,7 +228,7 @@ struct PromptIntelligenceSettingsView: View {
                     } label: {
                         HStack(alignment: .top, spacing: DS.Spacing.m) {
                             Image(systemName: settings.data.promptMode == mode ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(settings.data.promptMode == mode ? Color.accentColor : .secondary)
+                                .foregroundStyle(settings.data.promptMode == mode ? Color.primary : .secondary)
                                 .font(.title3)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(PromptModeInfo.title(mode)).foregroundStyle(.primary)
@@ -243,7 +245,7 @@ struct PromptIntelligenceSettingsView: View {
                 Text("Your message stays visible in the chat exactly as you wrote it. Tap the ✦ under a message to see and compare the prompt that was sent.")
             }
 
-            Section {
+            SCSection {
                 TextEditor(text: Binding(get: { settings.data.promptCustomInstructions ?? "" },
                                          set: { settings.data.promptCustomInstructions = $0 }))
                     .frame(minHeight: 90)
@@ -252,13 +254,13 @@ struct PromptIntelligenceSettingsView: View {
                 Text("For example: \"Always ask for TypeScript\" or \"Keep prompts short\". They never override your actual request.")
             }
 
-            Section {
+            SCSection {
                 Toggle(String(localized: "Confirm optimised prompts before sending"),
                        isOn: Binding(get: { settings.data.promptConfirm ?? false }, set: { settings.data.promptConfirm = $0 }))
                     .accessibilityIdentifier("promptConfirmToggle")
             }
 
-            Section {
+            SCSection {
                 Label(String(localized: "Uses a fast model of the same provider as your chat – your messages never go to another provider."),
                       systemImage: "lock.shield")
                 Label(String(localized: "Pasted code and error messages are never changed or sent to the optimiser."),
@@ -273,6 +275,7 @@ struct PromptIntelligenceSettingsView: View {
             .font(.footnote)
         }
         .themedBackground(settings.data.theme)
+        .scScreen()
         .navigationTitle(String(localized: "Prompt Intelligence"))
     }
 }

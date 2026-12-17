@@ -11,16 +11,17 @@ struct AgentsView: View {
 
     var body: some View {
         List {
-            Section(String(localized: "Built-in")) { ForEach(BuiltInAgents.all) { agentRow($0) } }
-            Section(String(localized: "Your agents")) {
+            SCSection(String(localized: "Built-in")) { ForEach(BuiltInAgents.all) { agentRow($0) } }
+            SCSection(String(localized: "Your agents")) {
                 ForEach(custom.compactMap(\.definition)) { a in
                     NavigationLink { AgentEditor(agent: a) } label: { agentLabel(a) }
                 }
                 NavigationLink { AgentEditor(agent: nil) } label: { Label(String(localized: "Create agent"), systemImage: "plus") }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Agents"))
-        .toolbar { ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } } }
+        .toolbar { ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { SidebarGlyph() } } }
     }
 
     private func agentRow(_ a: AgentDefinition) -> some View {
@@ -50,23 +51,24 @@ struct AgentsSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section(String(localized: "Custom agents")) {
+            SCSection(String(localized: "Custom agents")) {
                 ForEach(custom) { c in
                     if let a = c.definition { NavigationLink(a.name) { AgentEditor(agent: a) } }
                 }
                 .onDelete { idx in idx.map { custom[$0] }.forEach { context.delete($0) }; try? context.save() }
                 NavigationLink { AgentEditor(agent: nil) } label: { Label(String(localized: "Create agent"), systemImage: "plus") }
             }
-            Section {
+            SCSection {
                 Stepper(String(localized: "Parallel agents: \(settings.data.maxParallelAgents)"), value: $settings.data.maxParallelAgents, in: 1...6)
                 Stepper(String(localized: "Max tasks per plan: \(settings.data.maxAgentTasks)"), value: $settings.data.maxAgentTasks, in: 2...30)
             } header: { Text("Limits") } footer: {
                 Text("Plans are validated (no cycles, bounded size). Runs stop at the time and cost limits.")
             }
-            Section(String(localized: "Workers")) {
+            SCSection(String(localized: "Workers")) {
                 NavigationLink(String(localized: "Worker Server")) { WorkerServerSettingsView() }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Agents & Workers"))
     }
 }
@@ -86,14 +88,14 @@ struct AgentEditor: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Agent")) {
+            SCSection(String(localized: "Agent")) {
                 TextField(String(localized: "Name"), text: $draft.name)
                 TextField(String(localized: "Description"), text: $draft.summary, axis: .vertical)
             }
-            Section(String(localized: "System instructions")) {
+            SCSection(String(localized: "System instructions")) {
                 TextEditor(text: $draft.systemPrompt).frame(minHeight: 140)
             }
-            Section(String(localized: "Model")) {
+            SCSection(String(localized: "Model")) {
                 Picker(String(localized: "Model"), selection: $draft.preferredModelID) {
                     Text("Auto (Smart Engine)").tag(String?.none)
                     ForEach(app.models) { Text($0.displayName).tag(Optional($0.id)) }
@@ -102,7 +104,7 @@ struct AgentEditor: View {
                     ForEach(TaskKind.allCases, id: \.self) { Text($0.localizedName.capitalized).tag($0) }
                 }
             }
-            Section {
+            SCSection {
                 ForEach(AgentTool.allCases, id: \.self) { tool in
                     Toggle(tool.title, isOn: Binding(get: { draft.tools.contains(tool) }, set: { on in
                         if on { draft.tools.append(tool) } else { draft.tools.removeAll { $0 == tool } }
@@ -111,7 +113,7 @@ struct AgentEditor: View {
             } header: { Text("Tools & permissions") } footer: {
                 Text("Tools that write files or run code always ask for your approval.")
             }
-            Section(String(localized: "Limits")) {
+            SCSection(String(localized: "Limits")) {
                 Stepper(String(localized: "Max runtime: \(Int(draft.maxRuntimeSeconds)) s"), value: $draft.maxRuntimeSeconds, in: 30...1800, step: 30)
                 Stepper(String(localized: "Max output: \(draft.maxOutputTokens) tokens"), value: $draft.maxOutputTokens, in: 500...32000, step: 500)
                 HStack {
@@ -121,9 +123,10 @@ struct AgentEditor: View {
                 }
             }
             if !isNew {
-                Section { Button(String(localized: "Delete agent"), role: .destructive) { delete() } }
+                SCSection { Button(String(localized: "Delete agent"), role: .destructive) { delete() } }
             }
         }
+        .scScreen()
         .navigationTitle(isNew ? String(localized: "New agent") : draft.name)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -170,7 +173,7 @@ struct WorkerServerSettingsView: View {
     var body: some View {
         let worker = app.worker
         Form {
-            Section {
+            SCSection {
                 TextField("https://worker.example.com", text: $url)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 SecureField(String(localized: "Access token"), text: $token)
@@ -179,7 +182,7 @@ struct WorkerServerSettingsView: View {
             } header: { Text("Server") } footer: {
                 Text("Optional. Normal chats work without a server. The Worker Server runs long jobs and isolated code execution in Docker. Setup: Documentation/WORKERS.md")
             }
-            Section(String(localized: "Status")) {
+            SCSection(String(localized: "Status")) {
                 if let h = worker.health {
                     LabeledContent(String(localized: "Status"), value: h.status)
                     LabeledContent(String(localized: "Version"), value: h.version)
@@ -195,7 +198,7 @@ struct WorkerServerSettingsView: View {
                 }
             }
             if !jobs.isEmpty {
-                Section(String(localized: "Recent jobs")) {
+                SCSection(String(localized: "Recent jobs")) {
                     ForEach(jobs) { j in
                         VStack(alignment: .leading) {
                             Text("\(j.type) · \(j.status)").font(.subheadline)
@@ -210,6 +213,7 @@ struct WorkerServerSettingsView: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Worker Server"))
         .task { if worker.baseURL != nil { await worker.checkHealth(); await loadJobs() } }
     }

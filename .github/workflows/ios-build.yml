@@ -121,6 +121,66 @@ jobs:
             --notes "Unsigned IPA. Install with SideStore or AltStore (they sign it with your Apple ID)." \
             --prerelease
 
+  ui-screenshots:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 55
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Generate Xcode project
+        run: brew install xcodegen && xcodegen generate
+      - name: Pick simulators
+        id: sims
+        run: |
+          xcrun simctl list devices available -j > devs.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json,re
+          d=json.load(open("devs.json"))["devices"]
+          ios=[(k,v) for k,v in d.items() if "iOS" in k]
+          ios.sort(key=lambda kv:[int(x) for x in re.findall(r"\d+",kv[0])])
+          devs=ios[-1][1] if ios else []
+          def pick(pats):
+              for p in pats:
+                  for x in devs:
+                      if re.fullmatch(p,x["name"]): return x
+          big=pick([r"iPhone 17 Pro Max",r"iPhone 17 Pro",r"iPhone 16 Pro Max",r"iPhone 16 Pro",r"iPhone.*Pro.*"])
+          small=pick([r"iPhone 17e",r"iPhone 16e",r"iPhone SE.*",r"iPhone 17",r"iPhone 16"])
+          print("big="+big["udid"]); print("bigname="+big["name"].replace(" ","-"))
+          print("small="+small["udid"]); print("smallname="+small["name"].replace(" ","-"))
+          PY
+          cat "$GITHUB_OUTPUT"
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode \
+            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.big }}" \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
+      - name: Screenshots
+        run: |
+          mkdir -p screens
+          for pair in "${{ steps.sims.outputs.big }}:${{ steps.sims.outputs.bigname }}" "${{ steps.sims.outputs.small }}:${{ steps.sims.outputs.smallname }}"; do
+            ID="${pair%%:*}"; NAME="${pair#*:}"
+            xcrun simctl boot "$ID" || true
+            xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            TEST_RUNNER_SCREENSHOT_DIR="$PWD/screens" TEST_RUNNER_SIMULATOR_DEVICE_NAME="$NAME" \
+            xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode \
+              -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd \
+              -only-testing:SmartCodeUITests/ScreenshotTests 2>&1 | grep -E "Test Case|error|failed|passed" | tail -60 || true
+          done
+          ls screens | head -100
+          for f in screens/*.png; do sips -Z 1100 "$f" >/dev/null; done
+      - name: Publish screenshots to branch ci-screens
+        run: |
+          cd screens
+          echo "${{ github.sha }}" > commit.txt
+          git init -q && git checkout -q -b ci-screens
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Screens for ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-screens
+
   kit-tests:
     # Manual only: free accounts get few macOS runners and the app build has priority.
     if: github.event_name == 'workflow_dispatch'

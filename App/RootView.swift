@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct RootView: View {
+    @Environment(\.appTheme) private var theme
     @Environment(AppState.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +23,9 @@ struct RootView: View {
                     })
                 }
             } else {
-                DrawerContainer(isOpen: $drawerOpen) {
+                DrawerContainer(isOpen: $drawerOpen,
+                                background: app.settings.data.theme.pageBackground,
+                                sidebarBackground: app.settings.data.theme.sidebarBackground) {
                     SidebarView { withAnimation(DS.Motion.spring) { drawerOpen = false } }
                 } content: {
                     // The tab bar gets its own row below the content (no overlay, no inset across
@@ -35,7 +38,6 @@ struct RootView: View {
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
-                    .background((app.settings.data.theme.background ?? Color(uiColor: .systemBackground)).ignoresSafeArea())
                     .animation(.snappy(duration: 0.25), value: keyboardVisible)
                 }
             }
@@ -80,10 +82,26 @@ struct DetailRouter: View {
     let toggleSidebar: () -> Void
 
     var body: some View {
-        if app.sidebarDestination == .settings {
-            SettingsView(embedded: true)
-        } else {
-            routed
+        Group {
+            if app.sidebarDestination == .settings {
+                SettingsView(embedded: true)
+            } else {
+                routed
+            }
+        }
+        // Tab switches cross-fade (driven by the tab bar's spring).
+        .id(tabKey)
+        .transition(.opacity.combined(with: .scale(scale: 0.995)))
+    }
+
+    private var tabKey: String {
+        switch app.sidebarDestination {
+        case .chats, .archived: return "chats"
+        case .projects: return "projects"
+        case .agents: return "agents"
+        case .work: return "work"
+        case .tools: return "tools"
+        case .settings: return "settings"
         }
     }
 
@@ -93,6 +111,7 @@ struct DetailRouter: View {
             case .chats, .archived:
                 ChatView(threadID: app.selectedThreadID, toggleSidebar: toggleSidebar)
                     .id(app.chatSessionID)
+                    .transition(.opacity)
             case .projects:
                 ProjectsView(toggleSidebar: toggleSidebar)
             case .agents:
@@ -108,42 +127,54 @@ struct DetailRouter: View {
     }
 }
 
-/// ChatGPT-style slide-in drawer for compact width.
 /// Claude-style sidebar: the chat slides to the right and stays visible at the edge, with
 /// rounded corners and a soft dim. Follows the finger (edge swipe to open, swipe anywhere to close)
 /// and settles with a native spring.
+///
+/// Layout rule (fixes status bar / home indicator overlaps): the container itself stays inside the
+/// safe area, so the sidebar, the chat and the tab bar are laid out by the system safe area.
+/// Only backgrounds, the dimming and the rounded-corner mask reach into the status bar and
+/// home-indicator areas.
 struct DrawerContainer<Drawer: View, Content: View>: View {
     @Binding var isOpen: Bool
+    var background: Color
+    var sidebarBackground: Color
     @ViewBuilder var drawer: () -> Drawer
     @ViewBuilder var content: () -> Content
     @GestureState(resetTransaction: Transaction(animation: DS.Motion.spring)) private var drag: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
-            // Like Claude: the chat stays visible as a ~50 pt strip at the right edge.
+            // Like Claude: the chat stays visible as a ~52 pt strip at the right edge.
             let width = max(260, min(geo.size.width - 52, 420))
             let offset = max(0, min(width, (isOpen ? width : 0) + drag))
             let progress = width > 0 ? offset / width : 0
+            let insets = WindowInsets.current
             ZStack(alignment: .leading) {
+                sidebarBackground.ignoresSafeArea()
                 drawer()
                     .frame(width: width)
-                    .offset(x: (progress - 1) * width * 0.25)   // gentle parallax
-                    .opacity(0.35 + 0.65 * progress)
+                    .offset(x: (progress - 1) * width * 0.2)   // gentle parallax
+                    .opacity(0.4 + 0.6 * progress)
                     .accessibilityHidden(!isOpen)
                 content()
                     .frame(width: geo.size.width, height: geo.size.height)
+                    .background(background.ignoresSafeArea())
                     .overlay {
                         Color.black.opacity(0.45 * progress)
+                            .ignoresSafeArea()
                             .allowsHitTesting(isOpen)
                             .onTapGesture { withAnimation(DS.Motion.spring) { isOpen = false } }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 48 * progress, style: .continuous))
+                    // The mask extends over the status bar and home indicator, so the corners sit
+                    // at the real screen edges while the content stays in the safe area.
+                    .clipShape(ExtendedRoundedRect(radius: 46 * progress, top: insets.top, bottom: insets.bottom))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 48 * progress, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.08 * progress), lineWidth: 1)
+                        ExtendedRoundedRect(radius: 46 * progress, top: insets.top, bottom: insets.bottom)
+                            .stroke(Color.white.opacity(0.08 * progress), lineWidth: 1)
                             .allowsHitTesting(false)
                     }
-                    .shadow(color: .black.opacity(0.35 * progress), radius: 24, x: -6)
+                    .shadow(color: .black.opacity(0.3 * progress), radius: 22, x: -6)
                     .offset(x: offset)
                     .accessibilityHidden(isOpen)
             }
@@ -163,9 +194,32 @@ struct DrawerContainer<Drawer: View, Content: View>: View {
                     }
             )
         }
-        // Full-screen frame so the rounded corners and shadow cover the whole chat;
-        // the chat itself still respects the safe areas and the keyboard.
-        .ignoresSafeArea(.container)
+    }
+}
+
+/// Rounded rectangle that reaches `top`/`bottom` points beyond the view (into the safe areas).
+struct ExtendedRoundedRect: Shape {
+    var radius: CGFloat
+    var top: CGFloat
+    var bottom: CGFloat
+
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let r = CGRect(x: rect.minX, y: rect.minY - top, width: rect.width, height: rect.height + top + bottom)
+        return Path(roundedRect: r, cornerRadius: radius, style: .continuous)
+    }
+}
+
+/// Safe-area insets of the key window (status bar, home indicator).
+enum WindowInsets {
+    @MainActor static var current: UIEdgeInsets {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        return window?.safeAreaInsets ?? .zero
     }
 }
 
@@ -199,6 +253,7 @@ struct LockView: View {
 /// Compact floating tab bar: monochrome icons only, the active tab in a soft pill
 /// (white icon), inactive tabs grey. Labels are kept for VoiceOver.
 struct BottomTabBar: View {
+    @Environment(\.appTheme) private var theme
     @Binding var selection: AppState.SidebarDestination
     @Namespace private var namespace
 
@@ -237,12 +292,12 @@ struct BottomTabBar: View {
                         .font(.system(size: 19, weight: .regular))
                         .symbolRenderingMode(.monochrome)
                         .contentTransition(.symbolEffect(.replace))
-                        .foregroundStyle(active ? Color.primary : DS.Palette.textSecondary)
+                        .foregroundStyle(active ? Color.primary : theme.textSecondary)
                         .frame(width: 66, height: 42)
                         .background {
                             if active {
                                 Capsule()
-                                    .fill(DS.Palette.surfaceRaised)
+                                    .fill(theme.surfaceRaised)
                                     .matchedGeometryEffect(id: "activeTab", in: namespace)
                             }
                         }

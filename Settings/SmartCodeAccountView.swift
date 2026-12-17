@@ -18,7 +18,7 @@ struct SmartCodeAccountView: View {
         let sync = app.sync
         Form {
             if sync.isSignedIn {
-                Section {
+                SCSection {
                     LabeledContent(String(localized: "Account"), value: sync.email ?? "")
                     LabeledContent(String(localized: "Server"), value: sync.serverURL?.host ?? "")
                     LabeledContent(String(localized: "Last sync")) {
@@ -31,14 +31,14 @@ struct SmartCodeAccountView: View {
                     Text("Your chats sync automatically. Image and PDF attachments stay on this iPhone.")
                 }
                 if let url = sync.serverURL {
-                    Section {
+                    SCSection {
                         Link(destination: url) { Label(String(localized: "Open web app"), systemImage: "safari") }
                         ShareLink(item: url) { Label(String(localized: "Send link to PC"), systemImage: "square.and.arrow.up") }
                     } footer: {
                         Text("Open this address in the browser on your PC and sign in with the same e-mail and password.")
                     }
                 }
-                Section {
+                SCSection {
                     Button(String(localized: "Sign out"), role: .destructive) { confirmSignOut = true }
                     Button(String(localized: "Delete account"), role: .destructive) { confirmDelete = true }
                 } footer: {
@@ -46,7 +46,7 @@ struct SmartCodeAccountView: View {
                 }
             } else {
                 if SyncService.builtInServer == nil || showCustomServer {
-                Section {
+                SCSection {
                     TextField("smartcode.example.com", text: $server)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .onSubmit { Task { registrationOpen = await sync.registrationOpen(at: server) } }
@@ -54,7 +54,7 @@ struct SmartCodeAccountView: View {
                     Text("The address of your SmartCode server (see Documentation/SYNC.md for the one-time setup).")
                 }
                 }
-                Section {
+                SCSection {
                     TextField(String(localized: "E-mail"), text: $email)
                         .keyboardType(.emailAddress).textContentType(.username)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -68,7 +68,7 @@ struct SmartCodeAccountView: View {
                         .pickerStyle(.segmented)
                     }
                 }
-                Section {
+                SCSection {
                     Button {
                         working = true
                         Task {
@@ -89,9 +89,10 @@ struct SmartCodeAccountView: View {
                 }
             }
             if let error = sync.lastError {
-                Section { Text(error).foregroundStyle(.red).font(.footnote) }
+                SCSection { Text(error).foregroundStyle(.red).font(.footnote) }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "SmartCode Account"))
         .onChange(of: server) { _, value in
             Task {

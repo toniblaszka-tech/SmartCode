@@ -128,7 +128,7 @@ struct ChatView: View {
                             .contentTransition(.opacity)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(DS.Palette.textSecondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
                     .foregroundStyle(.primary)
                 }
@@ -429,7 +429,7 @@ struct WorkingStatusView: View {
                     Text("AI is working…").font(DS.Typo.label)
                     Text(phase(elapsed))
                         .font(DS.Typo.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
+                        .foregroundStyle(theme.textSecondary)
                         .contentTransition(.opacity)
                         .animation(.easeInOut(duration: 0.25), value: phase(elapsed))
                 }

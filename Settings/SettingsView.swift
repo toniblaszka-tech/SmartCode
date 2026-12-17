@@ -4,6 +4,7 @@ import SmartCodeKit
 
 struct SettingsView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.appTheme) var theme
     @Environment(\.dismiss) private var dismiss
     /// Shown as a tab (no "Done" button) instead of a sheet.
     var embedded = false
@@ -12,7 +13,7 @@ struct SettingsView: View {
         @Bindable var settings = app.settings
         NavigationStack {
             Form {
-                Section {
+                SCSection {
                     NavigationLink { SmartCodeAccountView() } label: {
                         HStack(spacing: DS.Spacing.m) {
                             let name = app.settings.data.profileName
@@ -27,12 +28,12 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Section {
+                SCSection {
                     row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }
                         .accessibilityIdentifier("connectedAccountsLink")
                     row(String(localized: "Usage & Costs"), "chart.bar.fill", .green) { UsageView() }
                 }
-                Section {
+                SCSection {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
                         .accessibilityIdentifier("connectorsLink")
                     row(String(localized: "Prompt Intelligence"), "sparkles", .purple) { PromptIntelligenceSettingsView() }
@@ -41,21 +42,22 @@ struct SettingsView: View {
                     row(String(localized: "Personal Instructions"), "text.quote", .orange) { PersonalInstructionsView() }
                     row(String(localized: "Memory"), "brain", .pink) { MemorySettingsView() }
                 }
-                Section {
+                SCSection {
                     row(String(localized: "Voice & Language"), "waveform", .purple) { VoiceSettingsView() }
                     row(String(localized: "Appearance"), "circle.lefthalf.filled", .gray) { AppearanceSettingsView() }
                     row(String(localized: "Notifications"), "bell.fill", .red) { NotificationSettingsView() }
                     row(String(localized: "Privacy & Security"), "hand.raised.fill", .blue) { PrivacyHubView() }
                 }
-                Section {
+                SCSection {
                     row(String(localized: "Tutorials"), "graduationcap.fill", .orange) { TutorialsView() }
                         .accessibilityIdentifier("tutorialsLink")
                 }
-                Section {
+                SCSection {
                     row(String(localized: "Advanced"), "slider.horizontal.3", .gray) { AdvancedSettingsView() }
                     row(String(localized: "About SmartCode"), "info.circle.fill", .gray) { AboutView() }
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Settings"))
             .themedBackground(app.settings.data.theme)
             .navigationBarTitleDisplayMode(.inline)
@@ -79,7 +81,7 @@ extension SettingsView {
                 // Calm monochrome icons (no coloured tiles or gradients).
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(DS.Palette.textSecondary)
+                    .foregroundStyle(theme.textSecondary)
                     .frame(width: 26)
                 Text(title).font(DS.Typo.body)
             }
@@ -93,7 +95,7 @@ struct PrivacyHubView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 Toggle(isOn: Binding(get: { settings.data.faceIDEnabled }, set: { newValue in
                     Task {
                         let allowed = newValue ? await BiometricLock.authenticate(reason: String(localized: "Enable app lock")) : true
@@ -104,7 +106,7 @@ struct PrivacyHubView: View {
                     }
                 })) { Label(BiometricLock.biometryName, systemImage: "faceid") }
             }
-            Section {
+            SCSection {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Keys in the Keychain")
@@ -127,13 +129,14 @@ struct PrivacyHubView: View {
                     }
                 } icon: { Image(systemName: "arrow.left.arrow.right").foregroundStyle(.orange) }
             } header: { Text("Your data") }
-            Section {
+            SCSection {
                 NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }
                 NavigationLink(String(localized: "Export Data")) { ExportDataView() }
                 NavigationLink(String(localized: "Data Management")) { DataManagementView() }
                 NavigationLink(String(localized: "Delete Data")) { DeleteDataView() }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Privacy & Security"))
     }
 }
@@ -142,20 +145,21 @@ struct PrivacyHubView: View {
 struct AdvancedSettingsView: View {
     var body: some View {
         Form {
-            Section(String(localized: "AI")) {
+            SCSection(String(localized: "AI")) {
                 NavigationLink(String(localized: "Models")) { ModelsSettingsView() }
                 NavigationLink(String(localized: "Auto Engine")) { AutoEngineSettingsView() }
                 NavigationLink(String(localized: "Agents & Workers")) { AgentsSettingsView() }
                 NavigationLink(String(localized: "Work history")) { WorkListView() }
                 NavigationLink(String(localized: "API Connections")) { APIConnectionsView() }
             }
-            Section(String(localized: "System")) {
+            SCSection(String(localized: "System")) {
                 NavigationLink(String(localized: "Worker Server")) { WorkerServerSettingsView() }
                 NavigationLink(String(localized: "Storage")) { StorageSettingsView() }
                 NavigationLink(String(localized: "Developer Settings")) { DeveloperSettingsView() }
                 NavigationLink(String(localized: "Diagnostics")) { DiagnosticsView() }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Advanced"))
     }
 }
@@ -167,19 +171,20 @@ struct ProfileView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 TextField(String(localized: "Name"), text: $settings.data.profileName)
                     .textContentType(.name)
             } footer: {
                 Text("Your name is stored only on this device and used for the greeting.")
             }
-            Section(String(localized: "Connected")) {
+            SCSection(String(localized: "Connected")) {
                 ForEach(app.accounts.accounts) { a in
                     LabeledContent(a.label, value: a.mode == .subscription ? String(localized: "Subscription") : String(localized: "API"))
                 }
                 if app.accounts.accounts.isEmpty { Text("No accounts connected.").foregroundStyle(.secondary) }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "My Profile"))
     }
 }
@@ -191,7 +196,7 @@ struct ConnectedAccountsView: View {
     var body: some View {
         let manager = app.accounts
         Form {
-            Section {
+            SCSection {
                 ForEach(manager.accounts.filter { $0.provider == .openAI && $0.mode == .subscription }) { a in
                     accountRow(a)
                 }
@@ -208,7 +213,7 @@ struct ConnectedAccountsView: View {
                 Text("Uses OpenAI's official \"Sign in with ChatGPT\" with PKCE. Plan usage requires ChatGPT Plus or Pro and is currently a limited OpenAI programme. Your password is never seen or stored by SmartCode.")
             }
 
-            Section {
+            SCSection {
                 LabeledContent(String(localized: "Claude subscription")) {
                     Text("Not available").foregroundStyle(.secondary)
                 }
@@ -221,7 +226,7 @@ struct ConnectedAccountsView: View {
                 Text("Claude")
             }
 
-            Section {
+            SCSection {
                 ForEach(manager.accounts.filter { $0.mode == .api }) { a in accountRow(a) }
                 if !manager.hasAPIKey(.anthropic) {
                     Button { keySheet = .anthropic } label: { Label(String(localized: "Add Anthropic API key"), systemImage: "key") }
@@ -236,9 +241,10 @@ struct ConnectedAccountsView: View {
             }
 
             if let error = manager.lastError {
-                Section { ErrorBanner(message: error).listRowInsets(EdgeInsets()) }
+                SCSection { ErrorBanner(message: error).listRowInsets(EdgeInsets()) }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Connected Accounts"))
         .overlay { if manager.isWorking { ProgressView() } }
         .refreshable { await manager.refreshStatuses() }
@@ -306,7 +312,7 @@ struct APIKeySheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                SCSection {
                     SecureField(String(localized: "API key"), text: $key)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -314,12 +320,13 @@ struct APIKeySheet: View {
                 } footer: {
                     Text("The key is checked with a free request and stored only in the iOS Keychain on this device. Requests made with it are billed by \(provider.displayName).")
                 }
-                if let error = app.accounts.lastError { Section { Text(error).foregroundStyle(.red) } }
-                Section {
+                if let error = app.accounts.lastError { SCSection { Text(error).foregroundStyle(.red) } }
+                SCSection {
                     Link(provider == .anthropic ? String(localized: "Create a key in the Claude Console") : String(localized: "Create a key on platform.openai.com"),
                          destination: URL(string: provider == .anthropic ? "https://platform.claude.com/" : "https://platform.openai.com/api-keys")!)
                 }
             }
+            .scScreen()
             .navigationTitle(provider.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -345,13 +352,13 @@ struct UsageView: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Estimated API costs")) {
+            SCSection(String(localized: "Estimated API costs")) {
                 LabeledContent(String(localized: "Today"), value: today, format: .currency(code: "USD"))
                 LabeledContent(String(localized: "This month"), value: month, format: .currency(code: "USD"))
                 Text("Estimates based on token counts. Actual costs are shown in your provider's billing dashboard.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section(String(localized: "Subscriptions")) {
+            SCSection(String(localized: "Subscriptions")) {
                 ForEach(app.accounts.accounts.filter { $0.mode == .subscription }) { a in
                     VStack(alignment: .leading) {
                         Text(a.label)
@@ -363,7 +370,7 @@ struct UsageView: View {
                     Text("No subscription connected.").foregroundStyle(.secondary)
                 }
             }
-            Section(String(localized: "By model")) {
+            SCSection(String(localized: "By model")) {
                 let grouped = Dictionary(grouping: records, by: \.modelID)
                 ForEach(grouped.keys.sorted(), id: \.self) { id in
                     let items = grouped[id] ?? []
@@ -376,12 +383,13 @@ struct UsageView: View {
                 }
                 if records.isEmpty { Text("No usage yet.").foregroundStyle(.secondary) }
             }
-            Section(String(localized: "Agents")) {
+            SCSection(String(localized: "Agents")) {
                 let agentRecords = records.filter { $0.agentName != nil }
                 LabeledContent(String(localized: "Agent runtime"), value: Duration.seconds(agentRecords.reduce(0) { $0 + $1.durationSeconds }), format: .units(allowed: [.hours, .minutes, .seconds]))
             }
             NavigationLink(String(localized: "Limits")) { LimitsView() }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Subscriptions & Usage"))
         .task { await load() }
         .refreshable { await load() }
@@ -400,7 +408,7 @@ struct LimitsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 limitField(String(localized: "Daily"), $settings.data.costLimits.dailyUSD)
                 limitField(String(localized: "Monthly"), $settings.data.costLimits.monthlyUSD)
                 limitField(String(localized: "Per project"), $settings.data.costLimits.perProjectUSD)
@@ -408,13 +416,14 @@ struct LimitsView: View {
             } footer: {
                 Text("Applies to paid API usage. Requests are stopped automatically when a limit would be exceeded.")
             }
-            Section {
+            SCSection {
                 Slider(value: $settings.data.costLimits.warningThreshold, in: 0.5...0.95, step: 0.05) {
                     Text("Warning threshold")
                 }
                 Text(String(localized: "Warn at \(Int(settings.data.costLimits.warningThreshold * 100)) %")).font(.footnote)
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Limits"))
     }
 

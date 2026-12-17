@@ -26,8 +26,8 @@ struct SidebarView: View {
                 Spacer()
             }
             .padding(.horizontal, 24)
-            .padding(.top, 18)
-            .padding(.bottom, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 10)
 
             List {
                 let visible = filtered.filter { !$0.isArchived }
@@ -42,7 +42,7 @@ struct SidebarView: View {
                     if recents.isEmpty && pinned.isEmpty {
                         Text(search.isEmpty ? String(localized: "No chats yet") : String(localized: "No results"))
                             .font(DS.Typo.row)
-                            .foregroundStyle(DS.Palette.textTertiary)
+                            .foregroundStyle(theme.textTertiary)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 16))
@@ -54,7 +54,7 @@ struct SidebarView: View {
                         } label: {
                             Text(showAllChats ? String(localized: "Show less") : String(localized: "Show all \(recents.count) chats"))
                                 .font(DS.Typo.label)
-                                .foregroundStyle(DS.Palette.textSecondary)
+                                .foregroundStyle(theme.textSecondary)
                         }
                         .buttonStyle(.plain)
                         .listRowBackground(Color.clear)
@@ -106,7 +106,7 @@ struct SidebarView: View {
     private func header(_ title: String) -> some View {
         Text(title)
             .font(DS.Typo.sectionHeader)
-            .foregroundStyle(DS.Palette.textSecondary)
+            .foregroundStyle(theme.textSecondary)
             .textCase(nil)
             .padding(.leading, 8)
             .padding(.bottom, 2)
@@ -146,7 +146,7 @@ struct SidebarView: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(showArchived ? 90 : 0))
-                            .foregroundStyle(DS.Palette.textTertiary)
+                            .foregroundStyle(theme.textTertiary)
                     }
                     .foregroundStyle(.primary)
                     .contentShape(Rectangle())
@@ -162,31 +162,31 @@ struct SidebarView: View {
     /// Bottom: round settings button, search field, white "new chat" button.
     private var bottomBar: some View {
         HStack(spacing: 12) {
-            GlassCircleButton(systemImage: "gearshape", size: 50, accessibilityLabel: String(localized: "Settings")) {
+            GlassCircleButton(systemImage: "gearshape", size: 46, accessibilityLabel: String(localized: "Settings")) {
                 app.showSettings = true
             }
             .accessibilityIdentifier("profileButton")
 
             HStack(spacing: 8) {
                 TextField(String(localized: "Search"), text: $search)
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.system(size: 17, weight: .regular))
                     .focused($searchFocused)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("sidebarSearch")
                 if !search.isEmpty {
                     Button { search = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Palette.textTertiary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(theme.textTertiary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(String(localized: "Clear search"))
                 }
             }
             .padding(.horizontal, 18)
-            .frame(height: 50)
-            .glassSurface(cornerRadius: 25)
+            .frame(height: 46)
+            .glassSurface(cornerRadius: 23)
 
-            GlassCircleButton(systemImage: "square.and.pencil", size: 50, filled: true, accessibilityLabel: String(localized: "New chat")) {
+            GlassCircleButton(systemImage: "square.and.pencil", size: 46, filled: true, accessibilityLabel: String(localized: "New chat")) {
                 app.openThread(nil)
                 app.sidebarDestination = .chats
                 searchFocused = false
@@ -194,9 +194,9 @@ struct SidebarView: View {
             }
             .accessibilityIdentifier("sidebarNewChat")
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
     }
 
     /// Search over titles and message contents.
@@ -232,7 +232,7 @@ struct SidebarView: View {
     /// Subtle rounded highlight for the selected row.
     private func rowBackground(_ selected: Bool) -> some View {
         RoundedRectangle(cornerRadius: 15, style: .continuous)
-            .fill(selected ? DS.Palette.surfaceRaised : Color.clear)
+            .fill(selected ? theme.surfaceRaised : Color.clear)
             .padding(.horizontal, 12)
             .padding(.vertical, 1)
     }
@@ -251,7 +251,7 @@ struct SidebarView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if t.isPinned { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(DS.Palette.textTertiary) }
+                if t.isPinned { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(theme.textTertiary) }
             }
             .contentShape(Rectangle())
         }

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import SmartCodeKit
 
 struct ComposerView: View {
+    @Environment(\.appTheme) private var theme
     @Bindable var vm: ChatViewModel
     @Binding var showModelPicker: Bool
     @State private var photoItems: [PhotosPickerItem] = []
@@ -110,7 +111,8 @@ struct ComposerView: View {
                 let active = app.connectors.connected.filter(\.enabled)
                 let project = vm.project
                 let errorDetected = vm.errorHelpNext || (vm.input.count >= 15 && ErrorDetector.looksLikeError(String(vm.input.prefix(5_000))))
-                if vm.selection == .deepResearch || effort != nil || !active.isEmpty || project != nil || errorDetected {
+                // Only what matters right now; effort and connectors show as a dot on the + button.
+                if vm.selection == .deepResearch || project != nil || errorDetected {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             if errorDetected {
@@ -133,25 +135,14 @@ struct ComposerView: View {
                                 } label: {
                                     ComposerChip(title: project.files.isEmpty ? project.name
                                                                               : String(localized: "\(project.name) · \(project.files.count) files"),
-                                                 icon: "folder.fill", tint: DS.Palette.textSecondary)
+                                                 icon: "folder.fill", tint: theme.textSecondary)
                                 }
                                 .accessibilityIdentifier("projectChip")
                             }
                             if vm.selection == .deepResearch {
-                                ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: DS.Palette.textSecondary)
+                                ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: theme.textSecondary)
                             }
-                            if let effort {
-                                Menu { effortPicker } label: {
-                                    ComposerChip(title: effort.title, icon: effort.icon, tint: DS.Palette.textSecondary)
-                                }
-                                .accessibilityIdentifier("effortChip")
-                            }
-                            if !active.isEmpty {
-                                Menu { connectorToggles } label: {
-                                    ComposerChip(title: active.count == 1 ? active[0].name : "\(active[0].name) +\(active.count - 1)",
-                                                 icon: "point.3.connected.trianglepath.dotted", tint: DS.Palette.textSecondary)
-                                }
-                            }
+
                         }
                     }
                     .padding(.horizontal, 4)
@@ -187,10 +178,17 @@ struct ComposerView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 20, weight: .light))
+                        .font(.system(size: 18, weight: .light))
                         .foregroundStyle(.primary)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(DS.Palette.surfaceRaised))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(theme.surfaceRaised))
+                        .overlay(alignment: .topTrailing) {
+                            // Thinking effort or connectors are active (details in the + menu).
+                            if effort != nil || !active.isEmpty {
+                                Circle().fill(theme.accent).frame(width: 7, height: 7)
+                                    .accessibilityLabel(String(localized: "Options active"))
+                            }
+                        }
                 }
                 .accessibilityLabel(String(localized: "Add attachment"))
                 .accessibilityIdentifier("composerPlus")
@@ -200,8 +198,8 @@ struct ComposerView: View {
                     .font(DS.Typo.input)
                     .lineLimit(1...8)
                     .focused($focused)
-                    .padding(.vertical, 9)
-                    .padding(.leading, 4)
+                    .padding(.vertical, 6)
+                    .padding(.leading, 2)
                     .accessibilityIdentifier("composerField")
 
                 if vm.input.isEmpty && !vm.isGenerating {
@@ -209,11 +207,11 @@ struct ComposerView: View {
                         Task { await speech.toggle { vm.input = $0 } }
                     } label: {
                         Image(systemName: speech.isRecording ? "waveform" : "mic")
-                            .font(.system(size: 18, weight: .regular))
+                            .font(.system(size: 16, weight: .regular))
                             .foregroundStyle(.primary)
                             .symbolEffect(.variableColor.iterative, isActive: speech.isRecording)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(DS.Palette.surfaceRaised))
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(theme.surfaceRaised))
                     }
                     .accessibilityLabel(String(localized: "Dictate"))
                     .transition(.scale.combined(with: .opacity))
@@ -237,14 +235,14 @@ struct ComposerView: View {
                 Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 7)
-        .glassSurface(cornerRadius: 28)
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(DS.Palette.hairline).allowsHitTesting(false))
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 5)
+        .glassSurface(cornerRadius: 22)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(theme.hairline).allowsHitTesting(false))
+        .shadow(color: .black.opacity(0.14), radius: 14, y: 4)
         .padding(.horizontal, DS.Spacing.m)
-        .padding(.top, 4)
-        .padding(.bottom, DS.Spacing.s)
+        .padding(.top, 2)
+        .padding(.bottom, 6)
         .animation(.snappy(duration: 0.22), value: vm.pendingAttachments.count)
         .frame(maxWidth: DS.maxReadableWidth + 40)
         .frame(maxWidth: .infinity)
@@ -323,10 +321,10 @@ struct SendButton: View {
             if showsVoice { onVoiceMode?() } else { action() }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: isGenerating ? 13 : 17, weight: .bold))
+                .font(.system(size: isGenerating ? 12 : 15, weight: .bold))
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(active || showsVoice ? glyph : Color.secondary)
-                .frame(width: 40, height: 40)
+                .frame(width: 34, height: 34)
                 .background(Circle().fill(active || showsVoice ? fill : Color.secondary.opacity(0.18)))
                 .scaleEffect(active || showsVoice ? 1 : 0.9)
                 .compositingGroup()

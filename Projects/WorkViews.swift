@@ -11,10 +11,10 @@ struct WorkListView: View {
 
     var body: some View {
         List {
-            Section {
+            SCSection {
                 NavigationLink { WorkSessionView(project: nil) } label: { Label(String(localized: "New Work task"), systemImage: "plus") }
             }
-            Section(String(localized: "History")) {
+            SCSection(String(localized: "History")) {
                 ForEach(sessions) { s in
                     NavigationLink { WorkSessionDetail(record: s) } label: {
                         VStack(alignment: .leading) {
@@ -27,10 +27,11 @@ struct WorkListView: View {
                 .onDelete { idx in idx.map { sessions[$0] }.forEach { context.delete($0) }; try? context.save() }
             }
         }
+        .scScreen()
         .navigationTitle("Work")
         .toolbar {
             if let toggleSidebar {
-                ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } }
+                ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { SidebarGlyph() } }
             }
         }
     }
@@ -183,7 +184,7 @@ struct WorkSessionView: View {
 
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 if let project { LabeledContent(String(localized: "Project"), value: project.name) }
                 TextField(String(localized: "What should be done?"), text: $vm.goal, axis: .vertical)
                     .lineLimit(3...10)
@@ -196,7 +197,7 @@ struct WorkSessionView: View {
             }
 
             if vm.status != .idle {
-                Section(String(localized: "Status")) {
+                SCSection(String(localized: "Status")) {
                     LabeledContent(String(localized: "Status"), value: vm.status.rawValue.capitalized)
                     ProgressView(value: vm.progress)
                     if !vm.activeAgents.isEmpty {
@@ -207,7 +208,7 @@ struct WorkSessionView: View {
             }
 
             if let plan = vm.plan {
-                Section(String(localized: "Plan")) {
+                SCSection(String(localized: "Plan")) {
                     ForEach(plan.tasks) { t in
                         HStack(alignment: .top) {
                             Image(systemName: icon(vm.taskStates[t.id] ?? .pending))
@@ -226,7 +227,7 @@ struct WorkSessionView: View {
             }
 
             if vm.status == .running || vm.status == .paused {
-                Section {
+                SCSection {
                     if vm.status == .running { Button(String(localized: "Pause after current tasks")) { vm.pause() } }
                     else { Button(String(localized: "Resume")) { vm.resume() } }
                     Button(String(localized: "Cancel"), role: .destructive) { vm.cancel() }
@@ -234,7 +235,7 @@ struct WorkSessionView: View {
             }
 
             if !vm.files.isEmpty {
-                Section(String(localized: "Created files")) {
+                SCSection(String(localized: "Created files")) {
                     ForEach(vm.files, id: \.path) { f in
                         DisclosureGroup(f.path) { Text(f.content).font(.caption.monospaced()).textSelection(.enabled) }
                     }
@@ -248,19 +249,20 @@ struct WorkSessionView: View {
             }
 
             if !vm.summary.isEmpty {
-                Section(String(localized: "Result")) { MarkdownView(text: vm.summary) }
+                SCSection(String(localized: "Result")) { MarkdownView(text: vm.summary) }
             }
             if !vm.errors.isEmpty {
-                Section(String(localized: "Errors")) { ForEach(vm.errors, id: \.self) { Text($0).foregroundStyle(.red).font(.footnote) } }
+                SCSection(String(localized: "Errors")) { ForEach(vm.errors, id: \.self) { Text($0).foregroundStyle(.red).font(.footnote) } }
             }
             if !vm.results.isEmpty {
-                Section(String(localized: "Agent results")) {
+                SCSection(String(localized: "Agent results")) {
                     ForEach(vm.results, id: \.taskID) { r in
                         DisclosureGroup("\(r.agentName) · \(r.modelName)") { MarkdownView(text: r.output) }
                     }
                 }
             }
         }
+        .scScreen()
         .navigationTitle("Work")
     }
 
@@ -280,19 +282,20 @@ struct WorkSessionDetail: View {
     let record: WorkSessionRecord
     var body: some View {
         Form {
-            Section(String(localized: "Goal")) { Text(record.goal) }
-            Section(String(localized: "Status")) { Text(record.statusRaw.capitalized) }
-            if !record.summary.isEmpty { Section(String(localized: "Result")) { MarkdownView(text: record.summary) } }
+            SCSection(String(localized: "Goal")) { Text(record.goal) }
+            SCSection(String(localized: "Status")) { Text(record.statusRaw.capitalized) }
+            if !record.summary.isEmpty { SCSection(String(localized: "Result")) { MarkdownView(text: record.summary) } }
             if !record.files.isEmpty {
-                Section(String(localized: "Files")) {
+                SCSection(String(localized: "Files")) {
                     ForEach(record.files, id: \.path) { f in DisclosureGroup(f.path) { Text(f.content).font(.caption.monospaced()) } }
                     if let url = try? ProjectArchiver.zip(name: "Work", files: record.files.map { ($0.path, Data($0.content.utf8)) }) {
                         ShareLink(item: url) { Label(String(localized: "Export ZIP"), systemImage: "doc.zipper") }
                     }
                 }
             }
-            if !record.errors.isEmpty { Section(String(localized: "Errors")) { ForEach(record.errors, id: \.self) { Text($0).font(.footnote) } } }
+            if !record.errors.isEmpty { SCSection(String(localized: "Errors")) { ForEach(record.errors, id: \.self) { Text($0).font(.footnote) } } }
         }
+        .scScreen()
         .navigationTitle("Work")
     }
 }

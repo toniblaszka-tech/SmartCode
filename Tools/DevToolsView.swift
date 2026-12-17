@@ -4,6 +4,7 @@ import UIKit
 
 /// Small everyday developer tools that work offline, without any AI call.
 struct DevToolsView: View {
+    @Environment(\.appTheme) private var theme
     var toggleSidebar: (() -> Void)? = nil
 
     enum Tool: String, CaseIterable, Identifiable {
@@ -44,21 +45,28 @@ struct DevToolsView: View {
     }
 
     var body: some View {
-        List(Tool.allCases) { tool in
-            NavigationLink { destination(tool) } label: {
-                HStack(spacing: DS.Spacing.m) {
-                    Image(systemName: tool.icon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(width: 30, height: 30)
-                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    Text(tool.title)
+        List {
+            SCSection {
+                ForEach(Tool.allCases) { tool in
+                    NavigationLink { destination(tool) } label: {
+                        HStack(spacing: DS.Spacing.m) {
+                            Image(systemName: tool.icon)
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundStyle(theme.textSecondary)
+                                .frame(width: 26)
+                            Text(tool.title).font(DS.Typo.body)
+                        }
+                    }
                 }
+            } footer: {
+                Text("Work offline – nothing is sent to an AI.")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Developer Tools"))
         .toolbar {
             if let toggleSidebar {
-                ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } }
+                ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { SidebarGlyph() } }
             }
         }
     }
@@ -182,15 +190,16 @@ struct TransformTool: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Input")) { CodeInput(title: String(localized: "Paste text"), text: $input) }
-            Section {
+            SCSection(String(localized: "Input")) { CodeInput(title: String(localized: "Paste text"), text: $input) }
+            SCSection {
                 HStack {
                     Button(a) { output = fa(input) }.buttonStyle(.primaryPill)
                     if let b, let fb { Button(b) { output = fb(input) }.buttonStyle(.bordered) }
                 }
             }
-            Section(String(localized: "Result")) { ToolOutput(text: output) }
+            SCSection(String(localized: "Result")) { ToolOutput(text: output) }
         }
+        .scScreen()
         .navigationTitle(title)
     }
 }
@@ -201,18 +210,19 @@ struct JSONTool: View {
     @State private var error: String?
     var body: some View {
         Form {
-            Section(String(localized: "Input")) { CodeInput(title: "{ \"key\": \"value\" }", text: $input) }
-            Section {
+            SCSection(String(localized: "Input")) { CodeInput(title: "{ \"key\": \"value\" }", text: $input) }
+            SCSection {
                 HStack {
                     Button(String(localized: "Format")) { run(minify: false) }.buttonStyle(.primaryPill)
                     Button(String(localized: "Minify")) { run(minify: true) }.buttonStyle(.bordered)
                 }
             }
             if let error {
-                Section { Label(error, systemImage: "xmark.octagon").foregroundStyle(.red).font(.footnote) }
+                SCSection { Label(error, systemImage: "xmark.octagon").foregroundStyle(.red).font(.footnote) }
             }
-            Section(String(localized: "Result")) { ToolOutput(text: output) }
+            SCSection(String(localized: "Result")) { ToolOutput(text: output) }
         }
+        .scScreen()
         .navigationTitle("JSON")
     }
 
@@ -230,12 +240,13 @@ struct HashTool: View {
         let data = Data(input.utf8)
         func hex<D: Sequence>(_ d: D) -> String where D.Element == UInt8 { d.map { String(format: "%02x", $0) }.joined() }
         return Form {
-            Section(String(localized: "Input")) { CodeInput(title: String(localized: "Text"), text: $input) }
-            Section("SHA-256") { ToolOutput(text: input.isEmpty ? "" : hex(SHA256.hash(data: data))) }
-            Section("SHA-512") { ToolOutput(text: input.isEmpty ? "" : hex(SHA512.hash(data: data))) }
-            Section("SHA-1") { ToolOutput(text: input.isEmpty ? "" : hex(Insecure.SHA1.hash(data: data))) }
-            Section("MD5") { ToolOutput(text: input.isEmpty ? "" : hex(Insecure.MD5.hash(data: data))) }
+            SCSection(String(localized: "Input")) { CodeInput(title: String(localized: "Text"), text: $input) }
+            SCSection("SHA-256") { ToolOutput(text: input.isEmpty ? "" : hex(SHA256.hash(data: data))) }
+            SCSection("SHA-512") { ToolOutput(text: input.isEmpty ? "" : hex(SHA512.hash(data: data))) }
+            SCSection("SHA-1") { ToolOutput(text: input.isEmpty ? "" : hex(Insecure.SHA1.hash(data: data))) }
+            SCSection("MD5") { ToolOutput(text: input.isEmpty ? "" : hex(Insecure.MD5.hash(data: data))) }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Hash"))
     }
 }
@@ -246,7 +257,7 @@ struct UUIDTool: View {
     @State private var uuids: [String] = []
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 Stepper(String(localized: "Count: \(count)"), value: $count, in: 1...50)
                 Toggle(String(localized: "Lowercase"), isOn: $lowercase)
                 Button(String(localized: "Generate")) {
@@ -254,8 +265,9 @@ struct UUIDTool: View {
                     Haptics.tap()
                 }
             }
-            Section { ToolOutput(text: uuids.joined(separator: "\n")) }
+            SCSection { ToolOutput(text: uuids.joined(separator: "\n")) }
         }
+        .scScreen()
         .navigationTitle("UUID")
         .onAppear { if uuids.isEmpty { uuids = (0..<count).map { _ in UUID().uuidString.lowercased() } } }
     }
@@ -267,7 +279,7 @@ struct TimestampTool: View {
     var body: some View {
         let seconds: Double? = Double(input.trimmingCharacters(in: .whitespaces)).map { $0 > 10_000_000_000 ? $0 / 1000 : $0 }
         return Form {
-            Section(String(localized: "Unix timestamp → date")) {
+            SCSection(String(localized: "Unix timestamp → date")) {
                 TextField("1735689600", text: $input).keyboardType(.numberPad).font(.body.monospaced())
                 if let seconds {
                     let d = Date(timeIntervalSince1970: seconds)
@@ -275,11 +287,12 @@ struct TimestampTool: View {
                 }
                 Button(String(localized: "Now")) { input = String(Int(Date().timeIntervalSince1970)) }
             }
-            Section(String(localized: "Date → Unix timestamp")) {
+            SCSection(String(localized: "Date → Unix timestamp")) {
                 DatePicker(String(localized: "Date"), selection: $date)
                 ToolOutput(text: "\(Int(date.timeIntervalSince1970))\n\(Int(date.timeIntervalSince1970 * 1000)) ms")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Timestamp"))
     }
 }
@@ -293,14 +306,14 @@ struct RegexTool: View {
     var body: some View {
         let result = evaluate()
         return Form {
-            Section(String(localized: "Pattern")) {
+            SCSection(String(localized: "Pattern")) {
                 TextField("regex", text: $pattern).font(.body.monospaced())
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Toggle(String(localized: "Ignore case (i)"), isOn: $caseInsensitive)
                 Toggle(String(localized: "Multiline (m)"), isOn: $multiline)
             }
-            Section(String(localized: "Test text")) { CodeInput(title: String(localized: "Text"), text: $text) }
-            Section(String(localized: "Matches")) {
+            SCSection(String(localized: "Test text")) { CodeInput(title: String(localized: "Text"), text: $text) }
+            SCSection(String(localized: "Matches")) {
                 switch result {
                 case .failure(let e):
                     Label(e.localizedDescription, systemImage: "xmark.octagon").foregroundStyle(.red).font(.footnote)
@@ -318,6 +331,7 @@ struct RegexTool: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle("Regex")
     }
 
@@ -356,9 +370,9 @@ struct DiffTool: View {
             }
         }
         return Form {
-            Section(String(localized: "Original")) { CodeInput(title: String(localized: "Text A"), text: $left) }
-            Section(String(localized: "Changed")) { CodeInput(title: String(localized: "Text B"), text: $right) }
-            Section(String(localized: "Differences")) {
+            SCSection(String(localized: "Original")) { CodeInput(title: String(localized: "Text A"), text: $left) }
+            SCSection(String(localized: "Changed")) { CodeInput(title: String(localized: "Text B"), text: $right) }
+            SCSection(String(localized: "Differences")) {
                 if left.isEmpty && right.isEmpty { Text("—").foregroundStyle(.secondary) }
                 ForEach(Array(a.enumerated()), id: \.offset) { i, line in
                     if removed.contains(i) { Text("− " + line).font(.footnote.monospaced()).foregroundStyle(.red) }
@@ -371,6 +385,7 @@ struct DiffTool: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle("Diff")
     }
 }
@@ -389,8 +404,8 @@ struct CaseTool: View {
             ("Title Case", cap.joined(separator: " ")),
         ]
         return Form {
-            Section(String(localized: "Input")) { CodeInput(title: String(localized: "Text"), text: $input) }
-            Section {
+            SCSection(String(localized: "Input")) { CodeInput(title: String(localized: "Text"), text: $input) }
+            SCSection {
                 ForEach(rows, id: \.0) { name, value in
                     Button { UIPasteboard.general.string = value; Haptics.tap() } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -400,12 +415,13 @@ struct CaseTool: View {
                     }
                 }
             } footer: { Text("Tap to copy.") }
-            Section(String(localized: "Counts")) {
+            SCSection(String(localized: "Counts")) {
                 LabeledContent(String(localized: "Characters"), value: "\(input.count)")
                 LabeledContent(String(localized: "Words"), value: "\(input.split { $0.isWhitespace }.count)")
                 LabeledContent(String(localized: "Lines"), value: "\(input.components(separatedBy: "\n").count)")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Case"))
     }
 }
@@ -420,7 +436,7 @@ struct ColorTool: View {
         let ri = Int(round(r * 255)), gi = Int(round(g * 255)), bi = Int(round(b * 255))
         let hexValue = String(format: "#%02X%02X%02X", max(0, min(255, ri)), max(0, min(255, gi)), max(0, min(255, bi)))
         return Form {
-            Section {
+            SCSection {
                 RoundedRectangle(cornerRadius: 14).fill(color).frame(height: 80)
                 ColorPicker(String(localized: "Pick color"), selection: $color, supportsOpacity: false)
                 HStack {
@@ -432,7 +448,7 @@ struct ColorTool: View {
                     }
                 }
             }
-            Section(String(localized: "Values")) {
+            SCSection(String(localized: "Values")) {
                 ToolOutput(text: """
                 HEX   \(hexValue)
                 RGB   rgb(\(ri), \(gi), \(bi))
@@ -441,6 +457,7 @@ struct ColorTool: View {
                 """)
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Color"))
     }
 }

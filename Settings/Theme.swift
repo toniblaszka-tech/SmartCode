@@ -23,23 +23,54 @@ struct AppTheme: Codable, Hashable, Identifiable {
         let darkUI = UIColor(Color(hex: dark)), lightUI = UIColor(Color(hex: light))
         return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkUI : lightUI })
     }
+    /// The classic iOS system colours (kept as an option, same new layout).
     var isStandard: Bool { id == AppTheme.standard.id }
-    /// Calm grey bubbles and surfaces (Standard and Anthracite).
-    var usesNeutralSurfaces: Bool { isStandard || id == AppTheme.anthracite.id }
+    var isDefault: Bool { id == AppTheme.anthracite.id }
+    /// Calm grey bubbles and surfaces.
+    var usesNeutralSurfaces: Bool { isStandard || isDefault }
 
-    /// Sidebar: a slightly different dark grey for the default look, otherwise the theme background.
-    var sidebarBackground: Color {
-        if id == AppTheme.anthracite.id { return DS.Palette.sidebar }
-        return background ?? Color(uiColor: .systemBackground)
+    // MARK: Design tokens – the single source for colours in every view.
+
+    /// Screen background (chat, lists, settings, sheets).
+    var pageBackground: Color {
+        if let background { return background }
+        return isStandard ? Color(uiColor: .systemBackground) : DS.Palette.background
     }
+
+    /// Sidebar background.
+    var sidebarBackground: Color {
+        if backgroundHex != nil && !isDefault { return pageBackground }
+        return isStandard ? Color(uiColor: .secondarySystemBackground) : DS.Palette.sidebar
+    }
+
+    /// Cards and list rows.
+    var surface: Color {
+        if isStandard { return Color(uiColor: .secondarySystemGroupedBackground) }
+        if backgroundHex != nil && !isDefault { return Color.primary.opacity(0.07) }
+        return DS.Palette.surface
+    }
+
+    /// Pills, selected rows, chips, round buttons, your chat bubbles (neutral looks).
+    var surfaceRaised: Color {
+        if isStandard { return Color(uiColor: .tertiarySystemFill) }
+        if backgroundHex != nil && !isDefault { return Color.primary.opacity(0.11) }
+        return DS.Palette.surfaceRaised
+    }
+
+    var hairline: Color { Color.primary.opacity(0.08) }
+    var textSecondary: Color { isStandard ? Color.secondary : DS.Palette.textSecondary }
+    var textTertiary: Color { isStandard ? Color(uiColor: .tertiaryLabel) : DS.Palette.textTertiary }
 
     /// Your chat bubbles.
     var userBubble: Color {
-        usesNeutralSurfaces ? DS.Palette.surfaceRaised : accent.opacity(0.22)
+        usesNeutralSurfaces || primaryHex == nil ? surfaceRaised : accent.opacity(0.22)
     }
 
     /// Buttons, icons and links: white/grey in the neutral looks (no blue), accent otherwise.
     var controlTint: Color { usesNeutralSurfaces ? .primary : accent }
+
+    /// Switches.
+    var toggleTint: Color { isStandard ? .green : accent }
 
     /// Dark text on light backgrounds and vice versa.
     var forcedScheme: ColorScheme? {
@@ -56,10 +87,11 @@ struct AppTheme: Codable, Hashable, Identifiable {
         return 0.2126 * lin((v >> 16) & 0xFF) + 0.7152 * lin((v >> 8) & 0xFF) + 0.0722 * lin(v & 0xFF)
     }
 
-    static let standard = AppTheme(id: "standard", name: String(localized: "Standard"), primaryHex: nil, accentHex: "0A84FF", backgroundHex: nil)
+    /// Classic iOS colours (id kept for saved settings).
+    static let standard = AppTheme(id: "standard", name: String(localized: "iOS System"), primaryHex: nil, accentHex: "0A84FF", backgroundHex: nil)
 
-    /// Default look: calm off-black anthracite (no pure black) in dark mode, warm paper in light mode.
-    static let anthracite = AppTheme(id: "anthracite", name: String(localized: "Anthracite"), primaryHex: nil,
+    /// Default look (Claude-inspired): dark grey #191919 (no pure black), warm white in light mode.
+    static let anthracite = AppTheme(id: "anthracite", name: String(localized: "Standard"), primaryHex: nil,
                                      accentHex: "D97757", backgroundHex: "191919", backgroundLightHex: "FAF9F7")
 
     static let presets: [AppTheme] = [
@@ -110,9 +142,17 @@ enum ThemeApplier {
     /// Lists and forms (UIKit-backed) pick up the theme background too.
     @MainActor
     static func applyUIKit(_ theme: AppTheme) {
-        let bg = theme.background.map(UIColor.init)
+        let bg = UIColor(theme.pageBackground)
         UICollectionView.appearance().backgroundColor = bg
         UITableView.appearance().backgroundColor = bg
+
+        // Navigation titles: calm SF Pro for inline titles, elegant serif for large titles.
+        let title = UIFont.systemFont(ofSize: 17, weight: .semibold)
+        let largeBase = UIFont.systemFont(ofSize: 30, weight: .regular)
+        let large = largeBase.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 30) } ?? largeBase
+        // Only the fonts – the system keeps its own bar backgrounds (Liquid Glass on iOS 26).
+        UINavigationBar.appearance().titleTextAttributes = [.font: title]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: large]
     }
 }
 
@@ -126,13 +166,81 @@ extension View {
 private struct ThemedBackground: ViewModifier {
     let theme: AppTheme
     func body(content: Content) -> some View {
-        if let bg = theme.background {
-            content
-                .scrollContentBackground(.hidden)
-                .background(bg.ignoresSafeArea())
-        } else {
-            content
+        content
+            .scrollContentBackground(.hidden)
+            .background(theme.pageBackground.ignoresSafeArea())
+    }
+}
+
+extension View {
+    /// Standard screen styling (background, list look) from the current theme.
+    func scScreen() -> some View { modifier(SCScreen()) }
+}
+
+private struct SCScreen: ViewModifier {
+    @Environment(\.appTheme) private var theme
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(theme.pageBackground.ignoresSafeArea())
+    }
+}
+
+/// `Section` with the theme's row background and calm, sentence-case headers. Same API as `Section`.
+struct SCSection<Content: View, Header: View, Footer: View>: View {
+    @Environment(\.appTheme) private var theme
+    let content: Content
+    let header: Header
+    let footer: Footer
+
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer) {
+        self.content = content()
+        self.header = header()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        Section {
+            content.listRowBackground(theme.surface)
+        } header: {
+            header
+                .font(DS.Typo.sectionHeader)
+                .foregroundStyle(theme.textSecondary)
+                .textCase(nil)
+        } footer: {
+            footer
+                .font(DS.Typo.caption)
+                .foregroundStyle(theme.textSecondary)
         }
+    }
+}
+
+extension SCSection where Header == EmptyView, Footer == EmptyView {
+    init(@ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { EmptyView() }, footer: { EmptyView() })
+    }
+}
+
+extension SCSection where Footer == EmptyView {
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header) {
+        self.init(content: content, header: header, footer: { EmptyView() })
+    }
+}
+
+extension SCSection where Header == EmptyView {
+    init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content, header: { EmptyView() }, footer: footer)
+    }
+}
+
+extension SCSection where Header == Text, Footer == EmptyView {
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { Text(titleKey) }, footer: { EmptyView() })
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { Text(title) }, footer: { EmptyView() })
     }
 }
 
@@ -148,17 +256,17 @@ struct ThemeSettingsSection: View {
     var body: some View {
         @Bindable var settings = app.settings
         let current = settings.data.theme
-        Section {
+        SCSection {
             ThemePreview(theme: current)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
         } header: { Text("Preview") }
 
-        Section {
+        SCSection {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 12) {
                 ForEach(AppTheme.presets) { theme in
                     Button {
-                        settings.data.themeID = theme.id
+                        withAnimation(DS.Motion.quick) { settings.data.themeID = theme.id }
                         Haptics.tap()
                     } label: {
                         ThemeSwatch(theme: theme, selected: current.id == theme.id)
@@ -170,7 +278,7 @@ struct ThemeSettingsSection: View {
             .padding(.vertical, 6)
         } header: { Text("Themes") }
 
-        Section {
+        SCSection {
             ColorPicker(String(localized: "Main colour"), selection: $customPrimary, supportsOpacity: false)
             ColorPicker(String(localized: "Accent colour"), selection: $customAccent, supportsOpacity: false)
             Toggle(String(localized: "Own background colour"), isOn: $customUsesBackground)
@@ -189,7 +297,7 @@ struct ThemeSettingsSection: View {
             Text("With your own background, SmartCode picks light or dark text automatically so everything stays readable.")
         }
 
-        Section {
+        SCSection {
             Button(String(localized: "Reset to standard"), role: .destructive) {
                 settings.data.themeID = nil
                 Haptics.tap()
@@ -214,7 +322,7 @@ struct ThemeSwatch: View {
         VStack(spacing: 6) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(theme.background ?? Color(uiColor: .secondarySystemBackground))
+                    .fill(theme.pageBackground)
                 HStack(spacing: 5) {
                     Circle().fill(theme.primary ?? Color.primary).frame(width: 16, height: 16)
                     Circle().fill(theme.accent).frame(width: 16, height: 16)
@@ -228,39 +336,67 @@ struct ThemeSwatch: View {
     }
 }
 
-/// A small chat mock-up in the chosen colours.
+/// A small mock-up of the real new layout (answer, your bubble, composer, tab bar) in the theme.
 struct ThemePreview: View {
     let theme: AppTheme
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Spacer(minLength: 40)
+                SidebarGlyph().scaleEffect(0.8)
+                    .frame(width: 30, height: 30)
+                    .background(theme.surfaceRaised, in: Circle())
+                Spacer()
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(width: 30, height: 30)
+                    .background(theme.surfaceRaised, in: Circle())
+            }
+            HStack {
+                Spacer(minLength: 50)
                 Text("Build me a login screen")
-                    .font(.subheadline)
+                    .font(.system(size: 14))
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(theme.userBubble,
-                                in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(theme.userBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             Text("Here is a clean SwiftUI login screen with validation.")
-                .font(.subheadline)
-            HStack(spacing: 8) {
-                Label("Explain", systemImage: "sparkles").font(.caption.weight(.semibold))
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(theme.accent.opacity(0.15), in: Capsule())
-                    .foregroundStyle(theme.accent)
+                .font(.system(size: 14))
+            Text("1 file created, done in 6 s  ›")
+                .font(.system(size: 12.5))
+                .foregroundStyle(theme.textSecondary)
+            HStack(spacing: 6) {
+                Image(systemName: "plus").font(.system(size: 13, weight: .light))
+                    .frame(width: 26, height: 26).background(theme.surfaceRaised, in: Circle())
+                Text("Ask SmartCode").font(.system(size: 13)).foregroundStyle(theme.textSecondary)
                 Spacer()
-                Toggle("", isOn: .constant(true)).labelsHidden().tint(theme.accent)
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
+                Image(systemName: "mic").font(.system(size: 12))
+                    .frame(width: 26, height: 26).background(theme.surfaceRaised, in: Circle())
+                Image(systemName: "waveform").font(.system(size: 11, weight: .bold))
                     .foregroundStyle(theme.primary == nil ? Color(uiColor: .systemBackground) : .white)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 26, height: 26)
                     .background(Circle().fill(theme.primary ?? Color.primary))
             }
+            .padding(5)
+            .background(theme.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(theme.hairline))
+            HStack {
+                ForEach(["bubble.left.and.bubble.right.fill", "folder", "person.2", "chevron.left.forwardslash.chevron.right", "gearshape"], id: \.self) { icon in
+                    Image(systemName: icon)
+                        .font(.system(size: 12))
+                        .foregroundStyle(icon.hasSuffix(".fill") ? Color.primary : theme.textSecondary)
+                        .frame(width: 38, height: 24)
+                        .background(icon.hasSuffix(".fill") ? theme.surfaceRaised : .clear, in: Capsule())
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            HStack(spacing: 6) {
+                Circle().fill(theme.accent).frame(width: 8, height: 8)
+                Text("Accent").font(.system(size: 11)).foregroundStyle(theme.textSecondary)
+            }
         }
-        .padding(16)
-        .background(theme.background ?? Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(14)
+        .background(theme.pageBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .modifier(ForcedScheme(scheme: theme.forcedScheme))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
         .padding(.vertical, 4)
     }
 }

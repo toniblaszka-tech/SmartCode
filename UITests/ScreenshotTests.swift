@@ -1,0 +1,81 @@
+import XCTest
+
+/// Captures every main screen as PNG for visual layout review (CI job "ui-screenshots").
+/// Runs only when SCREENSHOT_DIR is set (xcodebuild passes TEST_RUNNER_SCREENSHOT_DIR).
+final class ScreenshotTests: XCTestCase {
+    private var dir: URL!
+    private var device = "iPhone"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !path.isEmpty else {
+            throw XCTSkip("SCREENSHOT_DIR not set")
+        }
+        dir = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.replacingOccurrences(of: " ", with: "") ?? "iPhone"
+    }
+
+    func testCaptureAllScreens() {
+        for (variant, args) in [("dark", ["-force-dark"]), ("light", ["-force-light"]), ("midnight", ["-force-dark", "-theme", "midnight"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-seed-demo", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            sleep(2)
+            snap(app, variant, "01-chat-new")
+
+            tapIfExists(app.buttons["sidebarButton"])
+            sleep(1)
+            snap(app, variant, "02-sidebar")
+
+            let chat = app.staticTexts["Login-Screen in SwiftUI"]
+            if chat.waitForExistence(timeout: 3) { chat.tap() }
+            sleep(2)
+            snap(app, variant, "03-chat")
+
+            if variant == "dark" {
+                let field = app.textFields["composerField"].exists ? app.textFields["composerField"] : app.textViews["composerField"]
+                if field.waitForExistence(timeout: 2) {
+                    field.tap()
+                    field.typeText("Wie teste ich das?")
+                    sleep(1)
+                    snap(app, variant, "04-keyboard")
+                    app.swipeDown(velocity: .fast)
+                    sleep(1)
+                }
+                tapIfExists(app.buttons["modelPickerButton"])
+                sleep(1)
+                snap(app, variant, "05-model-picker")
+                app.swipeDown(velocity: .fast)
+                sleep(1)
+            }
+
+            for (tab, name) in [("tab-projects", "06-projects"), ("tab-agents", "07-agents"), ("tab-tools", "08-tools"), ("tab-settings", "09-settings")] {
+                tapIfExists(app.buttons[tab])
+                sleep(1)
+                snap(app, variant, name)
+            }
+            if variant != "midnight" {
+                let appearance = app.buttons["Darstellung"].exists ? app.buttons["Darstellung"] : app.staticTexts["Darstellung"]
+                if appearance.waitForExistence(timeout: 2) {
+                    appearance.tap()
+                    sleep(1)
+                    snap(app, variant, "10-appearance")
+                    app.swipeUp()
+                    sleep(1)
+                    snap(app, variant, "11-appearance-themes")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    private func tapIfExists(_ element: XCUIElement) {
+        if element.waitForExistence(timeout: 3) { element.tap() }
+    }
+
+    private func snap(_ app: XCUIApplication, _ variant: String, _ name: String) {
+        let data = XCUIScreen.main.screenshot().pngRepresentation
+        try? data.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
+    }
+}

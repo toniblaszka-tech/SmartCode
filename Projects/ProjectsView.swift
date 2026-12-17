@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import SmartCodeKit
 
 struct ProjectsView: View {
+    @Environment(\.appTheme) private var theme
     @Environment(\.modelContext) private var context
     @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
     @State private var newName = ""
@@ -12,23 +13,36 @@ struct ProjectsView: View {
 
     var body: some View {
         List {
-            ForEach(projects) { p in
-                NavigationLink { ProjectDetailView(project: p) } label: {
-                    VStack(alignment: .leading) {
-                        Text(p.name)
-                        if !p.summary.isEmpty { Text(p.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
-                    }
-                }
-            }
-            .onDelete { idx in idx.map { projects[$0] }.forEach { context.delete($0) }; try? context.save() }
             if projects.isEmpty {
                 ContentUnavailableView(String(localized: "No projects"), systemImage: "folder",
                                        description: Text("Projects keep chats, files, instructions and memory together."))
+                    .listRowBackground(Color.clear)
+            } else {
+                SCSection {
+                    ForEach(projects) { p in
+                        NavigationLink { ProjectDetailView(project: p) } label: {
+                            HStack(spacing: DS.Spacing.m) {
+                                Image(systemName: "folder")
+                                    .font(.system(size: 17, weight: .regular))
+                                    .foregroundStyle(theme.textSecondary)
+                                    .frame(width: 26)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.name).font(DS.Typo.body)
+                                    Text(p.summary.isEmpty ? String(localized: "\(p.files.count) files") : p.summary)
+                                        .font(DS.Typo.caption).foregroundStyle(theme.textSecondary).lineLimit(2)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                    .onDelete { idx in idx.map { projects[$0] }.forEach { context.delete($0) }; try? context.save() }
+                }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Projects"))
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") } }
+            ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { SidebarGlyph() } }
             ToolbarItem(placement: .topBarTrailing) { Button { showNew = true } label: { Image(systemName: "plus") } }
         }
         .alert(String(localized: "New project"), isPresented: $showNew) {
@@ -61,17 +75,17 @@ struct ProjectDetailView: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Details")) {
+            SCSection(String(localized: "Details")) {
                 TextField(String(localized: "Name"), text: $project.name)
                 TextField(String(localized: "Description"), text: $project.summary, axis: .vertical)
             }
-            Section(String(localized: "Instructions")) {
+            SCSection(String(localized: "Instructions")) {
                 TextEditor(text: $project.instructions).frame(minHeight: 100)
             }
-            Section(String(localized: "Project memory")) {
+            SCSection(String(localized: "Project memory")) {
                 TextEditor(text: $project.memoryNotes).frame(minHeight: 80)
             }
-            Section(String(localized: "Chats")) {
+            SCSection(String(localized: "Chats")) {
                 Button { newChat() } label: { Label(String(localized: "New chat in project"), systemImage: "square.and.pencil") }
                 ForEach(threads) { t in
                     Button(t.displayTitle) {
@@ -80,10 +94,10 @@ struct ProjectDetailView: View {
                     }
                 }
             }
-            Section(String(localized: "Work")) {
+            SCSection(String(localized: "Work")) {
                 NavigationLink { WorkSessionView(project: project) } label: { Label(String(localized: "Start Work task"), systemImage: "hammer") }
             }
-            Section(String(localized: "Files")) {
+            SCSection(String(localized: "Files")) {
                 ForEach(project.files.sorted { $0.path < $1.path }) { f in
                     NavigationLink { FilePreview(file: f) } label: {
                         VStack(alignment: .leading) {
@@ -104,7 +118,7 @@ struct ProjectDetailView: View {
                 if let notice { Text(notice).foregroundStyle(.secondary).font(.footnote) }
                 if let error { Text(error).foregroundStyle(.red).font(.footnote) }
             }
-            Section(String(localized: "Activity")) {
+            SCSection(String(localized: "Activity")) {
                 ForEach(project.activity.reversed(), id: \.self) { a in
                     VStack(alignment: .leading) {
                         Text(a.text).font(.subheadline)
@@ -113,6 +127,7 @@ struct ProjectDetailView: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle(project.name)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
@@ -150,6 +165,7 @@ struct FilePreview: View {
                 .textSelection(.enabled)
                 .padding()
         }
+        .scScreen()
         .navigationTitle(file.path)
         .toolbar {
             ShareLink(item: String(data: file.content, encoding: .utf8) ?? "")

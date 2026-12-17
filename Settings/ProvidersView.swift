@@ -15,7 +15,7 @@ struct ProviderIcon: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            .fill(Color(hex: provider.colorHex).gradient)
+            .fill(Color(hex: provider.colorHex))
             .frame(width: size, height: size)
             .overlay(Image(systemName: provider.symbolName)
                 .font(.system(size: size * 0.48, weight: .semibold))
@@ -31,7 +31,7 @@ struct ProvidersView: View {
     var body: some View {
         let manager = app.accounts
         List {
-            Section(String(localized: "Sign in with subscription")) {
+            SCSection(String(localized: "Sign in with subscription")) {
                 ForEach(manager.accounts.filter { $0.mode == .subscription }) { a in
                     HStack(spacing: DS.Spacing.m) {
                         ProviderIcon(provider: .openAI)
@@ -64,22 +64,23 @@ struct ProvidersView: View {
                 .accessibilityIdentifier("signInWithChatGPT")
             }
 
-            Section {
+            SCSection {
                 AppleIntelligenceRow()
             } header: { Text("On this device") } footer: {
                 Text("Apple's on-device model: no key, no cost, works offline. Small context – best for quick questions. Used in Auto mode only when no cloud model is connected.")
             }
 
-            Section(String(localized: "Connect with API key")) {
+            SCSection(String(localized: "Connect with API key")) {
                 ForEach(ProviderID.allCases.filter(\.usesAPIKey), id: \.self) { p in
                     NavigationLink { ProviderDetailView(provider: p) } label: { row(p) }
                 }
             }
 
             if let error = manager.lastError {
-                Section { Text(error).foregroundStyle(.red).font(.footnote) }
+                SCSection { Text(error).foregroundStyle(.red).font(.footnote) }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "AI Providers"))
         .overlay { if manager.isWorking { ProgressView() } }
         .refreshable { await manager.refreshStatuses(); await app.refreshModels() }
@@ -137,7 +138,7 @@ struct ProviderDetailView: View {
         let connected = manager.hasAPIKey(provider)
         let models = app.models.filter { $0.provider == provider && $0.accessMode == .api }
         Form {
-            Section {
+            SCSection {
                 HStack(spacing: DS.Spacing.l) {
                     ProviderIcon(provider: provider, size: 56)
                     VStack(alignment: .leading) {
@@ -149,7 +150,7 @@ struct ProviderDetailView: View {
                 .listRowBackground(Color.clear)
             }
 
-            Section {
+            SCSection {
                 if connected {
                     LabeledContent(String(localized: "API key"), value: "••••••••")
                     Button(String(localized: "Remove key"), role: .destructive) { Task { await manager.removeAPIKey(for: provider) } }
@@ -172,7 +173,7 @@ struct ProviderDetailView: View {
                 Link(String(localized: "Get an API key"), destination: provider.apiKeyPageURL)
             } header: { Text("API key") }
 
-            Section {
+            SCSection {
                 TextField(provider.defaultAPIBaseURL?.absoluteString ?? "https://…", text: $baseURL)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -200,7 +201,7 @@ struct ProviderDetailView: View {
                      : String(localized: "Empty = official endpoint. Use it for a proxy, gateway or local server (e.g. LM Studio, Ollama). The connection check uses this URL."))
             }
 
-            Section {
+            SCSection {
                 TextField(String(localized: "e.g. my-model, other-model"), text: Binding(
                     get: { settings.data.customModelIDs?[provider.rawValue] ?? "" },
                     set: { value in
@@ -218,7 +219,7 @@ struct ProviderDetailView: View {
                 Text("Separate with commas. Empty = the provider's model list. Own IDs appear in the model picker even if the endpoint has no model list.")
             }
 
-            Section {
+            SCSection {
                 Toggle(String(localized: "Allow paid usage"), isOn: Binding(
                     get: { settings.data.apiApproved.contains(provider) },
                     set: { on in
@@ -228,7 +229,7 @@ struct ProviderDetailView: View {
             }
 
             if !models.isEmpty {
-                Section(String(localized: "Models")) {
+                SCSection(String(localized: "Models")) {
                     ForEach(models) { m in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(m.displayName)
@@ -237,8 +238,9 @@ struct ProviderDetailView: View {
                     }
                 }
             }
-            if let error = manager.lastError { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
+            if let error = manager.lastError { SCSection { Text(error).foregroundStyle(.red).font(.footnote) } }
         }
+        .scScreen()
         .navigationTitle(provider.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .task {

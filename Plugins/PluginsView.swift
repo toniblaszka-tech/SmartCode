@@ -12,7 +12,7 @@ struct PluginsView: View {
         let groups = Dictionary(grouping: store.installed, by: \.category)
         List {
             ForEach(groups.keys.sorted(), id: \.self) { category in
-                Section(category) {
+                SCSection(category) {
                     ForEach(groups[category] ?? []) { p in
                         NavigationLink { PluginDetailView(plugin: p) } label: {
                             HStack(spacing: DS.Spacing.m) {
@@ -36,6 +36,7 @@ struct PluginsView: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle("Plugins")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -63,7 +64,7 @@ struct PluginDetailView: View {
     var body: some View {
         let store = app.plugins
         Form {
-            Section {
+            SCSection {
                 HStack(spacing: DS.Spacing.l) {
                     Image(systemName: plugin.icon).font(.title2)
                         .frame(width: 56, height: 56)
@@ -75,21 +76,22 @@ struct PluginDetailView: View {
                 }
                 .listRowBackground(Color.clear)
             }
-            Section {
+            SCSection {
                 Toggle(String(localized: "Enabled"), isOn: Binding(get: { store.isEnabled(plugin) }, set: { store.setEnabled(plugin, $0) }))
                 if let c = plugin.command { LabeledContent(String(localized: "Command"), value: "/\(c)") }
                 LabeledContent(String(localized: "Applies"), value: plugin.alwaysOn ? String(localized: "Every message") : String(localized: "On command"))
             }
-            Section(String(localized: "What it does")) {
+            SCSection(String(localized: "What it does")) {
                 Text(plugin.summary)
                 Text(plugin.instructions).font(.callout).foregroundStyle(.secondary)
             }
-            Section {
+            SCSection {
                 ShareLink(item: store.exportJSON(plugin)) { Label(String(localized: "Share plugin"), systemImage: "square.and.arrow.up") }
                 Button { editing = true } label: { Label(String(localized: "Edit"), systemImage: "pencil") }
                 Button(role: .destructive) { store.remove(plugin); dismiss() } label: { Label(String(localized: "Remove"), systemImage: "trash") }
             }
         }
+        .scScreen()
         .navigationTitle(plugin.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $editing) { NavigationStack { PluginEditor(plugin: plugin) } }
@@ -104,7 +106,7 @@ struct PluginEditor: View {
 
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 TextField(String(localized: "Name"), text: $plugin.name)
                 TextField(String(localized: "Short description"), text: $plugin.summary)
                 TextField(String(localized: "Command (optional, e.g. lint)"), text: Binding(get: { plugin.command ?? "" },
@@ -114,11 +116,12 @@ struct PluginEditor: View {
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Toggle(String(localized: "Apply to every message"), isOn: $plugin.alwaysOn)
             }
-            Section(String(localized: "Instructions for the AI")) {
+            SCSection(String(localized: "Instructions for the AI")) {
                 TextEditor(text: $plugin.instructions).frame(minHeight: 180)
             }
-            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if let error { SCSection { Text(error).foregroundStyle(.red) } }
         }
+        .scScreen()
         .navigationTitle(plugin.name.isEmpty ? String(localized: "New plugin") : plugin.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -143,7 +146,7 @@ struct PluginImportView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(localized: "From link")) {
+                SCSection(String(localized: "From link")) {
                     TextField("https://…/plugin.json", text: $link)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button(String(localized: "Import")) {
@@ -157,7 +160,7 @@ struct PluginImportView: View {
                     }
                     .disabled(link.isEmpty)
                 }
-                Section(String(localized: "Paste JSON")) {
+                SCSection(String(localized: "Paste JSON")) {
                     TextEditor(text: $json).font(.footnote.monospaced()).frame(minHeight: 140)
                     Button(String(localized: "Import")) {
                         do { message = String(localized: "\(try app.plugins.importJSON(Data(json.utf8))) plugin(s) installed.") }
@@ -165,11 +168,12 @@ struct PluginImportView: View {
                     }
                     .disabled(json.isEmpty)
                 }
-                Section {
+                SCSection {
                     Button { showFile = true } label: { Label(String(localized: "Choose file"), systemImage: "folder") }
                 }
-                if let message { Section { Text(message) } }
+                if let message { SCSection { Text(message) } }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Import plugin"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { dismiss() } } }

@@ -13,7 +13,7 @@ struct ModelsSettingsView: View {
             ForEach(ProviderID.allCases, id: \.self) { p in
                 let models = app.models.filter { $0.provider == p }
                 if !models.isEmpty {
-                    Section(p.displayName) {
+                    SCSection(p.displayName) {
                         ForEach(models) { m in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
@@ -32,12 +32,13 @@ struct ModelsSettingsView: View {
                 }
             }
             if app.models.isEmpty { Text("No models available yet.").foregroundStyle(.secondary) }
-            Section {
+            SCSection {
                 Button(String(localized: "Reload models")) { Task { await app.refreshModels() } }
             } footer: {
                 Text("Models are loaded live from your connected providers. Capabilities are derived from the model family and may be approximate.")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Models"))
     }
 }
@@ -50,7 +51,7 @@ struct AutoEngineSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 Toggle(String(localized: "Prefer included subscription usage"), isOn: $settings.data.preferSubscription)
                 Toggle(String(localized: "Explain model choice"), isOn: $settings.data.showRoutingExplanation)
                 VStack(alignment: .leading) {
@@ -58,14 +59,14 @@ struct AutoEngineSettingsView: View {
                     Slider(value: $settings.data.speedBias, in: -1...1)
                 }
             }
-            Section(String(localized: "Privacy")) {
+            SCSection(String(localized: "Privacy")) {
                 ForEach(ProviderID.allCases, id: \.self) { p in
                     Toggle(String(localized: "Allow \(p.displayName) in Auto mode"), isOn: Binding(
                         get: { !settings.data.excludedProviders.contains(p) },
                         set: { if $0 { settings.data.excludedProviders.remove(p) } else { settings.data.excludedProviders.insert(p) } }))
                 }
             }
-            Section {
+            SCSection {
                 TextField(String(localized: "Try a request…"), text: $testPrompt, axis: .vertical)
                 Button(String(localized: "Show decision")) {
                     Task {
@@ -82,6 +83,7 @@ struct AutoEngineSettingsView: View {
                 Text("The Smart Engine analyses task type, complexity, capabilities, context length, limits, costs, provider health and past success. Paid API models are only considered when enabled.")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Auto Engine"))
     }
 }
@@ -95,12 +97,12 @@ struct MemorySettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 Toggle(String(localized: "Memory"), isOn: $settings.data.memoryEnabled)
             } footer: {
                 Text("When on, SmartCode includes the items below in new requests. Items are only saved when you choose \"Remember this\" or add them here. Avoid sensitive data.")
             }
-            Section(String(localized: "Saved items")) {
+            SCSection(String(localized: "Saved items")) {
                 ForEach(items) { item in
                     TextField("", text: Binding(get: { item.text }, set: { item.text = $0; try? context.save() }), axis: .vertical)
                 }
@@ -113,9 +115,10 @@ struct MemorySettingsView: View {
                 }
             }
             if !items.isEmpty {
-                Section { Button(String(localized: "Delete all memory"), role: .destructive) { items.forEach { context.delete($0) }; try? context.save() } }
+                SCSection { Button(String(localized: "Delete all memory"), role: .destructive) { items.forEach { context.delete($0) }; try? context.save() } }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Memory"))
     }
 }
@@ -125,12 +128,13 @@ struct PersonalInstructionsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 TextEditor(text: $settings.data.personalInstructions).frame(minHeight: 200)
             } footer: {
                 Text("Sent with every request, e.g. preferred language, tone or tech stack.")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Personal Instructions"))
     }
 }
@@ -142,7 +146,7 @@ struct AppearanceSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 Picker(String(localized: "Appearance"), selection: $settings.data.appearance) {
                     ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
                 }
@@ -154,19 +158,20 @@ struct AppearanceSettingsView: View {
                 }
             }
             ThemeSettingsSection()
-            Section {
+            SCSection {
                 Toggle(String(localized: "Elegant reading font for answers"), isOn: Binding(
                     get: { settings.data.readingSerif ?? false }, set: { settings.data.readingSerif = $0 }))
                     .accessibilityIdentifier("readingSerifToggle")
             } footer: {
                 Text("Answers use a calm serif typeface with generous line spacing; interface, code, file names and commands stay in sans-serif and monospace.")
             }
-            Section {
+            SCSection {
                 Toggle(String(localized: "Haptic feedback"), isOn: Binding(get: { settings.data.hapticsEnabled },
                                                                          set: { settings.data.hapticsEnabled = $0; Haptics.enabled = $0 }))
             }
         }
         .themedBackground(settings.data.theme)
+        .scScreen()
         .navigationTitle(String(localized: "Appearance"))
     }
 }
@@ -181,6 +186,7 @@ struct LanguageSettingsView: View {
             Text("SmartCode follows your system language (German or English). You can set a different language for SmartCode only in the iOS Settings app.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
+        .scScreen()
         .navigationTitle(String(localized: "Language"))
     }
 }
@@ -200,7 +206,7 @@ struct VoiceSettingsView: View {
         @Bindable var settings = app.settings
         let engine = settings.data.voiceEngine ?? "realtime"
         Form {
-            Section {
+            SCSection {
                 Picker(String(localized: "Voice"), selection: Binding(get: { engine }, set: { settings.data.voiceEngine = $0 })) {
                     Text("Natural (OpenAI)").tag("realtime")
                     Text("iPhone voice (free)").tag("device")
@@ -218,7 +224,7 @@ struct VoiceSettingsView: View {
             }
 
             if engine == "realtime" {
-                Section(String(localized: "Natural voice")) {
+                SCSection(String(localized: "Natural voice")) {
                     Picker(String(localized: "Voice"), selection: Binding(get: { settings.data.realtimeVoice ?? "marin" },
                                                                          set: { settings.data.realtimeVoice = $0 })) {
                         ForEach(RealtimeVoiceSession.voices, id: \.self) { v in
@@ -228,7 +234,7 @@ struct VoiceSettingsView: View {
                 }
             }
 
-            Section {
+            SCSection {
                 Picker(String(localized: "iPhone voice"), selection: $settings.data.voiceIdentifier) {
                     Text("Best available").tag(String?.none)
                     ForEach(deviceVoices, id: \.identifier) { v in
@@ -245,7 +251,7 @@ struct VoiceSettingsView: View {
                 Text("Tip: free, much better sounding iPhone voices: Settings app › Accessibility › Read & Speak › Voices › choose a voice marked “Premium” and download it.")
             }
 
-            Section(String(localized: "Language")) {
+            SCSection(String(localized: "Language")) {
                 LabeledContent(String(localized: "App language"),
                                value: Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "—")
                 Button(String(localized: "Change in iOS Settings")) {
@@ -253,6 +259,7 @@ struct VoiceSettingsView: View {
                 }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Voice & Language"))
         .task { realtimeReady = await RealtimeVoiceSession.isAvailable(store: app.credentials) }
     }
@@ -282,6 +289,7 @@ struct NotificationSettingsView: View {
             Text("SmartCode tells you when an answer or a Work task finishes while you are in another app.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
+        .scScreen()
         .navigationTitle(String(localized: "Notifications"))
         .task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }
@@ -304,6 +312,7 @@ struct StorageSettingsView: View {
                 load()
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Storage"))
         .onAppear(perform: load)
     }
@@ -324,14 +333,14 @@ struct PrivacySecurityView: View {
     @State private var entries: [AuditLog.Entry] = []
     var body: some View {
         Form {
-            Section(String(localized: "How SmartCode handles data")) {
+            SCSection(String(localized: "How SmartCode handles data")) {
                 Label(String(localized: "Chats are stored locally on this device."), systemImage: "iphone")
                 Label(String(localized: "Tokens and API keys are stored in the iOS Keychain."), systemImage: "key")
                 Label(String(localized: "Messages go only to the provider you use, over HTTPS."), systemImage: "lock")
                 Label(String(localized: "Switching providers in a chat asks for consent first."), systemImage: "hand.raised")
                 Label(String(localized: "No analytics or tracking."), systemImage: "eye.slash")
             }
-            Section(String(localized: "Audit log")) {
+            SCSection(String(localized: "Audit log")) {
                 ForEach(entries) { e in
                     VStack(alignment: .leading) {
                         Text(e.action).font(.subheadline.monospaced())
@@ -341,6 +350,7 @@ struct PrivacySecurityView: View {
                 if entries.isEmpty { Text("No entries.").foregroundStyle(.secondary) }
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Privacy & Security"))
         .task { entries = await AuditLog.shared.entries() }
     }
@@ -358,6 +368,7 @@ struct DataManagementView: View {
                 try? context.save()
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Data Management"))
         .confirmationDialog(String(localized: "Delete all archived chats?"), isPresented: $confirmArchived, titleVisibility: .visible) {
             Button(String(localized: "Delete"), role: .destructive) {
@@ -380,7 +391,7 @@ struct ExportDataView: View {
 
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 Button(String(localized: "Prepare export")) { prepare() }
                 if let exportURL {
                     ShareLink(item: exportURL) { Label(String(localized: "Share export"), systemImage: "square.and.arrow.up") }
@@ -390,6 +401,7 @@ struct ExportDataView: View {
                 Text("Exports all chats, projects and memory as JSON. Credentials are never exported.")
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Export Data"))
     }
 
@@ -427,13 +439,14 @@ struct DeleteDataView: View {
 
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 Button(String(localized: "Delete all data"), role: .destructive) { confirm = true }
             } footer: {
                 Text("Deletes all chats, projects, memory, usage statistics, settings and removes all connected accounts and keys from this device.")
             }
             if done { Text("All data was deleted.").foregroundStyle(.secondary) }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Delete Data"))
         .confirmationDialog(String(localized: "Delete everything?"), isPresented: $confirm, titleVisibility: .visible) {
             Button(String(localized: "Delete everything"), role: .destructive) {
@@ -472,7 +485,7 @@ struct APIConnectionsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Section {
+            SCSection {
                 ForEach(ProviderID.allCases.filter(\.usesAPIKey), id: \.self) { p in
                     Toggle(isOn: Binding(get: { settings.data.apiApproved.contains(p) }, set: { on in
                         if on { pendingEnable = p } else {
@@ -492,6 +505,7 @@ struct APIConnectionsView: View {
             }
             NavigationLink(String(localized: "Cost limits")) { LimitsView() }
         }
+        .scScreen()
         .navigationTitle(String(localized: "API Connections"))
         .alert(String(localized: "Enable paid API usage?"), isPresented: Binding(get: { pendingEnable != nil }, set: { if !$0 { pendingEnable = nil } }), presenting: pendingEnable) { p in
             Button(String(localized: "Enable")) {
@@ -512,16 +526,17 @@ struct DeveloperSettingsView: View {
         @Bindable var settings = app.settings
         Form {
             Toggle(String(localized: "Developer mode"), isOn: $settings.data.developerMode)
-            Section(String(localized: "Agent limits")) {
+            SCSection(String(localized: "Agent limits")) {
                 Stepper(String(localized: "Parallel agents: \(settings.data.maxParallelAgents)"), value: $settings.data.maxParallelAgents, in: 1...6)
                 Stepper(String(localized: "Max tasks per plan: \(settings.data.maxAgentTasks)"), value: $settings.data.maxAgentTasks, in: 2...30)
             }
-            Section(String(localized: "OAuth configuration")) {
+            SCSection(String(localized: "OAuth configuration")) {
                 LabeledContent("Authorize", value: ChatGPTAuthConfiguration.openSourceDefault.authorizeURL.absoluteString).font(.caption)
                 LabeledContent("Redirect", value: ChatGPTAuthConfiguration.openSourceDefault.redirectURI.absoluteString).font(.caption)
                 LabeledContent("Scope", value: ChatGPTAuthConfiguration.openSourceDefault.scope).font(.caption)
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Developer Settings"))
     }
 }
@@ -534,23 +549,23 @@ struct DiagnosticsView: View {
 
     var body: some View {
         Form {
-            Section(String(localized: "Providers")) {
+            SCSection(String(localized: "Providers")) {
                 ForEach(ProviderID.allCases, id: \.self) { p in
                     let h = health[p]
                     LabeledContent(p.displayName, value: h.map { $0.consecutiveFailures == 0 ? String(localized: "Healthy") : String(localized: "\($0.consecutiveFailures) recent errors") } ?? String(localized: "No requests yet"))
                 }
             }
-            Section(String(localized: "Models")) {
+            SCSection(String(localized: "Models")) {
                 LabeledContent(String(localized: "Available"), value: "\(app.models.count)")
                 ForEach(Array(cooldowns), id: \.self) { Text(String(localized: "Limit reached: \($0)")).font(.caption) }
                 ForEach(Array(app.modelErrors.keys), id: \.self) { p in Text("\(p.displayName): \(app.modelErrors[p] ?? "")").font(.caption).foregroundStyle(.red) }
             }
-            Section(String(localized: "Device")) {
+            SCSection(String(localized: "Device")) {
                 LabeledContent("iOS", value: UIDevice.current.systemVersion)
                 LabeledContent(String(localized: "App version"), value: Bundle.main.appVersion)
                 LabeledContent(String(localized: "Network"), value: NetworkMonitor.shared.isOnline ? String(localized: "Online") : String(localized: "Offline"))
             }
-            Section {
+            SCSection {
                 if reports.isEmpty {
                     Text("No crash reports. iOS delivers them up to a day after a problem.").foregroundStyle(.secondary)
                 }
@@ -572,6 +587,7 @@ struct DiagnosticsView: View {
             }
             Button(String(localized: "Re-check connections")) { Task { await app.accounts.refreshStatuses(); await app.refreshModels(); await load() } }
         }
+        .scScreen()
         .navigationTitle(String(localized: "Diagnostics"))
         .task { await load() }
     }
@@ -586,7 +602,7 @@ struct DiagnosticsView: View {
 struct AboutView: View {
     var body: some View {
         Form {
-            Section {
+            SCSection {
                 HStack(spacing: DS.Spacing.l) {
                     SmartCodeLogo(size: 60)
                     VStack(alignment: .leading) {
@@ -595,11 +611,12 @@ struct AboutView: View {
                     }
                 }
             }
-            Section {
+            SCSection {
                 Text("SmartCode is an independent app. ChatGPT is a trademark of OpenAI; Claude is a trademark of Anthropic. SmartCode is not affiliated with or endorsed by either company.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .scScreen()
         .navigationTitle(String(localized: "About SmartCode"))
     }
 }

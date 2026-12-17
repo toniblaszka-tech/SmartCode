@@ -90,7 +90,7 @@ struct ProjectFilesCard: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 38, height: 38)
-                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ProjectExport.name(for: files)).font(.subheadline.weight(.semibold))
                     Text(String(localized: "\(files.count) files · \(ProjectExport.formatSize(files))"))
@@ -282,9 +282,9 @@ struct FileCardRow: View {
                 HStack(spacing: DS.Spacing.m) {
                     Image(systemName: FileIcon.symbol(for: file.path))
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.primary)
                         .frame(width: 36, height: 36)
-                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text((file.path as NSString).lastPathComponent)
                             .font(.subheadline.weight(.medium))

@@ -114,6 +114,7 @@ struct LiveActivityView: View {
 
 /// Compact, expandable steps under a finished answer (tools, files, status).
 struct ActivityDisclosure: View {
+    @Environment(\.appTheme) private var theme
     let entries: [ActivityEntry]
     let answerText: String
     let openFull: () -> Void
@@ -147,7 +148,7 @@ struct ActivityDisclosure: View {
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(DS.Palette.textSecondary)
+                .foregroundStyle(theme.textSecondary)
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())
             }
@@ -170,7 +171,7 @@ struct ActivityDisclosure: View {
                     }
                     Button(String(localized: "Open summary"), action: openFull)
                         .font(DS.Typo.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
+                        .foregroundStyle(theme.textSecondary)
                         .padding(.leading, 36)
                         .padding(.top, 4)
                 }

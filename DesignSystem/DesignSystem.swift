@@ -50,7 +50,7 @@ enum DS {
     /// `.fontDesign(.serif)` when the reading font is on. Code: SF Mono.
     /// No design is fixed in the sans/reading styles, so the reading-font setting can switch them.
     enum Typo {
-        static let wordmark = Font.system(size: 32, weight: .regular, design: .serif)
+        static let wordmark = Font.system(size: 26, weight: .regular, design: .serif)
         static let navTitle = Font.system(size: 16, weight: .semibold)
         static let largeTitle = Font.system(size: 26, weight: .medium)
         static let body = Font.system(size: 16, weight: .regular)

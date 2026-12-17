@@ -14,7 +14,7 @@ final class SmartCodeUITests: XCTestCase {
     func testMainScreenShowsCoreControls() {
         XCTAssertTrue(app.staticTexts["SmartCode"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["sidebarButton"].exists)
-        XCTAssertTrue(app.buttons["newChatButton"].exists)
+        XCTAssertTrue(app.buttons["chatMoreMenu"].exists)
         XCTAssertTrue(app.textFields["composerField"].exists || app.textViews["composerField"].exists)
         XCTAssertTrue(app.buttons["modelPickerButton"].exists)
     }

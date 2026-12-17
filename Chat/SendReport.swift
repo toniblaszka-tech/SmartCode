@@ -45,7 +45,7 @@ struct SendReportView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                SCSection {
                     LabeledContent(String(localized: "Provider"), value: report.provider)
                     LabeledContent(String(localized: "Model"), value: report.model)
                     LabeledContent(String(localized: "Server"), value: report.host)
@@ -56,7 +56,7 @@ struct SendReportView: View {
                     LabeledContent(String(localized: "Time"), value: report.date.formatted(date: .abbreviated, time: .standard))
                 } header: { Text("Sent to") }
 
-                Section {
+                SCSection {
                     LabeledContent(String(localized: "Chat messages"), value: "\(report.messages)")
                     LabeledContent(String(localized: "Text"), value: String(localized: "\(report.characters) characters"))
                     if report.images > 0 { LabeledContent(String(localized: "Images"), value: "\(report.images)") }
@@ -70,7 +70,7 @@ struct SendReportView: View {
                 } header: { Text("Content") }
 
                 if let project = report.projectName {
-                    Section {
+                    SCSection {
                         if report.projectFiles.isEmpty {
                             Text("Only the file list, no file contents.").foregroundStyle(.secondary)
                         }
@@ -78,17 +78,18 @@ struct SendReportView: View {
                     } header: { Text("Project \(project)") }
                 }
                 if !report.connectors.isEmpty {
-                    Section {
+                    SCSection {
                         ForEach(report.connectors, id: \.self) { Text($0) }
                     } header: { Text("Connectors the AI could use") } footer: {
                         Text("Connector tokens stay on this iPhone. The AI only sees tool names and results.")
                     }
                 }
-                Section {
+                SCSection {
                     Text("API keys and sign-in tokens are stored in the iOS Keychain and are only sent to their own provider. They are never part of the chat.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Sent data"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { dismiss() } } }

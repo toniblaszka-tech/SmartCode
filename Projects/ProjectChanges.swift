@@ -252,7 +252,7 @@ struct DiffReviewView: View {
             } label: {
                 HStack {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(on ? Color.accentColor : .secondary)
+                        .foregroundStyle(on ? Color.primary : .secondary)
                     Text(change.isNew ? String(localized: "Content") : String(localized: "Line \(hunk.oldLine)"))
                         .font(.caption.weight(.semibold))
                     Spacer()
@@ -279,7 +279,7 @@ struct DiffReviewView: View {
         }
         .background(CodeTheme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(on ? Color.accentColor.opacity(0.6) : Color.white.opacity(0.06), lineWidth: on ? 1.5 : 1))
+            .strokeBorder(on ? Color.primary.opacity(0.5) : Color.white.opacity(0.06), lineWidth: on ? 1.5 : 1))
         .opacity(on ? 1 : 0.55)
         .environment(\.colorScheme, .dark)
     }

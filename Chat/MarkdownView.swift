@@ -4,6 +4,7 @@ import UIKit
 /// Block-level Markdown renderer: headings, paragraphs (inline Markdown via AttributedString),
 /// lists, quotes, fenced code with syntax highlighting + copy, tables, and display math.
 struct MarkdownView: View {
+    @Environment(\.appTheme) private var theme
     let text: String
     /// While an answer streams: no caching of partial text and no syntax colouring (keeps the
     /// main thread free, so the app never stalls when you switch apps).
@@ -37,7 +38,7 @@ struct MarkdownView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(ordered ? "\(i + 1)." : "•")
-                            .foregroundStyle(DS.Palette.textSecondary)
+                            .foregroundStyle(theme.textSecondary)
                             .monospacedDigit()
                             .frame(minWidth: ordered ? 18 : 10, alignment: .trailing)
                         inline(item)
@@ -45,7 +46,7 @@ struct MarkdownView: View {
                 }
             }
         case .quote(let t):
-            inline(t).foregroundStyle(DS.Palette.textSecondary)
+            inline(t).foregroundStyle(theme.textSecondary)
                 .padding(.leading, 14)
                 .overlay(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.18)).frame(width: 3) }
         case .code(let lang, let code):
@@ -58,7 +59,7 @@ struct MarkdownView: View {
             }
             .frame(maxWidth: .infinity)
         case .rule:
-            Rectangle().fill(DS.Palette.hairline).frame(height: 1).padding(.vertical, 4)
+            Rectangle().fill(theme.hairline).frame(height: 1).padding(.vertical, 4)
         }
     }
 
@@ -450,6 +451,7 @@ enum SyntaxHighlighter {
 }
 
 struct TableBlockView: View {
+    @Environment(\.appTheme) private var theme
     let header: [String]
     let rows: [[String]]
 
@@ -468,9 +470,9 @@ struct TableBlockView: View {
                             .frame(maxWidth: 280, alignment: .leading)
                     }
                 }
-                .background(DS.Palette.surfaceRaised)
+                .background(theme.surfaceRaised)
                 ForEach(rows.indices, id: \.self) { r in
-                    Rectangle().fill(DS.Palette.hairline).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                    Rectangle().fill(theme.hairline).frame(height: 1).gridCellUnsizedAxes(.horizontal)
                     GridRow {
                         ForEach(rows[r].indices, id: \.self) { c in
                             cell(rows[r][c])
@@ -482,9 +484,9 @@ struct TableBlockView: View {
                     }
                 }
             }
-            .background(DS.Palette.surface)
+            .background(theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.Palette.hairline))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.hairline))
         }
     }
 }

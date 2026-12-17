@@ -69,6 +69,7 @@ struct Tutorial: Identifiable, Hashable {
 }
 
 struct TutorialsView: View {
+    @Environment(\.appTheme) private var theme
     @Environment(AppState.self) private var app
 
     var body: some View {
@@ -76,7 +77,7 @@ struct TutorialsView: View {
         let done = Set(settings.data.completedTutorials ?? [])
         let all = Tutorial.all
         List {
-            Section {
+            SCSection {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(String(localized: "\(done.intersection(all.map(\.id)).count) of \(all.count) completed"))
                         .font(.subheadline.weight(.semibold))
@@ -84,15 +85,15 @@ struct TutorialsView: View {
                 }
                 .padding(.vertical, 4)
             }
-            Section {
+            SCSection {
                 ForEach(all) { t in
                     NavigationLink { TutorialDetailView(tutorial: t) } label: {
                         HStack(spacing: DS.Spacing.m) {
                             Image(systemName: t.icon)
                                 .font(.system(size: 16, weight: .regular))
-                                .foregroundStyle(DS.Palette.textSecondary)
+                                .foregroundStyle(theme.textSecondary)
                                 .frame(width: 32, height: 32)
-                                .background(DS.Palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .background(theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(t.title)
                                 Text(String(localized: "\(t.steps.count) steps · \(t.minutes) min"))
@@ -108,7 +109,7 @@ struct TutorialsView: View {
                     .accessibilityIdentifier("tutorial-\(t.id)")
                 }
             }
-            Section {
+            SCSection {
                 Button(String(localized: "Reset progress"), role: .destructive) {
                     settings.data.completedTutorials = []
                     Haptics.tap()
@@ -117,6 +118,7 @@ struct TutorialsView: View {
             }
         }
         .themedBackground(settings.data.theme)
+        .scScreen()
         .navigationTitle(String(localized: "Tutorials"))
     }
 }
@@ -172,6 +174,7 @@ struct TutorialDetailView: View {
             .padding()
             .accessibilityIdentifier("tutorialNext")
         }
+        .scScreen()
         .navigationTitle(tutorial.title)
         .navigationBarTitleDisplayMode(.inline)
     }

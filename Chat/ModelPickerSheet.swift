@@ -10,7 +10,7 @@ struct ModelPickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                SCSection {
                     row(.auto, title: "Auto", subtitle: String(localized: "Smart Engine picks the best available model."))
                     row(.agent, title: "Agent", subtitle: String(localized: "One specialised agent works on the task."))
                     row(.multiAgent, title: "Multi-Agent", subtitle: String(localized: "A team of agents plans, builds and reviews."))
@@ -20,16 +20,16 @@ struct ModelPickerSheet: View {
 
                 let favorites = app.models.filter { app.settings.data.favoriteModelIDs.contains($0.id) }
                 if !favorites.isEmpty {
-                    Section(String(localized: "Favorites")) { ForEach(favorites) { modelRow($0) } }
+                    SCSection(String(localized: "Favorites")) { ForEach(favorites) { modelRow($0) } }
                 }
                 let recents = app.settings.data.recentModelIDs.compactMap { app.model(id: $0) }.filter { !favorites.contains($0) }
                 if !recents.isEmpty {
-                    Section(String(localized: "Recent")) { ForEach(recents) { modelRow($0) } }
+                    SCSection(String(localized: "Recent")) { ForEach(recents) { modelRow($0) } }
                 }
                 ForEach(ProviderID.allCases, id: \.self) { provider in
                     let models = app.models.filter { $0.provider == provider }
                     if !models.isEmpty {
-                        Section {
+                        SCSection {
                             ForEach(models) { modelRow($0) }
                         } header: {
                             HStack(spacing: 6) {
@@ -40,7 +40,7 @@ struct ModelPickerSheet: View {
                     }
                 }
                 if app.models.isEmpty {
-                    Section {
+                    SCSection {
                         if app.isLoadingModels {
                             ProgressView()
                         } else {
@@ -50,9 +50,10 @@ struct ModelPickerSheet: View {
                     }
                 }
                 ForEach(Array(app.modelErrors.keys), id: \.self) { p in
-                    Section { Label("\(p.displayName): \(app.modelErrors[p] ?? "")", systemImage: "exclamationmark.triangle").font(.footnote) }
+                    SCSection { Label("\(p.displayName): \(app.modelErrors[p] ?? "")", systemImage: "exclamationmark.triangle").font(.footnote) }
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Model"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
