@@ -11,15 +11,25 @@ struct AppTheme: Codable, Hashable, Identifiable {
     var accentHex: String
     /// App background. When set, light or dark text is chosen automatically for contrast.
     var backgroundHex: String?
+    /// Optional light-mode background: with it, `backgroundHex` is the dark-mode colour and the
+    /// theme follows light/dark mode instead of forcing one.
+    var backgroundLightHex: String? = nil
 
     var primary: Color? { primaryHex.map(Color.init(hex:)) }
     var accent: Color { Color(hex: accentHex) }
-    var background: Color? { backgroundHex.map(Color.init(hex:)) }
+    var background: Color? {
+        guard let dark = backgroundHex else { return nil }
+        guard let light = backgroundLightHex else { return Color(hex: dark) }
+        let darkUI = UIColor(Color(hex: dark)), lightUI = UIColor(Color(hex: light))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkUI : lightUI })
+    }
     var isStandard: Bool { id == AppTheme.standard.id }
+    /// Calm grey bubbles and surfaces (Standard and Anthracite).
+    var usesNeutralSurfaces: Bool { isStandard || id == AppTheme.anthracite.id }
 
     /// Dark text on light backgrounds and vice versa.
     var forcedScheme: ColorScheme? {
-        guard let backgroundHex else { return nil }
+        guard let backgroundHex, backgroundLightHex == nil else { return nil }
         return Self.luminance(backgroundHex) < 0.5 ? .dark : .light
     }
 
@@ -34,7 +44,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
 
     static let standard = AppTheme(id: "standard", name: String(localized: "Standard"), primaryHex: nil, accentHex: "0A84FF", backgroundHex: nil)
 
+    /// Default look: calm off-black anthracite (no pure black) in dark mode, warm paper in light mode.
+    static let anthracite = AppTheme(id: "anthracite", name: String(localized: "Anthracite"), primaryHex: nil,
+                                     accentHex: "D97757", backgroundHex: "161514", backgroundLightHex: "F8F6F1")
+
     static let presets: [AppTheme] = [
+        anthracite,
         standard,
         AppTheme(id: "ocean", name: String(localized: "Ocean"), primaryHex: "0A6CFF", accentHex: "19B5FE", backgroundHex: nil),
         AppTheme(id: "forest", name: String(localized: "Forest"), primaryHex: "1E8E4F", accentHex: "34C77B", backgroundHex: nil),
@@ -73,7 +88,7 @@ extension SettingsData {
     /// The active theme (preset or the user's own).
     var theme: AppTheme {
         if themeID == AppTheme.customID, let customTheme { return customTheme }
-        return AppTheme.presets.first { $0.id == themeID } ?? .standard
+        return AppTheme.presets.first { $0.id == themeID } ?? .anthracite
     }
 }
 
@@ -162,10 +177,10 @@ struct ThemeSettingsSection: View {
 
         Section {
             Button(String(localized: "Reset to standard"), role: .destructive) {
-                settings.data.themeID = AppTheme.standard.id
+                settings.data.themeID = nil
                 Haptics.tap()
             }
-            .disabled(current.isStandard)
+            .disabled(settings.data.themeID == nil)
         }
         .onAppear {
             if let c = settings.data.customTheme {
@@ -209,7 +224,7 @@ struct ThemePreview: View {
                 Text("Build me a login screen")
                     .font(.subheadline)
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(theme.isStandard ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
+                    .background(theme.usesNeutralSurfaces ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
                                 in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             Text("Here is a clean SwiftUI login screen with validation.")
@@ -240,5 +255,17 @@ private struct ForcedScheme: ViewModifier {
     let scheme: ColorScheme?
     func body(content: Content) -> some View {
         if let scheme { content.environment(\.colorScheme, scheme) } else { content }
+    }
+}
+
+private struct ReadingSerifKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// Elegant serif reading font for answers (Claude-style); code stays monospaced.
+    var readingSerif: Bool {
+        get { self[ReadingSerifKey.self] }
+        set { self[ReadingSerifKey.self] = newValue }
     }
 }

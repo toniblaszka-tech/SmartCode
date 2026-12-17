@@ -11,11 +11,13 @@ public struct CompatibleProvider: AIProvider {
     private let registry: CapabilityRegistry
     private let transport: HTTPTransport
 
+    /// `baseURL`: the user's custom base URL (proxy, gateway, local server); nil = official endpoint.
     public init?(id: ProviderID, store: CredentialStore, consent: APIConsentChecking,
-                 registry: CapabilityRegistry = .shared, transport: HTTPTransport = URLSessionTransport()) {
+                 registry: CapabilityRegistry = .shared, transport: HTTPTransport = URLSessionTransport(),
+                 baseURL custom: URL? = nil) {
         guard let base = id.compatibleBaseURL else { return nil }
         self.id = id
-        self.baseURL = base
+        self.baseURL = custom ?? base
         self.store = store
         self.consent = consent
         self.registry = registry

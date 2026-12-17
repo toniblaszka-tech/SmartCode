@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var drawerOpen = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var keyboardVisible = false
 
     var body: some View {
         @Bindable var app = app
@@ -25,6 +26,14 @@ struct RootView: View {
                     SidebarView { withAnimation(.snappy) { drawerOpen = false } }
                 } content: {
                     DetailRouter(toggleSidebar: { withAnimation(.snappy) { drawerOpen.toggle() } })
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if !keyboardVisible {
+                                BottomTabBar(selection: Binding(get: { app.sidebarDestination },
+                                                                set: { app.sidebarDestination = $0 }))
+                                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                            }
+                        }
+                        .animation(.snappy(duration: 0.25), value: keyboardVisible)
                 }
             }
 
@@ -40,6 +49,13 @@ struct RootView: View {
             get: { !app.settings.data.hasCompletedOnboarding && !app.isLocked && !SmartCodeApp.isUITestingShared },
             set: { if !$0 { app.settings.data.hasCompletedOnboarding = true } })) {
             WelcomeView()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+        .onChange(of: IntentInbox.shared.pending, initial: true) { _, action in
+            guard let action else { return }
+            IntentInbox.shared.pending = nil
+            app.handle(action)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
@@ -61,6 +77,14 @@ struct DetailRouter: View {
     let toggleSidebar: () -> Void
 
     var body: some View {
+        if app.sidebarDestination == .settings {
+            SettingsView(embedded: true)
+        } else {
+            routed
+        }
+    }
+
+    private var routed: some View {
         NavigationStack {
             switch app.sidebarDestination {
             case .chats, .archived:
@@ -74,6 +98,8 @@ struct DetailRouter: View {
                 WorkListView(toggleSidebar: toggleSidebar)
             case .tools:
                 DevToolsView(toggleSidebar: toggleSidebar)
+            case .settings:
+                EmptyView()
             }
         }
     }
@@ -146,4 +172,80 @@ struct LockView: View {
             withAnimation { app.isLocked = false }
         }
     }
+}
+
+/// Slim bottom tab bar: icons with short labels; the active tab sits in a soft pill.
+struct BottomTabBar: View {
+    @Binding var selection: AppState.SidebarDestination
+    @Environment(\.appTheme) private var theme
+
+    private struct Tab: Identifiable {
+        let id: String
+        let title: String
+        let icon: String
+        let destination: AppState.SidebarDestination
+    }
+
+    private var tabs: [Tab] {
+        [
+            Tab(id: "chat", title: String(localized: "Chat"), icon: "bubble.left.and.bubble.right", destination: .chats),
+            Tab(id: "projects", title: String(localized: "Projects"), icon: "folder", destination: .projects),
+            Tab(id: "agents", title: String(localized: "Agents"), icon: "person.2", destination: .agents),
+            Tab(id: "tools", title: String(localized: "Tools"), icon: "wrench.and.screwdriver", destination: .tools),
+            Tab(id: "settings", title: String(localized: "Settings"), icon: "gearshape", destination: .settings),
+        ]
+    }
+
+    private func isActive(_ tab: Tab) -> Bool {
+        tab.destination == selection || (tab.destination == .chats && selection == .archived)
+            || (tab.destination == .agents && selection == .work)
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(tabs) { tab in
+                let active = isActive(tab)
+                Button {
+                    guard !active else { return }
+                    withAnimation(.snappy(duration: 0.3)) { selection = tab.destination }
+                    Haptics.tap()
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: active ? tab.icon + ".fill" : tab.icon)
+                            .font(.system(size: 17, weight: active ? .semibold : .regular))
+                            .symbolRenderingMode(.monochrome)
+                            .frame(height: 22)
+                        Text(tab.title)
+                            .font(.system(size: 10, weight: active ? .semibold : .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(active ? Color.primary : Color.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background {
+                        if active {
+                            Capsule().fill(Color.primary.opacity(0.09))
+                                .matchedGeometryEffect(id: "activeTab", in: namespace)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(active ? .isSelected : [])
+                .accessibilityIdentifier("tab-\(tab.id)")
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
+        .background {
+            Rectangle()
+                .fill(theme.background.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.bar))
+                .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    @Namespace private var namespace
 }

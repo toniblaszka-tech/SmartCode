@@ -113,6 +113,22 @@ final class AppState {
 
     var isAnyChatGenerating: Bool { chatModels.values.contains { $0.isGenerating } }
 
+    /// A question from Siri / Shortcuts, sent by the next new chat.
+    var pendingPrompt: String?
+
+    /// Runs an action requested by Siri, Shortcuts or Spotlight.
+    func handle(_ action: IntentInbox.Action) {
+        switch action {
+        case .newChat:
+            openThread(nil)
+        case .ask(let text):
+            pendingPrompt = text
+            openThread(nil)
+        case .open(let destination):
+            sidebarDestination = destination
+        }
+    }
+
     func openThread(_ id: UUID?) {
         selectedThreadID = id
         chatSessionID = UUID()
@@ -120,7 +136,7 @@ final class AppState {
     }
     var sidebarDestination: SidebarDestination = .chats
 
-    enum SidebarDestination: Hashable { case chats, projects, agents, work, archived, tools }
+    enum SidebarDestination: Hashable { case chats, projects, agents, work, archived, tools, settings }
 
     init(inMemory: Bool = false) {
         let settings = AppSettings(defaults: inMemory ? UserDefaults(suiteName: "smartcode.uitests")! : .standard)
@@ -152,7 +168,20 @@ final class AppState {
         isLoadingModels = true
         defer { isLoadingModels = false }
         let result = await providers.discoverModels()
-        models = result.models
+        var all = result.models
+        // Own model IDs: available for every connected mode of that provider, even if the
+        // (custom) endpoint has no model list.
+        let connected = accounts.accounts.filter { if case .connected = $0.status { return true } else { return false } }
+        for (raw, ids) in settings.data.customModelIDs ?? [:] {
+            guard let provider = ProviderID(rawValue: raw) else { continue }
+            let modes = Set(connected.filter { $0.provider == provider }.map(\.mode))
+            for mode in modes {
+                for slug in EndpointURL.modelIDs(ids) where !all.contains(where: { $0.provider == provider && $0.accessMode == mode && $0.slug == slug }) {
+                    all.append(CapabilityRegistry.shared.model(slug: slug, displayName: slug, provider: provider, accessMode: mode))
+                }
+            }
+        }
+        models = all
         modelErrors = result.failures
     }
 

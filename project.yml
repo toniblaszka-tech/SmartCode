@@ -57,6 +57,7 @@ targets:
       - Workers
       - Plugins
       - Tools
+      - AppleIntegration
       - Integrations
       - Resources
     dependencies:
@@ -87,6 +88,9 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         SmartCodeServerURL: $(SMARTCODE_SERVER_URL)
         UIBackgroundModes: [processing]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "SmartCode connects to AI servers in your local network only if you enter such a base URL (e.g. LM Studio or Ollama on your computer)."
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).generation.*"]
     settings:
       base:

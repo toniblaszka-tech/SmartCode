@@ -15,7 +15,9 @@ struct MessageView: View {
     var isGenerating = false
     @State private var showSendReport = false
     @State private var showPrompt = false
+    @State private var showSummary = false
     @Environment(\.appTheme) private var theme
+    @Environment(\.readingSerif) private var readingSerif
     var liveStatus: String? = nil
     @State private var showReason = false
 
@@ -60,7 +62,7 @@ struct MessageView: View {
                         .textSelection(.enabled)
                         .padding(.horizontal, DS.Spacing.l)
                         .padding(.vertical, DS.Spacing.m)
-                        .background(theme.isStandard ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
+                        .background(theme.usesNeutralSurfaces ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
                                     in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
                 }
                 if let opt = message.promptOptimization, opt.isWorthShowing {
@@ -98,6 +100,7 @@ struct MessageView: View {
             // While the answer is still empty, the chat's "AI is working…" row shows the status.
             if !message.text.isEmpty {
                 MarkdownView(text: message.text, streaming: !message.isComplete)
+                    .fontDesign(readingSerif ? .serif : .default)
                 if message.isComplete {
                     let files = ProjectExport.files(in: message.text)
                     if let project, !files.isEmpty {
@@ -108,6 +111,10 @@ struct MessageView: View {
                     if !files.isEmpty {
                         GeneratedFilesView(files: files)
                             .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    }
+                    let steps = message.activity
+                    if steps.count >= 2 {
+                        SummaryChip(count: steps.count) { showSummary = true }
                     }
                 }
             }
@@ -143,6 +150,9 @@ struct MessageView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: message.isComplete)
+        .sheet(isPresented: $showSummary) {
+            ActivitySummaryView(entries: { message.activity }, answerText: { message.text })
+        }
         .sheet(isPresented: $showSendReport) {
             if let report = message.sendReport { SendReportView(report: report) }
         }

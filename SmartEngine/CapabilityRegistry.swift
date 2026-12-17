@@ -103,6 +103,8 @@ public struct CapabilityRegistry: Sendable {
         }
         return [
             // Anthropic
+            r(.apple, { _ in true },
+              .init(quality: 0.42, speed: 0.92, coding: 0.35, reasoning: 0.38, writing: 0.55, tier: .fast), [.streaming], 4_096),
             r(.anthropic, { $0.contains("haiku") },
               .init(quality: 0.6, speed: 0.95, coding: 0.65, reasoning: 0.55, writing: 0.65, tier: .fast), all, 200_000),
             r(.anthropic, { $0.contains("sonnet") },

@@ -58,6 +58,17 @@ final class AccountManager {
         await refreshStatuses()
     }
 
+    /// The user's custom base URL for a provider (nil = official endpoint).
+    func customBaseURL(for provider: ProviderID) async -> URL? {
+        guard let raw = try? await store.readString(EndpointURL.storageKey(provider)) else { return nil }
+        return try? EndpointURL.normalize(raw)
+    }
+
+    /// Text for the settings field.
+    func customBaseURLString(for provider: ProviderID) async -> String {
+        await customBaseURL(for: provider)?.absoluteString ?? ""
+    }
+
     private func registerProviders() async {
         let consent = PersistedConsent()
         if let subject = activeSubject ?? chatGPTIndex.first?.subject {
@@ -67,19 +78,27 @@ final class AccountManager {
             await registry.remove(.openAI, mode: .subscription)
         }
         if (try? await store.readString(OpenAIProvider.apiKeyStorageKey))?.isEmpty == false {
-            await registry.register(OpenAIProvider(credentials: .apiKey(store: store, key: OpenAIProvider.apiKeyStorageKey), consent: consent), mode: .api)
+            await registry.register(OpenAIProvider(credentials: .apiKey(store: store, key: OpenAIProvider.apiKeyStorageKey), consent: consent,
+                                                   baseURL: await customBaseURL(for: .openAI) ?? ProviderID.openAI.defaultAPIBaseURL!), mode: .api)
         } else {
             await registry.remove(.openAI, mode: .api)
         }
         if (try? await store.readString(AnthropicProvider.apiKeyStorageKey))?.isEmpty == false {
-            await registry.register(AnthropicProvider(store: store, consent: consent), mode: .api)
+            await registry.register(AnthropicProvider(store: store, consent: consent,
+                                                      baseURL: await customBaseURL(for: .anthropic) ?? ProviderID.anthropic.defaultAPIBaseURL!), mode: .api)
         } else {
             await registry.remove(.anthropic, mode: .api)
+        }
+        // Apple Intelligence on the device (iOS 26+, eligible devices, can be switched off).
+        if AppleIntelligence.isEnabled, let apple = AppleIntelligence.makeProvider() {
+            await registry.register(apple, mode: .subscription)
+        } else {
+            await registry.remove(.apple, mode: .subscription)
         }
         // Gemini, Mistral, DeepSeek, Grok, Perplexity, Groq, OpenRouter …
         for id in ProviderID.allCases where id.compatibleBaseURL != nil {
             if (try? await store.readString(id.apiKeyStorageKey))?.isEmpty == false,
-               let provider = CompatibleProvider(id: id, store: store, consent: consent) {
+               let provider = CompatibleProvider(id: id, store: store, consent: consent, baseURL: await customBaseURL(for: id)) {
                 await registry.register(provider, mode: .api)
             } else {
                 await registry.remove(id, mode: .api)
@@ -100,6 +119,12 @@ final class AccountManager {
         }
         for provider in await registry.all() {
             if let p = provider as? OpenAIProvider, p.accessMode == .subscription { continue }
+            if provider.id == .apple {
+                result.append(ConnectedAccount(id: "apple:device", provider: .apple, mode: .subscription,
+                                               label: String(localized: "Apple Intelligence (on device)"),
+                                               status: await provider.connectionStatus(), isActive: true))
+                continue
+            }
             result.append(ConnectedAccount(id: "\(provider.id.rawValue):api", provider: provider.id, mode: .api,
                                            label: String(localized: "\(provider.id.displayName) API key"),
                                            status: await provider.connectionStatus(), isActive: true))
@@ -170,10 +195,39 @@ final class AccountManager {
 
     // MARK: API keys
 
+    /// Checks a key against the given base URL (custom or official) with a free request.
+    private func validate(key: String, provider: ProviderID, baseURL: URL?) async throws {
+        let base = baseURL ?? provider.defaultAPIBaseURL
+        switch provider {
+        case .anthropic:
+            try await AnthropicProvider(store: store, consent: PersistedConsent(), baseURL: base!).validate(apiKey: key)
+        case .openAI:
+            // Validate via the free model list.
+            let temp = TemporaryStore(key: key)
+            _ = try await OpenAIProvider(credentials: .apiKey(store: temp, key: "k"), consent: AlwaysConsent(), baseURL: base!).availableModels()
+        case .apple:
+            return
+        default:
+            try await CompatibleProvider(id: provider, store: store, consent: AlwaysConsent(), baseURL: baseURL)?.validate(apiKey: key)
+        }
+    }
+
     /// Validates a key with a free request before storing it in the Keychain.
-    func saveAPIKey(_ rawKey: String, for provider: ProviderID) async -> Bool {
+    /// `baseURL`: optional custom base URL (empty = provider default); the check uses it too.
+    func saveAPIKey(_ rawKey: String, for provider: ProviderID, baseURL rawBase: String? = nil) async -> Bool {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard key.count >= 16, !key.contains(" ") else {
+        // Local servers (LM Studio, Ollama) often accept any key – allow short ones there.
+        var base: URL?
+        if let rawBase {
+            do { base = try EndpointURL.normalize(rawBase) } catch {
+                lastError = error.localizedDescription
+                return false
+            }
+        } else {
+            base = await customBaseURL(for: provider)
+        }
+        let isLocal = base.flatMap { $0.host }.map(EndpointURL.isLocal) ?? false
+        guard (key.count >= 16 || (isLocal && !key.isEmpty)), !key.contains(" ") else {
             lastError = String(localized: "This does not look like a valid API key.")
             return false
         }
@@ -181,15 +235,10 @@ final class AccountManager {
         lastError = nil
         defer { isWorking = false }
         do {
-            switch provider {
-            case .anthropic:
-                try await AnthropicProvider(store: store, consent: PersistedConsent()).validate(apiKey: key)
-            case .openAI:
-                // Validate via the free model list.
-                let temp = TemporaryStore(key: key)
-                _ = try await OpenAIProvider(credentials: .apiKey(store: temp, key: "k"), consent: AlwaysConsent()).availableModels()
-            default:
-                try await CompatibleProvider(id: provider, store: store, consent: AlwaysConsent())?.validate(apiKey: key)
+            try await validate(key: key, provider: provider, baseURL: base)
+            if let rawBase {
+                if let base { try await store.writeString(base.absoluteString, for: EndpointURL.storageKey(provider)) }
+                else if rawBase.trimmingCharacters(in: .whitespaces).isEmpty { try? await store.delete(EndpointURL.storageKey(provider)) }
             }
             try await store.writeString(key, for: provider.apiKeyStorageKey)
             await AuditLog.shared.record("apikey.saved", provider.rawValue)
@@ -199,6 +248,33 @@ final class AccountManager {
             lastError = error.localizedDescription
             return false
         }
+    }
+
+    /// Changes only the base URL of a connected provider (checked with the stored key first).
+    func saveBaseURL(_ raw: String, for provider: ProviderID) async -> Bool {
+        isWorking = true
+        lastError = nil
+        defer { isWorking = false }
+        do {
+            let base = try EndpointURL.normalize(raw)
+            if let key = try? await store.readString(provider.apiKeyStorageKey), !key.isEmpty {
+                try await validate(key: key, provider: provider, baseURL: base)
+            }
+            if let base { try await store.writeString(base.absoluteString, for: EndpointURL.storageKey(provider)) }
+            else { try? await store.delete(EndpointURL.storageKey(provider)) }
+            await AuditLog.shared.record("baseurl.saved", provider.rawValue)
+            await changed()
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Switches the on-device Apple Intelligence provider on or off.
+    func setAppleIntelligence(enabled: Bool) async {
+        AppleIntelligence.isEnabled = enabled
+        await changed()
     }
 
     func removeAPIKey(for provider: ProviderID) async {
@@ -213,7 +289,10 @@ final class AccountManager {
 
     func removeAll() async {
         for entry in chatGPTIndex { await removeChatGPT(subject: entry.subject) }
-        for p in ProviderID.allCases { try? await store.delete(p.apiKeyStorageKey) }
+        for p in ProviderID.allCases {
+            try? await store.delete(p.apiKeyStorageKey)
+            try? await store.delete(EndpointURL.storageKey(p))
+        }
         await changed()
     }
 

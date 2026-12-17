@@ -14,6 +14,11 @@ public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
     case perplexity = "perplexity"
     case groq = "groq"
     case openrouter = "openrouter"
+    /// Apple Intelligence: Apple's on-device foundation model (iOS 26+, no key, no cost, nothing leaves the device).
+    case apple = "apple"
+
+    /// Providers connected with an API key (Apple Intelligence runs on the device instead).
+    public var usesAPIKey: Bool { self != .apple }
 
     public var displayName: String {
         switch self {
@@ -26,6 +31,7 @@ public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
         case .perplexity: return "Perplexity"
         case .groq: return "Groq"
         case .openrouter: return "OpenRouter"
+        case .apple: return "Apple Intelligence"
         }
     }
 
@@ -52,6 +58,7 @@ public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
         case .perplexity: return "magnifyingglass"
         case .groq: return "bolt.fill"
         case .openrouter: return "arrow.triangle.branch"
+        case .apple: return "apple.intelligence"
         }
     }
 
@@ -67,13 +74,14 @@ public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
         case .perplexity: return "20808D"
         case .groq: return "F55036"
         case .openrouter: return "6467F2"
+        case .apple: return "8E5CF7"
         }
     }
 
     /// Base URL of an OpenAI-compatible Chat Completions API (nil = dedicated provider type).
     public var compatibleBaseURL: URL? {
         switch self {
-        case .openAI, .anthropic: return nil
+        case .openAI, .anthropic, .apple: return nil
         case .gemini: return URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")
         case .mistral: return URL(string: "https://api.mistral.ai/v1")
         case .deepseek: return URL(string: "https://api.deepseek.com")
@@ -97,6 +105,7 @@ public enum ProviderID: String, Codable, Sendable, CaseIterable, Hashable {
         case .perplexity: s = "https://www.perplexity.ai/settings/api"
         case .groq: s = "https://console.groq.com/keys"
         case .openrouter: s = "https://openrouter.ai/keys"
+        case .apple: s = "https://support.apple.com/121115"
         }
         return URL(string: s)!
     }

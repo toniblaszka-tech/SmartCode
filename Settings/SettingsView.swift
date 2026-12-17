@@ -5,6 +5,8 @@ import SmartCodeKit
 struct SettingsView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
+    /// Shown as a tab (no "Done" button) instead of a sheet.
+    var embedded = false
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -57,7 +59,9 @@ struct SettingsView: View {
             .navigationTitle(String(localized: "Settings"))
             .themedBackground(app.settings.data.theme)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(String(localized: "Done")) { dismiss() } } }
+            .toolbar {
+                if !embedded { ToolbarItem(placement: .topBarTrailing) { Button(String(localized: "Done")) { dismiss() } } }
+            }
         }
     }
 }

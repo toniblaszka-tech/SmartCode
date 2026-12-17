@@ -26,6 +26,10 @@ struct SettingsData: Codable, Equatable {
     var promptModeRaw: String? = nil
     var promptCustomInstructions: String? = nil
     var promptConfirm: Bool? = nil
+    /// Own model IDs per provider (raw value → "id1, id2"), added to the model list.
+    var customModelIDs: [String: String]? = nil
+    /// Serif reading font for answers (Claude-style). nil = on.
+    var readingSerif: Bool? = nil
 
     var promptMode: PromptMode {
         get { promptModeRaw.flatMap(PromptMode.init(rawValue:)) ?? .auto }

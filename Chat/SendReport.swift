@@ -25,6 +25,7 @@ struct SendReport: Codable, Hashable {
         switch provider {
         case .openAI: return "api.openai.com"
         case .anthropic: return "api.anthropic.com"
+        case .apple: return String(localized: "This iPhone (nothing is sent)")
         default: return provider.compatibleBaseURL?.host ?? provider.displayName
         }
     }
@@ -48,7 +49,9 @@ struct SendReportView: View {
                     LabeledContent(String(localized: "Provider"), value: report.provider)
                     LabeledContent(String(localized: "Model"), value: report.model)
                     LabeledContent(String(localized: "Server"), value: report.host)
-                    LabeledContent(String(localized: "Billing"), value: report.accessMode == AccessMode.subscription.rawValue
+                    LabeledContent(String(localized: "Billing"), value: report.provider == ProviderID.apple.displayName
+                                   ? String(localized: "Free, on the device")
+                                   : report.accessMode == AccessMode.subscription.rawValue
                                    ? String(localized: "Your subscription") : String(localized: "Your API key (metered)"))
                     LabeledContent(String(localized: "Time"), value: report.date.formatted(date: .abbreviated, time: .standard))
                 } header: { Text("Sent to") }

@@ -8870,6 +8870,666 @@
           }
         }
       }
+    },
+    "This is not a valid base URL (example: https://example.com/v1).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine gültige Base URL (Beispiel: https://example.com/v1)."
+          }
+        }
+      }
+    },
+    "Use https. Plain http is only allowed for servers in your local network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutze https. Einfaches http ist nur für Server in deinem lokalen Netzwerk erlaubt."
+          }
+        }
+      }
+    },
+    "Checking…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft …"
+          }
+        }
+      }
+    },
+    "Check and save base URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base URL prüfen und speichern"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert"
+          }
+        }
+      }
+    },
+    "Custom base URL (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Base URL (optional)"
+          }
+        }
+      }
+    },
+    "Empty = official endpoint. Use it for a proxy, gateway or local server (e.g. LM Studio, Ollama). Applies to the API key – \"Sign in with ChatGPT\" always uses OpenAI.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer = offizieller Endpunkt. Für Proxy, Gateway oder lokalen Server (z. B. LM Studio, Ollama). Gilt für den API-Schlüssel – „Sign in with ChatGPT“ nutzt immer OpenAI."
+          }
+        }
+      }
+    },
+    "Empty = official endpoint. Use it for a proxy, gateway or local server (e.g. LM Studio, Ollama). The connection check uses this URL.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer = offizieller Endpunkt. Für Proxy, Gateway oder lokalen Server (z. B. LM Studio, Ollama). Die Verbindungsprüfung nutzt diese URL."
+          }
+        }
+      }
+    },
+    "e.g. my-model, other-model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. mein-modell, anderes-modell"
+          }
+        }
+      }
+    },
+    "Update model list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellliste aktualisieren"
+          }
+        }
+      }
+    },
+    "Own model IDs (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Modell-IDs (optional)"
+          }
+        }
+      }
+    },
+    "Separate with commas. Empty = the provider's model list. Own IDs appear in the model picker even if the endpoint has no model list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Kommas trennen. Leer = Modellliste des Anbieters. Eigene IDs erscheinen in der Modellauswahl, auch wenn der Endpunkt keine Modellliste hat."
+          }
+        }
+      }
+    },
+    "Needs iOS 26 or later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benötigt iOS 26 oder neuer."
+          }
+        }
+      }
+    },
+    "Ready – runs on this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit – läuft auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "On this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "This device does not support Apple Intelligence.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät unterstützt Apple Intelligence nicht."
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in the iOS Settings app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte Apple Intelligence in den iOS-Einstellungen ein."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is still downloading. Try again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence wird noch geladen. Versuch es später erneut."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is not available right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ist gerade nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is not available on this device right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ist auf diesem Gerät gerade nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Too long for Apple Intelligence on the device. Start a new chat or use a cloud model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu lang für Apple Intelligence auf dem Gerät. Starte einen neuen Chat oder nutze ein Cloud-Modell."
+          }
+        }
+      }
+    },
+    "Apple Intelligence declined this request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence hat diese Anfrage abgelehnt."
+          }
+        }
+      }
+    },
+    "Apple Intelligence does not support this language yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence unterstützt diese Sprache noch nicht."
+          }
+        }
+      }
+    },
+    "Apple Intelligence could not answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence konnte nicht antworten."
+          }
+        }
+      }
+    },
+    "Apple Intelligence (on device)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence (auf dem Gerät)"
+          }
+        }
+      }
+    },
+    "This iPhone (nothing is sent)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone (nichts wird gesendet)"
+          }
+        }
+      }
+    },
+    "Free, on the device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlos, auf dem Gerät"
+          }
+        }
+      }
+    },
+    "On this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät"
+          }
+        }
+      }
+    },
+    "Apple's on-device model: no key, no cost, works offline. Small context – best for quick questions. Used in Auto mode only when no cloud model is connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples Modell auf dem Gerät: kein Schlüssel, keine Kosten, funktioniert offline. Kleiner Kontext – ideal für kurze Fragen. Im Auto-Modus nur, wenn kein Cloud-Modell verbunden ist."
+          }
+        }
+      }
+    },
+    "Ask SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode fragen"
+          }
+        }
+      }
+    },
+    "Opens SmartCode and sends your question in a new chat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet SmartCode und sendet deine Frage in einem neuen Chat."
+          }
+        }
+      }
+    },
+    "Question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage"
+          }
+        }
+      }
+    },
+    "What do you want to ask?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was möchtest du fragen?"
+          }
+        }
+      }
+    },
+    "Open Developer Tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwickler-Tools öffnen"
+          }
+        }
+      }
+    },
+    "JSON, Base64, JWT, hashes, regex and more – offline.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON, Base64, JWT, Hashes, Regex und mehr – offline."
+          }
+        }
+      }
+    },
+    "Open Projects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte öffnen"
+          }
+        }
+      }
+    },
+    "Shows your SmartCode projects.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt deine SmartCode-Projekte."
+          }
+        }
+      }
+    },
+    "Quick Question (on device)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Frage (auf dem Gerät)"
+          }
+        }
+      }
+    },
+    "Answers a short question with Apple Intelligence on this iPhone. Nothing is sent to the internet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beantwortet eine kurze Frage mit Apple Intelligence auf diesem iPhone. Nichts wird ins Internet gesendet."
+          }
+        }
+      }
+    },
+    "What do you want to know?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was möchtest du wissen?"
+          }
+        }
+      }
+    },
+    "All %lld steps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Schritte"
+          }
+        }
+      }
+    },
+    "Summary · %lld steps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenfassung · %lld Schritte"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenfassung"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "No steps yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Schritte"
+          }
+        }
+      }
+    },
+    "Steps appear here while the AI works on a prompt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier erscheinen die Schritte, während die KI an einem Prompt arbeitet."
+          }
+        }
+      }
+    },
+    "Working…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitet …"
+          }
+        }
+      }
+    },
+    "The file is still being written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei wird noch geschrieben."
+          }
+        }
+      }
+    },
+    "No further details.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine weiteren Details."
+          }
+        }
+      }
+    },
+    "Prompt optimised (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt optimiert (%@)"
+          }
+        }
+      }
+    },
+    "%lld sources found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Quellen gefunden"
+          }
+        }
+      }
+    },
+    "Done in %lld s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig in %lld s"
+          }
+        }
+      }
+    },
+    "Panel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenpanel"
+          }
+        }
+      }
+    },
+    "Context": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontext"
+          }
+        }
+      }
+    },
+    "No files yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Dateien"
+          }
+        }
+      }
+    },
+    "Files the AI creates in this chat appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien, die die KI in diesem Chat erstellt, erscheinen hier."
+          }
+        }
+      }
+    },
+    "Selection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl"
+          }
+        }
+      }
+    },
+    "Last used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt genutzt"
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien"
+          }
+        }
+      }
+    },
+    "Last message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Nachricht"
+          }
+        }
+      }
+    },
+    "Last request": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Anfrage"
+          }
+        }
+      }
+    },
+    "Anthracite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthrazit"
+          }
+        }
+      }
+    },
+    "Elegant reading font for answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegante Leseschrift für Antworten"
+          }
+        }
+      }
+    },
+    "Answers use a calm serif typeface with generous line spacing; interface, code, file names and commands stay in sans-serif and monospace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten nutzen eine ruhige Serifenschrift mit großzügigem Zeilenabstand; Oberfläche, Code, Dateinamen und Befehle bleiben in serifenloser bzw. Monospace-Schrift."
+          }
+        }
+      }
+    },
+    "Chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tools"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

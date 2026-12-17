@@ -64,8 +64,14 @@ struct ProvidersView: View {
                 .accessibilityIdentifier("signInWithChatGPT")
             }
 
+            Section {
+                AppleIntelligenceRow()
+            } header: { Text("On this device") } footer: {
+                Text("Apple's on-device model: no key, no cost, works offline. Small context – best for quick questions. Used in Auto mode only when no cloud model is connected.")
+            }
+
             Section(String(localized: "Connect with API key")) {
-                ForEach(ProviderID.allCases, id: \.self) { p in
+                ForEach(ProviderID.allCases.filter(\.usesAPIKey), id: \.self) { p in
                     NavigationLink { ProviderDetailView(provider: p) } label: { row(p) }
                 }
             }
@@ -121,6 +127,9 @@ struct ProviderDetailView: View {
     @Environment(AppState.self) private var app
     let provider: ProviderID
     @State private var key = ""
+    @State private var baseURL = ""
+    @State private var savedBaseURL = ""
+    @State private var baseURLSaved = false
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -147,13 +156,67 @@ struct ProviderDetailView: View {
                 } else {
                     SecureField(String(localized: "Paste API key"), text: $key)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("apiKeyField")
                     Button(String(localized: "Save key")) {
-                        Task { if await manager.saveAPIKey(key, for: provider) { key = ""; await app.refreshModels() } }
+                        Task {
+                            if await manager.saveAPIKey(key, for: provider, baseURL: baseURL) {
+                                key = ""
+                                savedBaseURL = await manager.customBaseURLString(for: provider)
+                                baseURL = savedBaseURL
+                                await app.refreshModels()
+                            }
+                        }
                     }
                     .disabled(key.isEmpty || manager.isWorking)
                 }
                 Link(String(localized: "Get an API key"), destination: provider.apiKeyPageURL)
             } header: { Text("API key") }
+
+            Section {
+                TextField(provider.defaultAPIBaseURL?.absoluteString ?? "https://…", text: $baseURL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(.callout.monospaced())
+                    .accessibilityIdentifier("baseURLField")
+                if connected && baseURL != savedBaseURL {
+                    Button(manager.isWorking ? String(localized: "Checking…") : String(localized: "Check and save base URL")) {
+                        Task {
+                            if await manager.saveBaseURL(baseURL, for: provider) {
+                                savedBaseURL = await manager.customBaseURLString(for: provider)
+                                baseURL = savedBaseURL
+                                baseURLSaved = true
+                                await app.refreshModels()
+                            }
+                        }
+                    }
+                    .disabled(manager.isWorking)
+                } else if baseURLSaved {
+                    Label(String(localized: "Saved"), systemImage: "checkmark").foregroundStyle(.green).font(.footnote)
+                }
+            } header: { Text("Custom base URL (optional)") } footer: {
+                Text(provider == .openAI
+                     ? String(localized: "Empty = official endpoint. Use it for a proxy, gateway or local server (e.g. LM Studio, Ollama). Applies to the API key – \"Sign in with ChatGPT\" always uses OpenAI.")
+                     : String(localized: "Empty = official endpoint. Use it for a proxy, gateway or local server (e.g. LM Studio, Ollama). The connection check uses this URL."))
+            }
+
+            Section {
+                TextField(String(localized: "e.g. my-model, other-model"), text: Binding(
+                    get: { settings.data.customModelIDs?[provider.rawValue] ?? "" },
+                    set: { value in
+                        var all = settings.data.customModelIDs ?? [:]
+                        all[provider.rawValue] = value.isEmpty ? nil : value
+                        settings.data.customModelIDs = all
+                    }), axis: .vertical)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(.callout.monospaced())
+                    .accessibilityIdentifier("customModelIDsField")
+                Button(String(localized: "Update model list")) { Task { await app.refreshModels() } }
+                    .disabled(app.isLoadingModels)
+            } header: { Text("Own model IDs (optional)") } footer: {
+                Text("Separate with commas. Empty = the provider's model list. Own IDs appear in the model picker even if the endpoint has no model list.")
+            }
 
             Section {
                 Toggle(String(localized: "Allow paid usage"), isOn: Binding(
@@ -178,5 +241,40 @@ struct ProviderDetailView: View {
         }
         .navigationTitle(provider.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            savedBaseURL = await manager.customBaseURLString(for: provider)
+            if baseURL.isEmpty { baseURL = savedBaseURL }
+        }
+    }
+}
+
+/// Apple Intelligence (on device): status and on/off.
+struct AppleIntelligenceRow: View {
+    @Environment(AppState.self) private var app
+    @State private var status = ""
+    @State private var enabled = AppleIntelligence.isEnabled
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.m) {
+            ProviderIcon(provider: .apple)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Apple Intelligence")
+                Text(status.isEmpty ? " " : status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            Spacer()
+            if AppleIntelligence.isSupportedOS {
+                Toggle("", isOn: $enabled)
+                    .labelsHidden()
+                    .accessibilityIdentifier("appleIntelligenceToggle")
+                    .onChange(of: enabled) { _, on in
+                        Task {
+                            await app.accounts.setAppleIntelligence(enabled: on)
+                            await app.refreshModels()
+                            status = await AppleIntelligence.statusText()
+                        }
+                    }
+            }
+        }
+        .task { status = await AppleIntelligence.statusText() }
     }
 }

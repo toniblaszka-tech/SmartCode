@@ -68,6 +68,8 @@ final class StoredMessage {
     var sentInfoRaw: Data? = nil
     /// JSON `PromptOptimization` for user messages (Prompt Intelligence).
     var promptInfoRaw: Data? = nil
+    /// JSON `[ActivityEntry]`: the steps of the answer (summary timeline).
+    var activityRaw: Data? = nil
     var thread: ChatThread?
 
     /// Safe to read in views even while SwiftData deletes the object.

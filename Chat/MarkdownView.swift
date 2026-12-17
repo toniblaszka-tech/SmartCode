@@ -15,7 +15,7 @@ struct MarkdownView: View {
                 view(for: block)
             }
         }
-        .lineSpacing(3)
+        .lineSpacing(4.5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }

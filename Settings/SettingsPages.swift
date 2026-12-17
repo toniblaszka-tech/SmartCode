@@ -155,6 +155,13 @@ struct AppearanceSettingsView: View {
             }
             ThemeSettingsSection()
             Section {
+                Toggle(String(localized: "Elegant reading font for answers"), isOn: Binding(
+                    get: { settings.data.readingSerif ?? true }, set: { settings.data.readingSerif = $0 }))
+                    .accessibilityIdentifier("readingSerifToggle")
+            } footer: {
+                Text("Answers use a calm serif typeface with generous line spacing; interface, code, file names and commands stay in sans-serif and monospace.")
+            }
+            Section {
                 Toggle(String(localized: "Haptic feedback"), isOn: Binding(get: { settings.data.hapticsEnabled },
                                                                          set: { settings.data.hapticsEnabled = $0; Haptics.enabled = $0 }))
             }
@@ -466,7 +473,7 @@ struct APIConnectionsView: View {
         @Bindable var settings = app.settings
         Form {
             Section {
-                ForEach(ProviderID.allCases, id: \.self) { p in
+                ForEach(ProviderID.allCases.filter(\.usesAPIKey), id: \.self) { p in
                     Toggle(isOn: Binding(get: { settings.data.apiApproved.contains(p) }, set: { on in
                         if on { pendingEnable = p } else {
                             settings.data.apiApproved.remove(p)

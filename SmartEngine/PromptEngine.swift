@@ -333,6 +333,8 @@ public enum PromptEngine {
     /// Prefers the same access mode (subscription before API). nil when the provider has no fast model.
     public static func chooseModel(for target: AIModel, among candidates: [AIModel],
                                    registry: CapabilityRegistry = .shared) -> AIModel? {
+        // The on-device model has a tiny context and is the target itself – no extra step there.
+        if target.provider == .apple { return nil }
         let pool = candidates.filter {
             $0.provider == target.provider && $0.provider != .perplexity
                 && !$0.slug.contains("deep-research") && !$0.slug.contains("realtime")

@@ -14,6 +14,7 @@ struct SmartCodeApp: App {
             RootView()
                 .environment(appState)
                 .environment(\.appTheme, appState.settings.data.theme)
+                .environment(\.readingSerif, appState.settings.data.readingSerif ?? true)
                 .tint(appState.settings.data.theme.isStandard ? nil : appState.settings.data.theme.accent)
                 .preferredColorScheme(appState.settings.data.theme.forcedScheme ?? colorScheme)
                 .onChange(of: appState.settings.data.theme, initial: true) { _, theme in ThemeApplier.applyUIKit(theme) }
@@ -43,24 +44,3 @@ struct SmartCodeApp: App {
     }
 }
 
-/// App Shortcuts (Siri / Spotlight / Shortcuts app).
-struct NewChatIntent: AppIntent {
-    static let title: LocalizedStringResource = "New Chat"
-    static let description = IntentDescription("Opens a new SmartCode chat.")
-    static let openAppWhenRun = true
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        if let url = URL(string: "smartcode://new") { await UIApplication.shared.open(url) }
-        return .result()
-    }
-}
-
-struct SmartCodeShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: NewChatIntent(),
-                    phrases: ["New chat in \(.applicationName)", "Neuer Chat in \(.applicationName)"],
-                    shortTitle: "New Chat",
-                    systemImageName: "square.and.pencil")
-    }
-}

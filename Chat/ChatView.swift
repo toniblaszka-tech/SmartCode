@@ -12,6 +12,8 @@ struct ChatView: View {
     @State private var editing: StoredMessage?
     @State private var editText = ""
     @State private var atBottom = true
+    @State private var showSummary = false
+    @State private var showPanel = false
     @Environment(\.appTheme) private var theme
     @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
 
@@ -25,6 +27,12 @@ struct ChatView: View {
         }
         .onAppear {
             if vm == nil { vm = app.chatViewModel(threadID: threadID, context: context) }
+            // A question from Siri / Shortcuts ("Ask SmartCode").
+            if threadID == nil, let question = app.pendingPrompt, let vm, !vm.isGenerating {
+                app.pendingPrompt = nil
+                vm.input = question
+                vm.send()
+            }
         }
     }
 
@@ -73,6 +81,14 @@ struct ChatView: View {
         .sheet(item: Binding(get: { vm.promptReview }, set: { new in if new == nil { vm.resolvePromptReview(.cancel) } })) { review in
             PromptReviewSheet(request: review) { decision in vm.resolvePromptReview(decision) }
         }
+        .sheet(isPresented: $showSummary) {
+            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.messages.last?.text ?? "" },
+                                isLive: { vm.isGenerating })
+        }
+        .inspector(isPresented: $showPanel) {
+            ChatSidePanel(vm: vm)
+                .inspectorColumnWidth(min: 300, ideal: 360, max: 460)
+        }
         .environment(\.codeAction, CodeActionHandler { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })
@@ -107,6 +123,13 @@ struct ChatView: View {
                     .foregroundStyle(.primary)
                 }
                 .accessibilityIdentifier("modelPickerButton")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { withAnimation(.snappy) { showPanel.toggle() } } label: {
+                    Image(systemName: "sidebar.right")
+                }
+                .accessibilityLabel(String(localized: "Panel"))
+                .accessibilityIdentifier("sidePanelButton")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -190,15 +213,17 @@ struct ChatView: View {
                         .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
                                                 removal: .opacity))
                     }
-                    if vm.isGenerating && !vm.agentProgress.isEmpty {
-                        AgentProgressView(lines: vm.agentProgress)
-                    }
                     if vm.isGenerating {
-                        WorkingStatusView(start: vm.generationStartedAt ?? Date(),
-                                          phase: { vm.workPhase(elapsed: $0) },
-                                          onCancel: { vm.stop() })
-                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
-                            .id("working")
+                        VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                            WorkingStatusView(start: vm.generationStartedAt ?? Date(),
+                                              phase: { vm.workPhase(elapsed: $0) },
+                                              onCancel: { vm.stop() })
+                            // Live steps (thinking, tools >_, files); tap for the full summary.
+                            LiveActivityView(entries: vm.activity) { showSummary = true }
+                                .padding(.leading, DS.Spacing.xs)
+                        }
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
+                        .id("working")
                     }
                     Color.clear.frame(height: 1).id("bottom")
                         .onAppear { atBottom = true }
@@ -401,7 +426,7 @@ struct WorkingStatusView: View {
             }
             .padding(.horizontal, DS.Spacing.m)
             .padding(.vertical, 10)
-            .background((theme.isStandard ? Color.secondary : theme.accent).opacity(0.08),
+            .background((theme.usesNeutralSurfaces ? Color.secondary : theme.accent).opacity(0.08),
                         in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("workingStatus")
