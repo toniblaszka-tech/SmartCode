@@ -80,9 +80,9 @@ struct ChatView: View {
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
         }
         }
-        .animation(.smooth(duration: 0.35), value: vm.messages.isEmpty)
-        .animation(.smooth(duration: 0.25), value: vm.errorMessage)
-        .animation(.smooth(duration: 0.3), value: NetworkMonitor.shared.isOnline)
+        .motion(.page, value: vm.messages.isEmpty)
+        .motion(.appear, value: vm.errorMessage)
+        .motion(.appear, value: NetworkMonitor.shared.isOnline)
         .onChange(of: vm.input) { _, _ in vm.saveDraft() }
         .themedBackground(theme)
         .sheet(item: Binding(get: { vm.promptReview }, set: { new in if new == nil { vm.resolvePromptReview(.cancel) } })) { review in
@@ -99,6 +99,13 @@ struct ChatView: View {
         .environment(\.codeAction, CodeActionHandler { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })
+        // smartui forms: the composed message is sent only after the user taps submit.
+        .environment(\.dynamicUISubmit, { [weak vm] text in
+            guard let vm, !vm.isGenerating else { return }
+            vm.input = text
+            vm.send()
+        })
+        .environment(\.researchActions, vm.researchControl != nil ? vm.researchActions : nil)
         .onChange(of: vm.notice) { _, new in
             guard new != nil else { return }
             Task {
@@ -106,7 +113,7 @@ struct ChatView: View {
                 vm.notice = nil
             }
         }
-        .animation(.smooth(duration: 0.25), value: vm.notice)
+        .motion(.appear, value: vm.notice)
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -126,6 +133,7 @@ struct ChatView: View {
                             .font(.system(size: 15, weight: .medium))
                             .lineLimit(1)
                             .contentTransition(.opacity)
+                            .motion(.quick, value: vm.activeModelName ?? vm.selectionTitle)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(theme.textSecondary)
@@ -135,7 +143,7 @@ struct ChatView: View {
                 .accessibilityIdentifier("modelPickerButton")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { Haptics.tap(); withAnimation(DS.Motion.spring) { showPanel.toggle() } } label: {
+                Button { Haptics.tap(); AnimationManager.animate(.drawer) { showPanel.toggle() } } label: {
                     Image(systemName: "square.on.square")
                         .font(.system(size: 16, weight: .regular))
                         .foregroundStyle(.primary)
@@ -232,8 +240,7 @@ struct ChatView: View {
                                     isGenerating: vm.isGenerating,
                                     liveStatus: vm.isGenerating && message.id == lastID ? vm.statusText : nil)
                         .id(message.id)
-                        .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
-                                                removal: .opacity))
+                        .transition(.asymmetric(insertion: AnimationManager.appearTransition, removal: .opacity))
                     }
                     if vm.isGenerating {
                         VStack(alignment: .leading, spacing: DS.Spacing.s) {
@@ -253,8 +260,8 @@ struct ChatView: View {
                 }
                 .padding(.horizontal, DS.Spacing.l)
                 .padding(.vertical, DS.Spacing.l)
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: messages.count)
-                .animation(.easeInOut(duration: 0.2), value: vm.isGenerating)
+                .motion(.appear, value: messages.count)
+                .motion(.quick, value: vm.isGenerating)
                 .frame(maxWidth: DS.maxReadableWidth)
                 .frame(maxWidth: .infinity)
             }
@@ -266,12 +273,12 @@ struct ChatView: View {
                 if atBottom { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onChange(of: messages.count) { _, _ in
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                withAnimation(AnimationManager.animation(.appear)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .overlay(alignment: .bottom) {
                 if !atBottom {
                     Button {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        withAnimation(AnimationManager.animation(.appear)) { proxy.scrollTo("bottom", anchor: .bottom) }
                         Haptics.tap()
                     } label: {
                         Image(systemName: "arrow.down")
@@ -288,9 +295,9 @@ struct ChatView: View {
                     .accessibilityIdentifier("scrollToBottom")
                 }
             }
-            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: atBottom)
+            .motion(.quick, value: atBottom)
             .onChange(of: vm.isGenerating) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                withAnimation(AnimationManager.animation(.page)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
         }
     }
@@ -431,7 +438,7 @@ struct WorkingStatusView: View {
                         .font(DS.Typo.caption)
                         .foregroundStyle(theme.textSecondary)
                         .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.25), value: phase(elapsed))
+                        .motion(.quick, value: phase(elapsed))
                 }
                 Spacer(minLength: 8)
                 Text(Self.format(elapsed))

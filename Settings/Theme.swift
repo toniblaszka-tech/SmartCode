@@ -72,6 +72,16 @@ struct AppTheme: Codable, Hashable, Identifiable {
     /// Switches.
     var toggleTint: Color { isStandard ? .green : accent }
 
+    /// Calm chart colours: the theme accent first, then muted tones that work in light and dark mode.
+    var chartPalette: [Color] {
+        [accent, Color(hex: "6E8FB3"), Color(hex: "8BA67A"), Color(hex: "C9A15A"), Color(hex: "9A7FB2"),
+         Color(hex: "5E9E9B"), Color(hex: "B5776C"), Color(hex: "8A8F98"), Color(hex: "D3B78F"), Color(hex: "6F7FA8")]
+    }
+
+    /// Positive / negative trend colours for statistics.
+    var positive: Color { Color(hex: "4FA36B") }
+    var negative: Color { Color(hex: "D0645A") }
+
     /// Dark text on light backgrounds and vice versa.
     var forcedScheme: ColorScheme? {
         guard let backgroundHex, backgroundLightHex == nil else { return nil }
@@ -266,7 +276,7 @@ struct ThemeSettingsSection: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 12) {
                 ForEach(AppTheme.presets) { theme in
                     Button {
-                        withAnimation(DS.Motion.quick) { settings.data.themeID = theme.id }
+                        AnimationManager.animate(.theme) { settings.data.themeID = theme.id }
                         Haptics.tap()
                     } label: {
                         ThemeSwatch(theme: theme, selected: current.id == theme.id)

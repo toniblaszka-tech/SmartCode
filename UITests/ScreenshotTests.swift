@@ -33,6 +33,21 @@ final class ScreenshotTests: XCTestCase {
             sleep(2)
             snap(app, variant, "03-chat")
 
+            // Dynamic UI components and the DeepSearch card (UI-test sample chat).
+            tapIfExists(app.buttons["sidebarButton"])
+            sleep(1)
+            let uiChat = app.staticTexts["UI-Test: Komponenten"]
+            if uiChat.waitForExistence(timeout: 3) {
+                uiChat.tap()
+                sleep(2)
+                snap(app, variant, "12-dynamic-ui-1")
+                for n in 2...4 {
+                    app.swipeDown(velocity: .slow)
+                    sleep(1)
+                    snap(app, variant, "12-dynamic-ui-\(n)")
+                }
+            }
+
             if variant == "dark" {
                 let field = app.textFields["composerField"].exists ? app.textFields["composerField"] : app.textViews["composerField"]
                 if field.waitForExistence(timeout: 2) {

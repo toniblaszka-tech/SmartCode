@@ -10,7 +10,17 @@ final class WorkerClient {
     static let tokenKey = "worker.token"
     static let urlDefaultsKey = "smartcode.worker.url"
 
-    struct Health: Decodable, Equatable { var status: String; var version: String; var queue: QueueStats? }
+    struct Health: Decodable, Equatable {
+        var status: String
+        var version: String
+        var queue: QueueStats?
+        var research: Bool?
+        var researchMaxPages: Int?
+        var researchSearchAPIs: [String]?
+    }
+
+    /// Whether the connected server can run DeepSearch crawls.
+    var supportsResearch: Bool { isConnected && health?.queue != nil && health?.research == true }
     struct QueueStats: Decodable, Equatable { var waiting: Int; var active: Int; var completed: Int; var failed: Int }
 
     struct Job: Decodable, Identifiable, Equatable {
@@ -95,6 +105,30 @@ final class WorkerClient {
     }
 
     func job(_ id: String) async throws -> Job { try await get("/v1/jobs/\(id)", as: Job.self) }
+
+    /// Generic job submission (payload is validated by the server).
+    func submit(type: String, payload: Any) async throws -> Job {
+        try await send("/v1/jobs", method: "POST", body: ["type": type, "payload": payload], as: Job.self)
+    }
+
+    /// Raw job JSON (status, error, result) for job types with their own result format.
+    func jobData(_ id: String) async throws -> Data {
+        let r = try await request("/v1/jobs/\(id)")
+        let (data, response) = try await session.data(for: r)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw AIProviderError.http(status: status, message: "Worker error") }
+        return data
+    }
+
+    func pause(_ id: String) async throws {
+        struct OK: Decodable { var ok: Bool }
+        _ = try await send("/v1/jobs/\(id)/pause", method: "POST", body: [:], as: OK.self)
+    }
+
+    func resume(_ id: String) async throws {
+        struct OK: Decodable { var ok: Bool }
+        _ = try await send("/v1/jobs/\(id)/resume", method: "POST", body: [:], as: OK.self)
+    }
 
     func cancel(_ id: String) async throws {
         struct OK: Decodable { var ok: Bool }

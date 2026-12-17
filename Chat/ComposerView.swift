@@ -24,6 +24,21 @@ struct ComposerView: View {
                 set: { app.settings.data.reasoningEffortRaw = $0 == "auto" ? nil : $0; Haptics.tap() })
     }
 
+    /// DeepSearch depth (page numbers are upper limits, not targets).
+    @ViewBuilder
+    private var researchModePicker: some View {
+        ForEach(ResearchMode.allCases) { mode in
+            Button {
+                app.settings.data.researchMode = mode
+                if vm.selection != .deepResearch { vm.setSelection(.deepResearch) }
+                Haptics.tap()
+            } label: {
+                Label(mode == .auto ? String(localized: "Auto (by question)") : String(localized: "\(mode.title) · up to \(mode.pageCap) pages"),
+                      systemImage: app.settings.data.researchMode == mode ? "checkmark" : mode.icon)
+            }
+        }
+    }
+
     @ViewBuilder private var effortPicker: some View {
         Picker(String(localized: "Thinking"), selection: effortBinding) {
             Label("Auto", systemImage: "sparkles").tag("auto")
@@ -140,7 +155,11 @@ struct ComposerView: View {
                                 .accessibilityIdentifier("projectChip")
                             }
                             if vm.selection == .deepResearch {
-                                ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: theme.textSecondary)
+                                Menu { researchModePicker } label: {
+                                    ComposerChip(title: "DeepSearch · " + app.settings.data.researchMode.title,
+                                                 icon: app.settings.data.researchMode.icon, tint: theme.textSecondary)
+                                }
+                                .accessibilityIdentifier("researchModeChip")
                             }
 
                         }
@@ -163,9 +182,19 @@ struct ComposerView: View {
                         focused = true
                     } label: { Label(String(localized: "Error help"), systemImage: "stethoscope") }
                     Divider()
-                    Button { vm.setSelection(vm.selection == .deepResearch ? .auto : .deepResearch) } label: {
-                        Label("Deep Research", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
+                    Menu {
+                        Button {
+                            AnimationManager.animate(.quick) { vm.setSelection(vm.selection == .deepResearch ? .auto : .deepResearch) }
+                        } label: {
+                            Label(vm.selection == .deepResearch ? String(localized: "Turn off DeepSearch") : String(localized: "Turn on DeepSearch"),
+                                  systemImage: vm.selection == .deepResearch ? "xmark" : "globe.europe.africa")
+                        }
+                        Divider()
+                        researchModePicker
+                    } label: {
+                        Label("DeepSearch", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
                     }
+                    .accessibilityIdentifier("deepSearchMenu")
                     Menu {
                         effortPicker
                     } label: {
@@ -197,6 +226,8 @@ struct ComposerView: View {
                           text: $vm.input, axis: .vertical)
                     .font(DS.Typo.input)
                     .lineLimit(1...8)
+                    // Grows smoothly line by line (value changes only at line breaks, so typing stays instant).
+                    .motion(.resize, value: min(8, vm.input.reduce(1) { $1 == "\n" ? $0 + 1 : $0 } + vm.input.count / 34))
                     .focused($focused)
                     .padding(.vertical, 6)
                     .padding(.leading, 2)
@@ -229,8 +260,8 @@ struct ComposerView: View {
                 }
             }
             .foregroundStyle(.primary)
-            .animation(.snappy(duration: 0.2), value: vm.input.isEmpty)
-            .animation(.snappy(duration: 0.2), value: vm.input.hasPrefix("/"))
+            .motion(.quick, value: vm.input.isEmpty)
+            .motion(.quick, value: vm.input.hasPrefix("/"))
             if let speechError = speech.errorMessage {
                 Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }
@@ -243,7 +274,7 @@ struct ComposerView: View {
         .padding(.horizontal, DS.Spacing.m)
         .padding(.top, 2)
         .padding(.bottom, 6)
-        .animation(.snappy(duration: 0.22), value: vm.pendingAttachments.count)
+        .motion(.resize, value: vm.pendingAttachments.count)
         .frame(maxWidth: DS.maxReadableWidth + 40)
         .frame(maxWidth: .infinity)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 5, matching: .images)
@@ -331,8 +362,8 @@ struct SendButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!active && !showsVoice)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: active)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isGenerating)
+        .motion(.quick, value: active)
+        .motion(.quick, value: isGenerating)
         .accessibilityLabel(isGenerating ? String(localized: "Stop") : showsVoice ? String(localized: "Voice mode") : String(localized: "Send"))
         .accessibilityIdentifier(isGenerating ? "stopButton" : showsVoice ? "voiceModeButton" : "sendButton")
     }

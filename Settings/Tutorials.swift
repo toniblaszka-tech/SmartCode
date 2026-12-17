@@ -156,7 +156,7 @@ struct TutorialDetailView: View {
 
             Button {
                 if page < tutorial.steps.count - 1 {
-                    withAnimation { page += 1 }
+                    AnimationManager.animate(.page) { page += 1 }
                 } else {
                     var done = app.settings.data.completedTutorials ?? []
                     if !done.contains(tutorial.id) { done.append(tutorial.id) }

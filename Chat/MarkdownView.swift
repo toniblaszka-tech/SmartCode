@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import SmartCodeKit
 
 /// Block-level Markdown renderer: headings, paragraphs (inline Markdown via AttributedString),
 /// lists, quotes, fenced code with syntax highlighting + copy, tables, and display math.
@@ -60,6 +61,10 @@ struct MarkdownView: View {
             .frame(maxWidth: .infinity)
         case .rule:
             Rectangle().fill(theme.hairline).frame(height: 1).padding(.vertical, 4)
+        case .ui(let raw):
+            DynamicUIBlockView(raw: raw)
+        case .uiPending:
+            DynamicUIPendingView()
         }
     }
 
@@ -79,6 +84,10 @@ enum MarkdownBlock: Equatable {
     case table([String], [[String]])
     case math(String)
     case rule
+    /// A complete ```smartui block (native components).
+    case ui(String)
+    /// A smartui block that is still streaming.
+    case uiPending
 }
 
 enum MarkdownParser {
@@ -113,7 +122,13 @@ enum MarkdownParser {
                 var code: [String] = []
                 i += 1
                 while i < lines.count && !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix("```") { code.append(lines[i]); i += 1 }
-                blocks.append(.code(lang.isEmpty ? nil : lang, code.joined(separator: "\n")))
+                let closed = i < lines.count
+                let lower = lang.lowercased()
+                if lower == DynamicUI.fenceLanguage || lower == "smart-ui" {
+                    blocks.append(closed ? .ui(code.joined(separator: "\n")) : .uiPending)
+                } else {
+                    blocks.append(.code(lang.isEmpty ? nil : lang, code.joined(separator: "\n")))
+                }
                 i += 1
                 continue
             }

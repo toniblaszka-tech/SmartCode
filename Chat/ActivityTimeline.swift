@@ -104,7 +104,7 @@ struct LiveActivityView: View {
                             .padding(.top, 2)
                     }
                 }
-                .animation(.snappy, value: entries.count)
+                .motion(.appear, value: entries.count)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("liveActivity")
@@ -136,7 +136,7 @@ struct ActivityDisclosure: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(DS.Motion.spring) { expanded.toggle() }
+                AnimationManager.animate(.expand) { expanded.toggle() }
                 Haptics.tap()
             } label: {
                 HStack(spacing: 8) {
@@ -176,7 +176,7 @@ struct ActivityDisclosure: View {
                         .padding(.top, 4)
                 }
                 .padding(.top, 4)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(AnimationManager.expandTransition)
             }
         }
     }
@@ -264,10 +264,10 @@ struct ActivitySummaryView: View {
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 8)
-                    .animation(.snappy, value: list.count)
+                    .motion(.appear, value: list.count)
                 }
                 .onChange(of: list.count) { _, _ in
-                    withAnimation {
+                    withAnimation(AnimationManager.animation(.expand)) {
                         if isLive() { proxy.scrollTo("live-end", anchor: .bottom) }
                         else if let last = list.last?.id { proxy.scrollTo(last, anchor: .bottom) }
                     }

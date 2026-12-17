@@ -393,7 +393,7 @@ struct GeneratedFilesView: View {
             ForEach(visible, id: \.path) { FileCardRow(file: $0) }
             if files.count > 6 {
                 Button(showAll ? String(localized: "Show less") : String(localized: "Show all \(files.count) files")) {
-                    withAnimation { showAll.toggle() }
+                    AnimationManager.animate(.expand) { showAll.toggle() }
                 }
                 .font(.footnote)
             }

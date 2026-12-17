@@ -57,6 +57,19 @@ Abo-Zugangsdaten werden **nicht** an den Server übertragen:
   auf selbst gehostete VMs ist eigens geregelt. Das ist noch nicht umgesetzt. Bis dahin laufen Abo-Anfragen nur
   direkt aus der App.
 
+## DeepSearch-Jobs (`research.crawl`)
+
+Große Recherchen (Modus DeepSearch und Ultra, bis 10.000 Seiten) laufen als Job auf dem Worker. Der Worker
+**sucht, lädt und bewertet** Seiten, ruft aber **kein KI-Modell** auf und bekommt **keine Schlüssel der App**.
+Planung, Faktenprüfung und die Antwort übernimmt die App mit dem Modell des Nutzers.
+
+- Suchquellen: offizielle APIs `BRAVE_API_KEY`, `TAVILY_API_KEY` oder `SEARXNG_URL` (Kosten trägt der Inhaber des
+  Schlüssels) sowie kostenlos Wikipedia und OpenAlex.
+- Crawler: robots.txt (längste Regel gewinnt, Crawl-delay), Pause pro Host, Wiederholungen bei 429/5xx,
+  6-MB-Grenze, nur HTML/Text (PDFs liest nur die App), SSRF-Schutz mit DNS-Prüfung bei jedem Redirect.
+- Fortschritt: SSE-Ereignisse `research` mit echten Zählern; `POST /v1/jobs/:id/pause|resume|cancel`.
+- Grenzen: `RESEARCH_MAX_PAGES` (Standard 10000), `RESEARCH_CONCURRENCY` (16), `RESEARCH_ENABLED=false` schaltet ab.
+
 ## Hintergrund und iOS
 
 iOS beendet Apps im Hintergrund nach kurzer Zeit. Work-Aufgaben, die nach dem Schließen der App weiterlaufen

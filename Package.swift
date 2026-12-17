@@ -16,7 +16,7 @@ let package = Package(
             name: "SmartCodeKit",
             path: ".",
             exclude: ["App", "AppleIntegration", "Authentication/iOS", "Backend", "Chat", "DesignSystem", "Documentation", "Integrations", "Memory", "Plugins", "Projects", "Resources", "Security", "Settings", "Storage", "Tests", "Tools", "UITests", "Workers", "build"],
-            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth", "Connectors"]
+            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth", "Connectors", "DynamicUI", "Research"]
         ),
         .testTarget(
             name: "SmartCodeKitTests",

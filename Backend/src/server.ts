@@ -12,7 +12,8 @@ import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./acc
 
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
-    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number };
+    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number }
+    & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
   queue: JobQueue | null;
@@ -94,6 +95,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     accounts: Boolean(deps.accounts),
     sandbox: deps.config.SANDBOX_RUNTIME,
     llmJobs: deps.config.LLM_DAILY_BUDGET_USD > 0,
+    research: deps.config.RESEARCH_ENABLED !== "false",
+    researchMaxPages: deps.config.RESEARCH_MAX_PAGES ?? 10_000,
+    researchSearchAPIs: [deps.config.BRAVE_API_KEY ? "brave" : null, deps.config.TAVILY_API_KEY ? "tavily" : null, deps.config.SEARXNG_URL ? "searxng" : null]
+      .filter(Boolean).concat(["wikipedia", "openalex"]),
     resources: {
       loadAverage: os.loadavg(),
       freeMemoryMB: Math.round(os.freemem() / 1024 / 1024),
@@ -110,6 +115,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     const body = parsed.data;
     if (body.type === "sandbox.exec" && deps.config.SANDBOX_RUNTIME !== "docker") {
       return reply.code(503).send({ error: "sandbox execution is disabled on this server" });
+    }
+    if (body.type === "research.crawl" && deps.config.RESEARCH_ENABLED === "false") {
+      return reply.code(503).send({ error: "DeepSearch is disabled on this server" });
     }
     if (body.type === "llm.complete" && deps.config.LLM_DAILY_BUDGET_USD <= 0) {
       return reply.code(403).send({ error: "LLM jobs are disabled (LLM_DAILY_BUDGET_USD is 0)" });
@@ -147,6 +155,19 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     await deps.store.audit(actor(req.headers.authorization), "job.cancel", job.id);
     return { ok: true };
   });
+
+  for (const action of ["pause", "resume"] as const) {
+    app.post<{ Params: { id: string } }>(`/v1/jobs/:id/${action}`, async (req, reply) => {
+      if (!queue || !bus) return jobsDisabled(reply);
+      const job = await deps.store.get(req.params.id);
+      if (!job) return reply.code(404).send({ error: "not found" });
+      await bus.setPaused(job.id, action === "pause");
+      const e = await deps.store.addEvent(job.id, "control", { paused: action === "pause" });
+      await bus.publish(job.id, e);
+      await deps.store.audit(actor(req.headers.authorization), `job.${action}`, job.id);
+      return { ok: true };
+    });
+  }
 
   /** Server-sent events: backlog from the database, then live events via Redis. */
   app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {

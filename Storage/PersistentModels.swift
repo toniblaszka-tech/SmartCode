@@ -70,6 +70,8 @@ final class StoredMessage {
     var promptInfoRaw: Data? = nil
     /// JSON `[ActivityEntry]`: the steps of the answer (summary timeline).
     var activityRaw: Data? = nil
+    /// JSON `ResearchProgress`: DeepSearch progress, sources and fact check of this answer.
+    var researchRaw: String? = nil
     var thread: ChatThread?
 
     /// Safe to read in views even while SwiftData deletes the object.

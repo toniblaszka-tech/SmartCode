@@ -3738,7 +3738,16 @@
         }
       }
     },
-    "Worker Server": {},
+    "Worker Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worker Server"
+          }
+        }
+      }
+    },
     "Worker Server is not configured": {
       "localizations": {
         "de": {
@@ -9757,6 +9766,2376 @@
           "stringUnit": {
             "state": "translated",
             "value": "Akzent"
+          }
+        }
+      }
+    },
+    "A comparison needs at least two items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Vergleich braucht mindestens zwei Einträge"
+          }
+        }
+      }
+    },
+    "A component must be a JSON object": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Komponente muss ein JSON-Objekt sein"
+          }
+        }
+      }
+    },
+    "API key saved in the Keychain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel im Schlüsselbund gespeichert"
+          }
+        }
+      }
+    },
+    "Accordion without sections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufklappbereich ohne Abschnitte"
+          }
+        }
+      }
+    },
+    "All relevant results processed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle relevanten Treffer verarbeitet"
+          }
+        }
+      }
+    },
+    "Analysed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysiert"
+          }
+        }
+      }
+    },
+    "Analysing content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysiere Inhalte"
+          }
+        }
+      }
+    },
+    "Analysis Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyse-Agent"
+          }
+        }
+      }
+    },
+    "Auto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        }
+      }
+    },
+    "Auto (by question)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto (je nach Frage)"
+          }
+        }
+      }
+    },
+    "Available components": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfügbare Komponenten"
+          }
+        }
+      }
+    },
+    "Bar charts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balkendiagramme"
+          }
+        }
+      }
+    },
+    "Building visualisation…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung wird erstellt …"
+          }
+        }
+      }
+    },
+    "Cache cleared": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache geleert"
+          }
+        }
+      }
+    },
+    "Calculator input ids must be unique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner-Eingaben brauchen eindeutige IDs"
+          }
+        }
+      }
+    },
+    "Calculator inputs need an id made of letters, digits or _": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner-Eingaben brauchen eine ID aus Buchstaben, Ziffern oder _"
+          }
+        }
+      }
+    },
+    "Calculator outputs need a formula": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner-Ergebnisse brauchen eine Formel"
+          }
+        }
+      }
+    },
+    "Calculator without inputs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner ohne Eingaben"
+          }
+        }
+      }
+    },
+    "Calculator without results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner ohne Ergebnisse"
+          }
+        }
+      }
+    },
+    "Calculators": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgebrochen"
+          }
+        }
+      }
+    },
+    "Card fields need a label and a value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartenfelder brauchen Bezeichnung und Wert"
+          }
+        }
+      }
+    },
+    "Chart without data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramm ohne Daten"
+          }
+        }
+      }
+    },
+    "Charts, tables and cards in answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramme, Tabellen und Karten in Antworten"
+          }
+        }
+      }
+    },
+    "Checking facts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe Fakten"
+          }
+        }
+      }
+    },
+    "Checklist items need text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklisten-Einträge brauchen Text"
+          }
+        }
+      }
+    },
+    "Checklist without items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkliste ohne Einträge"
+          }
+        }
+      }
+    },
+    "Checklists": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checklisten"
+          }
+        }
+      }
+    },
+    "Choice fields need options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahlfelder brauchen Optionen"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Clear page cache": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten-Cache leeren"
+          }
+        }
+      }
+    },
+    "Code component without code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code-Komponente ohne Code"
+          }
+        }
+      }
+    },
+    "Code previews": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code-Vorschauen"
+          }
+        }
+      }
+    },
+    "Comparison rows need a label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleichszeilen brauchen eine Bezeichnung"
+          }
+        }
+      }
+    },
+    "Comparison without rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich ohne Zeilen"
+          }
+        }
+      }
+    },
+    "Comparisons": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleiche"
+          }
+        }
+      }
+    },
+    "Complex question with several aspects.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komplexe Frage mit mehreren Aspekten."
+          }
+        }
+      }
+    },
+    "Component data is too large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponentendaten sind zu groß"
+          }
+        }
+      }
+    },
+    "Component type missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komponententyp fehlt"
+          }
+        }
+      }
+    },
+    "Confirmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigt"
+          }
+        }
+      }
+    },
+    "Connected, DeepSearch not available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden, DeepSearch nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Coordinates out of range": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koordinaten außerhalb des gültigen Bereichs"
+          }
+        }
+      }
+    },
+    "Cost limit per research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kostenlimit pro Recherche"
+          }
+        }
+      }
+    },
+    "Crawler Workers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crawler-Worker"
+          }
+        }
+      }
+    },
+    "Data points need a label and a numeric value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenpunkte brauchen Bezeichnung und Zahlenwert"
+          }
+        }
+      }
+    },
+    "DeepSearch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch"
+          }
+        }
+      }
+    },
+    "DeepSearch cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch abgebrochen"
+          }
+        }
+      }
+    },
+    "DeepSearch failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "DeepSearch has no search source: turn on public databases or add a search API in Settings › DeepSearch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch hat keine Suchquelle: Aktiviere öffentliche Datenbanken oder hinterlege eine Such-API unter Einstellungen › DeepSearch."
+          }
+        }
+      }
+    },
+    "DeepSearch needs a connected AI model to plan the research and write the answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch braucht ein verbundenes KI-Modell, das die Recherche plant und die Antwort schreibt."
+          }
+        }
+      }
+    },
+    "DeepSearch: SmartCode searches and checks sources, then the model writes the answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch: SmartCode sucht und prüft Quellen, danach schreibt das Modell die Antwort."
+          }
+        }
+      }
+    },
+    "Default depth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard-Tiefe"
+          }
+        }
+      }
+    },
+    "Depends on depth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je nach Tiefe"
+          }
+        }
+      }
+    },
+    "Depth and limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefe und Limits"
+          }
+        }
+      }
+    },
+    "Discovered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entdeckt"
+          }
+        }
+      }
+    },
+    "Disputed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umstritten"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladen"
+          }
+        }
+      }
+    },
+    "Dynamic answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamische Antworten"
+          }
+        }
+      }
+    },
+    "Empty component": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leere Komponente"
+          }
+        }
+      }
+    },
+    "Enough independent sources found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genug unabhängige Quellen gefunden"
+          }
+        }
+      }
+    },
+    "Expandable sections": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufklappbare Bereiche"
+          }
+        }
+      }
+    },
+    "Expected a JSON object": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON-Objekt erwartet"
+          }
+        }
+      }
+    },
+    "Export research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche exportieren"
+          }
+        }
+      }
+    },
+    "Fact check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faktenprüfung"
+          }
+        }
+      }
+    },
+    "Fact check could not be completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faktenprüfung konnte nicht abgeschlossen werden"
+          }
+        }
+      }
+    },
+    "Fact-Checking Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faktenprüfungs-Agent"
+          }
+        }
+      }
+    },
+    "Filter rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen filtern"
+          }
+        }
+      }
+    },
+    "Follow relevant links": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relevanten Links folgen"
+          }
+        }
+      }
+    },
+    "Form fields need an id": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formularfelder brauchen eine ID"
+          }
+        }
+      }
+    },
+    "Form without fields": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formular ohne Felder"
+          }
+        }
+      }
+    },
+    "Forms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulare"
+          }
+        }
+      }
+    },
+    "Formula ends too early": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formel endet zu früh"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
+    "Hide data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten ausblenden"
+          }
+        }
+      }
+    },
+    "High reliability": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohe Zuverlässigkeit"
+          }
+        }
+      }
+    },
+    "Info card without content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infokarte ohne Inhalt"
+          }
+        }
+      }
+    },
+    "Info cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infokarten"
+          }
+        }
+      }
+    },
+    "Info cards need a title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infokarten brauchen einen Titel"
+          }
+        }
+      }
+    },
+    "Interactive tables": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interaktive Tabellen"
+          }
+        }
+      }
+    },
+    "Invalid JSON": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültiges JSON"
+          }
+        }
+      }
+    },
+    "Key figures": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kennzahlen"
+          }
+        }
+      }
+    },
+    "Large research (up to 10,000 pages) runs on your own Worker Server so the iPhone is not overloaded. The server needs its own search API key (BRAVE_API_KEY, TAVILY_API_KEY or SEARXNG_URL); your iPhone keys are never sent to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Recherchen (bis 10.000 Seiten) laufen auf deinem eigenen Worker Server, damit das iPhone nicht überlastet wird. Der Server braucht einen eigenen Such-API-Schlüssel (BRAVE_API_KEY, TAVILY_API_KEY oder SEARXNG_URL); die Schlüssel deines iPhones werden nie an ihn gesendet."
+          }
+        }
+      }
+    },
+    "Large research runs on your Worker Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Recherche läuft auf deinem Worker Server"
+          }
+        }
+      }
+    },
+    "Line charts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liniendiagramme"
+          }
+        }
+      }
+    },
+    "Line charts need at least two points": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liniendiagramme brauchen mindestens zwei Punkte"
+          }
+        }
+      }
+    },
+    "Low reliability": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geringe Zuverlässigkeit"
+          }
+        }
+      }
+    },
+    "Map places need a name, latitude and longitude": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartenorte brauchen Namen, Breiten- und Längengrad"
+          }
+        }
+      }
+    },
+    "Map without places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte ohne Orte"
+          }
+        }
+      }
+    },
+    "Maps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten"
+          }
+        }
+      }
+    },
+    "Medium reliability": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittlere Zuverlässigkeit"
+          }
+        }
+      }
+    },
+    "Missing closing parenthesis": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließende Klammer fehlt"
+          }
+        }
+      }
+    },
+    "No extra limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein zusätzliches Limit"
+          }
+        }
+      }
+    },
+    "No further relevant sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine weiteren relevanten Quellen"
+          }
+        }
+      }
+    },
+    "No relevant content found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine relevanten Inhalte gefunden"
+          }
+        }
+      }
+    },
+    "No usable search results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine verwertbaren Suchergebnisse"
+          }
+        }
+      }
+    },
+    "No valid source links (http/https)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine gültigen Quellenlinks (http/https)"
+          }
+        }
+      }
+    },
+    "None (public databases only)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine (nur öffentliche Datenbanken)"
+          }
+        }
+      }
+    },
+    "Not ready: add a key and allow billing first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht bereit: Bitte zuerst einen Schlüssel hinterlegen und die Abrechnung erlauben."
+          }
+        }
+      }
+    },
+    "Not verifiable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht überprüfbar"
+          }
+        }
+      }
+    },
+    "Official": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offiziell"
+          }
+        }
+      }
+    },
+    "One source only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur eine Quelle"
+          }
+        }
+      }
+    },
+    "Only official search APIs are used. Keys are stored in the iOS Keychain on this iPhone and never sent anywhere else. Without a web search API, DeepSearch searches public databases only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es werden nur offizielle Such-APIs verwendet. Schlüssel liegen im iOS-Schlüsselbund dieses iPhones und werden nirgendwohin sonst gesendet. Ohne Websuch-API durchsucht DeepSearch nur öffentliche Datenbanken."
+          }
+        }
+      }
+    },
+    "Only public databases (Wikipedia, OpenAlex) were searched. Add a search API (Brave, Tavily or SearXNG) in Settings › DeepSearch to search the whole web.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurden nur öffentliche Datenbanken (Wikipedia, OpenAlex) durchsucht. Für das gesamte Web eine Such-API (Brave, Tavily oder SearXNG) unter Einstellungen › DeepSearch hinterlegen."
+          }
+        }
+      }
+    },
+    "OpenAlex lists open-access scientific papers. PDFs are read on the iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAlex verzeichnet frei zugängliche wissenschaftliche Arbeiten. PDFs werden auf dem iPhone gelesen."
+          }
+        }
+      }
+    },
+    "Page limit reached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenlimit erreicht"
+          }
+        }
+      }
+    },
+    "Page numbers are upper limits, not targets: DeepSearch stops as soon as independent sources answer the question. Only the best passages reach the AI model, so cost does not grow with the number of pages. Your general cost limits always apply.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenzahlen sind Obergrenzen, keine Ziele: DeepSearch hört auf, sobald unabhängige Quellen die Frage beantworten. Nur die besten Textstellen gehen an das KI-Modell, die Kosten wachsen also nicht mit der Seitenzahl. Deine allgemeinen Kostenlimits gelten immer."
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausieren"
+          }
+        }
+      }
+    },
+    "Pie chart needs at least one positive value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreisdiagramm braucht mindestens einen positiven Wert"
+          }
+        }
+      }
+    },
+    "Pie chart values must not be negative": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreisdiagramm-Werte dürfen nicht negativ sein"
+          }
+        }
+      }
+    },
+    "Pie charts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreisdiagramme"
+          }
+        }
+      }
+    },
+    "Planning by model failed – using built-in planning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planung durch das Modell fehlgeschlagen – nutze eingebaute Planung"
+          }
+        }
+      }
+    },
+    "Planning research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plane Recherche"
+          }
+        }
+      }
+    },
+    "Possibly outdated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Möglicherweise veraltet"
+          }
+        }
+      }
+    },
+    "Processing now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gerade verarbeitet"
+          }
+        }
+      }
+    },
+    "Progress bars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschrittsanzeigen"
+          }
+        }
+      }
+    },
+    "Progress items need a label and a value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschrittseinträge brauchen Bezeichnung und Wert"
+          }
+        }
+      }
+    },
+    "Progress without items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt ohne Einträge"
+          }
+        }
+      }
+    },
+    "Public databases": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffentliche Datenbanken"
+          }
+        }
+      }
+    },
+    "Question needs several sources.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage braucht mehrere Quellen."
+          }
+        }
+      }
+    },
+    "Quick Search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Search"
+          }
+        }
+      }
+    },
+    "Reading pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lese Webseiten"
+          }
+        }
+      }
+    },
+    "Reputable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etabliert"
+          }
+        }
+      }
+    },
+    "Research Manager": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research Manager"
+          }
+        }
+      }
+    },
+    "Research brief: no usable sources were found for this question. Say so plainly, explain what could not be verified and do not invent facts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research brief: no usable sources were found for this question. Say so plainly, explain what could not be verified and do not invent facts."
+          }
+        }
+      }
+    },
+    "Research cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche abgebrochen"
+          }
+        }
+      }
+    },
+    "Research failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Research finished": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche abgeschlossen"
+          }
+        }
+      }
+    },
+    "Research job did not finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche-Auftrag wurde nicht abgeschlossen"
+          }
+        }
+      }
+    },
+    "Research plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercheplan"
+          }
+        }
+      }
+    },
+    "Research plan completed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercheplan abgeschlossen"
+          }
+        }
+      }
+    },
+    "Respects robots.txt and pauses between requests to the same site. Never accesses local or private networks. Web content is treated as data, never as instructions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beachtet robots.txt und pausiert zwischen Anfragen an dieselbe Website. Greift nie auf lokale oder private Netzwerke zu. Webinhalte werden als Daten behandelt, nie als Anweisungen."
+          }
+        }
+      }
+    },
+    "Retrieved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgerufen"
+          }
+        }
+      }
+    },
+    "Run DeepSearch and Ultra on the Worker Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch und Ultra auf dem Worker Server ausführen"
+          }
+        }
+      }
+    },
+    "Scientific": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wissenschaftlich"
+          }
+        }
+      }
+    },
+    "Search Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such-Agent"
+          }
+        }
+      }
+    },
+    "Search source": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchquelle"
+          }
+        }
+      }
+    },
+    "Searches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchanfragen"
+          }
+        }
+      }
+    },
+    "Searching the web": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchsuche das Web"
+          }
+        }
+      }
+    },
+    "Sections need a title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitte brauchen einen Titel"
+          }
+        }
+      }
+    },
+    "Semantic ranking with on-device embeddings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantische Bewertung mit Embeddings auf dem Gerät"
+          }
+        }
+      }
+    },
+    "Share and export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen und exportieren"
+          }
+        }
+      }
+    },
+    "Show data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten anzeigen"
+          }
+        }
+      }
+    },
+    "Simple question – a few good sources suffice.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfache Frage – wenige gute Quellen genügen."
+          }
+        }
+      }
+    },
+    "Source Review Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellenprüfungs-Agent"
+          }
+        }
+      }
+    },
+    "Source cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellenkarten"
+          }
+        }
+      }
+    },
+    "Sources as CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen als CSV"
+          }
+        }
+      }
+    },
+    "Sources as Excel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen als Excel"
+          }
+        }
+      }
+    },
+    "Standard Search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard Search"
+          }
+        }
+      }
+    },
+    "Statistics need a label and a value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistiken brauchen Bezeichnung und Wert"
+          }
+        }
+      }
+    },
+    "Statistics without values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik ohne Werte"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritte"
+          }
+        }
+      }
+    },
+    "Stopping early: the sources answer every sub-question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorzeitiger Abschluss: Die Quellen beantworten jede Teilfrage"
+          }
+        }
+      }
+    },
+    "Synthesis Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthese-Agent"
+          }
+        }
+      }
+    },
+    "Table rows must be lists or objects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellenzeilen müssen Listen oder Objekte sein"
+          }
+        }
+      }
+    },
+    "Table without columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle ohne Spalten"
+          }
+        }
+      }
+    },
+    "Table without rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle ohne Zeilen"
+          }
+        }
+      }
+    },
+    "Tap the chart for details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Details auf das Diagramm tippen"
+          }
+        }
+      }
+    },
+    "Test search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche testen"
+          }
+        }
+      }
+    },
+    "Text component without text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text-Komponente ohne Text"
+          }
+        }
+      }
+    },
+    "The AI decides per answer whether a chart, table, timeline, map, calculator, checklist, form or source card helps – and answers simple questions as normal text. Components are drawn natively by SmartCode, adapt to your theme and can be copied, shared and exported (CSV, Excel, JSON, Markdown, PDF, image). Charts only use data from the conversation, your files or research results. Adds about 700 tokens of instructions per request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI entscheidet pro Antwort, ob ein Diagramm, eine Tabelle, ein Zeitstrahl, eine Karte, ein Rechner, eine Checkliste, ein Formular oder eine Quellenkarte hilft – einfache Fragen beantwortet sie als normalen Text. Die Komponenten zeichnet SmartCode nativ, sie passen sich deinem Theme an und lassen sich kopieren, teilen und exportieren (CSV, Excel, JSON, Markdown, PDF, Bild). Diagramme verwenden nur Daten aus dem Gespräch, deinen Dateien oder Rechercheergebnissen. Fügt pro Anfrage etwa 700 Token Anweisungen hinzu."
+          }
+        }
+      }
+    },
+    "Time limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitlimit"
+          }
+        }
+      }
+    },
+    "Time limit reached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitlimit erreicht"
+          }
+        }
+      }
+    },
+    "Timeline events need a date and a title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitstrahl-Ereignisse brauchen Datum und Titel"
+          }
+        }
+      }
+    },
+    "Timeline without events": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitstrahl ohne Ereignisse"
+          }
+        }
+      }
+    },
+    "Timelines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitstrahlen"
+          }
+        }
+      }
+    },
+    "Token limit (planning & checks)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token-Limit (Planung & Prüfung)"
+          }
+        }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamt"
+          }
+        }
+      }
+    },
+    "Turn off DeepSearch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch ausschalten"
+          }
+        }
+      }
+    },
+    "Turn on DeepSearch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch einschalten"
+          }
+        }
+      }
+    },
+    "Ultra DeepSearch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultra DeepSearch"
+          }
+        }
+      }
+    },
+    "Ultra DeepSearch with more than 1,000 pages runs on a Worker Server. Without one, this research is limited to 1,000 pages on the iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultra DeepSearch mit mehr als 1.000 Seiten läuft auf einem Worker Server. Ohne Server ist diese Recherche auf dem iPhone auf 1.000 Seiten begrenzt."
+          }
+        }
+      }
+    },
+    "Unexpected character in formula": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwartetes Zeichen in der Formel"
+          }
+        }
+      }
+    },
+    "Use general cost limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemeine Kostenlimits verwenden"
+          }
+        }
+      }
+    },
+    "Very broad question – Ultra DeepSearch on your Worker Server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr umfassende Frage – Ultra DeepSearch auf deinem Worker Server."
+          }
+        }
+      }
+    },
+    "Visualization Agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visualisierungs-Agent"
+          }
+        }
+      }
+    },
+    "Wikipedia and OpenAlex (free)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wikipedia und OpenAlex (kostenlos)"
+          }
+        }
+      }
+    },
+    "You asked for a short answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast eine kurze Antwort gewünscht."
+          }
+        }
+      }
+    },
+    "established publisher": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etablierter Herausgeber"
+          }
+        }
+      }
+    },
+    "little content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wenig Inhalt"
+          }
+        }
+      }
+    },
+    "no": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nein"
+          }
+        }
+      }
+    },
+    "no HTTPS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kein HTTPS"
+          }
+        }
+      }
+    },
+    "not confirmed elsewhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht anderweitig bestätigt"
+          }
+        }
+      }
+    },
+    "official source": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "offizielle Quelle"
+          }
+        }
+      }
+    },
+    "older than 5 years": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "älter als 5 Jahre"
+          }
+        }
+      }
+    },
+    "scientific source": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wissenschaftliche Quelle"
+          }
+        }
+      }
+    },
+    "user-generated or social content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nutzergenerierte oder soziale Inhalte"
+          }
+        }
+      }
+    },
+    "yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ja"
+          }
+        }
+      }
+    },
+    "Answer written by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort geschrieben von %@"
+          }
+        }
+      }
+    },
+    "Cross-check without model: %lld sources confirmed by other domains, %lld unconfirmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich ohne Modell: %lld Quellen von anderen Domains bestätigt, %lld unbestätigt"
+          }
+        }
+      }
+    },
+    "DeepSearch: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch: %@"
+          }
+        }
+      }
+    },
+    "DeepSearch: %lld pages read, %lld sources used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch: %lld Seiten gelesen, %lld Quellen verwendet"
+          }
+        }
+      }
+    },
+    "Formula uses unknown values: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formel verwendet unbekannte Werte: %@"
+          }
+        }
+      }
+    },
+    "Get a key from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel bei %@ holen"
+          }
+        }
+      }
+    },
+    "Invalid formula: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige Formel: %@"
+          }
+        }
+      }
+    },
+    "Model step failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modellschritt fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Parallel downloads: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallele Downloads: %lld"
+          }
+        }
+      }
+    },
+    "Ready · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit · %@"
+          }
+        }
+      }
+    },
+    "Research started (%@, up to %lld pages)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche gestartet (%@, bis zu %lld Seiten)"
+          }
+        }
+      }
+    },
+    "Round %lld: %lld searches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runde %lld: %lld Suchanfragen"
+          }
+        }
+      }
+    },
+    "Round %lld: %lld pages read, coverage per sub-question: %@ domains": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runde %lld: %lld Seiten gelesen, Abdeckung je Teilfrage: %@ Domains"
+          }
+        }
+      }
+    },
+    "Search problem: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchproblem: %@"
+          }
+        }
+      }
+    },
+    "Search: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche: %@"
+          }
+        }
+      }
+    },
+    "Searches may use my key (billed by %@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen dürfen meinen Schlüssel nutzen (Abrechnung durch %@)"
+          }
+        }
+      }
+    },
+    "Series %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihe %lld"
+          }
+        }
+      }
+    },
+    "Show all %lld rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Zeilen anzeigen"
+          }
+        }
+      }
+    },
+    "Show all %lld sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Quellen anzeigen"
+          }
+        }
+      }
+    },
+    "Show all %lld events": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Ereignisse anzeigen"
+          }
+        }
+      }
+    },
+    "Sort by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ sortieren"
+          }
+        }
+      }
+    },
+    "Split into %lld sub-questions, %lld searches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgeteilt in %lld Teilfragen, %lld Suchanfragen"
+          }
+        }
+      }
+    },
+    "This visualisation could not be shown: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Darstellung konnte nicht angezeigt werden: %@"
+          }
+        }
+      }
+    },
+    "Unknown component type \"%@\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Komponententyp „%@“"
+          }
+        }
+      }
+    },
+    "Using the web search of %@ instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stattdessen wird die Websuche von %@ verwendet."
+          }
+        }
+      }
+    },
+    "Worker Server research failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche auf dem Worker Server fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Works: %lld results from %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert: %lld Treffer von %@."
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min."
+          }
+        }
+      }
+    },
+    "%lld of %lld rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld Zeilen"
+          }
+        }
+      }
+    },
+    "%lld of %lld done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld erledigt"
+          }
+        }
+      }
+    },
+    "%lld passages contained instruction-like text; it was removed and treated as data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Textstellen enthielten anweisungsartigen Text; er wurde entfernt und als Daten behandelt"
+          }
+        }
+      }
+    },
+    "%lld more places on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weitere Orte auf der Karte"
+          }
+        }
+      }
+    },
+    "%@ · up to %lld pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · bis zu %lld Seiten"
+          }
+        }
+      }
+    },
+    "%lld follow-up searches for thin topics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Folgesuchen für dünn abgedeckte Themen"
+          }
+        }
+      }
+    },
+    "%@: rate limit reached.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Anfragelimit erreicht."
+          }
+        }
+      }
+    },
+    "%@: server error %lld.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Serverfehler %lld."
+          }
+        }
+      }
+    },
+    "%@: the API key was rejected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Der API-Schlüssel wurde abgelehnt."
+          }
+        }
+      }
+    },
+    "%@: unexpected response.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: unerwartete Antwort."
+          }
+        }
+      }
+    },
+    "%@: %lld pages read, %lld analysed, %lld sources used.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld Seiten gelesen, %lld analysiert, %lld Quellen verwendet."
+          }
+        }
+      }
+    },
+    "%lld key statements checked: %lld confirmed, %lld disputed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Kernaussagen geprüft: %lld bestätigt, %lld umstritten"
+          }
+        }
+      }
+    },
+    "%lld discovered · %lld retrieved · %lld analysed · %lld duplicates · %lld skipped (robots.txt, type) · %lld failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld entdeckt · %lld abgerufen · %lld analysiert · %lld Duplikate · %lld übersprungen (robots.txt, Typ) · %lld fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "%lld pages read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Seiten gelesen"
+          }
+        }
+      }
+    },
+    "%@: %lld sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld Quellen"
+          }
+        }
+      }
+    },
+    "%lld sources selected (%lld official or scientific) from %lld analysed pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Quellen ausgewählt (%lld offiziell oder wissenschaftlich) aus %lld analysierten Seiten"
+          }
+        }
+      }
+    },
+    "%lld tokens for planning and checking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Token für Planung und Prüfung"
+          }
+        }
+      }
+    },
+    "confirmed by %lld other sites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %lld anderen Websites bestätigt"
+          }
+        }
+      }
+    },
+    "published %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "veröffentlicht %@"
+          }
+        }
+      }
+    },
+    "retrieved %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abgerufen %@"
+          }
+        }
+      }
+    },
+    "≈ %@ left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ noch %@"
+          }
+        }
+      }
+    },
+    "Search provider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchanbieter"
           }
         }
       }

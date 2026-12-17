@@ -35,6 +35,8 @@ struct SettingsView: View {
                 }
                 SCSection {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
+                    row(String(localized: "DeepSearch"), "globe.europe.africa", .blue) { ResearchSettingsView() }
+                    row(String(localized: "Dynamic answers"), "chart.bar.xaxis", .blue) { DynamicUISettingsView() }
                         .accessibilityIdentifier("connectorsLink")
                     row(String(localized: "Prompt Intelligence"), "sparkles", .purple) { PromptIntelligenceSettingsView() }
                         .accessibilityIdentifier("promptIntelligenceLink")

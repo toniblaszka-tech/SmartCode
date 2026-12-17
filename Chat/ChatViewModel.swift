@@ -86,7 +86,7 @@ final class ChatViewModel {
     func logActivity(_ kind: ActivityEntry.Kind, _ title: String, detail: String? = nil, path: String? = nil) -> UUID {
         if kind == .update, let last = activity.last, last.kind == .update, last.title == title { return last.id }
         let entry = ActivityEntry(kind: kind, title: title, detail: detail, path: path)
-        withAnimation(.snappy) { activity.append(entry) }
+        AnimationManager.animate(.quick) { activity.append(entry) }
         if activity.count > 300 { activity.removeFirst(activity.count - 300) }
         return entry.id
     }
@@ -575,6 +575,11 @@ final class ChatViewModel {
             code, writing pages) make sure the user asked for it; the app also asks the user to confirm.
             """)
         }
+        // Dynamic UI Engine: the model may answer with native charts, tables, maps … (smartui blocks).
+        // Not for the small on-device model (limited context).
+        if app.settings.data.dynamicUIEnabled ?? true, model?.provider != .apple {
+            parts.append(DynamicUI.instructions)
+        }
         if let pluginText = app.plugins.instructions(for: lastUser) { parts.append(pluginText) }
         let instructions = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
         if !instructions.isEmpty { parts.append("User instructions:\n\(instructions)") }
@@ -639,17 +644,19 @@ final class ChatViewModel {
                 }
                 model = m
             case .deepResearch:
-                let searchModels = app.usableModels.filter { $0.capabilities.contains(.webSearch) }
-                guard !searchModels.isEmpty else {
-                    throw AIProviderError.unsupported(String(localized: "Deep Research needs OpenAI (ChatGPT or API key), an Anthropic API key or Perplexity."))
+                // DeepSearch 2.0: SmartCode researches itself, so every connected model can write the answer.
+                // The strongest reasoning model is preferred (speed bias −1).
+                let cloud = app.usableModels.filter { $0.provider != .apple && $0.provider != .perplexity }
+                let candidates = cloud.isEmpty ? app.usableModels : cloud
+                guard !candidates.isEmpty else {
+                    throw AIProviderError.unsupported(String(localized: "DeepSearch needs a connected AI model to plan the research and write the answer."))
                 }
-                // Prefer a dedicated deep-research model, then the strongest reasoning model.
                 var prefs = app.settings.routingPreferences
                 prefs.speedBias = -1
-                let plan = try await app.engine.plan(messages: history, candidates: searchModels, preferences: prefs)
-                model = searchModels.first { $0.slug.contains("deep-research") } ?? plan.decision.model
+                let plan = try await app.engine.plan(messages: history, candidates: candidates, preferences: prefs)
+                model = plan.decision.model
                 decision = plan.decision
-                lastRoutingExplanation = String(localized: "Deep Research with web search.")
+                lastRoutingExplanation = String(localized: "DeepSearch: SmartCode searches and checks sources, then the model writes the answer.")
             default:
                 // Only models that can read this message's attachments (images, PDFs).
                 let lastParts = history.last { $0.role == .user }?.parts ?? []
@@ -721,11 +728,44 @@ final class ChatViewModel {
         try? context.save()
 
         let deep = selection == .deepResearch && !continuing
+        var providerWebSearch = false
+        if deep {
+            let question = thread.sortedMessages.last(where: { $0.role == .user })?.text ?? ""
+            let researchContext = history.dropLast().suffix(4).map { "\($0.role.rawValue): \($0.text.prefix(600))" }.joined(separator: "\n")
+            switch await runResearch(thread: thread, reply: reply, model: model, question: question, context: researchContext) {
+            case .evidence(let brief):
+                if let index = history.lastIndex(where: { $0.role == .user }) {
+                    let original = history[index]
+                    history[index] = ChatMessage(id: original.id, role: .user, parts: [.text(original.text + "\n\n" + brief)]
+                                                 + original.parts.filter { if case .text = $0 { return false } else { return true } },
+                                                 createdAt: original.createdAt)
+                }
+            case .unavailable(let reason):
+                // No search source at all: fall back to the model's own web search, if it has one.
+                providerWebSearch = model.capabilities.contains(.webSearch)
+                notice = reason + (providerWebSearch ? " " + String(localized: "Using the web search of \(model.provider.displayName) instead.") : "")
+                if !providerWebSearch {
+                    reply.isComplete = true
+                    reply.errorMessage = reason
+                    try? context.save()
+                    return
+                }
+            case .stopped:
+                reply.isComplete = true
+                reply.errorMessage = String(localized: "Stopped")
+                reply.activity = activity
+                try? context.save()
+                return
+            }
+            statusText = String(localized: "Writing the answer")
+        }
         let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
         var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
         if deep {
-            prompt += "\n\nDeep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
+            prompt += "\n\n" + (providerWebSearch
+                ? "Deep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
+                : ResearchPrompts.synthesisInstructions)
         }
         var effort: ReasoningEffort?
         if model.capabilities.contains(.reasoning) {
@@ -735,8 +775,8 @@ final class ChatViewModel {
                                   maxOutputTokens: max(deep ? 16_000 : 8_000, effort?.outputTokenBudget ?? 0),
                                   reasoningEffort: effort,
                                   tools: tools,
-                                  webSearch: deep)
-        var report = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: deep)
+                                  webSearch: providerWebSearch)
+        var report = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: providerWebSearch)
         if let opt = thread.sortedMessages.last(where: { $0.role == .user })?.promptOptimization, opt.outcome != .skipped {
             report.promptOptimizer = opt.modelName
         }
@@ -854,6 +894,13 @@ final class ChatViewModel {
                 logActivity(.update, String(localized: "Done in \(Int(Date().timeIntervalSince(started))) s"))
             }
             reply.activity = activity
+            if var research = reply.research, research.isRunning {
+                research.phase = .done
+                research.finishedAt = Date()
+                research.activeAgents = []
+                research.log(.synthesis, String(localized: "Answer written by \(finalModel.displayName)"))
+                reply.researchRaw = research.encoded()
+            }
             reply.isComplete = true
             reply.interruptedAt = nil
             reply.modelName = finalModel.displayName
@@ -878,8 +925,97 @@ final class ChatViewModel {
             } else {
                 markFailed(reply, error: error)
             }
+            if var research = reply.research, research.isRunning {
+                research.phase = .failed
+                research.finishedAt = Date()
+                research.activeAgents = []
+                reply.researchRaw = research.encoded()
+            }
             try? context.save()
         }
+    }
+
+    // MARK: DeepSearch 2.0
+
+    enum ResearchOutcome { case evidence(String), unavailable(String), stopped }
+
+    /// Pause/cancel switch of the running research (shown in the live card).
+    var researchControl: ResearchControl?
+    private var researchFinished = true
+
+    var researchActions: ResearchActions {
+        ResearchActions(pause: { [weak self] in Task { await self?.researchControl?.pause() } },
+                        resume: { [weak self] in Task { await self?.researchControl?.resume() } },
+                        cancel: { [weak self] in Task { await self?.researchControl?.cancel() } })
+    }
+
+    private func runResearch(thread: ChatThread, reply: StoredMessage, model: AIModel, question: String, context contextText: String) async -> ResearchOutcome {
+        let settings = app.settings.data
+        let providers = await ResearchService.providers(settings: settings, credentials: app.credentials)
+        let serverAvailable = (settings.researchUseServer ?? true) && app.worker.supportsResearch
+        var mode = settings.researchMode
+        var reason: String?
+        if mode == .auto {
+            let auto = ResearchPrompts.autoMode(for: question, serverAvailable: serverAvailable)
+            mode = auto.mode
+            reason = auto.reason
+        }
+        var limits = settings.researchLimits(for: mode)
+        let useServer = serverAvailable && mode.prefersServer
+        var note: String?
+        if useServer, let cap = app.worker.health?.researchMaxPages { limits.maxPages = min(limits.maxPages, cap) }
+        if !useServer && mode == .ultra {
+            limits.maxPages = min(limits.maxPages, 1_000)
+            note = String(localized: "Ultra DeepSearch with more than 1,000 pages runs on a Worker Server. Without one, this research is limited to 1,000 pages on the iPhone.")
+        }
+        guard !providers.isEmpty || useServer else {
+            return .unavailable(String(localized: "DeepSearch has no search source: turn on public databases or add a search API in Settings › DeepSearch."))
+        }
+        if !useServer && !ResearchService.hasGeneralWebSearch(providers) {
+            note = (note.map { $0 + " " } ?? "") + String(localized: "Only public databases (Wikipedia, OpenAlex) were searched. Add a search API (Brave, Tavily or SearXNG) in Settings › DeepSearch to search the whole web.")
+        }
+
+        let languages = ResearchService.languages(for: question)
+        let control = ResearchControl()
+        researchControl = control
+        researchFinished = false
+        defer { researchControl = nil }
+        let embedder = NLSentenceEmbedder(language: languages.first ?? "en")
+        let config = ResearchConfiguration(mode: mode, limits: limits, languages: languages,
+                                           followLinks: settings.researchFollowLinks ?? true,
+                                           maxConcurrentFetches: max(2, min(12, settings.researchConcurrency ?? 6)))
+        let llm = AppResearchLLM(model: model, engine: app.engine, limits: settings.costLimits, projectID: thread.projectID)
+        logActivity(.update, String(localized: "DeepSearch: \(mode.title)"), detail: reason)
+        statusText = ResearchPhase.planning.title
+        let finalNote = note
+        let engine = ResearchEngine(
+            question: question, context: contextText, providers: providers,
+            fetcher: HTTPPageFetcher(transport: ResearchService.transport), llm: llm, pdf: PDFKitTextExtractor(),
+            embedder: embedder.isAvailable ? embedder : nil, cache: DiskResearchCache.shared,
+            remote: useServer ? WorkerResearchCrawler(client: app.worker) : nil, control: control, config: config,
+            onProgress: { [weak self, weak reply] p in
+                Task { @MainActor in
+                    guard let self, !self.researchFinished, let reply, reply.isAlive else { return }
+                    var p = p
+                    if p.note == nil { p.note = finalNote }
+                    reply.researchRaw = p.encoded()
+                    self.statusText = p.phase.title
+                }
+            })
+        let result = await engine.run()
+        researchFinished = true
+        var progress = result.progress
+        if let note, progress.note == nil { progress.note = note }
+        reply.researchRaw = progress.encoded()
+        try? context.save()
+        if progress.phase == .cancelled || Task.isCancelled { return .stopped }
+        logActivity(.update, String(localized: "DeepSearch: \(progress.fetched) pages read, \(progress.used) sources used"),
+                    detail: progress.sources.prefix(30).map { "[S\($0.id)] \($0.url)" }.joined(separator: "\n"))
+        guard !result.passages.isEmpty else {
+            return .evidence(String(localized: "Research brief: no usable sources were found for this question. Say so plainly, explain what could not be verified and do not invent facts."))
+        }
+        let budget = min(300_000, max(24_000, (model.contextWindow ?? 32_000) * 2))
+        return .evidence(ResearchPrompts.brief(question: question, progress: progress, passages: result.passages, budgetCharacters: budget))
     }
 
     private func makeReport(model: AIModel, history: [ChatMessage], prompt: String, tools: [ToolDefinition], webSearch: Bool) -> SendReport {

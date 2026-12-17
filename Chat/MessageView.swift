@@ -96,20 +96,31 @@ struct MessageView: View {
 
     private var assistantBlock: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            let research = message.research
+            if let research {
+                // DeepSearch: live progress while it runs, then a compact summary with details.
+                ResearchCard(progress: research, answerText: message.text, live: !message.isComplete)
+                    .transition(AnimationManager.appearTransition)
+            }
             // While the answer is still empty, the chat's "AI is working…" row shows the status.
             if !message.text.isEmpty {
-                MarkdownView(text: message.text, streaming: !message.isComplete)
+                MarkdownView(text: research.map { ResearchCitations.linkify(message.text, sources: $0.sources) } ?? message.text,
+                             streaming: !message.isComplete)
                     .fontDesign(readingSerif ? .serif : .default)
+                if message.isComplete, let research, !research.sources.isEmpty {
+                    ResearchSourcesView(progress: research)
+                        .transition(AnimationManager.appearTransition)
+                }
                 if message.isComplete {
                     let files = ProjectExport.files(in: message.text)
                     if let project, !files.isEmpty {
                         // Project chat: changes to review and accept one by one.
                         ProjectChangesCard(text: message.text, project: project)
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                            .transition(AnimationManager.appearTransition)
                     }
                     if !files.isEmpty {
                         GeneratedFilesView(files: files)
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                            .transition(AnimationManager.appearTransition)
                     }
                     let steps = message.activity
                     if steps.count >= 2 {
@@ -145,10 +156,10 @@ struct MessageView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .buttonStyle(.plain)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(AnimationManager.appearTransition)
             }
         }
-        .animation(.easeOut(duration: 0.25), value: message.isComplete)
+        .motion(.appear, value: message.isComplete)
         .sheet(isPresented: $showSummary) {
             ActivitySummaryView(entries: { message.activity }, answerText: { message.text })
         }

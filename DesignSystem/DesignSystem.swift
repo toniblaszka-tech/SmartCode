@@ -70,11 +70,7 @@ enum DS {
         static let codeSmall = Font.system(size: 12, weight: .medium, design: .monospaced)
     }
 
-    enum Motion {
-        /// Native spring used for drawers, tabs and panels.
-        static let spring = Animation.spring(response: 0.38, dampingFraction: 0.86)
-        static let quick = Animation.snappy(duration: 0.22)
-    }
+    // Motion tokens live in AnimationManager (DS.Motion is an alias there).
 }
 
 /// Round icon button on glass (sidebar, settings, toolbar-like controls).
@@ -121,7 +117,7 @@ struct PressableStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .motion(.quick, value: configuration.isPressed)
     }
 }
 
@@ -137,7 +133,7 @@ struct PrimaryPillButtonStyle: ButtonStyle {
             .background(Capsule().fill(Color.primary))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .motion(.quick, value: configuration.isPressed)
     }
 }
 
@@ -159,6 +155,8 @@ enum Haptics {
     static var enabled = true
     static func tap() { guard enabled else { return }; UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func success() { guard enabled else { return }; UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    /// Very light tick for scrubbing through charts and pickers.
+    static func selection() { guard enabled else { return }; UISelectionFeedbackGenerator().selectionChanged() }
     static func warning() { guard enabled else { return }; UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
 

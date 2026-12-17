@@ -8,6 +8,7 @@ import { BullJobQueue, RedisEventBus, createRedis, startBullWorker } from "./que
 import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
 import { SandboxRunner } from "./sandbox.js";
+import { providersFromEnv } from "./research.js";
 
 async function main() {
   const config = loadConfig();
@@ -43,6 +44,10 @@ async function main() {
       config, store, bus, sandbox,
       llmKeys: { anthropic: config.ANTHROPIC_API_KEY, openai: config.OPENAI_API_KEY },
       isCancelled: (id) => bus.isCancelled(id),
+      isPaused: (id) => bus.isPaused(id),
+      research: config.RESEARCH_ENABLED === "true"
+        ? { providers: providersFromEnv(config), concurrency: config.RESEARCH_CONCURRENCY, maxPages: config.RESEARCH_MAX_PAGES }
+        : undefined,
     }, registry);
     const worker = startBullWorker(createRedis(config.REDIS_URL!), config.WORKER_CONCURRENCY, (id) => processJob(id));
     worker.on("failed", (job, err) => console.error(`job ${job?.id} failed: ${err.message}`));

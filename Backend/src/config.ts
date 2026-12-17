@@ -28,6 +28,13 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   LLM_DAILY_BUDGET_USD: z.coerce.number().min(0).default(0),
+  /** DeepSearch: official search APIs (billed to the key owner). Wikipedia + OpenAlex work without keys. */
+  BRAVE_API_KEY: z.string().optional(),
+  TAVILY_API_KEY: z.string().optional(),
+  SEARXNG_URL: z.string().url().optional(),
+  RESEARCH_ENABLED: z.enum(["true", "false"]).default("true"),
+  RESEARCH_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(10_000),
+  RESEARCH_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(16),
 });
 
 export type Config = z.infer<typeof schema> & {

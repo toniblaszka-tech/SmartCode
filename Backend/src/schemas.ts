@@ -30,14 +30,28 @@ export const llmCompletePayload = z.object({
   maxCostUSD: z.number().min(0).max(100).default(1),
 });
 
+export const researchCrawlPayload = z.object({
+  question: z.string().min(1).max(8_000),
+  subQuestions: z.array(z.string().max(500)).max(12).default([]),
+  queries: z.array(z.object({ text: z.string().min(1).max(400), language: z.string().max(12).nullish() })).min(1).max(60),
+  maxPages: z.number().int().min(1).max(10_000).default(1_000),
+  maxSeconds: z.number().int().min(10).max(4 * 3600).default(1_200),
+  maxRounds: z.number().int().min(1).max(8).default(4),
+  linkDepth: z.number().int().min(0).max(4).default(2),
+  minDomains: z.number().int().min(1).max(20).default(4),
+  searchPagesPerQuery: z.number().int().min(1).max(10).default(3),
+});
+
 export const createJobBody = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sandbox.exec"), payload: sandboxExecPayload }),
   z.object({ type: z.literal("llm.complete"), payload: llmCompletePayload }),
+  z.object({ type: z.literal("research.crawl"), payload: researchCrawlPayload }),
 ]);
 
 export type CreateJob = z.infer<typeof createJobBody>;
 export type SandboxExecPayload = z.infer<typeof sandboxExecPayload>;
 export type LlmCompletePayload = z.infer<typeof llmCompletePayload>;
+export type ResearchCrawlPayload = z.infer<typeof researchCrawlPayload>;
 export type JobType = CreateJob["type"];
 
 export type JobStatus = "waiting" | "active" | "completed" | "failed" | "cancelled";

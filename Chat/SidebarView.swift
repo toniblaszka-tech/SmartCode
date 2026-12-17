@@ -50,7 +50,7 @@ struct SidebarView: View {
                     ForEach(recents.prefix(limit)) { threadRow($0) }
                     if recents.count > 8 && search.isEmpty {
                         Button {
-                            withAnimation(DS.Motion.spring) { showAllChats.toggle() }
+                            AnimationManager.animate(.expand) { showAllChats.toggle() }
                         } label: {
                             Text(showAllChats ? String(localized: "Show less") : String(localized: "Show all \(recents.count) chats"))
                                 .font(DS.Typo.label)
@@ -136,7 +136,7 @@ struct SidebarView: View {
             }
             if archivedCount > 0 {
                 Button {
-                    withAnimation(DS.Motion.spring) { showArchived.toggle() }
+                    AnimationManager.animate(.expand) { showArchived.toggle() }
                     Haptics.tap()
                 } label: {
                     HStack(spacing: 14) {

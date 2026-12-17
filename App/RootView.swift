@@ -19,7 +19,7 @@ struct RootView: View {
                         .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
                 } detail: {
                     DetailRouter(toggleSidebar: {
-                        withAnimation { columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly }
+                        withAnimation(AnimationManager.animation(.drawer)) { columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly }
                     })
                 }
             } else {
@@ -38,7 +38,7 @@ struct RootView: View {
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
-                    .animation(.snappy(duration: 0.25), value: keyboardVisible)
+                    .motion(.resize, value: keyboardVisible)
                 }
             }
 
@@ -91,7 +91,7 @@ struct DetailRouter: View {
         }
         // Tab switches cross-fade (driven by the tab bar's spring).
         .id(tabKey)
-        .transition(.opacity.combined(with: .scale(scale: 0.995)))
+        .transition(AnimationManager.tabTransition)
     }
 
     private var tabKey: String {
@@ -245,7 +245,7 @@ struct LockView: View {
 
     private func unlock() async {
         if await BiometricLock.authenticate(reason: String(localized: "Unlock SmartCode")) {
-            withAnimation { app.isLocked = false }
+            withAnimation(AnimationManager.animation(.page)) { app.isLocked = false }
         }
     }
 }
@@ -285,14 +285,15 @@ struct BottomTabBar: View {
                 let active = isActive(tab)
                 Button {
                     guard !active else { return }
-                    Haptics.tap()
-                    withAnimation(DS.Motion.spring) { selection = tab.destination }
+                    Haptics.selection()
+                    AnimationManager.animate(.tab) { selection = tab.destination }
                 } label: {
                     Image(systemName: filledIcon(tab, active))
                         .font(.system(size: 19, weight: .regular))
                         .symbolRenderingMode(.monochrome)
                         .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(active ? Color.primary : theme.textSecondary)
+                        .scaleEffect(active ? 1.0 : 0.94)
                         .frame(width: 66, height: 42)
                         .background {
                             if active {
@@ -313,6 +314,7 @@ struct BottomTabBar: View {
         .padding(.horizontal, 14)
         .padding(.top, 6)
         .padding(.bottom, 2)
+        .motion(.tab, value: selection)
     }
 
     /// Filled variant for the active tab where SF Symbols has one.

@@ -1,7 +1,8 @@
 import type { Config } from "./config.js";
 import type { JobStore } from "./store.js";
 import type { EventBus } from "./queue.js";
-import { llmCompletePayload, sandboxExecPayload } from "./schemas.js";
+import { llmCompletePayload, researchCrawlPayload, sandboxExecPayload } from "./schemas.js";
+import { runCrawl, safeFetch, type SearchProvider, type FetchResult } from "./research.js";
 import { complete, estimateCost, estimateInputTokens, type LlmKeys } from "./llm.js";
 import type { SandboxRunner } from "./sandbox.js";
 import { redact } from "./security.js";
@@ -14,6 +15,16 @@ export interface ProcessorDeps {
   llmKeys: LlmKeys;
   llm?: typeof complete;
   isCancelled?: (id: string) => Promise<boolean>;
+  isPaused?: (id: string) => Promise<boolean>;
+  /** DeepSearch crawler (job type research.crawl); undefined = disabled on this server. */
+  research?: {
+    providers: SearchProvider[];
+    concurrency: number;
+    maxPages: number;
+    minHostIntervalMs?: number;
+    fetchPage?: (url: string, signal: AbortSignal) => Promise<FetchResult>;
+    sleep?: (ms: number) => Promise<void>;
+  };
 }
 
 /** Tracks running jobs so cancel requests can abort them. */
@@ -79,6 +90,27 @@ export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
         await deps.store.update(id, { progress: 0.1 });
         const r = await (deps.llm ?? complete)(payload, deps.llmKeys, controller.signal);
         await deps.store.recordLlmCost(id, r.estimatedCostUSD);
+        result = r;
+      } else if (job.type === "research.crawl") {
+        if (!deps.research) throw new Error("DeepSearch is disabled on this server");
+        const payload = researchCrawlPayload.parse(job.payload);
+        payload.maxPages = Math.min(payload.maxPages, deps.research.maxPages);
+        const isPaused = deps.isPaused;
+        // Progress events carry only real counters from the crawler.
+        let lastProgress = 0;
+        const r = await runCrawl(payload, {
+          providers: deps.research.providers,
+          fetchPage: deps.research.fetchPage ?? ((url, signal) => safeFetch(url, signal)),
+          concurrency: deps.research.concurrency,
+          minHostIntervalMs: deps.research.minHostIntervalMs ?? 1000,
+          isPaused: isPaused ? () => isPaused(id) : undefined,
+          sleep: deps.research.sleep,
+        }, controller.signal, (p) => {
+          void emit(id, "research", p);
+          const fraction = Math.min(0.99, p.fetched / Math.max(1, payload.maxPages));
+          if (fraction - lastProgress >= 0.01) { lastProgress = fraction; void deps.store.update(id, { progress: fraction }); }
+        });
+        if (controller.signal.aborted) throw new Error("cancelled");
         result = r;
       } else {
         throw new Error(`Unknown job type ${(job as { type: string }).type}`);

@@ -64,6 +64,22 @@ struct SettingsData: Codable, Equatable {
     var notificationsEnabled = false
     // Security
     var faceIDEnabled = false
+    // Dynamic UI (charts, tables … in answers). nil = on.
+    var dynamicUIEnabled: Bool? = nil
+    // DeepSearch (all optional so older saved settings still decode)
+    var researchModeRaw: String? = nil
+    var researchProvider: String? = nil
+    var researchSearXNGURL: String? = nil
+    /// Explicit consent that searches with the user's Brave/Tavily key are billed by that provider.
+    var researchPaidSearchApproved: Bool? = nil
+    var researchPublicDatabases: Bool? = nil
+    var researchUseServer: Bool? = nil
+    var researchFollowLinks: Bool? = nil
+    var researchMaxMinutes: Int? = nil
+    var researchMaxPages: [String: Int]? = nil
+    var researchMaxTokens: Int? = nil
+    var researchMaxCostUSD: Double? = nil
+    var researchConcurrency: Int? = nil
     // Advanced
     var workerServerURL = ""
     var developerMode = false

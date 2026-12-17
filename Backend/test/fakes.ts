@@ -54,5 +54,9 @@ export class MemoryBus implements EventBus {
   }
   async requestCancel(id: string) { this.cancelled.push(id); this.cancelListeners.forEach((l) => l(id)); }
   onCancel(l: (id: string) => void) { this.cancelListeners.push(l); }
+  paused = new Set<string>();
+  async setPaused(id: string, p: boolean) { if (p) this.paused.add(id); else this.paused.delete(id); }
+  async isPaused(id: string) { return this.paused.has(id); }
+  async isCancelled(id: string) { return this.cancelled.includes(id); }
   async close() {}
 }

@@ -23,6 +23,9 @@ export interface EventBus {
   subscribe(jobId: string, listener: (event: unknown) => void): () => void;
   requestCancel(jobId: string): Promise<void>;
   onCancel(listener: (jobId: string) => void): void;
+  /** Pause/resume (DeepSearch); jobs poll `isPaused`. */
+  setPaused(jobId: string, paused: boolean): Promise<void>;
+  isPaused(jobId: string): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -105,6 +108,13 @@ export class RedisEventBus implements EventBus {
   onCancel(listener: (jobId: string) => void) { this.cancelListeners.push(listener); }
 
   async isCancelled(jobId: string) { return (await this.pub.get(`smartcode:cancelled:${jobId}`)) === "1"; }
+
+  async setPaused(jobId: string, paused: boolean) {
+    if (paused) await this.pub.set(`smartcode:paused:${jobId}`, "1", "EX", 6 * 3600);
+    else await this.pub.del(`smartcode:paused:${jobId}`);
+  }
+
+  async isPaused(jobId: string) { return (await this.pub.get(`smartcode:paused:${jobId}`)) === "1"; }
 
   async close() { await this.sub.quit(); }
 }

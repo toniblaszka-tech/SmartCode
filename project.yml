@@ -34,6 +34,8 @@ targets:
       - Agents
       - Authentication/OAuth
       - Connectors
+      - DynamicUI
+      - Research
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.kit

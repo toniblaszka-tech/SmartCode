@@ -132,7 +132,7 @@ final class AppState {
 
     func openThread(_ id: UUID?) {
         // New chat / other chat: a quick cross-fade instead of a hard cut.
-        withAnimation(DS.Motion.quick) {
+        withAnimation(AnimationManager.animation(.page)) {
             selectedThreadID = id
             chatSessionID = UUID()
             sidebarDestination = .chats
