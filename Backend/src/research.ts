@@ -34,6 +34,7 @@ export interface CrawlProgress {
   current: string[];
   step?: string;
   providers: string[];
+  providerStatus?: ProviderStatus[];
 }
 
 export interface CrawlDocument {
@@ -50,9 +51,14 @@ export interface CrawlResult { documents: CrawlDocument[]; progress: CrawlProgre
 
 export interface SearchHit { url: string; title: string; snippet: string; rank: number }
 
+export type ProviderState = "waiting" | "ok" | "noResults" | "invalidKey" | "rateLimited" | "networkError" | "timeout" | "serverError" | "badResponse";
+
+export interface ProviderStatus { id: string; name: string; state: ProviderState; queries: number; hits: number; lastHTTPStatus?: number; lastError?: string }
+
 export interface SearchProvider {
   id: string;
   name: string;
+  role?: "web" | "reference" | "scholarly" | "archive";
   maxPage: number;
   minIntervalMs: number;
   search(query: string, language: string | undefined, page: number, signal: AbortSignal): Promise<SearchHit[]>;
@@ -94,6 +100,26 @@ export function tokens(text: string): string[] {
     if (raw.length >= 2 && raw.length <= 40 && !STOPWORDS.has(raw)) out.push(normalizeTerm(raw));
   }
   return out;
+}
+
+const QUESTION_WORDS = new Set(("wann wo wie was wer warum wieso weshalb welche welcher welches when where how what who why which bitte please " +
+  "erkläre explain zeige show finde find suche search gibt gab viel viele much many infos informationen information über about mir me tell sag kannst can").split(" "));
+
+/** Search keywords in original spelling: stopwords/question words removed, names, years and long words preferred. */
+export function keywords(text: string, max: number): string[] {
+  const seen = new Set<string>();
+  const words: { i: number; w: string; weight: number }[] = [];
+  text.split(/[^\p{L}\p{N}'’-]+/u).forEach((raw, i) => {
+    const w = raw.replace(/^[-'’]+|[-'’]+$/g, "");
+    const lower = w.toLowerCase();
+    if (w.length < 2 || STOPWORDS.has(lower) || QUESTION_WORDS.has(lower) || seen.has(lower)) return;
+    seen.add(lower);
+    let weight = Math.min(w.length, 12) / 12;
+    if (i > 0 && /^\p{Lu}/u.test(w)) weight += 0.6;
+    if (/^\d{4}$/.test(w)) weight += 0.8;
+    words.push({ i, w, weight });
+  });
+  return words.sort((a, b) => b.weight - a.weight).slice(0, max).sort((a, b) => a.i - b.i).map((x) => x.w);
 }
 
 export function coverage(query: string[], terms: string[]): number {
@@ -300,7 +326,7 @@ export function extractHtml(rawHtml: string, baseUrl: string): Extracted {
   if (stripTags(best).length > 600) body = best;
   const text = decodeEntities(stripTags(body.replace(/<\/?(p|div|br|li|h[1-6]|tr|section|article|blockquote|pre|table|ul|ol|dd|dt|figcaption|main|hr)\b[^>]*>/gi, "\n")))
     .split("\n").map((l) => l.replace(/[ \t\r\u00a0]+/g, " ").trim())
-    .filter((l) => { const w = l.split(" ").filter(Boolean).length; return w >= 6 || (w >= 3 && /[.:!?]$/.test(l)); })
+    .filter((l) => { const w = l.split(" ").filter(Boolean).length; return w >= 5 || (w >= 3 && /[.:!?;)]$/.test(l)); })
     .join("\n").slice(0, 250_000);
   return { title: title || new URL(baseUrl).hostname, text, published, language, links };
 }
@@ -327,7 +353,8 @@ export class RobotsRules {
       else if (field === "crawl-delay") { cur.hasRules = true; const d = Number(value); if (Number.isFinite(d)) cur.delay = d; }
     }
     if (cur.agents.length) groups.push(cur);
-    const specific = groups.filter((g) => g.agents.some((a) => a && a !== "*" && "smartcoderesearch".includes(a)));
+    // RFC 9309: match our product token, not arbitrary substrings such as "search".
+    const specific = groups.filter((g) => g.agents.some((a) => a === "smartcoderesearch" || a === "smartcode" || a.startsWith("smartcoderesearch/")));
     const chosen = specific.length ? specific : groups.filter((g) => g.agents.includes("*"));
     if (!chosen.length) return RobotsRules.allowAll;
     const delays = chosen.map((g) => g.delay).filter((d): d is number => d !== undefined);
@@ -398,12 +425,24 @@ export async function safeFetch(url: string, signal: AbortSignal, maxBytes = 6 *
 
 // ---------------------------------------------------------------- search providers
 
+export class SearchFailure extends Error {
+  constructor(public state: ProviderState, message: string, public status?: number, public retryAfter?: number) { super(message); }
+  get fatal() { return this.state === "invalidKey"; }
+}
+
 async function getJson(url: string, init: RequestInit, signal: AbortSignal): Promise<Record<string, unknown>> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
-  if (res.status === 401 || res.status === 403) throw Object.assign(new Error("search API key rejected"), { fatal: true });
-  if (res.status === 429) throw Object.assign(new Error("search rate limit"), { retryAfter: Number(res.headers.get("retry-after")) || 2 });
-  if (!res.ok) throw new Error(`search error ${res.status}`);
-  return (await res.json()) as Record<string, unknown>;
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
+  } catch (e) {
+    if (signal.aborted) throw e;
+    const name = (e as { name?: string }).name;
+    throw new SearchFailure(name === "TimeoutError" ? "timeout" : "networkError", name === "TimeoutError" ? "timeout" : `network error (${(e as Error).message})`);
+  }
+  if (res.status === 401 || res.status === 403) throw new SearchFailure("invalidKey", "search API key rejected", res.status);
+  if (res.status === 429) throw new SearchFailure("rateLimited", "search rate limit", 429, Number(res.headers.get("retry-after")) || 2);
+  if (!res.ok) throw new SearchFailure("serverError", `search error ${res.status}`, res.status);
+  try { return (await res.json()) as Record<string, unknown>; } catch { throw new SearchFailure("badResponse", "invalid JSON", res.status); }
 }
 
 type Item = Record<string, unknown>;
@@ -411,7 +450,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export function braveProvider(key: string): SearchProvider {
   return {
-    id: "brave", name: "Brave Search", maxPage: 9, minIntervalMs: 1100,
+    id: "brave", name: "Brave Search", role: "web", maxPage: 9, minIntervalMs: 1100,
     async search(q, lang, page, signal) {
       const u = new URL("https://api.search.brave.com/res/v1/web/search");
       u.searchParams.set("q", q.slice(0, 380)); u.searchParams.set("count", "20"); u.searchParams.set("offset", String(page));
@@ -425,7 +464,7 @@ export function braveProvider(key: string): SearchProvider {
 
 export function tavilyProvider(key: string): SearchProvider {
   return {
-    id: "tavily", name: "Tavily", maxPage: 0, minIntervalMs: 300,
+    id: "tavily", name: "Tavily", role: "web", maxPage: 0, minIntervalMs: 300,
     async search(q, _lang, page, signal) {
       if (page > 0) return [];
       const j = await getJson("https://api.tavily.com/search", {
@@ -439,7 +478,7 @@ export function tavilyProvider(key: string): SearchProvider {
 
 export function searxngProvider(base: string): SearchProvider {
   return {
-    id: "searxng", name: "SearXNG", maxPage: 4, minIntervalMs: 500,
+    id: "searxng", name: "SearXNG", role: "web", maxPage: 4, minIntervalMs: 500,
     async search(q, lang, page, signal) {
       const u = new URL("search", base.endsWith("/") ? base : base + "/");
       u.searchParams.set("q", q); u.searchParams.set("format", "json"); u.searchParams.set("pageno", String(page + 1));
@@ -451,22 +490,54 @@ export function searxngProvider(base: string): SearchProvider {
 }
 
 export function wikipediaProvider(): SearchProvider {
+  const run = async (q: string, l: string, page: number, signal: AbortSignal): Promise<SearchHit[]> => {
+    const u = new URL(`https://${l}.wikipedia.org/w/api.php`);
+    for (const [k, v] of Object.entries({ action: "query", list: "search", srsearch: q.slice(0, 300), srlimit: "10", sroffset: String(page * 10), format: "json", utf8: "1" })) u.searchParams.set(k, v);
+    const j = await getJson(u.toString(), { headers: { "user-agent": USER_AGENT } }, signal);
+    const results = ((j.query as Item | undefined)?.search as Item[] | undefined) ?? [];
+    return results.map((r, i) => ({ url: `https://${l}.wikipedia.org/wiki/${encodeURIComponent(str(r.title).replace(/ /g, "_"))}`, title: str(r.title), snippet: clean(stripTags(str(r.snippet))), rank: page * 10 + i }));
+  };
   return {
-    id: "wikipedia", name: "Wikipedia", maxPage: 2, minIntervalMs: 200,
+    id: "wikipedia", name: "Wikipedia", role: "reference", maxPage: 2, minIntervalMs: 200,
+    // MediaWiki needs every word to match: use keywords and relax step by step.
     async search(q, lang, page, signal) {
       const l = lang && /^[a-z]{2}$/.test(lang) ? lang : "en";
-      const u = new URL(`https://${l}.wikipedia.org/w/api.php`);
-      for (const [k, v] of Object.entries({ action: "query", list: "search", srsearch: q.slice(0, 300), srlimit: "10", sroffset: String(page * 10), format: "json", utf8: "1" })) u.searchParams.set(k, v);
+      const words = keywords(q, 8);
+      const attempts = [words.join(" ")];
+      if (words.length > 4) attempts.push(words.slice(0, 4).join(" "));
+      if (words.length > 2) attempts.push(words.slice(0, 2).join(" "));
+      if (!attempts[0]) attempts.splice(0, 1, q.slice(0, 200));
+      for (const a of attempts) {
+        const hits = await run(a, l, page, signal);
+        if (hits.length || page > 0) return hits;
+      }
+      return [];
+    },
+  };
+}
+
+export function internetArchiveProvider(): SearchProvider {
+  return {
+    id: "internetarchive", name: "Internet Archive", role: "archive", maxPage: 1, minIntervalMs: 300,
+    async search(q, _lang, page, signal) {
+      const words = keywords(q, 5);
+      if (!words.length) return [];
+      const u = new URL("https://archive.org/advancedsearch.php");
+      u.searchParams.set("q", `${words.join(" AND ")} AND mediatype:(texts)`);
+      for (const f of ["identifier", "title", "date", "description"]) u.searchParams.append("fl[]", f);
+      u.searchParams.set("rows", "15"); u.searchParams.set("page", String(page + 1)); u.searchParams.set("output", "json");
       const j = await getJson(u.toString(), { headers: { "user-agent": USER_AGENT } }, signal);
-      const results = ((j.query as Item | undefined)?.search as Item[] | undefined) ?? [];
-      return results.map((r, i) => ({ url: `https://${l}.wikipedia.org/wiki/${encodeURIComponent(str(r.title).replace(/ /g, "_"))}`, title: str(r.title), snippet: clean(stripTags(str(r.snippet))), rank: page * 10 + i }));
+      const docs = ((j.response as Item | undefined)?.docs as Item[] | undefined) ?? [];
+      return docs.map((d, i) => ({ url: `https://archive.org/details/${encodeURIComponent(str(d.identifier))}`, title: str(d.title) || str(d.identifier),
+        snippet: clean(stripTags(Array.isArray(d.description) ? str(d.description[0]) : str(d.description))).slice(0, 300), rank: page * 15 + i }))
+        .filter((h) => !h.url.endsWith("/details/"));
     },
   };
 }
 
 export function openAlexProvider(): SearchProvider {
   return {
-    id: "openalex", name: "OpenAlex", maxPage: 3, minIntervalMs: 200,
+    id: "openalex", name: "OpenAlex", role: "scholarly", maxPage: 3, minIntervalMs: 200,
     async search(q, _lang, page, signal) {
       const u = new URL("https://api.openalex.org/works");
       for (const [k, v] of Object.entries({ search: q.slice(0, 300), "per-page": "15", page: String(page + 1), filter: "is_oa:true", select: "display_name,publication_date,open_access,doi,primary_location" })) u.searchParams.set(k, v);
@@ -485,7 +556,7 @@ export function providersFromEnv(env: { BRAVE_API_KEY?: string; TAVILY_API_KEY?:
   if (env.BRAVE_API_KEY) list.push(braveProvider(env.BRAVE_API_KEY));
   if (env.TAVILY_API_KEY) list.push(tavilyProvider(env.TAVILY_API_KEY));
   if (env.SEARXNG_URL) list.push(searxngProvider(env.SEARXNG_URL));
-  list.push(wikipediaProvider(), openAlexProvider());
+  list.push(wikipediaProvider(), openAlexProvider(), internetArchiveProvider());
   return list;
 }
 
@@ -498,13 +569,13 @@ export async function runCrawl(payload: CrawlPayload, deps: CrawlDeps, signal: A
   const sleep = deps.sleep ?? sleepReal;
   const deadline = Date.now() + payload.maxSeconds * 1000;
   const progress: CrawlProgress = { phase: "searching", discovered: 0, fetched: 0, failed: 0, skipped: 0, duplicates: 0, analyzed: 0, queries: 0,
-    activeWorkers: 0, current: [], providers: deps.providers.map((p) => p.name) };
+    activeWorkers: 0, current: [], providers: deps.providers.map((p) => p.name), providerStatus: [] };
   let lastEmit = 0;
   const emit = (force = false, step?: string) => {
     const now = Date.now();
     if (!force && !step && now - lastEmit < 400) return;
     lastEmit = now;
-    onProgress({ ...progress, current: [...progress.current], step });
+    onProgress({ ...progress, current: [...progress.current], providerStatus: progress.providerStatus?.map((x) => ({ ...x })), step });
   };
 
   const queryTerms = tokens(payload.question + " " + payload.subQuestions.join(" "));
@@ -543,36 +614,94 @@ export async function runCrawl(payload: CrawlPayload, deps: CrawlDeps, signal: A
     return true;
   };
 
-  const search = async (queries: ResearchQuery[]) => {
-    const fresh = queries.filter((q) => { const k = `${q.language ?? ""}|${q.text.toLowerCase()}`; if (usedQueries.has(k)) return false; usedQueries.add(k); return true; });
-    if (!fresh.length) return;
-    progress.phase = "searching";
-    emit(true, `${fresh.length} searches`);
-    await Promise.all(deps.providers.filter((p) => !disabled.has(p.id)).map(async (provider) => {
-      outer: for (const q of fresh) {
+  const status = new Map<string, ProviderStatus>(deps.providers.map((p) => [p.id, { id: p.id, name: p.name, state: "waiting" as ProviderState, queries: 0, hits: 0 }]));
+  const statusList = () => [...status.values()].map((x) => ({ ...x }));
+  const rateLimitedUntil = new Map<string, number>();
+  const usable = (roles: Set<string>) => deps.providers.filter((p) => roles.has(p.role ?? "web") && !disabled.has(p.id) && (rateLimitedUntil.get(p.id) ?? 0) < Date.now());
+
+  /** Runs queries on providers (parallel per provider, sequential within one). Returns new URLs. */
+  const runSearches = async (queries: ResearchQuery[], providers: SearchProvider[]) => {
+    let added = 0;
+    await Promise.all(providers.map(async (provider) => {
+      const st = status.get(provider.id)!;
+      let failuresInARow = 0;
+      outer: for (const q of queries) {
         for (let page = 0; page < Math.max(1, Math.min(payload.searchPagesPerQuery, provider.maxPage + 1)); page++) {
           if (signal.aborted) return;
           let hits: SearchHit[] = [];
+          let failure: SearchFailure | null = null;
           for (let attempt = 0; ; attempt++) {
-            try { hits = await provider.search(q.text, q.language ?? undefined, page, signal); break; }
+            try { hits = await provider.search(q.text, q.language ?? undefined, page, signal); failure = null; break; }
             catch (e) {
-              const err = e as { fatal?: boolean; retryAfter?: number; message?: string };
-              if (err.fatal) { disabled.add(provider.id); emit(true, `${provider.name}: ${err.message}`); break outer; }
-              if (attempt >= 2 || signal.aborted) { emit(true, `${provider.name}: ${err.message ?? "error"}`); hits = []; break; }
-              await sleep(Math.min(10, err.retryAfter ?? attempt + 1) * 1000);
+              if (signal.aborted) return;
+              failure = e instanceof SearchFailure ? e : new SearchFailure("badResponse", (e as Error).message ?? "error");
+              const max = failure.state === "timeout" || failure.state === "networkError" ? 1 : 2;
+              if (failure.fatal || failure.state === "badResponse" || attempt >= max) break;
+              await sleep(Math.min(10, failure.retryAfter ?? attempt + 1) * 1000);
             }
           }
+          st.queries++;
           progress.queries++;
+          if (failure) {
+            st.lastError = failure.message; st.lastHTTPStatus = failure.status;
+            if (st.state !== "ok") st.state = failure.state;
+            emit(true, `${provider.name}: ${failure.message}`);
+            failuresInARow++;
+            if (failure.fatal) disabled.add(provider.id);
+            if (failure.state === "rateLimited") rateLimitedUntil.set(provider.id, Date.now() + 30_000);
+            if (failure.fatal || failure.state === "rateLimited" || failuresInARow >= 2) break outer;
+            break;
+          }
+          failuresInARow = 0;
+          st.hits += hits.length; st.lastHTTPStatus = 200;
+          st.state = hits.length ? "ok" : st.state === "ok" ? "ok" : "noResults";
           for (const h of hits) {
             const cov = coverage(queryTerms, tokens(`${h.title} ${h.snippet}`));
-            addUrl(h.url, 1 - Math.min(h.rank, 100) / 200 + cov * 0.8, 0);
+            if (addUrl(h.url, 1 - Math.min(h.rank, 100) / 200 + cov * 0.8, 0)) added++;
           }
+          progress.providerStatus = statusList();
           emit();
           if (hits.length < 8) break;
           await sleep(provider.minIntervalMs);
         }
       }
     }));
+    progress.providerStatus = statusList();
+    return added;
+  };
+
+  /** Alternative queries when results are thin: fewer keywords, sub-questions, then single distinctive terms. */
+  const alternatives = (failed: ResearchQuery[], attempt: number): ResearchQuery[] => {
+    const langs = [...new Set([...payload.queries.map((q) => q.language ?? "en"), "en"])].slice(0, 3);
+    const base = keywords(payload.question, 8);
+    const out: ResearchQuery[] = [];
+    if (attempt === 1) {
+      if (base.length > 3) for (const l of langs) out.push({ text: base.slice(0, 3).join(" "), language: l });
+      for (const sub of payload.subQuestions.slice(0, 4)) { const k = keywords(sub, 4).join(" "); if (k) out.push({ text: k, language: langs[0] ?? "en" }); }
+    } else {
+      const distinct = base.filter((w) => /^\p{Lu}/u.test(w) || /^\d+$/.test(w) || w.length >= 8);
+      for (const w of distinct.slice(0, 3)) for (const l of langs) out.push({ text: w, language: l });
+    }
+    const tried = new Set(failed.map((q) => q.text.toLowerCase()));
+    return out.filter((q) => q.text && !tried.has(q.text.toLowerCase()));
+  };
+
+  const search = async (queries: ResearchQuery[], round: number) => {
+    const fresh = queries.filter((q) => { const k = `${q.language ?? ""}|${q.text.toLowerCase()}`; if (usedQueries.has(k)) return false; usedQueries.add(k); return true; });
+    if (!fresh.length) return;
+    progress.phase = "searching";
+    emit(true, `${fresh.length} searches`);
+    const roles = new Set(["web", "reference"]);
+    if (round > 1 || /histor|geschicht|jahrhundert|century|archiv/i.test(payload.question)) roles.add("archive");
+    if (round > 1 || /stud|research|forschung|wissenschaft|science/i.test(payload.question)) roles.add("scholarly");
+    let added = await runSearches(fresh, usable(roles));
+    if (added < 10) added += await runSearches(fresh, usable(new Set(["scholarly", "archive"])).filter((p) => !roles.has(p.role ?? "web")));
+    for (let attempt = 1; attempt <= 2 && added < 10 && !signal.aborted; attempt++) {
+      const alt = alternatives(fresh, attempt).filter((q) => { const k = `${q.language ?? ""}|${q.text.toLowerCase()}`; if (usedQueries.has(k)) return false; usedQueries.add(k); return true; });
+      if (!alt.length) continue;
+      emit(true, `Too few results – trying ${alt.length} alternative searches`);
+      added += await runSearches(alt, usable(new Set(["web", "reference", "scholarly", "archive"])));
+    }
   };
 
   const robotsFor = (url: string) => {
@@ -700,7 +829,7 @@ export async function runCrawl(payload: CrawlPayload, deps: CrawlDeps, signal: A
   const rounds = Math.max(1, payload.maxRounds);
   for (let round = 1; round <= rounds; round++) {
     if (signal.aborted || Date.now() > deadline) break;
-    await search(queries);
+    await search(queries, round);
     const target = round === rounds ? payload.maxPages : Math.max(Math.min(payload.maxPages, 10), Math.floor(payload.maxPages * round / rounds));
     await crawl(target);
     if (signal.aborted) break;

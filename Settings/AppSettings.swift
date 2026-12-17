@@ -73,6 +73,10 @@ struct SettingsData: Codable, Equatable {
     /// Explicit consent that searches with the user's Brave/Tavily key are billed by that provider.
     var researchPaidSearchApproved: Bool? = nil
     var researchPublicDatabases: Bool? = nil
+    /// Internet Archive (historical documents). nil = on.
+    var researchArchives: Bool? = nil
+    /// The AI provider's own web search as a source. nil = on.
+    var researchModelSearch: Bool? = nil
     var researchUseServer: Bool? = nil
     var researchFollowLinks: Bool? = nil
     var researchMaxMinutes: Int? = nil

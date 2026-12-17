@@ -28,6 +28,81 @@ struct AppResearchLLM: ResearchLLM {
     }
 }
 
+/// Tokens and cost of research model calls outside the engine (the AI provider's web search).
+actor ResearchUsageTally {
+    private(set) var tokens = 0
+    private(set) var costUSD = 0.0
+    func add(tokens t: Int, cost: Double?) { tokens += t; costUSD += cost ?? 0 }
+}
+
+private actor SourceCollector {
+    private(set) var refs: [SourceRef] = []
+    func add(_ list: [SourceRef]) { refs += list }
+}
+
+/// The AI provider's own official web search tool (OpenAI web_search, Anthropic web_search, Perplexity) as a
+/// DeepSearch source. This is how Deep Research worked before DeepSearch 2.0; it is now one tier of the fallback
+/// system and the main web source when no search API key is set. Billed like any request to that model.
+struct ModelWebSearchProvider: WebSearchProvider {
+    let model: AIModel
+    let engine: SmartEngine
+    let limits: CostLimits
+    let tally: ResearchUsageTally
+
+    var id: String { "model-" + model.provider.rawValue }
+    var displayName: String { String(localized: "Web search of \(model.provider.displayName)") }
+    var maxPage: Int { 0 }
+    var role: SearchProviderRole { .modelFallback }
+
+    func search(_ query: String, language: String?, page: Int) async throws -> [SearchHit] {
+        guard page == 0 else { return [] }
+        var prompt = "Search the web for: \(query)\n"
+        if let language { prompt += "Preferred language of sources: \(language) (other languages are fine if they are better).\n" }
+        prompt += "List the 8-12 most relevant pages you actually found as Markdown links, one per line: - [Title](URL). "
+            + "Prefer official, scientific, primary and archival sources. No other text."
+        let request = ChatRequest(model: model, messages: [ChatMessage(role: .user, text: prompt)],
+                                  systemPrompt: "You are the search agent of a research system. Use the web search tool. Only list pages you really found; never invent URLs.",
+                                  maxOutputTokens: 1_500,
+                                  reasoningEffort: model.capabilities.contains(.reasoning) ? .low : nil,
+                                  webSearch: true)
+        let text = TextCollector()
+        let sources = SourceCollector()
+        do {
+            let result = try await engine.execute(request, decision: nil, limits: limits, agentName: "DeepSearch", kind: .research,
+                                                  onEvent: { event in
+                                                      switch event {
+                                                      case .textDelta(let t): await text.append(t)
+                                                      case .sources(let list): await sources.add(list)
+                                                      default: break
+                                                      }
+                                                  })
+            let cost = result.model.accessMode == .api
+                ? CostManager().estimateCost(model: result.model, inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens) : nil
+            await tally.add(tokens: result.usage.inputTokens + result.usage.outputTokens, cost: cost)
+        } catch {
+            if error is CancellationError { throw error }
+            throw SearchError.from(error, provider: displayName)
+        }
+        var refs = await sources.refs
+        // Links in the answer text count too (some providers only cite inline).
+        let body = await text.text
+        if let regex = try? NSRegularExpression(pattern: #"\[([^\]\n]{1,200})\]\((https?://[^)\s]+)\)"#) {
+            let ns = body as NSString
+            for m in regex.matches(in: body, range: NSRange(location: 0, length: ns.length)) {
+                refs.append(SourceRef(title: ns.substring(with: m.range(at: 1)), url: ns.substring(with: m.range(at: 2))))
+            }
+        }
+        var seen = Set<String>()
+        var hits: [SearchHit] = []
+        for ref in refs {
+            guard let url = UIParser.safeURL(ref.url), seen.insert(url.absoluteString).inserted else { continue }
+            hits.append(SearchHit(url: url, title: ref.title.isEmpty ? (url.host ?? ref.url) : ref.title, snippet: "",
+                                  published: nil, provider: id, rank: hits.count))
+        }
+        return hits
+    }
+}
+
 /// PDF text on the device (PDFKit).
 struct PDFKitTextExtractor: DocumentTextExtractor {
     func text(fromPDF data: Data) -> (text: String, title: String?)? {
@@ -164,11 +239,13 @@ enum ResearchService {
         config.timeoutIntervalForResource = 60
         config.httpMaximumConnectionsPerHost = 2
         config.waitsForConnectivity = false
-        return URLSessionTransport(session: URLSession(configuration: config))
+        return ResearchHTTPTransport(session: URLSession(configuration: config))
     }()
 
-    /// Search providers the user configured, plus free public databases.
-    static func providers(settings: SettingsData, credentials: CredentialStore) async -> [WebSearchProvider] {
+    /// Search providers the user configured, free public databases and archives, and the AI provider's
+    /// own web search (fallback tier, main web source without a search API).
+    static func providers(settings: SettingsData, credentials: CredentialStore, searchModel: AIModel? = nil,
+                          engine: SmartEngine? = nil, limits: CostLimits = CostLimits(), tally: ResearchUsageTally? = nil) async -> [WebSearchProvider] {
         var list: [WebSearchProvider] = []
         let paidApproved = settings.researchPaidSearchApproved ?? false
         if let kind = settings.researchProvider.flatMap(SearchProviderKind.init(rawValue:)) {
@@ -191,11 +268,26 @@ enum ResearchService {
             list.append(WikipediaSearchProvider(transport: transport))
             list.append(OpenAlexSearchProvider(transport: transport))
         }
+        if settings.researchArchives ?? true {
+            list.append(InternetArchiveSearchProvider(transport: transport))
+        }
+        if settings.researchModelSearch ?? true, let searchModel, let engine, let tally {
+            list.append(ModelWebSearchProvider(model: searchModel, engine: engine, limits: limits, tally: tally))
+        }
         return list
     }
 
+    /// The model whose official web search tool DeepSearch may use: the answering model if it can search,
+    /// otherwise a connected one (subscription before paid API).
+    static func searchModel(preferred: AIModel, usable: [AIModel]) -> AIModel? {
+        if preferred.capabilities.contains(.webSearch) { return preferred }
+        let candidates = usable.filter { $0.capabilities.contains(.webSearch) && $0.provider != .apple }
+        return candidates.first { $0.provider == preferred.provider && $0.accessMode == preferred.accessMode }
+            ?? candidates.first { $0.accessMode != .api } ?? candidates.first
+    }
+
     static func hasGeneralWebSearch(_ providers: [WebSearchProvider]) -> Bool {
-        providers.contains { ["brave", "tavily", "searxng"].contains($0.id) }
+        providers.contains { $0.role == .web || $0.role == .modelFallback }
     }
 
     static func languages(for question: String) -> [String] {

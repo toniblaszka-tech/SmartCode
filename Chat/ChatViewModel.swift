@@ -756,6 +756,14 @@ final class ChatViewModel {
                 reply.activity = activity
                 try? context.save()
                 return
+            case .failure(let message):
+                // A technical problem is shown as such – never as "no information found".
+                reply.isComplete = true
+                reply.errorMessage = message
+                reply.activity = activity
+                errorMessage = message
+                try? context.save()
+                return
             }
             statusText = String(localized: "Writing the answer")
         }
@@ -937,7 +945,7 @@ final class ChatViewModel {
 
     // MARK: DeepSearch 2.0
 
-    enum ResearchOutcome { case evidence(String), unavailable(String), stopped }
+    enum ResearchOutcome { case evidence(String), unavailable(String), stopped, failure(String) }
 
     /// Pause/cancel switch of the running research (shown in the live card).
     var researchControl: ResearchControl?
@@ -951,9 +959,13 @@ final class ChatViewModel {
 
     private func runResearch(thread: ChatThread, reply: StoredMessage, model: AIModel, question: String, context contextText: String) async -> ResearchOutcome {
         let settings = app.settings.data
-        let providers = await ResearchService.providers(settings: settings, credentials: app.credentials)
+        let tally = ResearchUsageTally()
+        let searchModel = ResearchService.searchModel(preferred: model, usable: app.usableModels)
+        let providers = await ResearchService.providers(settings: settings, credentials: app.credentials, searchModel: searchModel,
+                                                        engine: app.engine, limits: settings.costLimits, tally: tally)
         let serverAvailable = (settings.researchUseServer ?? true) && app.worker.supportsResearch
         var mode = settings.researchMode
+        let autoDepth = mode == .auto
         var reason: String?
         if mode == .auto {
             let auto = ResearchPrompts.autoMode(for: question, serverAvailable: serverAvailable)
@@ -972,7 +984,7 @@ final class ChatViewModel {
             return .unavailable(String(localized: "DeepSearch has no search source: turn on public databases or add a search API in Settings › DeepSearch."))
         }
         if !useServer && !ResearchService.hasGeneralWebSearch(providers) {
-            note = (note.map { $0 + " " } ?? "") + String(localized: "Only public databases (Wikipedia, OpenAlex) were searched. Add a search API (Brave, Tavily or SearXNG) in Settings › DeepSearch to search the whole web.")
+            note = (note.map { $0 + " " } ?? "") + String(localized: "No general web search is available (no search API and no AI model with web search), so only public databases and archives were searched.")
         }
 
         let languages = ResearchService.languages(for: question)
@@ -983,7 +995,10 @@ final class ChatViewModel {
         let embedder = NLSentenceEmbedder(language: languages.first ?? "en")
         let config = ResearchConfiguration(mode: mode, limits: limits, languages: languages,
                                            followLinks: settings.researchFollowLinks ?? true,
-                                           maxConcurrentFetches: max(2, min(12, settings.researchConcurrency ?? 6)))
+                                           maxConcurrentFetches: max(2, min(12, settings.researchConcurrency ?? 6)),
+                                           autoDepth: autoDepth,
+                                           userLimits: settings.researchMaxMinutes != nil || settings.researchMaxPages != nil,
+                                           topics: ResearchPrompts.topics(for: question))
         let llm = AppResearchLLM(model: model, engine: app.engine, limits: settings.costLimits, projectID: thread.projectID)
         logActivity(.update, String(localized: "DeepSearch: \(mode.title)"), detail: reason)
         statusText = ResearchPhase.planning.title
@@ -993,10 +1008,14 @@ final class ChatViewModel {
             fetcher: HTTPPageFetcher(transport: ResearchService.transport), llm: llm, pdf: PDFKitTextExtractor(),
             embedder: embedder.isAvailable ? embedder : nil, cache: DiskResearchCache.shared,
             remote: useServer ? WorkerResearchCrawler(client: app.worker) : nil, control: control, config: config,
+            onDiagnostics: { d in Task { @MainActor in ResearchDiagnosticsStore.shared.update(d) } },
             onProgress: { [weak self, weak reply] p in
                 Task { @MainActor in
+                    let extraTokens = await tally.tokens, extraCost = await tally.costUSD
                     guard let self, !self.researchFinished, let reply, reply.isAlive else { return }
                     var p = p
+                    if extraTokens > 0 { p.tokens = (p.tokens ?? 0) + extraTokens }
+                    if extraCost > 0 { p.costUSD = (p.costUSD ?? 0) + extraCost }
                     if p.note == nil { p.note = finalNote }
                     reply.researchRaw = p.encoded()
                     self.statusText = p.phase.title
@@ -1006,9 +1025,18 @@ final class ChatViewModel {
         researchFinished = true
         var progress = result.progress
         if let note, progress.note == nil { progress.note = note }
+        let extraTokens = await tally.tokens, extraCost = await tally.costUSD
+        if extraTokens > 0 { progress.tokens = (progress.tokens ?? 0) + extraTokens }
+        if extraCost > 0 { progress.costUSD = (progress.costUSD ?? 0) + extraCost }
         reply.researchRaw = progress.encoded()
+        var diagnostics = await engine.diagnosticsSnapshot()
+        diagnostics.finishedAt = Date()
+        diagnostics.tokens += extraTokens
+        diagnostics.costUSD += extraCost
+        ResearchDiagnosticsStore.shared.update(diagnostics, final: true)
         try? context.save()
         if progress.phase == .cancelled || Task.isCancelled { return .stopped }
+        if let failure = progress.failure { return .failure(failure) }
         logActivity(.update, String(localized: "DeepSearch: \(progress.fetched) pages read, \(progress.used) sources used"),
                     detail: progress.sources.prefix(30).map { "[S\($0.id)] \($0.url)" }.joined(separator: "\n"))
         guard !result.passages.isEmpty else {

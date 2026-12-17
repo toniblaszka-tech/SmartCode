@@ -83,6 +83,7 @@ jobs:
         continue-on-error: true
         env:
           LIVE_MCP: "1"
+          LIVE_RESEARCH: "1"
         run: |
           set -o pipefail
           swift test 2>&1 | tee kit-tests.log | tail -60
@@ -245,3 +246,4 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://smartcode:test@127.0.0.1:5432/smartcode_test
           TEST_REDIS_URL: redis://127.0.0.1:6379
+          LIVE_RESEARCH: "1"

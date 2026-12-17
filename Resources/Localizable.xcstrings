@@ -12139,6 +12139,706 @@
           }
         }
       }
+    },
+    "API connection status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Verbindungsstatus"
+          }
+        }
+      }
+    },
+    "API key invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel ungültig"
+          }
+        }
+      }
+    },
+    "API limit reached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Limit erreicht"
+          }
+        }
+      }
+    },
+    "Active workers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Worker"
+          }
+        }
+      }
+    },
+    "Check search sources now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchquellen jetzt prüfen"
+          }
+        }
+      }
+    },
+    "Continuing the research on the iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche wird auf dem iPhone fortgesetzt"
+          }
+        }
+      }
+    },
+    "Cost": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kosten"
+          }
+        }
+      }
+    },
+    "DeepSearch diagnostics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch-Diagnose"
+          }
+        }
+      }
+    },
+    "DeepSearch is on – at least Standard Search with several independent sources.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch ist aktiv – mindestens Standard Search mit mehreren unabhängigen Quellen."
+          }
+        }
+      }
+    },
+    "Delete diagnostics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnose löschen"
+          }
+        }
+      }
+    },
+    "Depth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefe"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer"
+          }
+        }
+      }
+    },
+    "Historical research needs archives and several independent sources.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historische Recherche braucht Archive und mehrere unabhängige Quellen."
+          }
+        }
+      }
+    },
+    "Internet Archive (historical documents)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Internet Archive (historische Dokumente)"
+          }
+        }
+      }
+    },
+    "No general web search is available (no search API and no AI model with web search), so only public databases and archives were searched.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine allgemeine Websuche verfügbar (keine Such-API und kein KI-Modell mit Websuche) – es wurden nur öffentliche Datenbanken und Archive durchsucht."
+          }
+        }
+      }
+    },
+    "No new results in this round": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine neuen Treffer in dieser Runde"
+          }
+        }
+      }
+    },
+    "No research yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Recherche."
+          }
+        }
+      }
+    },
+    "No search source active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Suchquelle aktiv"
+          }
+        }
+      }
+    },
+    "No search source is available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist keine Suchquelle verfügbar."
+          }
+        }
+      }
+    },
+    "OpenAlex lists open-access scientific papers, the Internet Archive historical books and newspapers. PDFs are read on the iPhone. The web search of your AI provider (e.g. ChatGPT) is used when no search API is set or other sources find too little; it counts like a normal request to that model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAlex verzeichnet frei zugängliche wissenschaftliche Arbeiten, das Internet Archive historische Bücher und Zeitungen. PDFs werden auf dem iPhone gelesen. Die Websuche deines KI-Anbieters (z. B. ChatGPT) wird genutzt, wenn keine Such-API hinterlegt ist oder andere Quellen zu wenig finden; sie zählt wie eine normale Anfrage an dieses Modell."
+          }
+        }
+      }
+    },
+    "PDF (cannot be read here)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF (hier nicht lesbar)"
+          }
+        }
+      }
+    },
+    "Research details": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche-Details"
+          }
+        }
+      }
+    },
+    "Scientific question – studies and several sources are checked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wissenschaftliche Frage – Studien und mehrere Quellen werden geprüft."
+          }
+        }
+      }
+    },
+    "Search sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchquellen"
+          }
+        }
+      }
+    },
+    "Search sources, queries, status codes, read and filtered pages of recent research. API keys never appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchquellen, Suchanfragen, Statuscodes, gelesene und herausgefilterte Seiten der letzten Recherchen. API-Schlüssel erscheinen hier nie."
+          }
+        }
+      }
+    },
+    "Sends one real test search (\"Eiffel Tower\") to every active source. Paid search APIs and the AI provider's web search may count this request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet eine echte Testsuche („Eiffel Tower“) an jede aktive Quelle. Kostenpflichtige Such-APIs und die Websuche des KI-Anbieters können diese Anfrage berechnen."
+          }
+        }
+      }
+    },
+    "The Worker Server found no usable pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Worker Server hat keine verwertbaren Seiten gefunden"
+          }
+        }
+      }
+    },
+    "The research failed for technical reasons, not for lack of information: ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Recherche ist aus technischen Gründen fehlgeschlagen, nicht aus Mangel an Informationen: "
+          }
+        }
+      }
+    },
+    "Tokens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "Very broad investigation – Ultra DeepSearch on your Worker Server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr umfangreiche Untersuchung – Ultra DeepSearch auf deinem Worker Server."
+          }
+        }
+      }
+    },
+    "Web search of your AI provider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websuche deines KI-Anbieters"
+          }
+        }
+      }
+    },
+    "assessment of the question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschätzung der Frage"
+          }
+        }
+      }
+    },
+    "blocked by the site's robots.txt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "durch robots.txt der Website gesperrt"
+          }
+        }
+      }
+    },
+    "empty or larger than 6 MB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leer oder größer als 6 MB"
+          }
+        }
+      }
+    },
+    "file type (image, video, archive)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateityp (Bild, Video, Archiv)"
+          }
+        }
+      }
+    },
+    "from cache": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aus dem Cache"
+          }
+        }
+      }
+    },
+    "invalid URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ungültige URL"
+          }
+        }
+      }
+    },
+    "invalid response": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ungültige Antwort"
+          }
+        }
+      }
+    },
+    "local or private network address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lokale oder private Netzwerkadresse"
+          }
+        }
+      }
+    },
+    "network error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerkfehler"
+          }
+        }
+      }
+    },
+    "no matching results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine passenden Treffer"
+          }
+        }
+      }
+    },
+    "not needed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht benötigt"
+          }
+        }
+      }
+    },
+    "offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "offline"
+          }
+        }
+      }
+    },
+    "redirect to a private address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiterleitung an eine private Adresse"
+          }
+        }
+      }
+    },
+    "results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treffer"
+          }
+        }
+      }
+    },
+    "same content as an already read page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleicher Inhalt wie eine bereits gelesene Seite"
+          }
+        }
+      }
+    },
+    "server error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverfehler"
+          }
+        }
+      }
+    },
+    "timeout": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitüberschreitung"
+          }
+        }
+      }
+    },
+    "too few usable sources so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bisher zu wenige verwertbare Quellen"
+          }
+        }
+      }
+    },
+    "too little readable text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zu wenig lesbarer Text"
+          }
+        }
+      }
+    },
+    "waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet"
+          }
+        }
+      }
+    },
+    "Depth raised from %@ to %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefe erhöht von %@ auf %@: %@"
+          }
+        }
+      }
+    },
+    "Few results – also searching %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenige Treffer – durchsuche zusätzlich %@"
+          }
+        }
+      }
+    },
+    "Filtered out (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herausgefiltert (%lld)"
+          }
+        }
+      }
+    },
+    "Found URLs (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefundene URLs (%lld)"
+          }
+        }
+      }
+    },
+    "Last search: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Suche: %@"
+          }
+        }
+      }
+    },
+    "Page downloads (%lld of %lld read)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenabrufe (%lld von %lld gelesen)"
+          }
+        }
+      }
+    },
+    "Pages were found but none could be downloaded (%@). Please check the connection and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurden Seiten gefunden, aber keine konnte abgerufen werden (%@). Bitte Verbindung prüfen und erneut versuchen."
+          }
+        }
+      }
+    },
+    "Search sources: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchquellen: %@"
+          }
+        }
+      }
+    },
+    "Searches (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchanfragen (%lld)"
+          }
+        }
+      }
+    },
+    "Sources are not sufficient yet – research extended (round %lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Quellen reichen noch nicht – Recherche erweitert (Runde %lld)"
+          }
+        }
+      }
+    },
+    "Too few results – trying %lld alternative searches (synonyms, spellings, other languages)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu wenige Treffer – versuche %lld alternative Suchen (Synonyme, Schreibweisen, andere Sprachen)"
+          }
+        }
+      }
+    },
+    "Web search of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websuche von %@"
+          }
+        }
+      }
+    },
+    "%lld results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Treffer"
+          }
+        }
+      }
+    },
+    "%@: network error (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Netzwerkfehler (%@)."
+          }
+        }
+      }
+    },
+    "%@: no answer in time (timeout).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: keine Antwort in der Zeit (Zeitüberschreitung)."
+          }
+        }
+      }
+    },
+    "%lld searches · %lld results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Suchanfragen · %lld Treffer"
+          }
+        }
+      }
+    },
+    "%lld results, %lld new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Treffer, %lld neu"
+          }
+        }
+      }
+    },
+    "%@ · %lld searches · %lld URLs · %lld read · %lld errors · %lld s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld Suchen · %lld URLs · %lld gelesen · %lld Fehler · %lld s"
+          }
+        }
+      }
+    },
+    "unsupported type %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht unterstützter Typ %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

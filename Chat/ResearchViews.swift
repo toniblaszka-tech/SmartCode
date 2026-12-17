@@ -78,6 +78,13 @@ struct ResearchCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
+            if let failure = progress.failure {
+                Label(failure, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(theme.negative)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("researchFailure")
+            }
             if live && progress.isRunning { liveStats }
             if expanded {
                 details
@@ -175,6 +182,10 @@ struct ResearchCard: View {
                     }
                 }
             }
+            providerChips
+            if let last = progress.executedQueries?.last {
+                Text(String(localized: "Last search: \(last)")).font(.system(size: 12)).foregroundStyle(theme.textSecondary).lineLimit(2)
+            }
             if let t = progress.tokens, t > 0 {
                 Text(costLine(tokens: t)).font(.system(size: 11.5)).foregroundStyle(theme.textTertiary)
             }
@@ -200,6 +211,35 @@ struct ResearchCard: View {
             }
         }
         .transition(.opacity)
+    }
+
+    /// Real status per search source (results, no results, key invalid, limit, network, timeout).
+    @ViewBuilder
+    private var providerChips: some View {
+        if let list = progress.providerStatus, !list.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(list) { p in
+                        HStack(spacing: 4) {
+                            Circle().fill(color(p.state)).frame(width: 6, height: 6)
+                            Text(p.name).font(.system(size: 11.5, weight: .medium))
+                            Text(p.state == .ok ? "\(p.hits)" : p.state.title).font(.system(size: 11)).foregroundStyle(theme.textTertiary)
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(theme.surfaceRaised, in: Capsule())
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    private func color(_ state: ProviderState) -> Color {
+        switch state {
+        case .ok: return theme.positive
+        case .waiting, .skipped, .noResults: return theme.textTertiary
+        default: return theme.negative
+        }
     }
 
     private func costLine(tokens: Int) -> String {
@@ -236,6 +276,14 @@ struct ResearchCard: View {
                     ForEach(progress.current, id: \.self) { url in
                         Text(URL(string: url)?.host.map { $0 + (URL(string: url)?.path ?? "") } ?? url)
                             .font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.textSecondary).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+            }
+            if !progress.isRunning || !live { providerChips }
+            if let queries = progress.executedQueries, !queries.isEmpty {
+                section(String(localized: "Searches (\(queries.count))")) {
+                    ForEach(Array(queries.suffix(25).enumerated()), id: \.offset) { _, q in
+                        Text(q).font(.system(size: 12)).foregroundStyle(theme.textSecondary).lineLimit(2)
                     }
                 }
             }

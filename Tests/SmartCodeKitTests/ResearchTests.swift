@@ -6,6 +6,7 @@ final class StubSearchProvider: WebSearchProvider, @unchecked Sendable {
     let id = "stub"
     let displayName = "Stub Search"
     let maxPage = 0
+    let role = SearchProviderRole.web
     let hits: [SearchHit]
     private let lock = NSLock()
     private(set) var queries: [String] = []
@@ -28,6 +29,25 @@ final class StubWeb: PageFetcher, @unchecked Sendable {
         lock.withLock { requested.append(url.absoluteString) }
         let p = pages[url.absoluteString] ?? (404, "text/plain", "")
         return FetchedPage(url: url, status: p.status, contentType: p.type, data: Data(p.body.utf8))
+    }
+}
+
+final class ScriptedProvider: WebSearchProvider, @unchecked Sendable {
+    let id: String
+    let displayName: String
+    let maxPage = 0
+    let role: SearchProviderRole
+    let handler: (String) throws -> [SearchHit]
+    init(id: String, role: SearchProviderRole, handler: @escaping (String) throws -> [SearchHit]) {
+        self.id = id; self.displayName = id; self.role = role; self.handler = handler
+    }
+    func search(_ query: String, language: String?, page: Int) async throws -> [SearchHit] { try handler(query) }
+}
+
+struct ScriptedLLM: ResearchLLM {
+    let reply: String
+    func complete(system: String, user: String, maxOutputTokens: Int) async throws -> ResearchLLMReply {
+        ResearchLLMReply(text: reply, tokens: 10, costUSD: nil)
     }
 }
 
@@ -168,10 +188,107 @@ final class ResearchTests: XCTestCase {
 
     func testAutoMode() {
         XCTAssertEqual(ResearchPrompts.autoMode(for: "Kurz: Hauptstadt von Peru?", serverAvailable: false).mode, .quick)
+        XCTAssertEqual(ResearchPrompts.autoMode(for: "Wie heißt der Bürgermeister von Bonn?", serverAvailable: false).mode, .standard,
+                       "With DeepSearch on, Auto never falls back to Quick without a reason")
+        XCTAssertEqual(ResearchPrompts.autoMode(for: "Wann wurde die Burg Eltz erbaut und wer waren die Besitzer im Mittelalter?", serverAvailable: false).mode, .deep)
+        XCTAssertEqual(ResearchPrompts.autoMode(for: "Welche Studien gibt es zur Wirkung von Kreatin?", serverAvailable: false).mode, .deep)
         XCTAssertEqual(ResearchPrompts.autoMode(for: "Vergleiche umfassend die Entwicklung der Strompreise in Europa seit 2010 und alle Studien zu Ursachen und Prognosen", serverAvailable: false).mode, .deep)
         XCTAssertNotEqual(ResearchPrompts.autoMode(for: "Vergleiche umfassend alle Studien weltweit zur Entwicklung und Prognose der Strompreise in allen Ländern Europas seit 1990 und deren Ursachen, Trends und Statistik", serverAvailable: false).mode, .ultra)
+        XCTAssertTrue(ResearchPrompts.topics(for: "Geschichte des Kölner Doms im 13. Jahrhundert").historical)
     }
 
+    func testKeywordsDropQuestionWordsAndKeepNames() {
+        let k = TextAnalysis.keywords("Wann wurde der Kölner Dom fertiggestellt und wie hoch ist er?", max: 6)
+        XCTAssertTrue(k.contains("Kölner"))
+        XCTAssertTrue(k.contains("Dom"))
+        XCTAssertFalse(k.contains("Wann"))
+        XCTAssertFalse(k.contains("der"))
+        XCTAssertEqual(TextAnalysis.keywords("Eiffel Tower 1889 construction history Paris", max: 3).count, 3)
+    }
+
+    func testRobotsDoesNotMatchForeignAgentsBySubstring() {
+        let r = RobotsRules.parse("User-agent: research\nDisallow: /\n\nUser-agent: *\nAllow: /")
+        XCTAssertTrue(r.allows(URL(string: "https://x.org/a")!), "A group for another bot named 'research' must not block SmartCodeResearch")
+    }
+
+    // MARK: Fallback and error classification
+
+    func testTechnicalFailureIsNeverReportedAsNoInformation() async {
+        let bad = ScriptedProvider(id: "brave", role: .web) { _ in throw SearchError.unauthorized("Brave Search") }
+        let engine = ResearchEngine(question: "Kölner Dom Höhe", providers: [bad], fetcher: StubWeb(), llm: nil,
+                                    config: ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"], minHostInterval: 0),
+                                    onProgress: { _ in })
+        let p = await engine.run().progress
+        XCTAssertEqual(p.phase, .failed)
+        XCTAssertNotNil(p.failure)
+        XCTAssertEqual(p.providerStatus?.first?.state, .invalidKey)
+        XCTAssertEqual(p.providerStatus?.first?.lastHTTPStatus, 401)
+    }
+
+    func testTimeoutAndNetworkErrorsAreClassified() {
+        XCTAssertEqual(SearchError.from(ResearchNetworkError.timeout, provider: "W").state, .timeout)
+        XCTAssertEqual(SearchError.from(ResearchNetworkError.offline, provider: "W").state, .networkError)
+        XCTAssertEqual(SearchError.from(AIProviderError.http(status: 429, message: ""), provider: "W").state, .rateLimited)
+        XCTAssertEqual(SearchError.from(AIProviderError.http(status: 403, message: ""), provider: "W").state, .invalidKey)
+        XCTAssertEqual(SearchError.from(URLError(.timedOut), provider: "W").state, .timeout)
+        XCTAssertFalse(ProviderState.noResults.isTechnicalFailure)
+        XCTAssertTrue(ProviderState.timeout.isTechnicalFailure)
+    }
+
+    func testFallbackToAnotherProviderWhenOneFails() async {
+        let web = Self.dom()
+        let broken = ScriptedProvider(id: "searxng", role: .web) { _ in throw ResearchNetworkError.timeout }
+        let wiki = ScriptedProvider(id: "wikipedia", role: .reference) { _ in Self.hits(5) }
+        let engine = ResearchEngine(question: "Kölner Dom Höhe", providers: [broken, wiki], fetcher: web, llm: nil,
+                                    config: ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"], minHostInterval: 0),
+                                    onProgress: { _ in })
+        let p = await engine.run().progress
+        XCTAssertNotEqual(p.phase, .failed)
+        XCTAssertGreaterThan(p.fetched, 0)
+        XCTAssertFalse(p.sources.isEmpty)
+        XCTAssertEqual(p.providerStatus?.first { $0.id == "searxng" }?.state, .timeout)
+        XCTAssertEqual(p.providerStatus?.first { $0.id == "wikipedia" }?.state, .ok)
+    }
+
+    func testEmptyResultsTriggerAlternativeQueries() async {
+        // Only single-word searches match (like strict keyword search engines).
+        let picky = ScriptedProvider(id: "wikipedia", role: .reference) { q in
+            q.split(separator: " ").count <= 1 ? Self.hits(6) : []
+        }
+        let engine = ResearchEngine(question: "Wann wurde der Kölner Dom fertiggestellt und wie hoch ist er?", providers: [picky], fetcher: Self.dom(), llm: nil,
+                                    config: ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 60), languages: ["de"], minHostInterval: 0),
+                                    onProgress: { _ in })
+        let p = await engine.run().progress
+        XCTAssertGreaterThan(p.discovered, 0, "alternative queries must find the pages")
+        XCTAssertFalse(p.sources.isEmpty)
+        XCTAssertTrue(p.steps.contains { $0.title.contains("alternative") || $0.title.contains("Alternativ") })
+        XCTAssertGreaterThan(p.executedQueries?.count ?? 0, 3)
+    }
+
+    func testAutoDepthCanOnlyBeRaised() async {
+        let wiki = ScriptedProvider(id: "wikipedia", role: .reference) { _ in Self.hits(3) }
+        let config = ResearchConfiguration(mode: .standard, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"],
+                                           minHostInterval: 0, autoDepth: true)
+        let llm = ScriptedLLM(reply: #"{"depth":"quick","topics":[],"subQuestions":["a"],"queries":[{"q":"Kölner Dom","lang":"de"}]}"#)
+        let p = await ResearchEngine(question: "Kölner Dom", providers: [wiki], fetcher: Self.dom(), llm: llm, config: config, onProgress: { _ in }).run().progress
+        XCTAssertEqual(p.mode, .standard, "the planner must not lower the depth")
+    }
+
+    static func hits(_ n: Int) -> [SearchHit] {
+        (0..<n).map { SearchHit(url: URL(string: "https://site\($0).example.org/dom")!, title: "Kölner Dom", snippet: "Kölner Dom Höhe", published: nil, provider: "x", rank: $0) }
+    }
+
+    static func dom() -> StubWeb {
+        let w = StubWeb()
+        for i in 0..<6 {
+            w.pages["https://site\(i).example.org/dom"] = (200, "text/html", html("Kölner Dom \(i)", """
+            <p>Der Kölner Dom wurde im Jahr 1880 fertiggestellt und ist 157 Meter hoch, berichtet Quelle \(i).</p>
+            <p>Mit dem Bau des Kölner Doms wurde 1248 begonnen, die Fertigstellung dauerte über sechs Jahrhunderte lang.</p>
+            <p>Seite \(i) beschreibt außerdem die Geschichte der Kathedrale und ihre Bedeutung als Welterbe der UNESCO.</p>
+            """))
+        }
+        return w
+    }
     func testBM25PrefersRelevantPassage() {
         var corpus = TextAnalysis.Corpus()
         let a = TextAnalysis.tokens("Solar capacity in Germany grew strongly in 2024")

@@ -80,13 +80,19 @@ struct ResearchSettingsView: View {
                 Toggle(String(localized: "Wikipedia and OpenAlex (free)"), isOn: Binding(
                     get: { app.settings.data.researchPublicDatabases ?? true },
                     set: { app.settings.data.researchPublicDatabases = $0 }))
+                Toggle(String(localized: "Internet Archive (historical documents)"), isOn: Binding(
+                    get: { app.settings.data.researchArchives ?? true },
+                    set: { app.settings.data.researchArchives = $0 }))
+                Toggle(String(localized: "Web search of your AI provider"), isOn: Binding(
+                    get: { app.settings.data.researchModelSearch ?? true },
+                    set: { app.settings.data.researchModelSearch = $0 }))
                 Toggle(String(localized: "Follow relevant links"), isOn: Binding(
                     get: { app.settings.data.researchFollowLinks ?? true },
                     set: { app.settings.data.researchFollowLinks = $0 }))
             } header: {
                 Text(String(localized: "Public databases"))
             } footer: {
-                Text(String(localized: "OpenAlex lists open-access scientific papers. PDFs are read on the iPhone."))
+                Text(String(localized: "OpenAlex lists open-access scientific papers, the Internet Archive historical books and newspapers. PDFs are read on the iPhone. The web search of your AI provider (e.g. ChatGPT) is used when no search API is set or other sources find too little; it counts like a normal request to that model."))
             }
 
             SCSection {
@@ -166,7 +172,7 @@ struct ResearchSettingsView: View {
         testing = true
         defer { testing = false }
         let list = await ResearchService.providers(settings: app.settings.data, credentials: app.credentials)
-        guard let p = list.first(where: { ["brave", "tavily", "searxng"].contains($0.id) }) else {
+        guard let p = list.first(where: { $0.role == .web }) else {
             testResult = String(localized: "Not ready: add a key and allow billing first.")
             return
         }

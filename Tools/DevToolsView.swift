@@ -61,6 +61,20 @@ struct DevToolsView: View {
             } footer: {
                 Text("Work offline – nothing is sent to an AI.")
             }
+            SCSection {
+                NavigationLink { ResearchDiagnosticsView() } label: {
+                    HStack(spacing: DS.Spacing.m) {
+                        Image(systemName: "stethoscope")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(theme.textSecondary)
+                            .frame(width: 26)
+                        Text(String(localized: "DeepSearch diagnostics")).font(DS.Typo.body)
+                    }
+                }
+                .accessibilityIdentifier("researchDiagnosticsLink")
+            } footer: {
+                Text(String(localized: "Search sources, queries, status codes, read and filtered pages of recent research. API keys never appear here."))
+            }
         }
         .scScreen()
         .navigationTitle(String(localized: "Developer Tools"))

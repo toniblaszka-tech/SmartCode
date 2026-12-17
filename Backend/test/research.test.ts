@@ -145,3 +145,55 @@ describe("research.crawl job", () => {
     expect((await store.get(job.id))?.error).toContain("disabled");
   });
 });
+
+describe("fallback, classification and expansion", () => {
+  it("classifies provider failures and still uses the working provider", async () => {
+    const { SearchFailure } = await import("../src/research.js");
+    const w = web();
+    const broken: SearchProvider = { id: "brave", name: "Brave", role: "web", maxPage: 0, minIntervalMs: 0,
+      search: async () => { throw new SearchFailure("invalidKey", "search API key rejected", 401); } };
+    const wiki: SearchProvider = { ...stubProvider(["https://a.example.com/article", "https://b.example.org/report"]), id: "wikipedia", role: "reference" };
+    const r = await runCrawl(payload, { providers: [broken, wiki], fetchPage: w.fetchPage, concurrency: 2, minHostIntervalMs: 0, sleep: async () => {} },
+      new AbortController().signal, () => {});
+    const st = r.progress.providerStatus ?? [];
+    expect(st.find((s) => s.id === "brave")?.state).toBe("invalidKey");
+    expect(st.find((s) => s.id === "brave")?.lastHTTPStatus).toBe(401);
+    expect(st.find((s) => s.id === "wikipedia")?.state).toBe("ok");
+    expect(r.progress.fetched).toBeGreaterThan(0);
+  });
+
+  it("tries alternative keyword searches when nothing matches", async () => {
+    const queries: string[] = [];
+    const picky: SearchProvider = { id: "wikipedia", name: "Wikipedia", role: "reference", maxPage: 0, minIntervalMs: 0,
+      search: async (q) => { queries.push(q); return q.split(" ").length <= 1 ? [{ url: "https://a.example.com/article", title: "solar", snippet: "", rank: 0 }] : []; } };
+    const r = await runCrawl({ ...payload, question: "How much solar capacity did Germany install in 2024?", queries: [{ text: "solar capacity germany install 2024", language: "en" }] },
+      { providers: [picky], fetchPage: web().fetchPage, concurrency: 2, minHostIntervalMs: 0, sleep: async () => {} }, new AbortController().signal, () => {});
+    expect(queries.some((q) => q.split(" ").length === 1)).toBe(true);
+    expect(r.progress.discovered).toBeGreaterThan(0);
+  });
+
+  it("extracts keywords instead of whole questions", async () => {
+    const { keywords } = await import("../src/research.js");
+    const k = keywords("Wann wurde der Kölner Dom fertiggestellt?", 6);
+    expect(k).toContain("Kölner");
+    expect(k).not.toContain("Wann");
+  });
+
+  it("does not match foreign robots groups by substring", () => {
+    expect(RobotsRules.parse("User-agent: research\nDisallow: /\n\nUser-agent: *\nAllow: /").allows("https://x.org/a")).toBe(true);
+  });
+});
+
+describe.skipIf(process.env.LIVE_RESEARCH !== "1")("live research (real APIs)", () => {
+  it("finds and reads real pages via Wikipedia, OpenAlex and the Internet Archive", async () => {
+    const { providersFromEnv } = await import("../src/research.js");
+    const r = await runCrawl({ question: "Wann wurde der Kölner Dom fertiggestellt?", subQuestions: ["Kölner Dom Fertigstellung"],
+      queries: [{ text: "Kölner Dom Fertigstellung", language: "de" }, { text: "Cologne Cathedral completion", language: "en" }],
+      maxPages: 15, maxSeconds: 90, maxRounds: 2, linkDepth: 1, minDomains: 2, searchPagesPerQuery: 1 },
+      { providers: providersFromEnv({}), fetchPage: (u, s) => import("../src/research.js").then((m) => m.safeFetch(u, s)), concurrency: 6, minHostIntervalMs: 1000 },
+      new AbortController().signal, () => {});
+    console.log(`LIVE-RESEARCH backend discovered=${r.progress.discovered} fetched=${r.progress.fetched} documents=${r.documents.length} providers=${JSON.stringify(r.progress.providerStatus?.map((p) => [p.name, p.state, p.hits]))}`);
+    expect(r.progress.fetched).toBeGreaterThan(0);
+    expect(r.documents.length).toBeGreaterThan(0);
+  }, 120_000);
+});

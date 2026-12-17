@@ -43,6 +43,29 @@ public enum TextAnalysis {
         return t
     }
 
+    /// Search keywords in their original spelling (no stemming): stopwords and question words removed,
+    /// the most informative words kept (names, years, long words), in the order they were written.
+    public static func keywords(_ text: String, max: Int) -> [String] {
+        let questionWords: Set<String> = ["wann", "wo", "wie", "was", "wer", "warum", "wieso", "weshalb", "welche", "welcher", "welches",
+                                          "when", "where", "how", "what", "who", "why", "which", "bitte", "please", "erkläre", "explain",
+                                          "zeige", "show", "finde", "find", "suche", "search", "gibt", "gab", "viel", "viele", "much", "many",
+                                          "infos", "informationen", "information", "über", "about", "mir", "me", "tell", "sag", "kannst", "can"]
+        var seen = Set<String>()
+        var words: [(index: Int, word: String, weight: Double)] = []
+        let parts = text.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-'’")).inverted)
+        for (i, raw) in parts.enumerated() {
+            let w = raw.trimmingCharacters(in: CharacterSet(charactersIn: "-'’"))
+            let lower = w.lowercased()
+            guard w.count >= 2, !stopwords.contains(lower), !questionWords.contains(lower), seen.insert(lower).inserted else { continue }
+            var weight = Double(min(w.count, 12)) / 12
+            if w.first?.isUppercase == true && i > 0 { weight += 0.6 }
+            if w.allSatisfy(\.isNumber) && w.count == 4 { weight += 0.8 }
+            words.append((i, w, weight))
+        }
+        let chosen = words.sorted { $0.weight > $1.weight }.prefix(max)
+        return chosen.sorted { $0.index < $1.index }.map(\.word)
+    }
+
     // MARK: BM25
 
     /// Incremental corpus statistics for BM25 over passages.

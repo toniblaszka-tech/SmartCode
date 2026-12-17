@@ -207,7 +207,7 @@ public enum HTMLExtractor {
             let t = line.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\r" || $0 == "\u{00A0}" }).joined(separator: " ")
             // Drop menu/footer crumbs: very short lines without sentence punctuation.
             let words = t.split(separator: " ").count
-            if words >= 6 || (words >= 3 && t.last.map { ".:!?".contains($0) } == true) { lines.append(t) }
+            if words >= 5 || (words >= 3 && t.last.map { ".:!?;)".contains($0) } == true) { lines.append(t) }
         }
         return String(lines.joined(separator: "\n").prefix(250_000))
     }
@@ -280,7 +280,8 @@ public struct RobotsRules: Sendable {
             }
         }
         if !current.agents.isEmpty { groups.append(current) }
-        let specific = groups.filter { g in g.agents.contains { !$0.isEmpty && $0 != "*" && agentToken.contains($0) } }
+        // RFC 9309: match our product token (case-insensitive), not arbitrary substrings such as "search".
+        let specific = groups.filter { g in g.agents.contains { $0 == agentToken || $0 == "smartcode" || $0.hasPrefix(agentToken + "/") } }
         let chosen = specific.isEmpty ? groups.filter { $0.agents.contains("*") } : specific
         guard !chosen.isEmpty else { return .allowAll }
         return RobotsRules(allow: chosen.flatMap(\.allow), disallow: chosen.flatMap(\.disallow), crawlDelay: chosen.compactMap(\.delay).max())

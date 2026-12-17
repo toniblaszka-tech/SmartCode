@@ -68,6 +68,16 @@ public enum ResearchMode: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self { case .quick: return 90; case .standard, .auto: return 300; case .deep: return 1_200; case .ultra: return 3_600 }
     }
 
+    /// Order of depth (auto counts as standard).
+    public var rank: Int {
+        switch self { case .quick: return 0; case .standard, .auto: return 1; case .deep: return 2; case .ultra: return 3 }
+    }
+
+    /// Searches per round through the AI provider's own web search tool (each one is a model request).
+    public var modelSearchesPerRound: Int {
+        switch self { case .quick: return 2; case .standard, .auto: return 3; case .deep: return 5; case .ultra: return 8 }
+    }
+
     /// Whether this mode should run on the Worker Server when one is connected.
     public var prefersServer: Bool { self == .deep || self == .ultra }
 }
@@ -235,6 +245,12 @@ public struct ResearchProgress: Codable, Sendable, Equatable {
     public var searchProviders: [String] = []
     public var note: String?
     public var stopReason: String?
+    /// Status per search source (optional so answers from older builds still decode).
+    public var providerStatus: [ResearchProviderStatus]?
+    /// Searches that were actually sent ("provider: query").
+    public var executedQueries: [String]?
+    /// Set when the research failed for a technical reason (never shown as "nothing found").
+    public var failure: String?
 
     public init(question: String, mode: ResearchMode, maxPages: Int, startedAt: Date = Date()) {
         self.question = question; self.mode = mode; self.maxPages = maxPages; self.startedAt = startedAt; self.phase = .planning
@@ -320,4 +336,82 @@ public actor MemoryResearchCache: ResearchContentCache {
         pages[key] = page
         if order.count > limit { pages[order.removeFirst()] = nil }
     }
+}
+
+
+/// One search source during a research: real counters and the last error category.
+public struct ResearchProviderStatus: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var name: String
+    public var role: SearchProviderRole
+    public var state: ProviderState
+    public var queries: Int
+    public var hits: Int
+    public var lastHTTPStatus: Int?
+    public var lastError: String?
+    public init(id: String, name: String, role: SearchProviderRole) {
+        self.id = id; self.name = name; self.role = role; self.state = .waiting; self.queries = 0; self.hits = 0
+    }
+}
+
+/// What kind of research a question needs (detected from the wording, refined by the planner).
+public struct ResearchTopics: Codable, Sendable, Equatable {
+    public var historical = false
+    public var scientific = false
+    public var news = false
+    public var technical = false
+    public var local = false
+    public init() {}
+}
+
+/// Detailed technical log of one research for Developer Tools › DeepSearch diagnostics.
+/// Contains URLs, queries and status codes – never API keys or other credentials.
+public struct ResearchDiagnostics: Codable, Sendable, Equatable, Identifiable {
+    public struct QueryLog: Codable, Sendable, Equatable {
+        public var provider: String
+        public var query: String
+        public var language: String?
+        public var page: Int
+        public var httpStatus: Int?
+        public var hits: Int
+        public var newURLs: Int
+        public var error: String?
+        public var milliseconds: Int
+    }
+    public struct FetchLog: Codable, Sendable, Equatable {
+        public var url: String
+        public var status: Int?
+        public var ok: Bool
+        public var reason: String?
+        public var milliseconds: Int
+    }
+    public struct FilterLog: Codable, Sendable, Equatable {
+        public var url: String
+        public var reason: String
+    }
+
+    public var id: UUID
+    public var question: String
+    public var mode: ResearchMode
+    public var startedAt: Date
+    public var finishedAt: Date?
+    public var providers: [ResearchProviderStatus] = []
+    public var queries: [QueryLog] = []
+    public var found: [String] = []
+    public var fetches: [FetchLog] = []
+    public var filtered: [FilterLog] = []
+    public var errors: [String] = []
+    public var activeAgents: [ResearchAgentRole] = []
+    public var activeWorkers = 0
+    public var tokens = 0
+    public var costUSD = 0.0
+
+    public init(question: String, mode: ResearchMode, startedAt: Date) {
+        self.id = UUID(); self.question = question; self.mode = mode; self.startedAt = startedAt
+    }
+
+    mutating func add(fetch: FetchLog) { fetches.append(fetch); if fetches.count > 1_500 { fetches.removeFirst(fetches.count - 1_500) } }
+    mutating func add(filter: FilterLog) { filtered.append(filter); if filtered.count > 1_500 { filtered.removeFirst(filtered.count - 1_500) } }
+    mutating func add(found url: String) { if found.count < 2_000 { found.append(url) } }
+    mutating func add(error: String) { errors.append(error); if errors.count > 300 { errors.removeFirst() } }
 }

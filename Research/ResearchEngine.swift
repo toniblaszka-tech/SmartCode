@@ -16,11 +16,18 @@ public struct ResearchConfiguration: Sendable {
     /// Minimum pause between two requests to the same host (seconds).
     public var minHostInterval: Double
     public var now: Date
+    /// Auto mode: the planner may raise the depth (never lower it) with a stated reason.
+    public var autoDepth: Bool
+    /// Limits the user set explicitly (kept when the depth changes).
+    public var userLimits: Bool
+    public var topics: ResearchTopics
 
     public init(mode: ResearchMode, limits: ResearchLimits, languages: [String], followLinks: Bool = true,
-                maxConcurrentFetches: Int = 6, minHostInterval: Double = 1.0, now: Date = Date()) {
+                maxConcurrentFetches: Int = 6, minHostInterval: Double = 1.0, now: Date = Date(),
+                autoDepth: Bool = false, userLimits: Bool = false, topics: ResearchTopics = ResearchTopics()) {
         self.mode = mode; self.limits = limits; self.languages = languages; self.followLinks = followLinks
         self.maxConcurrentFetches = maxConcurrentFetches; self.minHostInterval = minHostInterval; self.now = now
+        self.autoDepth = autoDepth; self.userLimits = userLimits; self.topics = topics
     }
 }
 
@@ -104,6 +111,17 @@ public struct RemoteCrawlProgress: Codable, Sendable {
     public var current: [String]
     public var step: String?
     public var providers: [String]?
+    public var providerStatus: [RemoteProviderStatus]?
+}
+
+public struct RemoteProviderStatus: Codable, Sendable {
+    public var id: String
+    public var name: String
+    public var state: String
+    public var queries: Int
+    public var hits: Int
+    public var lastHTTPStatus: Int?
+    public var lastError: String?
 }
 
 public struct RemoteDocument: Codable, Sendable {
@@ -158,8 +176,9 @@ public actor ResearchEngine {
     let cache: ResearchContentCache
     let remote: RemoteResearchCrawler?
     public let control: ResearchControl
-    let config: ResearchConfiguration
+    var config: ResearchConfiguration
     let onProgress: @Sendable (ResearchProgress) -> Void
+    let onDiagnostics: (@Sendable (ResearchDiagnostics) -> Void)?
 
     var progress: ResearchProgress
     var frontier: [Item] = []
@@ -179,7 +198,10 @@ public actor ResearchEngine {
     var tokensUsed = 0
     var costUsed = 0.0
     var usedQueries = Set<String>()
-    var disabledProviders = Set<String>()
+    var providerStatus: [String: ResearchProviderStatus] = [:]
+    var rateLimitedUntil: [String: Date] = [:]
+    var fetchFailures: [String: Int] = [:]
+    var diag: ResearchDiagnostics
     var recentNovelty: [Bool] = []
     var deadline: Date
     var injectionFlags = 0
@@ -188,6 +210,7 @@ public actor ResearchEngine {
                 llm: ResearchLLM?, pdf: DocumentTextExtractor? = nil, embedder: TextEmbedder? = nil,
                 cache: ResearchContentCache = MemoryResearchCache(), remote: RemoteResearchCrawler? = nil,
                 control: ResearchControl = ResearchControl(), config: ResearchConfiguration,
+                onDiagnostics: (@Sendable (ResearchDiagnostics) -> Void)? = nil,
                 onProgress: @escaping @Sendable (ResearchProgress) -> Void) {
         self.question = question
         self.context = context
@@ -201,11 +224,14 @@ public actor ResearchEngine {
         self.control = control
         self.config = config
         self.onProgress = onProgress
+        self.onDiagnostics = onDiagnostics
+        self.diag = ResearchDiagnostics(question: question, mode: config.mode, startedAt: config.now)
         self.concurrency = max(1, min(config.maxConcurrentFetches, 4))
         self.deadline = config.now.addingTimeInterval(TimeInterval(config.limits.maxSeconds))
         var p = ResearchProgress(question: question, mode: config.mode, maxPages: config.limits.maxPages, startedAt: config.now)
         p.runsOnServer = remote != nil
         p.searchProviders = providers.map(\.displayName)
+        p.providerStatus = providers.map { ResearchProviderStatus(id: $0.id, name: $0.displayName, role: $0.role) }
         self.progress = p
     }
 
@@ -214,9 +240,11 @@ public actor ResearchEngine {
     public func run() async -> ResearchResult {
         progress.activeAgents = [.manager]
         progress.log(.manager, String(localized: "Research started (\(config.mode.title), up to \(config.limits.maxPages) pages)"))
+        let available = providers.map(\.displayName).joined(separator: ", ")
+        progress.log(.manager, String(localized: "Search sources: \(available.isEmpty ? "–" : available)"))
         emit(force: true)
 
-        // 1. Research Manager: plan.
+        // 1. Research Manager: plan (and, in Auto mode, the depth the question needs).
         let plan = await makePlan()
         progress.subQuestions = plan.subQuestions
         queryTerms = TextAnalysis.tokens(question + " " + plan.subQuestions.joined(separator: " "))
@@ -227,10 +255,18 @@ public actor ResearchEngine {
         emit(force: true)
 
         if let remote {
-            await runRemote(remote, plan: plan)
+            if !(await runRemote(remote, plan: plan)), !(await control.isCancelled) {
+                // Fallback: the Worker Server failed – continue on the iPhone instead of reporting "nothing found".
+                progress.log(.manager, String(localized: "Continuing the research on the iPhone"))
+                progress.runsOnServer = false
+                if config.limits.maxPages > 1_000 { config.limits.maxPages = 1_000; progress.maxPages = 1_000 }
+                await runLocal(plan: plan)
+            }
         } else {
             await runLocal(plan: plan)
         }
+        for id in providerStatus.keys where providerStatus[id]?.state == .waiting { providerStatus[id]?.state = .skipped }
+        syncStatus()
 
         if await control.isCancelled {
             progress.phase = .cancelled
@@ -238,6 +274,19 @@ public actor ResearchEngine {
             progress.activeAgents = []
             progress.activeWorkers = 0
             progress.log(.manager, String(localized: "Research cancelled"))
+            emit(force: true)
+            return ResearchResult(progress: progress, passages: [])
+        }
+
+        // A technical problem is reported as such – never as "nothing found".
+        if let failure = technicalFailure() {
+            progress.failure = failure
+            progress.phase = .failed
+            progress.finishedAt = Date()
+            progress.activeAgents = []
+            progress.activeWorkers = 0
+            progress.log(.manager, failure)
+            diag.add(error: failure)
             emit(force: true)
             return ResearchResult(progress: progress, passages: [])
         }
@@ -256,6 +305,27 @@ public actor ResearchEngine {
 
     /// Lets the app add the synthesis step's usage and close the research.
     public func snapshot() -> ResearchProgress { progress }
+    public func diagnosticsSnapshot() -> ResearchDiagnostics { diag }
+
+    /// Distinguishes "no information" from technical failures (keys, limits, network, timeouts, page downloads).
+    func technicalFailure() -> String? {
+        let statuses = providers.compactMap { providerStatus[$0.id] }
+        let hits = statuses.reduce(0) { $0 + $1.hits }
+        if progress.discovered == 0 && hits == 0 && !progress.runsOnServer {
+            let failed = statuses.filter { $0.state.isTechnicalFailure }
+            let answered = statuses.filter { $0.state == .ok || $0.state == .noResults }
+            if !failed.isEmpty && answered.isEmpty {
+                return String(localized: "The research failed for technical reasons, not for lack of information: ")
+                    + failed.map { "\($0.name): \($0.state.title)" + ($0.lastHTTPStatus.map { " (HTTP \($0))" } ?? "") }.joined(separator: "; ")
+            }
+            if statuses.isEmpty { return String(localized: "No search source is available.") }
+        }
+        if progress.discovered > 0 && progress.fetched == 0 && progress.failed > 0 && docs.isEmpty {
+            let reasons = fetchFailures.sorted { $0.value > $1.value }.prefix(4).map { "\($0.key) ×\($0.value)" }.joined(separator: ", ")
+            return String(localized: "Pages were found but none could be downloaded (\(reasons)). Please check the connection and try again.")
+        }
+        return nil
+    }
 
     // MARK: Planning (Research Manager + Search Agent)
 
@@ -267,9 +337,20 @@ public actor ResearchEngine {
         let count = config.mode.queriesPerRound
         if let llm, canSpend(tokens: 2_500) {
             let user = ResearchPrompts.planUser(question: question, context: context, languages: languages, queryCount: count,
-                                                date: SourceReview.dayString(config.now))
-            if let reply = await callLLM(llm, system: ResearchPrompts.planSystem, user: user, maxOutput: 1_200),
+                                                date: SourceReview.dayString(config.now), currentMode: config.mode, autoDepth: config.autoDepth)
+            if let reply = await callLLM(llm, system: ResearchPrompts.planSystem, user: user, maxOutput: 1_400),
                let obj = ResearchPrompts.jsonObject(reply) {
+                if let topics = obj["topics"] as? [String] {
+                    let t = Set(topics.map { $0.lowercased() })
+                    if t.contains("historical") { config.topics.historical = true }
+                    if t.contains("scientific") { config.topics.scientific = true }
+                    if t.contains("news") { config.topics.news = true }
+                    if t.contains("technical") { config.topics.technical = true }
+                    if t.contains("local") { config.topics.local = true }
+                }
+                if let depth = (obj["depth"] as? String).flatMap({ ResearchMode(rawValue: $0.lowercased()) }) {
+                    raiseDepth(to: depth, reason: (obj["reason"] as? String).map { String($0.prefix(200)) } ?? String(localized: "assessment of the question"))
+                }
                 let subs = (obj["subQuestions"] as? [String] ?? []).map { String($0.prefix(300)) }.filter { !$0.isEmpty }.prefix(8)
                 var queries: [ResearchQuery] = []
                 for any in obj["queries"] as? [Any] ?? [] {
@@ -280,33 +361,52 @@ public actor ResearchEngine {
                     }
                 }
                 if !queries.isEmpty {
-                    return Plan(subQuestions: subs.isEmpty ? [question] : Array(subs), queries: Array(queries.prefix(count * 2)))
+                    // Keyword form of the question as a safety net (search APIs and Wikipedia prefer keywords).
+                    let kw = TextAnalysis.keywords(question, max: 6).joined(separator: " ")
+                    if !kw.isEmpty { queries.append(ResearchQuery(text: kw, language: languages.first)) }
+                    return Plan(subQuestions: subs.isEmpty ? [question] : Array(subs), queries: Array(queries.prefix(config.mode.queriesPerRound * 2)))
                 }
             }
             progress.log(.manager, String(localized: "Planning by model failed – using built-in planning"))
         }
-        return ResearchPrompts.heuristicPlan(question: question, languages: languages, count: count)
+        return ResearchPrompts.heuristicPlan(question: question, languages: languages, count: config.mode.queriesPerRound)
+    }
+
+    /// Auto mode only: raises (never lowers) the research depth and its default limits.
+    func raiseDepth(to mode: ResearchMode, reason: String) {
+        guard config.autoDepth, mode != .auto, mode.rank > config.mode.rank else { return }
+        let old = config.mode
+        config.mode = mode
+        if !config.userLimits {
+            config.limits.maxPages = remote == nil && mode == .ultra ? 1_000 : mode.pageCap
+            config.limits.maxSeconds = mode.defaultSeconds
+            deadline = config.now.addingTimeInterval(TimeInterval(config.limits.maxSeconds))
+        }
+        progress.mode = mode
+        progress.maxPages = config.limits.maxPages
+        progress.log(.manager, String(localized: "Depth raised from \(old.title) to \(mode.title): \(reason)"))
+        emit(force: true)
     }
 
     // MARK: Local crawl
 
     func runLocal(plan: Plan) async {
         var queries = plan.queries
-        let maxPages = config.limits.maxPages
-        let rounds = max(1, config.mode.maxRounds)
-        for round in 1...rounds {
+        var rounds = max(1, config.mode.maxRounds)
+        var round = 0
+        var extensions = 0
+        while round < rounds {
+            round += 1
             if await control.isCancelled || Date() > deadline { break }
             await search(queries, round: round)
-            if frontier.isEmpty && round == 1 && docs.isEmpty {
-                progress.log(.search, String(localized: "No usable search results"))
-            }
-            let target = round == rounds ? maxPages : max(min(maxPages, 10), maxPages * round / rounds)
+            let maxPages = config.limits.maxPages
+            let target = round >= rounds ? maxPages : max(min(maxPages, 10), maxPages * round / rounds)
             progress.phase = .fetching
             progress.activeAgents = [.crawler, .analysis, .sourceReview]
             emit(force: true)
             await crawl(until: target)
             if await control.isCancelled { return }
-            if progress.fetched >= maxPages { progress.stopReason = String(localized: "Page limit reached"); break }
+            if progress.fetched >= config.limits.maxPages { progress.stopReason = String(localized: "Page limit reached"); break }
             if Date() > deadline { progress.stopReason = String(localized: "Time limit reached"); break }
             // Analysis Agent: enough reliable coverage?
             let coverage = coverageByQuestion()
@@ -318,13 +418,29 @@ public actor ResearchEngine {
                 progress.log(.manager, String(localized: "Stopping early: the sources answer every sub-question"))
                 break
             }
-            if round == rounds { break }
+            // Not enough yet: extend the research (more rounds, and in Auto mode more depth) while resources remain.
+            if round >= rounds {
+                let timeLeft = deadline.timeIntervalSinceNow
+                guard extensions < 2, timeLeft > 25, progress.fetched < Int(Double(config.limits.maxPages) * 0.9) else { break }
+                extensions += 1
+                rounds += 1
+                if docs.count < 3 { raiseDepth(to: config.mode == .quick ? .standard : .deep, reason: String(localized: "too few usable sources so far")) }
+                progress.log(.manager, String(localized: "Sources are not sufficient yet – research extended (round \(round + 1))"))
+            }
             queries = await followUpQueries(coverage: coverage)
             if queries.isEmpty && frontier.isEmpty { progress.stopReason = String(localized: "No further relevant sources"); break }
         }
         if progress.stopReason == nil {
             progress.stopReason = frontier.isEmpty ? String(localized: "All relevant results processed") : String(localized: "Research plan completed")
         }
+    }
+
+    // MARK: Search agents with tiered fallback
+
+    /// Providers for a round: web APIs and Wikipedia always; scholarly/archive sources when the topic needs them
+    /// or from round 2; the AI provider's web search when no web API exists or the others found too little.
+    func sources(_ roles: Set<SearchProviderRole>) -> [WebSearchProvider] {
+        providers.filter { roles.contains($0.role) && providerStatus[$0.id]?.state != .invalidKey && (rateLimitedUntil[$0.id] ?? .distantPast) < Date() }
     }
 
     func search(_ queries: [ResearchQuery], round: Int) async {
@@ -335,68 +451,192 @@ public actor ResearchEngine {
         progress.log(.search, String(localized: "Round \(round): \(fresh.count) searches"),
                      detail: fresh.map { "• \($0.text)" + ($0.language.map { " [\($0)]" } ?? "") }.joined(separator: "\n"))
         emit(force: true)
+
+        let hasWebAPI = providers.contains { $0.role == .web && providerStatus[$0.id]?.state != .invalidKey }
+        var roles: Set<SearchProviderRole> = [.web, .reference]
+        if config.topics.scientific || round > 1 { roles.insert(.scholarly) }
+        if config.topics.historical || round > 1 { roles.insert(.archive) }
+        if !hasWebAPI { roles.insert(.modelFallback) }
+        let minNew = config.mode == .quick ? 5 : 10
+        let modelQueries = Array(fresh.prefix(config.mode.modelSearchesPerRound))
+
+        var newURLs = 0
+        let primary = sources(roles)
+        newURLs += await runSearches(fresh, on: primary.filter { $0.role != .modelFallback })
+        if roles.contains(.modelFallback) { newURLs += await runSearches(modelQueries, on: primary.filter { $0.role == .modelFallback }) }
+
+        // Fallback tier: other sources when the first ones failed or found too little.
+        if newURLs < minNew {
+            let others = sources([.scholarly, .archive, .modelFallback]).filter { p in !primary.contains { $0.id == p.id } }
+            if !others.isEmpty {
+                progress.log(.search, String(localized: "Few results – also searching \(others.map(\.displayName).joined(separator: ", "))"))
+                newURLs += await runSearches(fresh, on: others.filter { $0.role != .modelFallback })
+                newURLs += await runSearches(modelQueries, on: others.filter { $0.role == .modelFallback })
+            }
+        }
+
+        // Query expansion: alternative wording, synonyms, spellings, other languages, broader/narrower terms.
+        var attempt = 0
+        while newURLs < minNew && attempt < 2 {
+            if await control.isCancelled || Date() > deadline { break }
+            attempt += 1
+            let alternatives = await alternativeQueries(for: fresh, attempt: attempt)
+            if alternatives.isEmpty { continue }
+            progress.log(.search, String(localized: "Too few results – trying \(alternatives.count) alternative searches (synonyms, spellings, other languages)"),
+                         detail: alternatives.map { "• \($0.text)" + ($0.language.map { " [\($0)]" } ?? "") }.joined(separator: "\n"))
+            emit(force: true)
+            let all = sources([.web, .reference, .scholarly, .archive])
+            newURLs += await runSearches(alternatives, on: all)
+            if newURLs < minNew { newURLs += await runSearches(Array(alternatives.prefix(2)), on: sources([.modelFallback])) }
+        }
+        if newURLs == 0 { progress.log(.search, String(localized: "No new results in this round")) }
+    }
+
+    struct SearchRun: Sendable {
+        var provider: String
+        var query: ResearchQuery
+        var page: Int
+        var hits: [SearchHit]
+        var error: SearchError?
+        var milliseconds: Int
+    }
+
+    /// Runs queries on providers in parallel (each provider sequentially, respecting its pace).
+    /// Updates provider status, diagnostics and the frontier. Returns the number of new URLs.
+    func runSearches(_ queries: [ResearchQuery], on list: [WebSearchProvider]) async -> Int {
+        guard !queries.isEmpty, !list.isEmpty else { return 0 }
         let pages = config.mode.searchPagesPerQuery
-        let active = providers.filter { !disabledProviders.contains($0.id) }
-        await withTaskGroup(of: (String, [SearchHit], String?).self) { group in
-            for provider in active {
+        var added = 0
+        await withTaskGroup(of: [SearchRun].self) { group in
+            for provider in list {
                 group.addTask {
-                    var hits: [SearchHit] = []
-                    var errorText: String?
-                    let interval: UInt64 = provider.id == "brave" ? 1_100_000_000 : 250_000_000
-                    outer: for q in fresh {
-                        for page in 0..<max(1, min(pages, provider.maxPage + 1)) {
+                    var runs: [SearchRun] = []
+                    var failuresInARow = 0
+                    let interval: UInt64 = provider.id == "brave" ? 1_100_000_000 : provider.role == .modelFallback ? 0 : 250_000_000
+                    outer: for q in queries {
+                        let pageCount = provider.role == .modelFallback ? 1 : max(1, min(pages, provider.maxPage + 1))
+                        for page in 0..<pageCount {
                             if await self.control.isCancelled { break outer }
                             await self.control.waitIfPaused()
+                            let started = Date()
                             do {
                                 let result = try await self.searchWithRetry(provider, q, page: page)
-                                hits += result
-                                await self.countQuery()
+                                runs.append(SearchRun(provider: provider.id, query: q, page: page, hits: result, error: nil,
+                                                      milliseconds: Int(Date().timeIntervalSince(started) * 1000)))
+                                failuresInARow = 0
                                 if result.count < 8 { break }
-                            } catch let e as SearchError {
-                                errorText = e.localizedDescription
-                                if case .unauthorized = e { break outer }
-                                break
                             } catch {
-                                errorText = error.localizedDescription
+                                if error is CancellationError { break outer }
+                                let e = SearchError.from(error, provider: provider.displayName)
+                                runs.append(SearchRun(provider: provider.id, query: q, page: page, hits: [], error: e,
+                                                      milliseconds: Int(Date().timeIntervalSince(started) * 1000)))
+                                failuresInARow += 1
+                                // Fatal (key, limit) or repeatedly unreachable: the other sources take over.
+                                if e.state == .invalidKey || e.state == .rateLimited || failuresInARow >= 2 { break outer }
                                 break
                             }
                             try? await Task.sleep(nanoseconds: interval)
                         }
                     }
-                    return (provider.id, hits, errorText)
+                    return runs
                 }
             }
-            for await (id, hits, error) in group {
-                addHits(hits)
-                if let error {
-                    if hits.isEmpty { disabledProviders.insert(id) }
-                    progress.log(.search, String(localized: "Search problem: \(error)"))
-                }
+            for await runs in group {
+                for run in runs { added += record(run) }
                 emit()
             }
         }
+        return added
     }
 
-    func countQuery() { progress.queries += 1; emit() }
+    /// Books one search: status, query log, URLs. Returns new URLs.
+    func record(_ run: SearchRun) -> Int {
+        guard let provider = providers.first(where: { $0.id == run.provider }) else { return 0 }
+        var status = providerStatus[run.provider] ?? ResearchProviderStatus(id: provider.id, name: provider.displayName, role: provider.role)
+        status.queries += 1
+        progress.queries += 1
+        var executed = progress.executedQueries ?? []
+        executed.append("\(provider.displayName): \(run.query.text)" + (run.query.language.map { " [\($0)]" } ?? "") + (run.page > 0 ? " (p. \(run.page + 1))" : ""))
+        progress.executedQueries = Array(executed.suffix(120))
+        var newURLs = 0
+        if let e = run.error {
+            status.lastError = e.localizedDescription
+            status.lastHTTPStatus = e.httpStatus
+            if status.state != .ok { status.state = e.state }
+            if e.state == .rateLimited { rateLimitedUntil[run.provider] = Date().addingTimeInterval(30) }
+            progress.log(.search, String(localized: "Search problem: \(e.localizedDescription)"))
+            diag.add(error: "\(provider.displayName): \(e.localizedDescription)")
+        } else {
+            status.hits += run.hits.count
+            status.lastHTTPStatus = 200
+            if !run.hits.isEmpty { status.state = .ok } else if status.state != .ok { status.state = .noResults }
+            newURLs = addHits(run.hits)
+        }
+        providerStatus[run.provider] = status
+        diag.queries.append(.init(provider: provider.displayName, query: run.query.text, language: run.query.language, page: run.page,
+                                  httpStatus: run.error?.httpStatus ?? (run.error == nil ? 200 : nil), hits: run.hits.count, newURLs: newURLs,
+                                  error: run.error?.localizedDescription, milliseconds: run.milliseconds))
+        if diag.queries.count > 1_000 { diag.queries.removeFirst() }
+        syncStatus()
+        return newURLs
+    }
+
+    func syncStatus() {
+        let list = providers.map { providerStatus[$0.id] ?? ResearchProviderStatus(id: $0.id, name: $0.displayName, role: $0.role) }
+        progress.providerStatus = list
+        diag.providers = list
+    }
+
+    /// Alternative searches when results are thin: model-written (synonyms, spellings, translations) or built-in.
+    func alternativeQueries(for failed: [ResearchQuery], attempt: Int) async -> [ResearchQuery] {
+        let languages = Array(Set((config.languages.isEmpty ? ["en"] : config.languages) + ["en"])).sorted()
+        var out: [ResearchQuery] = []
+        if let llm, canSpend(tokens: 1_500), Date() < deadline {
+            let user = ResearchPrompts.expansionUser(question: question, failed: failed.map(\.text), languages: languages, attempt: attempt)
+            if let reply = await callLLM(llm, system: ResearchPrompts.expansionSystem, user: user, maxOutput: 700),
+               let obj = ResearchPrompts.jsonObject(reply), let list = obj["queries"] as? [Any] {
+                out = list.compactMap { any -> ResearchQuery? in
+                    if let d = any as? [String: Any], let q = (d["q"] ?? d["query"]) as? String, !q.isEmpty { return ResearchQuery(text: q, language: d["lang"] as? String) }
+                    return (any as? String).map { ResearchQuery(text: $0, language: languages.first) }
+                }
+            }
+        }
+        if out.isEmpty { out = ResearchPrompts.heuristicAlternatives(question: question, subQuestions: progress.subQuestions, failed: failed,
+                                                                      languages: languages, attempt: attempt) }
+        return out.filter { usedQueries.insert(($0.language ?? "") + "|" + $0.text.lowercased()).inserted }.prefix(10).map { $0 }
+    }
 
     nonisolated func searchWithRetry(_ provider: WebSearchProvider, _ q: ResearchQuery, page: Int) async throws -> [SearchHit] {
         var attempt = 0
         while true {
             do { return try await provider.search(q.text, language: q.language, page: page) }
-            catch let e as SearchError where e.isTransient && attempt < 2 {
+            catch {
+                if error is CancellationError { throw error }
+                let e = SearchError.from(error, provider: provider.displayName)
+                // Timeouts and network errors already cost time: one quick retry. Rate limits/5xx: two, with back-off.
+                let maxAttempts = (e.state == .timeout || e.state == .networkError) ? 1 : 2
+                guard e.isTransient, attempt < maxAttempts else { throw e }
                 attempt += 1
-                var wait = Double(attempt) * 1.5
-                if case .rateLimited(_, let retry) = e, let retry { wait = min(10, retry) }
+                var wait = e.state == .timeout || e.state == .networkError ? 1.0 : Double(attempt) * 1.5
+                if case .rateLimited(_, let retry) = e { wait = min(10, retry ?? 3) }
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
         }
     }
 
-    func addHits(_ hits: [SearchHit]) {
+    @discardableResult
+    func addHits(_ hits: [SearchHit]) -> Int {
+        var added = 0
         for hit in hits {
-            guard NetworkGuard.isAllowed(hit.url), let url = URLNormalizer.normalize(hit.url), let key = URLNormalizer.key(url),
-                  !Self.isBinary(url), seen.insert(key).inserted, let host = url.host else { continue }
+            guard NetworkGuard.isAllowed(hit.url) else { diag.add(filter: .init(url: hit.url.absoluteString, reason: String(localized: "local or private network address"))); continue }
+            guard let url = URLNormalizer.normalize(hit.url), let key = URLNormalizer.key(url), let host = url.host else {
+                diag.add(filter: .init(url: hit.url.absoluteString, reason: String(localized: "invalid URL"))); continue
+            }
+            guard !Self.isBinary(url) else { diag.add(filter: .init(url: url.absoluteString, reason: String(localized: "file type (image, video, archive)"))); continue }
+            guard seen.insert(key).inserted else { continue }
             progress.discovered += 1
+            added += 1
+            diag.add(found: url.absoluteString)
             let terms = TextAnalysis.tokens(hit.title + " " + hit.snippet)
             let tier = SourceReview.assess(url: url, textLength: 1_000, published: nil).tier
             let bonuses: [SourceTier: Double] = [.official: 0.3, .scientific: 0.25, .reputable: 0.15, .general: 0, .low: -0.2]
@@ -404,6 +644,7 @@ public actor ResearchEngine {
             let priority = 1.0 - min(Double(hit.rank), 100) / 200 + TextAnalysis.coverage(query: queryTerms, terms: terms) * 0.8 + tierBonus
             push(Item(url: url, key: key, host: host, priority: priority, depth: 0))
         }
+        return added
     }
 
     func push(_ item: Item) {
@@ -523,11 +764,13 @@ public actor ResearchEngine {
         let started = Date()
         guard await robotsRules(for: item.url).allows(item.url) else {
             progress.skipped += 1
+            diag.add(filter: .init(url: item.url.absoluteString, reason: String(localized: "blocked by the site's robots.txt")))
             return
         }
         var page: CachedPage?
         if let cached = await cache.page(for: item.key), Date().timeIntervalSince(cached.fetchedAt) < 7 * 86_400 {
             page = cached
+            diag.add(fetch: .init(url: item.url.absoluteString, status: nil, ok: true, reason: String(localized: "from cache"), milliseconds: 0))
         } else {
             page = await fetchAndExtract(item.url)
             if let page { await cache.store(page, for: item.key) }
@@ -544,8 +787,14 @@ public actor ResearchEngine {
         emit()
     }
 
+    func noteFetch(_ url: URL, status: Int?, ok: Bool, reason: String?, started: Date) {
+        diag.add(fetch: .init(url: url.absoluteString, status: status, ok: ok, reason: reason, milliseconds: Int(Date().timeIntervalSince(started) * 1000)))
+        if !ok, let reason { fetchFailures[reason, default: 0] += 1 }
+    }
+
     func fetchAndExtract(_ url: URL) async -> CachedPage? {
         var attempt = 0
+        let started = Date()
         while true {
             do {
                 let fetched = try await fetcher.fetch(url)
@@ -555,23 +804,46 @@ public actor ResearchEngine {
                     try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
                     continue
                 }
-                guard (200..<300).contains(fetched.status), !fetched.data.isEmpty, NetworkGuard.isAllowed(fetched.url) else {
+                guard (200..<300).contains(fetched.status) else {
                     progress.failed += 1
+                    noteFetch(url, status: fetched.status, ok: false, reason: "HTTP \(fetched.status)", started: started)
+                    return nil
+                }
+                guard NetworkGuard.isAllowed(fetched.url) else {
+                    progress.skipped += 1
+                    noteFetch(url, status: fetched.status, ok: false, reason: String(localized: "redirect to a private address"), started: started)
+                    return nil
+                }
+                guard !fetched.data.isEmpty else {
+                    progress.skipped += 1
+                    noteFetch(url, status: fetched.status, ok: false, reason: String(localized: "empty or larger than 6 MB"), started: started)
                     return nil
                 }
                 let pdf = self.pdf
                 let result: CachedPage? = await Task.detached(priority: .utility) {
                     Self.extract(fetched, pdf: pdf)
                 }.value
-                if result == nil { progress.skipped += 1 }
+                if result == nil {
+                    progress.skipped += 1
+                    let reason = fetched.contentType.contains("pdf") && pdf == nil ? String(localized: "PDF (cannot be read here)")
+                        : (fetched.contentType.contains("html") || fetched.contentType.isEmpty) ? String(localized: "too little readable text")
+                        : String(localized: "unsupported type \(fetched.contentType.components(separatedBy: ";").first ?? "")")
+                    noteFetch(url, status: fetched.status, ok: false, reason: reason, started: started)
+                    diag.add(filter: .init(url: url.absoluteString, reason: reason))
+                } else {
+                    noteFetch(url, status: fetched.status, ok: true, reason: nil, started: started)
+                }
                 return result
             } catch {
-                if attempt < 1, (error as? AIProviderError)?.isTransient ?? true {
+                if error is CancellationError { return nil }
+                let e = SearchError.from(error, provider: url.host ?? "")
+                if attempt < 1, e.isTransient {
                     attempt += 1
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
                     continue
                 }
                 progress.failed += 1
+                noteFetch(url, status: nil, ok: false, reason: e.state == .timeout ? String(localized: "timeout") : String(localized: "network error"), started: started)
                 return nil
             }
         }
@@ -616,6 +888,7 @@ public actor ResearchEngine {
         let (hash, passages) = analyzed
         if simhashes.contains(where: { TextAnalysis.hamming($0, hash) <= 3 }) {
             progress.duplicates += 1
+            diag.add(filter: .init(url: page.url, reason: String(localized: "same content as an already read page")))
             recentNovelty.append(false)
             return
         }
@@ -716,7 +989,8 @@ public actor ResearchEngine {
 
     // MARK: Remote crawl (Worker Server)
 
-    func runRemote(_ remote: RemoteResearchCrawler, plan: Plan) async {
+    @discardableResult
+    func runRemote(_ remote: RemoteResearchCrawler, plan: Plan) async -> Bool {
         progress.phase = .searching
         progress.activeAgents = [.search, .crawler]
         progress.log(.manager, String(localized: "Large research runs on your Worker Server"))
@@ -745,9 +1019,17 @@ public actor ResearchEngine {
                                 assessment: SourceReview.assess(url: url, textLength: d.textLength, published: SourceReview.date(d.published), now: config.now),
                                 passages: passages, textLength: d.textLength))
             }
+            if result.documents.isEmpty {
+                progress.log(.manager, String(localized: "The Worker Server found no usable pages"))
+                return false
+            }
+            return true
         } catch {
-            progress.note = String(localized: "Worker Server research failed: \(error.localizedDescription)")
-            progress.log(.manager, progress.note!)
+            let message = String(localized: "Worker Server research failed: \(error.localizedDescription)")
+            progress.note = message
+            progress.log(.manager, message)
+            diag.add(error: message)
+            return false
         }
     }
 
@@ -762,6 +1044,14 @@ public actor ResearchEngine {
         progress.activeWorkers = p.activeWorkers
         progress.current = Array(p.current.prefix(6))
         if let providers = p.providers, !providers.isEmpty { progress.searchProviders = providers }
+        if let list = p.providerStatus, !list.isEmpty {
+            progress.providerStatus = list.map { r in
+                var st = ResearchProviderStatus(id: "server-" + r.id, name: r.name + " (Server)", role: .web)
+                st.state = ProviderState(rawValue: r.state) ?? .waiting
+                st.queries = r.queries; st.hits = r.hits; st.lastHTTPStatus = r.lastHTTPStatus; st.lastError = r.lastError
+                return st
+            }
+        }
         progress.phase = ResearchPhase(rawValue: p.phase) ?? progress.phase
         if let step = p.step, progress.steps.last?.title != step { progress.log(.crawler, step) }
         emit()
@@ -938,5 +1228,14 @@ public actor ResearchEngine {
         guard force || now.timeIntervalSince(lastEmit) > 0.25 else { return }
         lastEmit = now
         onProgress(progress)
+        if let onDiagnostics {
+            diag.mode = config.mode
+            diag.activeAgents = progress.activeAgents
+            diag.activeWorkers = progress.activeWorkers
+            diag.tokens = tokensUsed
+            diag.costUSD = costUsed
+            if !progress.isRunning || progress.phase == .synthesizing { diag.finishedAt = Date() }
+            onDiagnostics(diag)
+        }
     }
 }
