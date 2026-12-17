@@ -187,10 +187,10 @@ struct ComposerView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .regular))
+                        .font(.system(size: 20, weight: .light))
                         .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.primary.opacity(0.08)))
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(DS.Palette.surfaceRaised))
                 }
                 .accessibilityLabel(String(localized: "Add attachment"))
                 .accessibilityIdentifier("composerPlus")
@@ -200,7 +200,8 @@ struct ComposerView: View {
                     .font(DS.Typo.input)
                     .lineLimit(1...8)
                     .focused($focused)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 9)
+                    .padding(.leading, 4)
                     .accessibilityIdentifier("composerField")
 
                 if vm.input.isEmpty && !vm.isGenerating {
@@ -208,10 +209,11 @@ struct ComposerView: View {
                         Task { await speech.toggle { vm.input = $0 } }
                     } label: {
                         Image(systemName: speech.isRecording ? "waveform" : "mic")
-                            .font(.system(size: 17, weight: .regular))
-                            .foregroundStyle(speech.isRecording ? Color.primary : DS.Palette.textSecondary)
+                            .font(.system(size: 18, weight: .regular))
+                            .foregroundStyle(.primary)
                             .symbolEffect(.variableColor.iterative, isActive: speech.isRecording)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(DS.Palette.surfaceRaised))
                     }
                     .accessibilityLabel(String(localized: "Dictate"))
                     .transition(.scale.combined(with: .opacity))
@@ -235,10 +237,11 @@ struct ComposerView: View {
                 Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 6)
-        .glassSurface(cornerRadius: DS.Radius.field)
-        .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 7)
+        .glassSurface(cornerRadius: 28)
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(DS.Palette.hairline).allowsHitTesting(false))
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
         .padding(.horizontal, DS.Spacing.m)
         .padding(.top, 4)
         .padding(.bottom, DS.Spacing.s)
@@ -320,10 +323,10 @@ struct SendButton: View {
             if showsVoice { onVoiceMode?() } else { action() }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: isGenerating ? 13 : 16, weight: .bold))
+                .font(.system(size: isGenerating ? 13 : 17, weight: .bold))
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(active || showsVoice ? glyph : Color.secondary)
-                .frame(width: 36, height: 36)
+                .frame(width: 40, height: 40)
                 .background(Circle().fill(active || showsVoice ? fill : Color.secondary.opacity(0.18)))
                 .scaleEffect(active || showsVoice ? 1 : 0.9)
                 .compositingGroup()

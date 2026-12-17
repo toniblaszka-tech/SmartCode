@@ -39,7 +39,7 @@ struct ChatView: View {
     @ViewBuilder
     private func content(_ vm: ChatViewModel) -> some View {
         @Bindable var vm = vm
-        VStack(spacing: 0) {
+        Group {
             if vm.messages.isEmpty {
                 EmptyChatView(hasConnection: app.hasAnyConnection) { suggestion, errorHelp in
                     vm.input = suggestion
@@ -50,6 +50,12 @@ struct ChatView: View {
             } else {
                 messageList(vm)
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The composer is a safe-area inset of the chat itself: the list stops above it
+        // (nothing hidden), yet messages can scroll softly behind the glass.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+        VStack(spacing: 0) {
             if let notice = vm.notice {
                 Label(notice, systemImage: "checkmark.circle.fill")
                     .font(.footnote)
@@ -72,6 +78,7 @@ struct ChatView: View {
                     .padding(.bottom, DS.Spacing.s)
             }
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
+        }
         }
         .animation(.smooth(duration: 0.35), value: vm.messages.isEmpty)
         .animation(.smooth(duration: 0.25), value: vm.errorMessage)
@@ -106,9 +113,7 @@ struct ChatView: View {
             // Small round sidebar button (Liquid Glass on iOS 26), white icon – no blue.
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: { Haptics.tap(); toggleSidebar() }) {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.primary)
+                    SidebarGlyph()
                 }
                 .accessibilityLabel(String(localized: "Sidebar"))
                 .accessibilityIdentifier("sidebarButton")
@@ -118,7 +123,7 @@ struct ChatView: View {
                 Button { showModelPicker = true } label: {
                     HStack(spacing: 4) {
                         Text(vm.activeModelName ?? (vm.selection == .auto ? "SmartCode" : vm.selectionTitle))
-                            .font(DS.Typo.navTitle)
+                            .font(.system(size: 15, weight: .medium))
                             .lineLimit(1)
                             .contentTransition(.opacity)
                         Image(systemName: "chevron.down")
@@ -129,6 +134,15 @@ struct ChatView: View {
                 }
                 .accessibilityIdentifier("modelPickerButton")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { Haptics.tap(); withAnimation(DS.Motion.spring) { showPanel.toggle() } } label: {
+                    Image(systemName: "square.on.square")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityLabel(String(localized: "Panel: summary, files, context"))
+                .accessibilityIdentifier("sidePanelButton")
+            }
             // Everything else in one compact menu.
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -136,10 +150,6 @@ struct ChatView: View {
                         app.openThread(nil)
                         app.sidebarDestination = .chats
                     } label: { Label(String(localized: "New chat"), systemImage: "square.and.pencil") }
-                    Button { withAnimation(DS.Motion.spring) { showPanel.toggle() } } label: {
-                        Label(String(localized: "Panel: summary, files, context"), systemImage: "sidebar.right")
-                    }
-                    .accessibilityIdentifier("sidePanelButton")
                     if vm.isGenerating || (vm.messages.last?.activity.count ?? 0) > 0 {
                         Button { showSummary = true } label: { Label(String(localized: "Summary"), systemImage: "list.bullet.below.rectangle") }
                     }
@@ -169,19 +179,6 @@ struct ChatView: View {
                 }
                 .accessibilityLabel(String(localized: "More"))
                 .accessibilityIdentifier("chatMoreMenu")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    app.openThread(nil)
-                    app.sidebarDestination = .chats
-                    Haptics.tap()
-                } label: {
-                    Image(systemName: "square.and.pencil")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.primary)
-                }
-                .accessibilityLabel(String(localized: "New chat"))
-                .accessibilityIdentifier("newChatButton")
             }
         }
         .sheet(item: Binding(get: { vm.toolApproval },
@@ -491,5 +488,18 @@ struct OfflineBanner: View {
         .padding(.vertical, 10)
         .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityIdentifier("offlineBanner")
+    }
+}
+
+/// Claude-style sidebar icon: two lines, the lower one shorter.
+struct SidebarGlyph: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Capsule().frame(width: 18, height: 2)
+            Capsule().frame(width: 11, height: 2)
+        }
+        .foregroundStyle(.primary)
+        .frame(width: 22, height: 22, alignment: .center)
+        .accessibilityHidden(true)
     }
 }

@@ -273,7 +273,7 @@ private struct ForcedScheme: ViewModifier {
 }
 
 private struct ReadingSerifKey: EnvironmentKey {
-    static let defaultValue = true
+    static let defaultValue = false
 }
 
 extension EnvironmentValues {

@@ -119,20 +119,34 @@ struct ActivityDisclosure: View {
     let openFull: () -> Void
     @State private var expanded = false
 
+    /// One readable line, e.g. "2 files created, 3 tool calls, done in 14 s".
+    static func summary(_ entries: [ActivityEntry]) -> String {
+        let files = entries.filter { $0.kind == .file }.count
+        let tools = entries.filter { $0.kind == .tool }.count
+        var parts: [String] = []
+        if files == 1 { parts.append(String(localized: "1 file created")) }
+        else if files > 1 { parts.append(String(localized: "\(files) files created")) }
+        if tools == 1 { parts.append(String(localized: "1 tool call")) }
+        else if tools > 1 { parts.append(String(localized: "\(tools) tool calls")) }
+        if let last = entries.last(where: { $0.kind == .update })?.title { parts.append(last) }
+        return parts.isEmpty ? String(localized: "\(entries.count) steps") : parts.joined(separator: ", ")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 withAnimation(DS.Motion.spring) { expanded.toggle() }
                 Haptics.tap()
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "list.bullet.below.rectangle")
-                    Text("\(entries.count) steps")
+                HStack(spacing: 8) {
+                    Text(Self.summary(entries))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
-                .font(DS.Typo.caption)
+                .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(DS.Palette.textSecondary)
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())

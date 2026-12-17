@@ -120,7 +120,8 @@ struct DrawerContainer<Drawer: View, Content: View>: View {
 
     var body: some View {
         GeometryReader { geo in
-            let width = min(geo.size.width * 0.84, 380)
+            // Like Claude: the chat stays visible as a ~50 pt strip at the right edge.
+            let width = max(260, min(geo.size.width - 52, 420))
             let offset = max(0, min(width, (isOpen ? width : 0) + drag))
             let progress = width > 0 ? offset / width : 0
             ZStack(alignment: .leading) {
@@ -132,12 +133,17 @@ struct DrawerContainer<Drawer: View, Content: View>: View {
                 content()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .overlay {
-                        Color.black.opacity(0.3 * progress)
+                        Color.black.opacity(0.45 * progress)
                             .allowsHitTesting(isOpen)
                             .onTapGesture { withAnimation(DS.Motion.spring) { isOpen = false } }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 38 * progress, style: .continuous))
-                    .shadow(color: .black.opacity(0.28 * progress), radius: 24, x: -6)
+                    .clipShape(RoundedRectangle(cornerRadius: 48 * progress, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 48 * progress, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.08 * progress), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                    .shadow(color: .black.opacity(0.35 * progress), radius: 24, x: -6)
                     .offset(x: offset)
                     .accessibilityHidden(isOpen)
             }
@@ -205,10 +211,10 @@ struct BottomTabBar: View {
 
     private var tabs: [Tab] {
         [
-            Tab(id: "chat", title: String(localized: "Chat"), icon: "bubble.left", destination: .chats),
+            Tab(id: "chat", title: String(localized: "Chat"), icon: "bubble.left.and.bubble.right", destination: .chats),
             Tab(id: "projects", title: String(localized: "Projects"), icon: "folder", destination: .projects),
             Tab(id: "agents", title: String(localized: "Agents"), icon: "person.2", destination: .agents),
-            Tab(id: "tools", title: String(localized: "Tools"), icon: "wrench.and.screwdriver", destination: .tools),
+            Tab(id: "tools", title: String(localized: "Tools"), icon: "chevron.left.forwardslash.chevron.right", destination: .tools),
             Tab(id: "settings", title: String(localized: "Settings"), icon: "gearshape", destination: .settings),
         ]
     }
@@ -219,7 +225,7 @@ struct BottomTabBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 let active = isActive(tab)
                 Button {
@@ -227,32 +233,36 @@ struct BottomTabBar: View {
                     Haptics.tap()
                     withAnimation(DS.Motion.spring) { selection = tab.destination }
                 } label: {
-                    Image(systemName: active ? tab.icon + ".fill" : tab.icon)
-                        .font(.system(size: 17, weight: active ? .semibold : .regular))
+                    Image(systemName: filledIcon(tab, active))
+                        .font(.system(size: 19, weight: .regular))
                         .symbolRenderingMode(.monochrome)
                         .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(active ? Color.primary : DS.Palette.textSecondary)
-                        .frame(width: 54, height: 38)
+                        .frame(width: 66, height: 42)
                         .background {
                             if active {
                                 Capsule()
-                                    .fill(Color.primary.opacity(0.12))
+                                    .fill(DS.Palette.surfaceRaised)
                                     .matchedGeometryEffect(id: "activeTab", in: namespace)
                             }
                         }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressableStyle())
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(active ? .isSelected : [])
                 .accessibilityIdentifier("tab-\(tab.id)")
             }
         }
-        .padding(5)
-        .glassSurface(cornerRadius: 999)
-        .shadow(color: .black.opacity(0.18), radius: 14, y: 4)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
         .padding(.bottom, 2)
+    }
+
+    /// Filled variant for the active tab where SF Symbols has one.
+    private func filledIcon(_ tab: Tab, _ active: Bool) -> String {
+        guard active else { return tab.icon }
+        return tab.icon == "chevron.left.forwardslash.chevron.right" ? tab.icon : tab.icon + ".fill"
     }
 }

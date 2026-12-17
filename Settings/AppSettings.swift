@@ -28,7 +28,7 @@ struct SettingsData: Codable, Equatable {
     var promptConfirm: Bool? = nil
     /// Own model IDs per provider (raw value → "id1, id2"), added to the model list.
     var customModelIDs: [String: String]? = nil
-    /// Serif reading font for answers (Claude-style). nil = on.
+    /// Serif reading font for answers. nil = off (calm sans, as in Claude).
     var readingSerif: Bool? = nil
 
     var promptMode: PromptMode {

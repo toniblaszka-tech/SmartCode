@@ -9630,6 +9630,86 @@
           }
         }
       }
+    },
+    "1 file created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Datei erstellt"
+          }
+        }
+      }
+    },
+    "%lld files created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien erstellt"
+          }
+        }
+      }
+    },
+    "1 tool call": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Werkzeug-Aufruf"
+          }
+        }
+      }
+    },
+    "%lld tool calls": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Werkzeug-Aufrufe"
+          }
+        }
+      }
+    },
+    "Show all %lld chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %lld Chats anzeigen"
+          }
+        }
+      }
+    },
+    "Scheduled work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Aufgaben"
+          }
+        }
+      }
+    },
+    "Plugins": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
+          }
+        }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiviert"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

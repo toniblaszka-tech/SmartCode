@@ -156,7 +156,7 @@ struct AppearanceSettingsView: View {
             ThemeSettingsSection()
             Section {
                 Toggle(String(localized: "Elegant reading font for answers"), isOn: Binding(
-                    get: { settings.data.readingSerif ?? true }, set: { settings.data.readingSerif = $0 }))
+                    get: { settings.data.readingSerif ?? false }, set: { settings.data.readingSerif = $0 }))
                     .accessibilityIdentifier("readingSerifToggle")
             } footer: {
                 Text("Answers use a calm serif typeface with generous line spacing; interface, code, file names and commands stay in sans-serif and monospace.")

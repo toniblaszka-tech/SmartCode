@@ -25,7 +25,7 @@ enum DS {
     /// Light-mode values keep the same hierarchy. Custom themes override the background.
     enum Palette {
         static let background = dynamic(dark: 0x191919, light: 0xFAF9F7)
-        static let sidebar = dynamic(dark: 0x1F1F1F, light: 0xF2F1EE)
+        static let sidebar = dynamic(dark: 0x1A1A1A, light: 0xF2F1EE)
         /// Cards, user bubbles, code headers.
         static let surface = dynamic(dark: 0x262626, light: 0xFFFFFF)
         /// Pressed / selected rows, chips.
@@ -50,20 +50,20 @@ enum DS {
     /// `.fontDesign(.serif)` when the reading font is on. Code: SF Mono.
     /// No design is fixed in the sans/reading styles, so the reading-font setting can switch them.
     enum Typo {
-        static let wordmark = Font.system(size: 22, weight: .semibold, design: .serif)
+        static let wordmark = Font.system(size: 32, weight: .regular, design: .serif)
         static let navTitle = Font.system(size: 16, weight: .semibold)
         static let largeTitle = Font.system(size: 26, weight: .medium)
         static let body = Font.system(size: 16, weight: .regular)
-        static let row = Font.system(size: 15.5, weight: .regular)
-        static let rowSelected = Font.system(size: 15.5, weight: .medium)
-        static let sectionHeader = Font.system(size: 13, weight: .medium)
+        static let row = Font.system(size: 17, weight: .regular)
+        static let rowSelected = Font.system(size: 17, weight: .medium)
+        static let sectionHeader = Font.system(size: 15, weight: .semibold)
         static let caption = Font.system(size: 12.5, weight: .regular)
         static let label = Font.system(size: 14, weight: .medium)
-        static let input = Font.system(size: 16.5, weight: .regular)
-        /// AI answers.
-        static let reading = Font.system(size: 16.5, weight: .regular)
-        static let readingLineSpacing: CGFloat = 5
-        static let h1 = Font.system(size: 22, weight: .semibold)
+        static let input = Font.system(size: 17.5, weight: .regular)
+        /// AI answers: calm sans by default (as in Claude), serif optional.
+        static let reading = Font.system(size: 17, weight: .regular)
+        static let readingLineSpacing: CGFloat = 6
+        static let h1 = Font.system(size: 21, weight: .semibold)
         static let h2 = Font.system(size: 19, weight: .semibold)
         static let h3 = Font.system(size: 17, weight: .semibold)
         static let code = Font.system(size: 13, weight: .regular, design: .monospaced)
