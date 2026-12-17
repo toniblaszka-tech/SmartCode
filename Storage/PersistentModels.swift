@@ -66,6 +66,8 @@ final class StoredMessage {
     var interruptedAt: Date? = nil
     /// JSON `SendReport`: what was sent to which provider for this answer.
     var sentInfoRaw: Data? = nil
+    /// JSON `PromptOptimization` for user messages (Prompt Intelligence).
+    var promptInfoRaw: Data? = nil
     var thread: ChatThread?
 
     /// Safe to read in views even while SwiftData deletes the object.

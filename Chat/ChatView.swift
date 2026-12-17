@@ -70,6 +70,9 @@ struct ChatView: View {
         .animation(.smooth(duration: 0.3), value: NetworkMonitor.shared.isOnline)
         .onChange(of: vm.input) { _, _ in vm.saveDraft() }
         .themedBackground(theme)
+        .sheet(item: Binding(get: { vm.promptReview }, set: { new in if new == nil { vm.resolvePromptReview(.cancel) } })) { review in
+            PromptReviewSheet(request: review) { decision in vm.resolvePromptReview(decision) }
+        }
         .environment(\.codeAction, CodeActionHandler { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })

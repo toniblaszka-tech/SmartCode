@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased – Prompt Intelligence
+
+- Messages are analysed and optimised by a fast model of the same provider before they are sent (modes Off, Fast, Smart, Advanced, Auto – default Auto). Greetings, code-only messages and error logs are sent unchanged.
+- Code is masked and never sent to the optimiser; numbers, paths, identifiers, flags and quotes are verified – otherwise the original is sent. Timeouts and errors fall back to the original.
+- Live status: "Analysing prompt…", "Checking context…", "Optimising prompt…", "AI is processing your request…".
+- ✦ under a message: view, copy and compare original and sent prompt. Optional confirmation before sending, with editing. Own optimisation instructions.
+- Agents' goals are optimised too; the "sent data" view names the optimiser model.
+
 ## Unreleased – Coding workspace
 
 - Code blocks: "Explain" button plus Improve, Write tests and Find bugs.

@@ -75,6 +75,9 @@ final class ChatViewModel {
         }
     }
 
+    /// Waiting for the user to confirm an optimised prompt (setting "confirm before sending").
+    var promptReview: PromptReviewRequest?
+
     /// Shown before sending when the chosen model can't read an attachment.
     var attachmentWarning: String? {
         guard !pendingAttachments.isEmpty else { return nil }
@@ -291,6 +294,7 @@ final class ChatViewModel {
             context.delete(m)
         }
         message.text = newText
+        message.promptInfoRaw = nil   // the old optimisation belongs to the old text
         try? context.save()
         startGeneration()
     }
@@ -316,7 +320,71 @@ final class ChatViewModel {
 
     func stop() {
         resolveApproval(.deny)
+        resolvePromptReview(.cancel)
         generationTask?.cancel()
+    }
+
+    func resolvePromptReview(_ decision: PromptReviewDecision) {
+        guard let review = promptReview else { return }
+        promptReview = nil
+        review.continuation.resume(returning: decision)
+    }
+
+    static func label(for step: PromptStep) -> String {
+        switch step {
+        case .analysing: return String(localized: "Analysing prompt…")
+        case .checkingContext: return String(localized: "Checking context…")
+        case .optimising: return String(localized: "Optimising prompt…")
+        }
+    }
+
+    /// Runs Prompt Intelligence once per user message (stored on the message, never repeated).
+    /// Returns nil if the user cancelled.
+    private func preparePrompt(for message: StoredMessage, target: AIModel, thread: ChatThread) async -> PromptOptimization? {
+        if let stored = message.promptOptimization { return stored }
+        let settings = app.settings.data
+        let prior = thread.sortedMessages.filter { $0.id != message.id && ($0.role == .user || $0.isComplete) && !$0.text.isEmpty }
+        let project = self.project
+        let context = PromptContext(
+            history: prior.suffix(12).map { .init(isUser: $0.role == .user, text: $0.text) },
+            projectName: project?.name,
+            projectFiles: project?.files.map(\.path).sorted() ?? [],
+            attachmentNames: message.attachments.compactMap { part -> String? in
+                switch part {
+                case .image: return String(localized: "Image")
+                case .file(let name, _, _): return name
+                default: return nil
+                }
+            },
+            targetModelName: target.displayName,
+            customInstructions: settings.promptCustomInstructions ?? "")
+        // Same provider only, and only models the user may use without new costs or consent.
+        let allowed = app.usableModels.filter { $0.accessMode == .subscription || settings.apiApproved.contains($0.provider) }
+        let optimizer = PromptEngine.chooseModel(for: target, among: allowed)
+        var result = await PromptEngine.optimize(message.text, mode: settings.promptMode, context: context,
+                                                 optimizer: optimizer, engine: app.engine, limits: settings.costLimits,
+                                                 onStep: { step in
+            await MainActor.run { [weak self] in self?.statusText = ChatViewModel.label(for: step) }
+        })
+        if Task.isCancelled { return nil }
+        if result.usedOptimized && settings.promptConfirm == true {
+            let decision = await withCheckedContinuation { (c: CheckedContinuation<PromptReviewDecision, Never>) in
+                promptReview = PromptReviewRequest(optimization: result, continuation: c)
+            }
+            switch decision {
+            case .optimized(let edited):
+                result.sent = edited
+            case .original:
+                result.suggestion = result.sent
+                result.sent = result.original
+                result.outcome = .declined
+            case .cancel:
+                return nil
+            }
+        }
+        message.promptOptimization = result
+        try? context.save()
+        return result
     }
 
     /// Saves the unsent text of this chat.
@@ -567,6 +635,21 @@ final class ChatViewModel {
             return
         }
 
+        // Prompt Intelligence: optimise the newest user message once, then send the optimised text
+        // (the chat keeps showing the original).
+        if !continuing, let userMessage = thread.sortedMessages.last(where: { $0.role == .user }) {
+            guard let prepared = await preparePrompt(for: userMessage, target: model, thread: thread) else {
+                if let existing { existing.isComplete = true; existing.errorMessage = String(localized: "Stopped") }
+                return
+            }
+            if prepared.sent != userMessage.text, let index = history.lastIndex(where: { $0.id == userMessage.id }) {
+                history[index] = ChatMessage(id: userMessage.id, role: .user,
+                                             parts: [.text(prepared.sent)] + userMessage.attachments,
+                                             createdAt: userMessage.createdAt)
+            }
+            statusText = String(localized: "AI is processing your request…")
+        }
+
         let reply: StoredMessage
         let prefix: String
         if let existing {
@@ -602,7 +685,11 @@ final class ChatViewModel {
                                   reasoningEffort: effort,
                                   tools: tools,
                                   webSearch: deep)
-        reply.sendReport = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: deep)
+        var report = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: deep)
+        if let opt = thread.sortedMessages.last(where: { $0.role == .user })?.promptOptimization, opt.outcome != .skipped {
+            report.promptOptimizer = opt.modelName
+        }
+        reply.sendReport = report
         let buffer = TextCollector()
         if !prefix.isEmpty { await buffer.append(prefix) }
         let ctx = self.context
@@ -772,7 +859,16 @@ final class ChatViewModel {
 
     /// Agent / Multi-Agent run inside the chat; Work mode additionally stores a Work session.
     private func runAgents(thread: ChatThread) async {
-        guard let goal = thread.sortedMessages.last(where: { $0.role == .user })?.text, !goal.isEmpty else { return }
+        guard let goalMessage = thread.sortedMessages.last(where: { $0.role == .user }), !goalMessage.text.isEmpty else { return }
+        var goal = goalMessage.text
+        // Prompt Intelligence for the agents' goal, with a fast model of a provider the user already uses.
+        let used = Set(thread.sortedMessages.compactMap(\.provider))
+        let usable = app.usableModels.filter { $0.accessMode == .subscription || app.settings.data.apiApproved.contains($0.provider) }
+        if let target = usable.first(where: { used.contains($0.provider) }) ?? usable.first(where: { $0.accessMode == .subscription }) ?? usable.first {
+            guard let prepared = await preparePrompt(for: goalMessage, target: target, thread: thread) else { return }
+            goal = prepared.sent
+            statusText = nil
+        }
         agentProgress = []
         let customAgents = ((try? context.fetch(FetchDescriptor<CustomAgent>())) ?? []).compactMap(\.definition)
         let agents = BuiltInAgents.all + customAgents
@@ -922,5 +1018,24 @@ enum CodeAction: String, CaseIterable, Identifiable {
         case .tests: return String(localized: "Write thorough unit tests for this code (normal cases, edge cases, errors) using the usual test framework for the language.")
         case .bugs: return String(localized: "Review this code for bugs and risky spots. For each problem: where, why, and the fix.")
         }
+    }
+}
+
+enum PromptReviewDecision {
+    case optimized(String)
+    case original
+    case cancel
+}
+
+struct PromptReviewRequest: Identifiable {
+    let id = UUID()
+    let optimization: PromptOptimization
+    let continuation: CheckedContinuation<PromptReviewDecision, Never>
+}
+
+extension StoredMessage {
+    var promptOptimization: PromptOptimization? {
+        get { promptInfoRaw.flatMap { try? JSONDecoder().decode(PromptOptimization.self, from: $0) } }
+        set { promptInfoRaw = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 }

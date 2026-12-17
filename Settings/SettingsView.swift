@@ -33,6 +33,8 @@ struct SettingsView: View {
                 Section {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
                         .accessibilityIdentifier("connectorsLink")
+                    row(String(localized: "Prompt Intelligence"), "sparkles", .purple) { PromptIntelligenceSettingsView() }
+                        .accessibilityIdentifier("promptIntelligenceLink")
                     row(String(localized: "Plugins & Skills"), "puzzlepiece.extension.fill", .teal) { PluginsView() }
                     row(String(localized: "Personal Instructions"), "text.quote", .orange) { PersonalInstructionsView() }
                     row(String(localized: "Memory"), "brain", .pink) { MemorySettingsView() }

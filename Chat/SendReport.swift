@@ -18,6 +18,8 @@ struct SendReport: Codable, Hashable {
     var personalInstructions: Bool
     var connectors: [String]
     var webSearch: Bool
+    /// Fast model of the same provider that optimised the prompt (Prompt Intelligence).
+    var promptOptimizer: String? = nil
 
     static func host(for provider: ProviderID) -> String {
         switch provider {
@@ -59,6 +61,9 @@ struct SendReportView: View {
                     LabeledContent(String(localized: "Personal instructions"), value: report.personalInstructions ? String(localized: "Yes") : String(localized: "No"))
                     LabeledContent(String(localized: "Memory entries"), value: "\(report.memoryItems)")
                     if report.webSearch { LabeledContent(String(localized: "Web search"), value: String(localized: "Yes")) }
+                    if let optimizer = report.promptOptimizer {
+                        LabeledContent(String(localized: "Prompt optimised by"), value: optimizer)
+                    }
                 } header: { Text("Content") }
 
                 if let project = report.projectName {

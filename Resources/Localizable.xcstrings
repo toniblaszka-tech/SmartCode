@@ -8320,6 +8320,556 @@
           }
         }
       }
+    },
+    "Prompt Intelligence is off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt Intelligence ist aus."
+          }
+        }
+      }
+    },
+    "Short message – sent directly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurze Nachricht – direkt gesendet."
+          }
+        }
+      }
+    },
+    "Error messages are sent unchanged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlermeldungen werden unverändert gesendet."
+          }
+        }
+      }
+    },
+    "Code only – sent unchanged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Code – unverändert gesendet."
+          }
+        }
+      }
+    },
+    "Very long message – sent unchanged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr lange Nachricht – unverändert gesendet."
+          }
+        }
+      }
+    },
+    "No fast model available at this provider.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein schnelles Modell bei diesem Anbieter verfügbar."
+          }
+        }
+      }
+    },
+    "Took too long – original sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat zu lange gedauert – Original gesendet."
+          }
+        }
+      }
+    },
+    "Optimisation failed – original sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimierung fehlgeschlagen – Original gesendet."
+          }
+        }
+      }
+    },
+    "Unexpected answer from the optimiser – original sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerwartete Antwort des Optimierers – Original gesendet."
+          }
+        }
+      }
+    },
+    "The optimiser returned nothing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Optimierer hat nichts geliefert."
+          }
+        }
+      }
+    },
+    "Pasted code would have been changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingefügter Code wäre verändert worden."
+          }
+        }
+      }
+    },
+    "An exact value would have changed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein exakter Wert hätte sich geändert: %@"
+          }
+        }
+      }
+    },
+    "The optimised prompt added too much.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der optimierte Prompt hat zu viel hinzugefügt."
+          }
+        }
+      }
+    },
+    "The optimised prompt left out too much.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der optimierte Prompt hat zu viel weggelassen."
+          }
+        }
+      }
+    },
+    "Analysing prompt…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt wird analysiert …"
+          }
+        }
+      }
+    },
+    "Checking context…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontext wird überprüft …"
+          }
+        }
+      }
+    },
+    "Optimising prompt…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt wird optimiert …"
+          }
+        }
+      }
+    },
+    "AI is processing your request…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI verarbeitet deine Anfrage …"
+          }
+        }
+      }
+    },
+    "Prompt optimised by": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt optimiert mit"
+          }
+        }
+      }
+    },
+    "Optimised": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimiert"
+          }
+        }
+      }
+    },
+    "Already clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits klar"
+          }
+        }
+      }
+    },
+    "Sent directly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direkt gesendet"
+          }
+        }
+      }
+    },
+    "Original sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original gesendet"
+          }
+        }
+      }
+    },
+    "Original kept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original beibehalten"
+          }
+        }
+      }
+    },
+    "You chose the original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast das Original gewählt"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        }
+      }
+    },
+    "Messages are sent exactly as you type them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachrichten werden genau so gesendet, wie du sie schreibst."
+          }
+        }
+      }
+    },
+    "Quick fixes for spelling, grammar and structure.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Verbesserung von Rechtschreibung, Grammatik und Struktur."
+          }
+        }
+      }
+    },
+    "Also uses the relevant chat history, project and attachments to make the request precise.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt zusätzlich den relevanten Chatverlauf, das Projekt und Anhänge, um die Anfrage zu präzisieren."
+          }
+        }
+      }
+    },
+    "Thorough requirements analysis; structures complex tasks into goal, requirements, constraints and result.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gründliche Anforderungsanalyse; gliedert komplexe Aufgaben in Ziel, Anforderungen, Einschränkungen und Ergebnis."
+          }
+        }
+      }
+    },
+    "Chooses for each message: nothing for greetings, Fast for short questions, Smart with context, Advanced for complex tasks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählt pro Nachricht: nichts bei Begrüßungen, Fast für kurze Fragen, Smart mit Kontext, Advanced für komplexe Aufgaben."
+          }
+        }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet"
+          }
+        }
+      }
+    },
+    "Suggestion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlag"
+          }
+        }
+      }
+    },
+    "Compare": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich"
+          }
+        }
+      }
+    },
+    "Prompt Intelligence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt Intelligence"
+          }
+        }
+      }
+    },
+    "Understood as": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verstanden als"
+          }
+        }
+      }
+    },
+    "Optimised prompt (editable)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimierter Prompt (bearbeitbar)"
+          }
+        }
+      }
+    },
+    "Compare with your message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deiner Nachricht vergleichen"
+          }
+        }
+      }
+    },
+    "Send optimised": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimiert senden"
+          }
+        }
+      }
+    },
+    "Send my original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Original senden"
+          }
+        }
+      }
+    },
+    "Check prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt prüfen"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modus"
+          }
+        }
+      }
+    },
+    "Recommended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlen"
+          }
+        }
+      }
+    },
+    "Your message stays visible in the chat exactly as you wrote it. Tap the ✦ under a message to see and compare the prompt that was sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Nachricht bleibt im Chat genau so sichtbar, wie du sie geschrieben hast. Tippe auf ✦ unter einer Nachricht, um den gesendeten Prompt zu sehen und zu vergleichen."
+          }
+        }
+      }
+    },
+    "Your optimisation instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Optimierungsanweisungen"
+          }
+        }
+      }
+    },
+    "For example: \"Always ask for TypeScript\" or \"Keep prompts short\". They never override your actual request.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel: „Immer TypeScript verwenden“ oder „Prompts kurz halten“. Sie überschreiben nie deine eigentliche Anfrage."
+          }
+        }
+      }
+    },
+    "Confirm optimised prompts before sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimierte Prompts vor dem Senden bestätigen"
+          }
+        }
+      }
+    },
+    "Uses a fast model of the same provider as your chat – your messages never go to another provider.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt ein schnelles Modell desselben Anbieters wie dein Chat – deine Nachrichten gehen nie an einen anderen Anbieter."
+          }
+        }
+      }
+    },
+    "Pasted code and error messages are never changed or sent to the optimiser.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingefügter Code und Fehlermeldungen werden nie verändert oder an den Optimierer geschickt."
+          }
+        }
+      }
+    },
+    "Numbers, file paths, names and settings are checked. If anything would change, your original is sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlen, Dateipfade, Namen und Einstellungen werden geprüft. Würde sich etwas ändern, wird dein Original gesendet."
+          }
+        }
+      }
+    },
+    "If it takes too long or fails, your original is sent automatically.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauert es zu lange oder schlägt es fehl, wird automatisch dein Original gesendet."
+          }
+        }
+      }
+    },
+    "With a ChatGPT subscription it costs nothing extra; with an API key a tiny amount per message, shown under Usage & Costs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit ChatGPT-Abo kostet es nichts extra; mit API-Schlüssel einen kleinen Betrag pro Nachricht, sichtbar unter Nutzung & Kosten."
+          }
+        }
+      }
+    },
+    "How it works": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So funktioniert es"
+          }
+        }
+      }
+    },
+    "Show optimised prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimierten Prompt anzeigen"
+          }
+        }
+      }
+    },
+    "Copy optimised prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optimierten Prompt kopieren"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

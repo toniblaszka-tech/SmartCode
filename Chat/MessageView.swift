@@ -14,6 +14,7 @@ struct MessageView: View {
     var project: Project? = nil
     var isGenerating = false
     @State private var showSendReport = false
+    @State private var showPrompt = false
     @Environment(\.appTheme) private var theme
     var liveStatus: String? = nil
     @State private var showReason = false
@@ -62,10 +63,30 @@ struct MessageView: View {
                         .background(theme.isStandard ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
                                     in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
                 }
+                if let opt = message.promptOptimization, opt.isWorthShowing {
+                    Button { showPrompt = true } label: {
+                        Label(opt.statusTitle, systemImage: opt.usedOptimized ? "sparkles" : "text.bubble")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("promptBadge")
+                }
             }
+        }
+        .sheet(isPresented: $showPrompt) {
+            if let opt = message.promptOptimization { PromptComparisonSheet(optimization: opt) }
         }
         .contextMenu {
             Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
+            if let opt = message.promptOptimization, opt.isWorthShowing {
+                Button { showPrompt = true } label: { Label(String(localized: "Show optimised prompt"), systemImage: "sparkles") }
+                if opt.usedOptimized {
+                    Button { UIPasteboard.general.string = opt.sent } label: {
+                        Label(String(localized: "Copy optimised prompt"), systemImage: "doc.on.doc.fill")
+                    }
+                }
+            }
             Button(action: onEdit) { Label(String(localized: "Edit"), systemImage: "pencil") }
             Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
             Button(action: onRemember) { Label(String(localized: "Remember this"), systemImage: "brain") }

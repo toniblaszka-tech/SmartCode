@@ -22,6 +22,15 @@ struct SettingsData: Codable, Equatable {
     var themeID: String? = nil
     var customTheme: AppTheme? = nil
     var completedTutorials: [String]? = nil
+    // Prompt Intelligence (optional so older saved settings still decode; default Auto)
+    var promptModeRaw: String? = nil
+    var promptCustomInstructions: String? = nil
+    var promptConfirm: Bool? = nil
+
+    var promptMode: PromptMode {
+        get { promptModeRaw.flatMap(PromptMode.init(rawValue:)) ?? .auto }
+        set { promptModeRaw = newValue.rawValue }
+    }
     // AI
     var apiApproved: Set<ProviderID> = []        // explicit consent for paid API usage
     var excludedProviders: Set<ProviderID> = []
