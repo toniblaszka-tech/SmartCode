@@ -10,12 +10,13 @@ struct MarkdownView: View {
     var streaming = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(Array((streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)).enumerated()), id: \.offset) { _, block in
                 view(for: block)
             }
         }
-        .lineSpacing(4.5)
+        .font(DS.Typo.reading)
+        .lineSpacing(DS.Typo.readingLineSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }
@@ -24,22 +25,29 @@ struct MarkdownView: View {
     private func view(for block: MarkdownBlock) -> some View {
         switch block {
         case .heading(let level, let t):
-            inline(t).font(level == 1 ? .title2.bold() : level == 2 ? .title3.bold() : .headline)
+            inline(t)
+                .font(level == 1 ? DS.Typo.h1 : level == 2 ? DS.Typo.h2 : DS.Typo.h3)
+                .lineSpacing(2)
+                .padding(.top, level <= 2 ? 6 : 2)
+                .accessibilityAddTraits(.isHeader)
         case .paragraph(let t):
             inline(t)
         case .bullet(let items, let ordered):
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(items.enumerated()), id: \.offset) { i, item in
-                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
-                        Text(ordered ? "\(i + 1)." : "•").foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(ordered ? "\(i + 1)." : "•")
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .monospacedDigit()
+                            .frame(minWidth: ordered ? 18 : 10, alignment: .trailing)
                         inline(item)
                     }
                 }
             }
         case .quote(let t):
-            inline(t).foregroundStyle(.secondary)
-                .padding(.leading, DS.Spacing.m)
-                .overlay(alignment: .leading) { Rectangle().fill(.tertiary).frame(width: 3) }
+            inline(t).foregroundStyle(DS.Palette.textSecondary)
+                .padding(.leading, 14)
+                .overlay(alignment: .leading) { Capsule().fill(Color.primary.opacity(0.18)).frame(width: 3) }
         case .code(let lang, let code):
             CodeBlockView(language: lang, code: code, highlight: !streaming)
         case .table(let header, let rows):
@@ -50,7 +58,7 @@ struct MarkdownView: View {
             }
             .frame(maxWidth: .infinity)
         case .rule:
-            Divider()
+            Rectangle().fill(DS.Palette.hairline).frame(height: 1).padding(.vertical, 4)
         }
     }
 
@@ -445,19 +453,38 @@ struct TableBlockView: View {
     let header: [String]
     let rows: [[String]]
 
+    private func cell(_ s: String) -> Text {
+        Text((try? AttributedString(markdown: s)) ?? AttributedString(s))
+    }
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .leading, horizontalSpacing: DS.Spacing.l, verticalSpacing: DS.Spacing.s) {
-                GridRow { ForEach(header.indices, id: \.self) { Text(header[$0]).font(.subheadline.bold()) } }
-                Divider()
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    ForEach(header.indices, id: \.self) { i in
+                        cell(header[i])
+                            .font(.system(size: 14, weight: .semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 9)
+                            .frame(maxWidth: 280, alignment: .leading)
+                    }
+                }
+                .background(DS.Palette.surfaceRaised)
                 ForEach(rows.indices, id: \.self) { r in
+                    Rectangle().fill(DS.Palette.hairline).frame(height: 1).gridCellUnsizedAxes(.horizontal)
                     GridRow {
-                        ForEach(rows[r].indices, id: \.self) { c in Text((try? AttributedString(markdown: rows[r][c])) ?? AttributedString(rows[r][c])).font(.subheadline) }
+                        ForEach(rows[r].indices, id: \.self) { c in
+                            cell(rows[r][c])
+                                .font(.system(size: 14))
+                                .lineSpacing(2)
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                                .frame(maxWidth: 280, alignment: .leading)
+                        }
                     }
                 }
             }
-            .padding(DS.Spacing.m)
+            .background(DS.Palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.Palette.hairline))
         }
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

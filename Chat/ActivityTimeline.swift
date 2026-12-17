@@ -112,6 +112,61 @@ struct LiveActivityView: View {
     }
 }
 
+/// Compact, expandable steps under a finished answer (tools, files, status).
+struct ActivityDisclosure: View {
+    let entries: [ActivityEntry]
+    let answerText: String
+    let openFull: () -> Void
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(DS.Motion.spring) { expanded.toggle() }
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "list.bullet.below.rectangle")
+                    Text("\(entries.count) steps")
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                }
+                .font(DS.Typo.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("summaryChip")
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        if entry.kind == .update {
+                            ActivityRow(entry: entry, isFirst: index == 0, isLast: index == entries.count - 1, compact: true)
+                        } else {
+                            NavigationLink {
+                                ActivityDetailView(entry: entry, answerText: answerText)
+                            } label: {
+                                ActivityRow(entry: entry, isFirst: index == 0, isLast: index == entries.count - 1, compact: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    Button(String(localized: "Open summary"), action: openFull)
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .padding(.leading, 36)
+                        .padding(.top, 4)
+                }
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+}
+
 /// Row under a finished answer: "Summary · 7 steps ›".
 struct SummaryChip: View {
     let count: Int

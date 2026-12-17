@@ -15,9 +15,142 @@ enum DS {
         static let field: CGFloat = 26
         static let card: CGFloat = 16
         static let bubble: CGFloat = 20
+        static let row: CGFloat = 12
+        static let small: CGFloat = 8
     }
 
     static let maxReadableWidth: CGFloat = 760
+
+    /// Calm, Claude-inspired palette: dark grey (not pure black), white text, quiet greys.
+    /// Light-mode values keep the same hierarchy. Custom themes override the background.
+    enum Palette {
+        static let background = dynamic(dark: 0x191919, light: 0xFAF9F7)
+        static let sidebar = dynamic(dark: 0x1F1F1F, light: 0xF2F1EE)
+        /// Cards, user bubbles, code headers.
+        static let surface = dynamic(dark: 0x262626, light: 0xFFFFFF)
+        /// Pressed / selected rows, chips.
+        static let surfaceRaised = dynamic(dark: 0x2F2F2F, light: 0xEAE8E3)
+        static let hairline = Color.primary.opacity(0.08)
+        static let textSecondary = dynamic(dark: 0x9C9C9C, light: 0x6B6B6B)
+        static let textTertiary = dynamic(dark: 0x6E6E6E, light: 0x9A9A9A)
+
+        static func dynamic(dark: UInt32, light: UInt32) -> Color {
+            func ui(_ v: UInt32) -> UIColor {
+                UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                        blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+            }
+            let d = ui(dark), l = ui(light)
+            return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? d : l })
+        }
+    }
+
+    /// One typography system for the whole app.
+    /// Interface: SF Pro (the closest native match to Claude's grotesque UI face, which is not
+    /// licensed for apps). Answers: New York (Apple's serif, close to Claude's reading serif) via
+    /// `.fontDesign(.serif)` when the reading font is on. Code: SF Mono.
+    /// No design is fixed in the sans/reading styles, so the reading-font setting can switch them.
+    enum Typo {
+        static let wordmark = Font.system(size: 22, weight: .semibold, design: .serif)
+        static let navTitle = Font.system(size: 16, weight: .semibold)
+        static let largeTitle = Font.system(size: 26, weight: .medium)
+        static let body = Font.system(size: 16, weight: .regular)
+        static let row = Font.system(size: 15.5, weight: .regular)
+        static let rowSelected = Font.system(size: 15.5, weight: .medium)
+        static let sectionHeader = Font.system(size: 13, weight: .medium)
+        static let caption = Font.system(size: 12.5, weight: .regular)
+        static let label = Font.system(size: 14, weight: .medium)
+        static let input = Font.system(size: 16.5, weight: .regular)
+        /// AI answers.
+        static let reading = Font.system(size: 16.5, weight: .regular)
+        static let readingLineSpacing: CGFloat = 5
+        static let h1 = Font.system(size: 22, weight: .semibold)
+        static let h2 = Font.system(size: 19, weight: .semibold)
+        static let h3 = Font.system(size: 17, weight: .semibold)
+        static let code = Font.system(size: 13, weight: .regular, design: .monospaced)
+        static let codeSmall = Font.system(size: 12, weight: .medium, design: .monospaced)
+    }
+
+    enum Motion {
+        /// Native spring used for drawers, tabs and panels.
+        static let spring = Animation.spring(response: 0.38, dampingFraction: 0.86)
+        static let quick = Animation.snappy(duration: 0.22)
+    }
+}
+
+/// Round icon button on glass (sidebar, settings, toolbar-like controls).
+struct GlassCircleButton: View {
+    let systemImage: String
+    var size: CGFloat = 40
+    var filled = false
+    var accessibilityLabel: String
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.42, weight: .medium))
+                .foregroundStyle(filled ? (scheme == .dark ? Color.black : Color.white) : Color.primary)
+                .frame(width: size, height: size)
+                .background {
+                    if filled {
+                        Circle().fill(scheme == .dark ? Color.white : Color.black)
+                    }
+                }
+                .modifier(OptionalGlassCircle(active: !filled))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+private struct OptionalGlassCircle: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        if active { content.glassSurface(cornerRadius: 999) } else { content }
+    }
+}
+
+/// Subtle press feedback (scale) used by custom buttons.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Main call-to-action: solid white pill in dark mode, black in light mode.
+struct PrimaryPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Color(uiColor: .systemBackground))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(Capsule().fill(Color.primary))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == PrimaryPillButtonStyle {
+    static var primaryPill: PrimaryPillButtonStyle { PrimaryPillButtonStyle() }
+}
+
+/// Switches keep the theme's accent colour while the rest of the UI uses neutral white/grey.
+struct AccentToggleStyle: ToggleStyle {
+    let tint: Color
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration).tint(tint)
+    }
 }
 
 /// Haptic feedback that respects the user's setting.

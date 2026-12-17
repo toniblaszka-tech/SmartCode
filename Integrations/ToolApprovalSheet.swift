@@ -36,7 +36,7 @@ struct ToolApprovalSheet: View {
                 Button { onDecision(.allowOnce) } label: {
                     Text(String(localized: "Allow")).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primaryPill)
                 .accessibilityIdentifier("approveTool")
                 HStack(spacing: DS.Spacing.s) {
                     Button { onDecision(.deny) } label: { Text(String(localized: "Deny")).frame(maxWidth: .infinity).padding(.vertical, 6) }

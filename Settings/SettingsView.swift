@@ -76,10 +76,12 @@ extension SettingsView {
                                 @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: DS.Spacing.m) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color.gradient)
-                    .frame(width: 29, height: 29)
-                    .overlay(Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white))
-                Text(title)
+                // Calm monochrome icons (no coloured tiles or gradients).
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .frame(width: 26)
+                Text(title).font(DS.Typo.body)
             }
         }
     }

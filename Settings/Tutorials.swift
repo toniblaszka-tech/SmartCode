@@ -89,10 +89,10 @@ struct TutorialsView: View {
                     NavigationLink { TutorialDetailView(tutorial: t) } label: {
                         HStack(spacing: DS.Spacing.m) {
                             Image(systemName: t.icon)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .font(.system(size: 16, weight: .regular))
+                                .foregroundStyle(DS.Palette.textSecondary)
                                 .frame(width: 32, height: 32)
-                                .background(t.tint.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .background(DS.Palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(t.title)
                                 Text(String(localized: "\(t.steps.count) steps · \(t.minutes) min"))
@@ -168,7 +168,7 @@ struct TutorialDetailView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.primaryPill)
             .padding()
             .accessibilityIdentifier("tutorialNext")
         }

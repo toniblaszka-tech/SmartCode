@@ -62,8 +62,7 @@ struct MessageView: View {
                         .textSelection(.enabled)
                         .padding(.horizontal, DS.Spacing.l)
                         .padding(.vertical, DS.Spacing.m)
-                        .background(theme.usesNeutralSurfaces ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
-                                    in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
+                        .background(theme.userBubble, in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
                 }
                 if let opt = message.promptOptimization, opt.isWorthShowing {
                     Button { showPrompt = true } label: {
@@ -114,7 +113,7 @@ struct MessageView: View {
                     }
                     let steps = message.activity
                     if steps.count >= 2 {
-                        SummaryChip(count: steps.count) { showSummary = true }
+                        ActivityDisclosure(entries: steps, answerText: message.text) { showSummary = true }
                     }
                 }
             }

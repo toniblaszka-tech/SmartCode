@@ -185,7 +185,7 @@ struct TransformTool: View {
             Section(String(localized: "Input")) { CodeInput(title: String(localized: "Paste text"), text: $input) }
             Section {
                 HStack {
-                    Button(a) { output = fa(input) }.buttonStyle(.borderedProminent)
+                    Button(a) { output = fa(input) }.buttonStyle(.primaryPill)
                     if let b, let fb { Button(b) { output = fb(input) }.buttonStyle(.bordered) }
                 }
             }
@@ -204,7 +204,7 @@ struct JSONTool: View {
             Section(String(localized: "Input")) { CodeInput(title: "{ \"key\": \"value\" }", text: $input) }
             Section {
                 HStack {
-                    Button(String(localized: "Format")) { run(minify: false) }.buttonStyle(.borderedProminent)
+                    Button(String(localized: "Format")) { run(minify: false) }.buttonStyle(.primaryPill)
                     Button(String(localized: "Minify")) { run(minify: true) }.buttonStyle(.bordered)
                 }
             }

@@ -103,36 +103,47 @@ struct ChatView: View {
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Small round sidebar button (Liquid Glass on iOS 26), white icon – no blue.
             ToolbarItem(placement: .topBarLeading) {
-                Button(action: toggleSidebar) { Image(systemName: "line.3.horizontal") }
-                    .accessibilityLabel(String(localized: "Sidebar"))
-                    .accessibilityIdentifier("sidebarButton")
+                Button(action: { Haptics.tap(); toggleSidebar() }) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityLabel(String(localized: "Sidebar"))
+                .accessibilityIdentifier("sidebarButton")
             }
             ToolbarItem(placement: .principal) {
-                // Model selection lives in the title, like ChatGPT.
+                // Model selection stays in the title.
                 Button { showModelPicker = true } label: {
                     HStack(spacing: 4) {
                         Text(vm.activeModelName ?? (vm.selection == .auto ? "SmartCode" : vm.selectionTitle))
-                            .font(.headline)
+                            .font(DS.Typo.navTitle)
                             .lineLimit(1)
                             .contentTransition(.opacity)
                         Image(systemName: "chevron.down")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(DS.Palette.textSecondary)
                     }
                     .foregroundStyle(.primary)
                 }
                 .accessibilityIdentifier("modelPickerButton")
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { withAnimation(.snappy) { showPanel.toggle() } } label: {
-                    Image(systemName: "sidebar.right")
-                }
-                .accessibilityLabel(String(localized: "Panel"))
-                .accessibilityIdentifier("sidePanelButton")
-            }
+            // Everything else in one compact menu.
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button {
+                        app.openThread(nil)
+                        app.sidebarDestination = .chats
+                    } label: { Label(String(localized: "New chat"), systemImage: "square.and.pencil") }
+                    Button { withAnimation(DS.Motion.spring) { showPanel.toggle() } } label: {
+                        Label(String(localized: "Panel: summary, files, context"), systemImage: "sidebar.right")
+                    }
+                    .accessibilityIdentifier("sidePanelButton")
+                    if vm.isGenerating || (vm.messages.last?.activity.count ?? 0) > 0 {
+                        Button { showSummary = true } label: { Label(String(localized: "Summary"), systemImage: "list.bullet.below.rectangle") }
+                    }
+                    Divider()
                     Picker(selection: Binding(get: { vm.project?.id }, set: { id in
                         vm.moveToProject(projects.first { $0.id == id })
                     })) {
@@ -142,19 +153,33 @@ struct ChatView: View {
                         Label(String(localized: "Project"), systemImage: "folder")
                     }
                     .pickerStyle(.menu)
+                    .accessibilityIdentifier("chatProjectMenu")
                     Button { vm.projectImportRequested = true } label: {
                         Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
                     }
-                } label: { Image(systemName: "folder.badge.gearshape") }
-                .accessibilityLabel(String(localized: "Project"))
-                .accessibilityIdentifier("chatProjectMenu")
+                    if let thread = vm.thread {
+                        ShareLink(item: ChatExporter.markdown(thread)) {
+                            Label(String(localized: "Share chat"), systemImage: "square.and.arrow.up")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityLabel(String(localized: "More"))
+                .accessibilityIdentifier("chatMoreMenu")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     app.openThread(nil)
                     app.sidebarDestination = .chats
                     Haptics.tap()
-                } label: { Image(systemName: "square.and.pencil") }
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.primary)
+                }
                 .accessibilityLabel(String(localized: "New chat"))
                 .accessibilityIdentifier("newChatButton")
             }
@@ -237,6 +262,7 @@ struct ChatView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.bottom)
             .onChange(of: messages.last?.text) { _, _ in
                 // Follow the answer only while you are at the bottom – reading older text is never interrupted.
@@ -328,7 +354,7 @@ struct EmptyChatView: View {
         VStack(spacing: DS.Spacing.m) {
             Spacer()
             Text(hasConnection ? String(localized: "What can I help with?") : String(localized: "Connect an AI to get started"))
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 28, weight: .regular, design: .serif))
                 .multilineTextAlignment(.center)
             if hasConnection {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
@@ -356,7 +382,7 @@ struct EmptyChatView: View {
             }
             if !hasConnection {
                 Button(String(localized: "Connect")) { openSettings() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primaryPill)
                     .tint(.primary)
                     .foregroundStyle(Color(uiColor: .systemBackground))
             }
@@ -403,10 +429,10 @@ struct WorkingStatusView: View {
             HStack(spacing: DS.Spacing.m) {
                 TypingIndicator()
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("AI is working…").font(.subheadline.weight(.semibold))
+                    Text("AI is working…").font(DS.Typo.label)
                     Text(phase(elapsed))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(DS.Typo.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
                         .contentTransition(.opacity)
                         .animation(.easeInOut(duration: 0.25), value: phase(elapsed))
                 }
@@ -424,10 +450,7 @@ struct WorkingStatusView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("cancelWorkButton")
             }
-            .padding(.horizontal, DS.Spacing.m)
-            .padding(.vertical, 10)
-            .background((theme.usesNeutralSurfaces ? Color.secondary : theme.accent).opacity(0.08),
-                        in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .padding(.vertical, 6)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("workingStatus")
         }

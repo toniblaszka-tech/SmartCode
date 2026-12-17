@@ -15,7 +15,8 @@ struct SmartCodeApp: App {
                 .environment(appState)
                 .environment(\.appTheme, appState.settings.data.theme)
                 .environment(\.readingSerif, appState.settings.data.readingSerif ?? true)
-                .tint(appState.settings.data.theme.isStandard ? nil : appState.settings.data.theme.accent)
+                .tint(appState.settings.data.theme.controlTint)
+                .toggleStyle(AccentToggleStyle(tint: appState.settings.data.theme.isStandard ? .green : appState.settings.data.theme.accent))
                 .preferredColorScheme(appState.settings.data.theme.forcedScheme ?? colorScheme)
                 .onChange(of: appState.settings.data.theme, initial: true) { _, theme in ThemeApplier.applyUIKit(theme) }
                 .task {

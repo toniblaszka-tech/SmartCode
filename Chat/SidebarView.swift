@@ -12,47 +12,65 @@ struct SidebarView: View {
     @State private var deleting: ChatThread?
     let onSelect: () -> Void
 
+    @AppStorage("sidebar.more.expanded") private var moreExpanded = false
+    @FocusState private var searchFocused: Bool
+
     var body: some View {
         @Bindable var app = app
-        NavigationStack {
+        VStack(spacing: 0) {
+            // Wordmark top left.
+            HStack {
+                Text("SmartCode")
+                    .font(DS.Typo.wordmark)
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+
             List {
-                Section {
-                    navRow(String(localized: "New chat"), "square.and.pencil", id: "sidebarNewChat") {
-                        app.openThread(nil)
-                        app.sidebarDestination = .chats
-                    }
-                    navRow(String(localized: "Projects"), "folder", id: "sidebarProjects") { app.sidebarDestination = .projects }
-                    navRow(String(localized: "Developer Tools"), "wrench.and.screwdriver", id: "sidebarTools") { app.sidebarDestination = .tools }
-                }
+                moreSection
 
                 let visible = filtered.filter { !$0.isArchived }
                 let pinned = visible.filter(\.isPinned)
                 if !pinned.isEmpty {
-                    Section(String(localized: "Pinned")) { ForEach(pinned) { threadRow($0) } }
+                    Section { ForEach(pinned) { threadRow($0) } } header: { header(String(localized: "Pinned")) }
                 }
-                ForEach(DateGroup.allCases, id: \.self) { group in
-                    let items = visible.filter { !$0.isPinned && DateGroup(for: $0.updatedAt) == group }
-                    if !items.isEmpty {
-                        Section(group.title) { ForEach(items) { threadRow($0) } }
+                let recents = visible.filter { !$0.isPinned }
+                Section {
+                    if recents.isEmpty && pinned.isEmpty {
+                        Text(search.isEmpty ? String(localized: "No chats yet") : String(localized: "No results"))
+                            .font(DS.Typo.row)
+                            .foregroundStyle(DS.Palette.textTertiary)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
-                }
+                    ForEach(recents) { threadRow($0) }
+                } header: { header(String(localized: "Recents")) }
+
                 let archived = filtered.filter(\.isArchived)
                 if !archived.isEmpty {
                     Section {
-                        DisclosureGroup(String(localized: "Archived (\(archived.count))")) {
+                        DisclosureGroup {
                             ForEach(archived) { threadRow($0) }
+                        } label: {
+                            Text("Archived (\(archived.count))").font(DS.Typo.row).foregroundStyle(DS.Palette.textSecondary)
                         }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
                 }
             }
-            .listStyle(.sidebar)
-            .themedBackground(theme)
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 40)
             .refreshable { await app.sync.syncNow() }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search chats"))
-            .safeAreaInset(edge: .bottom) { profileButton }
-            .navigationTitle("SmartCode")
-            .navigationBarTitleDisplayMode(.inline)
+
+            bottomBar
         }
+        .background(theme.sidebarBackground.ignoresSafeArea())
         .alert(String(localized: "Rename chat"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(String(localized: "Title"), text: $renameText)
             Button(String(localized: "Save")) {
@@ -76,6 +94,99 @@ struct SidebarView: View {
         } message: { Text("This cannot be undone.") }
     }
 
+    private func header(_ title: String) -> some View {
+        Text(title)
+            .font(DS.Typo.sectionHeader)
+            .foregroundStyle(DS.Palette.textSecondary)
+            .textCase(nil)
+            .padding(.leading, 4)
+    }
+
+    /// Projects, tools and the other areas – compact and collapsible.
+    @ViewBuilder private var moreSection: some View {
+        Section {
+            if moreExpanded {
+                navRow(String(localized: "Projects"), "folder", id: "sidebarProjects", selected: app.sidebarDestination == .projects) {
+                    app.sidebarDestination = .projects
+                }
+                navRow(String(localized: "Agents"), "person.2", id: "sidebarAgents", selected: app.sidebarDestination == .agents) {
+                    app.sidebarDestination = .agents
+                }
+                navRow("Work", "hammer", id: "sidebarWork", selected: app.sidebarDestination == .work) {
+                    app.sidebarDestination = .work
+                }
+                navRow(String(localized: "Developer Tools"), "wrench.and.screwdriver", id: "sidebarTools", selected: app.sidebarDestination == .tools) {
+                    app.sidebarDestination = .tools
+                }
+                navRow(String(localized: "Plugins & Skills"), "puzzlepiece.extension", id: "sidebarPlugins", selected: false) {
+                    app.sidebarDestination = .settings
+                }
+            }
+        } header: {
+            Button {
+                withAnimation(DS.Motion.spring) { moreExpanded.toggle() }
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 6) {
+                    Text("More").font(DS.Typo.sectionHeader)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(moreExpanded ? 90 : 0))
+                    Spacer()
+                }
+                .foregroundStyle(DS.Palette.textSecondary)
+                .padding(.leading, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .textCase(nil)
+            .accessibilityIdentifier("sidebarMore")
+        }
+    }
+
+    /// Bottom: round settings button, search field, white "new chat" button.
+    private var bottomBar: some View {
+        HStack(spacing: 10) {
+            GlassCircleButton(systemImage: "gearshape", size: 44, accessibilityLabel: String(localized: "Settings")) {
+                app.showSettings = true
+            }
+            .accessibilityIdentifier("profileButton")
+
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                TextField(String(localized: "Search"), text: $search)
+                    .font(DS.Typo.body)
+                    .focused($searchFocused)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("sidebarSearch")
+                if !search.isEmpty {
+                    Button { search = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Palette.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Clear search"))
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .glassSurface(cornerRadius: 22)
+
+            GlassCircleButton(systemImage: "plus", size: 44, filled: true, accessibilityLabel: String(localized: "New chat")) {
+                app.openThread(nil)
+                app.sidebarDestination = .chats
+                searchFocused = false
+                onSelect()
+            }
+            .accessibilityIdentifier("sidebarNewChat")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+    }
+
     /// Search over titles and message contents.
     private var filtered: [ChatThread] {
         let q = search.trimmingCharacters(in: .whitespaces)
@@ -87,25 +198,55 @@ struct SidebarView: View {
         }
     }
 
-    private func navRow(_ title: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
-        Button { action(); Haptics.tap(); onSelect() } label: { Label(title, systemImage: icon) }
-            .foregroundStyle(.primary)
-            .accessibilityIdentifier(id)
+    private func navRow(_ title: String, _ icon: String, id: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button { action(); Haptics.tap(); onSelect() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .frame(width: 22)
+                Text(title).font(selected ? DS.Typo.rowSelected : DS.Typo.row).foregroundStyle(.primary)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(rowBackground(selected))
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .accessibilityIdentifier(id)
+    }
+
+    /// Subtle rounded highlight for the selected row.
+    private func rowBackground(_ selected: Bool) -> some View {
+        RoundedRectangle(cornerRadius: DS.Radius.row, style: .continuous)
+            .fill(selected ? Color.primary.opacity(0.09) : Color.clear)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 1)
     }
 
     private func threadRow(_ t: ChatThread) -> some View {
-        Button {
+        let selected = app.selectedThreadID == t.id && app.sidebarDestination == .chats
+        return Button {
             app.openThread(t.id)
             app.sidebarDestination = .chats
+            Haptics.tap()
             onSelect()
         } label: {
-            HStack {
-                Text(t.displayTitle).lineLimit(1).foregroundStyle(.primary)
-                Spacer()
-                if t.isPinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary) }
+            HStack(spacing: 8) {
+                Text(t.displayTitle)
+                    .font(selected ? DS.Typo.rowSelected : DS.Typo.row)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if t.isPinned { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(DS.Palette.textTertiary) }
             }
+            .contentShape(Rectangle())
         }
-        .listRowBackground(app.selectedThreadID == t.id ? Color.secondary.opacity(0.15) : Color.clear)
+        .buttonStyle(.plain)
+        .listRowBackground(rowBackground(selected))
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 16))
         .contextMenu { menu(for: t) }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { deleting = t } label: { Label(String(localized: "Delete"), systemImage: "trash") }
@@ -133,26 +274,6 @@ struct SidebarView: View {
         Button(role: .destructive) { deleting = t } label: { Label(String(localized: "Delete"), systemImage: "trash") }
     }
 
-    private var profileButton: some View {
-        Button {
-            app.showSettings = true
-        } label: {
-            HStack(spacing: DS.Spacing.m) {
-                let name = app.settings.data.profileName
-                Circle().fill(Color.primary).frame(width: 34, height: 34)
-                    .overlay(Text(name.isEmpty ? "S" : String(name.prefix(1)).uppercased())
-                        .font(.subheadline.bold()).foregroundStyle(Color(uiColor: .systemBackground)))
-                Text(name.isEmpty ? String(localized: "Profile & Settings") : name).foregroundStyle(.primary)
-                Spacer()
-                Image(systemName: "gearshape").foregroundStyle(.secondary)
-            }
-            .padding(DS.Spacing.m)
-            .glassSurface(cornerRadius: DS.Radius.card)
-            .padding(DS.Spacing.m)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("profileButton")
-    }
 }
 
 enum DateGroup: CaseIterable {

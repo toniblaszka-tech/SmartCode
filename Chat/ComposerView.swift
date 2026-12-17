@@ -105,7 +105,59 @@ struct ComposerView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            // One clean row like ChatGPT: [+] text … [mic] [send / voice]
+            // Status chips (project, error help, Deep Research, effort, connectors) – quiet, above the field.
+                let effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:))
+                let active = app.connectors.connected.filter(\.enabled)
+                let project = vm.project
+                let errorDetected = vm.errorHelpNext || (vm.input.count >= 15 && ErrorDetector.looksLikeError(String(vm.input.prefix(5_000))))
+                if vm.selection == .deepResearch || effort != nil || !active.isEmpty || project != nil || errorDetected {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            if errorDetected {
+                                Button { vm.errorHelpNext.toggle() } label: {
+                                    ComposerChip(title: vm.errorHelpNext ? String(localized: "Error help")
+                                                                         : String(localized: "Error detected · cause & fix"),
+                                                 icon: "stethoscope", tint: .orange)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("errorHelpChip")
+                            }
+                            if let project {
+                                Menu {
+                                    Button { importsIntoProject = true; showFileImporter = true } label: {
+                                        Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
+                                    }
+                                    Button {
+                                        app.sidebarDestination = .projects
+                                    } label: { Label(String(localized: "Open project"), systemImage: "folder") }
+                                } label: {
+                                    ComposerChip(title: project.files.isEmpty ? project.name
+                                                                              : String(localized: "\(project.name) · \(project.files.count) files"),
+                                                 icon: "folder.fill", tint: DS.Palette.textSecondary)
+                                }
+                                .accessibilityIdentifier("projectChip")
+                            }
+                            if vm.selection == .deepResearch {
+                                ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: DS.Palette.textSecondary)
+                            }
+                            if let effort {
+                                Menu { effortPicker } label: {
+                                    ComposerChip(title: effort.title, icon: effort.icon, tint: DS.Palette.textSecondary)
+                                }
+                                .accessibilityIdentifier("effortChip")
+                            }
+                            if !active.isEmpty {
+                                Menu { connectorToggles } label: {
+                                    ComposerChip(title: active.count == 1 ? active[0].name : "\(active[0].name) +\(active.count - 1)",
+                                                 icon: "point.3.connected.trianglepath.dotted", tint: DS.Palette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                }
+
+            // One clean row like Claude: [+] Ask SmartCode … [mic] [send / voice]
             HStack(alignment: .bottom, spacing: DS.Spacing.s) {
                 Menu {
                     Button { showPhotoPicker = true } label: { Label(String(localized: "Photos"), systemImage: "photo.on.rectangle") }
@@ -135,76 +187,29 @@ struct ComposerView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(.primary)
                         .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.primary.opacity(0.08)))
                 }
                 .accessibilityLabel(String(localized: "Add attachment"))
+                .accessibilityIdentifier("composerPlus")
 
-                VStack(alignment: .leading, spacing: 2) {
-                    let effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:))
-                    let active = app.connectors.connected.filter(\.enabled)
-                    let project = vm.project
-                    let errorDetected = vm.errorHelpNext || (vm.input.count >= 15 && ErrorDetector.looksLikeError(String(vm.input.prefix(5_000))))
-                    if vm.selection == .deepResearch || effort != nil || !active.isEmpty || project != nil || errorDetected {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                if errorDetected {
-                                    Button { vm.errorHelpNext.toggle() } label: {
-                                        ComposerChip(title: vm.errorHelpNext ? String(localized: "Error help")
-                                                                             : String(localized: "Error detected · cause & fix"),
-                                                     icon: "stethoscope", tint: .orange)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("errorHelpChip")
-                                }
-                                if let project {
-                                    Menu {
-                                        Button { importsIntoProject = true; showFileImporter = true } label: {
-                                            Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
-                                        }
-                                        Button {
-                                            app.sidebarDestination = .projects
-                                        } label: { Label(String(localized: "Open project"), systemImage: "folder") }
-                                    } label: {
-                                        ComposerChip(title: project.files.isEmpty ? project.name
-                                                                                  : String(localized: "\(project.name) · \(project.files.count) files"),
-                                                     icon: "folder.fill", tint: .indigo)
-                                    }
-                                    .accessibilityIdentifier("projectChip")
-                                }
-                                if vm.selection == .deepResearch {
-                                    ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: .blue)
-                                }
-                                if let effort {
-                                    Menu { effortPicker } label: {
-                                        ComposerChip(title: effort.title, icon: effort.icon, tint: .purple)
-                                    }
-                                    .accessibilityIdentifier("effortChip")
-                                }
-                                if !active.isEmpty {
-                                    Menu { connectorToggles } label: {
-                                        ComposerChip(title: active.count == 1 ? active[0].name : "\(active[0].name) +\(active.count - 1)",
-                                                     icon: "point.3.connected.trianglepath.dotted", tint: .teal)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.top, 4)
-                    }
-                    TextField(vm.errorHelpNext ? String(localized: "Paste the error message (and the code)…") : String(localized: "Ask anything"),
-                              text: $vm.input, axis: .vertical)
-                        .lineLimit(1...8)
-                        .focused($focused)
-                        .padding(.vertical, 8)
-                        .accessibilityIdentifier("composerField")
-                }
+                TextField(vm.errorHelpNext ? String(localized: "Paste the error message (and the code)…") : String(localized: "Ask SmartCode"),
+                          text: $vm.input, axis: .vertical)
+                    .font(DS.Typo.input)
+                    .lineLimit(1...8)
+                    .focused($focused)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("composerField")
 
                 if vm.input.isEmpty && !vm.isGenerating {
                     Button {
                         Task { await speech.toggle { vm.input = $0 } }
                     } label: {
                         Image(systemName: speech.isRecording ? "waveform" : "mic")
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(speech.isRecording ? Color.primary : DS.Palette.textSecondary)
                             .symbolEffect(.variableColor.iterative, isActive: speech.isRecording)
                             .frame(width: 36, height: 36)
                     }
@@ -230,11 +235,14 @@ struct ComposerView: View {
                 Text(speechError).font(.caption).foregroundStyle(.secondary).padding(.horizontal, DS.Spacing.s)
             }
         }
-        .padding(.horizontal, DS.Spacing.s)
-        .padding(.vertical, DS.Spacing.s)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
         .glassSurface(cornerRadius: DS.Radius.field)
+        .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
         .padding(.horizontal, DS.Spacing.m)
+        .padding(.top, 4)
         .padding(.bottom, DS.Spacing.s)
+        .animation(.snappy(duration: 0.22), value: vm.pendingAttachments.count)
         .frame(maxWidth: DS.maxReadableWidth + 40)
         .frame(maxWidth: .infinity)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 5, matching: .images)
@@ -389,12 +397,14 @@ struct ComposerChip: View {
     let icon: String
     let tint: Color
     var body: some View {
-        Label(title, systemImage: icon)
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
-            .foregroundStyle(tint)
+        HStack(spacing: 5) {
+            Image(systemName: icon).foregroundStyle(tint)
+            Text(title).foregroundStyle(.primary.opacity(0.85))
+        }
+        .font(.system(size: 12.5, weight: .medium))
+        .lineLimit(1)
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(Color.primary.opacity(0.07), in: Capsule())
     }
 }
 

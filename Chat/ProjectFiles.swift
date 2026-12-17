@@ -103,7 +103,7 @@ struct ProjectFilesCard: View {
                     Button { showPreview = true } label: {
                         Label(String(localized: "Preview"), systemImage: "play.fill").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primaryPill)
                 }
                 if let zipURL {
                     ShareLink(item: zipURL) {

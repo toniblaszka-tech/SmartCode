@@ -23,17 +23,20 @@ struct RootView: View {
                 }
             } else {
                 DrawerContainer(isOpen: $drawerOpen) {
-                    SidebarView { withAnimation(.snappy) { drawerOpen = false } }
+                    SidebarView { withAnimation(DS.Motion.spring) { drawerOpen = false } }
                 } content: {
-                    DetailRouter(toggleSidebar: { withAnimation(.snappy) { drawerOpen.toggle() } })
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            if !keyboardVisible {
-                                BottomTabBar(selection: Binding(get: { app.sidebarDestination },
-                                                                set: { app.sidebarDestination = $0 }))
-                                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                            }
+                    // The tab bar gets its own row below the content (no overlay, no inset across
+                    // the UIKit-backed NavigationStack) – so it can never cover the composer.
+                    VStack(spacing: 0) {
+                        DetailRouter(toggleSidebar: { withAnimation(DS.Motion.spring) { drawerOpen.toggle() } })
+                        if !keyboardVisible {
+                            BottomTabBar(selection: Binding(get: { app.sidebarDestination },
+                                                            set: { app.sidebarDestination = $0 }))
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        .animation(.snappy(duration: 0.25), value: keyboardVisible)
+                    }
+                    .background((app.settings.data.theme.background ?? Color(uiColor: .systemBackground)).ignoresSafeArea())
+                    .animation(.snappy(duration: 0.25), value: keyboardVisible)
                 }
             }
 
@@ -106,44 +109,57 @@ struct DetailRouter: View {
 }
 
 /// ChatGPT-style slide-in drawer for compact width.
+/// Claude-style sidebar: the chat slides to the right and stays visible at the edge, with
+/// rounded corners and a soft dim. Follows the finger (edge swipe to open, swipe anywhere to close)
+/// and settles with a native spring.
 struct DrawerContainer<Drawer: View, Content: View>: View {
     @Binding var isOpen: Bool
     @ViewBuilder var drawer: () -> Drawer
     @ViewBuilder var content: () -> Content
-    @GestureState private var drag: CGFloat = 0
+    @GestureState(resetTransaction: Transaction(animation: DS.Motion.spring)) private var drag: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
-            let width = min(geo.size.width * 0.84, 360)
+            let width = min(geo.size.width * 0.84, 380)
             let offset = max(0, min(width, (isOpen ? width : 0) + drag))
+            let progress = width > 0 ? offset / width : 0
             ZStack(alignment: .leading) {
                 drawer()
                     .frame(width: width)
-                    .offset(x: offset - width)
+                    .offset(x: (progress - 1) * width * 0.25)   // gentle parallax
+                    .opacity(0.35 + 0.65 * progress)
                     .accessibilityHidden(!isOpen)
                 content()
-                    .frame(width: geo.size.width)
+                    .frame(width: geo.size.width, height: geo.size.height)
                     .overlay {
-                        Color.black.opacity(Double(offset / width) * 0.25)
-                            .ignoresSafeArea()
+                        Color.black.opacity(0.3 * progress)
                             .allowsHitTesting(isOpen)
-                            .onTapGesture { isOpen = false }
+                            .onTapGesture { withAnimation(DS.Motion.spring) { isOpen = false } }
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: 38 * progress, style: .continuous))
+                    .shadow(color: .black.opacity(0.28 * progress), radius: 24, x: -6)
                     .offset(x: offset)
+                    .accessibilityHidden(isOpen)
             }
             .gesture(
-                DragGesture(minimumDistance: 20)
+                DragGesture(minimumDistance: 12, coordinateSpace: .global)
                     .updating($drag) { value, state, _ in
-                        if isOpen || value.startLocation.x < 30 { state = value.translation.width }
+                        guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                        if isOpen || value.startLocation.x < 32 { state = value.translation.width }
                     }
                     .onEnded { value in
+                        guard isOpen || value.startLocation.x < 32,
+                              abs(value.translation.width) > abs(value.translation.height) else { return }
                         let predicted = (isOpen ? width : 0) + value.predictedEndTranslation.width
-                        if isOpen || value.startLocation.x < 30 {
-                            withAnimation(.snappy) { isOpen = predicted > width / 2 }
-                        }
+                        let open = predicted > width / 2
+                        if open != isOpen { Haptics.tap() }
+                        withAnimation(DS.Motion.spring) { isOpen = open }
                     }
             )
         }
+        // Full-screen frame so the rounded corners and shadow cover the whole chat;
+        // the chat itself still respects the safe areas and the keyboard.
+        .ignoresSafeArea(.container)
     }
 }
 
@@ -159,7 +175,7 @@ struct LockView: View {
             } label: {
                 Label(String(localized: "Unlock with \(BiometricLock.biometryName)"), systemImage: "faceid")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.primaryPill)
             .tint(.primary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -174,10 +190,11 @@ struct LockView: View {
     }
 }
 
-/// Slim bottom tab bar: icons with short labels; the active tab sits in a soft pill.
+/// Compact floating tab bar: monochrome icons only, the active tab in a soft pill
+/// (white icon), inactive tabs grey. Labels are kept for VoiceOver.
 struct BottomTabBar: View {
     @Binding var selection: AppState.SidebarDestination
-    @Environment(\.appTheme) private var theme
+    @Namespace private var namespace
 
     private struct Tab: Identifiable {
         let id: String
@@ -188,7 +205,7 @@ struct BottomTabBar: View {
 
     private var tabs: [Tab] {
         [
-            Tab(id: "chat", title: String(localized: "Chat"), icon: "bubble.left.and.bubble.right", destination: .chats),
+            Tab(id: "chat", title: String(localized: "Chat"), icon: "bubble.left", destination: .chats),
             Tab(id: "projects", title: String(localized: "Projects"), icon: "folder", destination: .projects),
             Tab(id: "agents", title: String(localized: "Agents"), icon: "person.2", destination: .agents),
             Tab(id: "tools", title: String(localized: "Tools"), icon: "wrench.and.screwdriver", destination: .tools),
@@ -202,50 +219,40 @@ struct BottomTabBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(tabs) { tab in
                 let active = isActive(tab)
                 Button {
                     guard !active else { return }
-                    withAnimation(.snappy(duration: 0.3)) { selection = tab.destination }
                     Haptics.tap()
+                    withAnimation(DS.Motion.spring) { selection = tab.destination }
                 } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: active ? tab.icon + ".fill" : tab.icon)
-                            .font(.system(size: 17, weight: active ? .semibold : .regular))
-                            .symbolRenderingMode(.monochrome)
-                            .frame(height: 22)
-                        Text(tab.title)
-                            .font(.system(size: 10, weight: active ? .semibold : .medium))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(active ? Color.primary : Color.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background {
-                        if active {
-                            Capsule().fill(Color.primary.opacity(0.09))
-                                .matchedGeometryEffect(id: "activeTab", in: namespace)
+                    Image(systemName: active ? tab.icon + ".fill" : tab.icon)
+                        .font(.system(size: 17, weight: active ? .semibold : .regular))
+                        .symbolRenderingMode(.monochrome)
+                        .contentTransition(.symbolEffect(.replace))
+                        .foregroundStyle(active ? Color.primary : DS.Palette.textSecondary)
+                        .frame(width: 54, height: 38)
+                        .background {
+                            if active {
+                                Capsule()
+                                    .fill(Color.primary.opacity(0.12))
+                                    .matchedGeometryEffect(id: "activeTab", in: namespace)
+                            }
                         }
-                    }
-                    .contentShape(Rectangle())
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
                 .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(active ? .isSelected : [])
                 .accessibilityIdentifier("tab-\(tab.id)")
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 6)
+        .padding(5)
+        .glassSurface(cornerRadius: 999)
+        .shadow(color: .black.opacity(0.18), radius: 14, y: 4)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
         .padding(.bottom, 2)
-        .background {
-            Rectangle()
-                .fill(theme.background.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.bar))
-                .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5) }
-                .ignoresSafeArea(edges: .bottom)
-        }
     }
-
-    @Namespace private var namespace
 }

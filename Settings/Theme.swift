@@ -27,6 +27,20 @@ struct AppTheme: Codable, Hashable, Identifiable {
     /// Calm grey bubbles and surfaces (Standard and Anthracite).
     var usesNeutralSurfaces: Bool { isStandard || id == AppTheme.anthracite.id }
 
+    /// Sidebar: a slightly different dark grey for the default look, otherwise the theme background.
+    var sidebarBackground: Color {
+        if id == AppTheme.anthracite.id { return DS.Palette.sidebar }
+        return background ?? Color(uiColor: .systemBackground)
+    }
+
+    /// Your chat bubbles.
+    var userBubble: Color {
+        usesNeutralSurfaces ? DS.Palette.surfaceRaised : accent.opacity(0.22)
+    }
+
+    /// Buttons, icons and links: white/grey in the neutral looks (no blue), accent otherwise.
+    var controlTint: Color { usesNeutralSurfaces ? .primary : accent }
+
     /// Dark text on light backgrounds and vice versa.
     var forcedScheme: ColorScheme? {
         guard let backgroundHex, backgroundLightHex == nil else { return nil }
@@ -46,7 +60,7 @@ struct AppTheme: Codable, Hashable, Identifiable {
 
     /// Default look: calm off-black anthracite (no pure black) in dark mode, warm paper in light mode.
     static let anthracite = AppTheme(id: "anthracite", name: String(localized: "Anthracite"), primaryHex: nil,
-                                     accentHex: "D97757", backgroundHex: "161514", backgroundLightHex: "F8F6F1")
+                                     accentHex: "D97757", backgroundHex: "191919", backgroundLightHex: "FAF9F7")
 
     static let presets: [AppTheme] = [
         anthracite,
@@ -224,7 +238,7 @@ struct ThemePreview: View {
                 Text("Build me a login screen")
                     .font(.subheadline)
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(theme.usesNeutralSurfaces ? Color.secondary.opacity(0.14) : theme.accent.opacity(0.22),
+                    .background(theme.userBubble,
                                 in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             Text("Here is a clean SwiftUI login screen with validation.")
