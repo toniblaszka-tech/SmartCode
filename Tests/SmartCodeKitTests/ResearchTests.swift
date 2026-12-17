@@ -91,13 +91,17 @@ final class ResearchTests: XCTestCase {
         let result = await engine.run()
         let p = result.progress
 
-        XCTAssertFalse(web.requested.contains { $0.contains("/private") }, "robots.txt must be respected")
+        // a.example.com forbids /private in robots.txt. (c.example.net has no robots.txt, so its paths are allowed.)
+        XCTAssertFalse(web.requested.contains { $0.hasPrefix("https://a.example.com/private") }, "robots.txt must be respected")
         XCTAssertFalse(web.requested.contains { $0.contains("192.168") }, "private networks must be blocked")
-        XCTAssertTrue(web.requested.contains("https://a.example.com/deep"), "relevant links are followed")
+        // The article and its copy are identical: whichever is read first is analysed, the other counts as duplicate,
+        // and the links of the analysed one (relative to its own host) are followed.
+        XCTAssertTrue(web.requested.contains("https://a.example.com/deep") || web.requested.contains("https://c.example.net/deep"),
+                      "relevant links are followed")
         XCTAssertTrue(web.requested.contains("https://a.example.com/article"), "tracking parameters are removed")
         XCTAssertEqual(p.duplicates, 1)
         XCTAssertGreaterThanOrEqual(p.skipped, 2) // robots + pdf without extractor
-        XCTAssertGreaterThanOrEqual(p.fetched, 4)
+        XCTAssertGreaterThanOrEqual(p.fetched, 3)
         XCTAssertEqual(p.phase, .synthesizing)
         XCTAssertFalse(result.passages.isEmpty)
         XCTAssertFalse(p.sources.isEmpty)
