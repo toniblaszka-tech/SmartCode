@@ -32,7 +32,7 @@ final class StubWeb: PageFetcher, @unchecked Sendable {
     }
 }
 
-final class ScriptedProvider: WebSearchProvider, @unchecked Sendable {
+final class ScriptedSearchProvider: WebSearchProvider, @unchecked Sendable {
     let id: String
     let displayName: String
     let maxPage = 0
@@ -214,7 +214,7 @@ final class ResearchTests: XCTestCase {
     // MARK: Fallback and error classification
 
     func testTechnicalFailureIsNeverReportedAsNoInformation() async {
-        let bad = ScriptedProvider(id: "brave", role: .web) { _ in throw SearchError.unauthorized("Brave Search") }
+        let bad = ScriptedSearchProvider(id: "brave", role: .web) { _ in throw SearchError.unauthorized("Brave Search") }
         let engine = ResearchEngine(question: "Kölner Dom Höhe", providers: [bad], fetcher: StubWeb(), llm: nil,
                                     config: ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"], minHostInterval: 0),
                                     onProgress: { _ in })
@@ -237,8 +237,8 @@ final class ResearchTests: XCTestCase {
 
     func testFallbackToAnotherProviderWhenOneFails() async {
         let web = Self.dom()
-        let broken = ScriptedProvider(id: "searxng", role: .web) { _ in throw ResearchNetworkError.timeout }
-        let wiki = ScriptedProvider(id: "wikipedia", role: .reference) { _ in Self.hits(5) }
+        let broken = ScriptedSearchProvider(id: "searxng", role: .web) { _ in throw ResearchNetworkError.timeout }
+        let wiki = ScriptedSearchProvider(id: "wikipedia", role: .reference) { _ in Self.hits(5) }
         let engine = ResearchEngine(question: "Kölner Dom Höhe", providers: [broken, wiki], fetcher: web, llm: nil,
                                     config: ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"], minHostInterval: 0),
                                     onProgress: { _ in })
@@ -252,7 +252,7 @@ final class ResearchTests: XCTestCase {
 
     func testEmptyResultsTriggerAlternativeQueries() async {
         // Only single-word searches match (like strict keyword search engines).
-        let picky = ScriptedProvider(id: "wikipedia", role: .reference) { q in
+        let picky = ScriptedSearchProvider(id: "wikipedia", role: .reference) { q in
             q.split(separator: " ").count <= 1 ? Self.hits(6) : []
         }
         let engine = ResearchEngine(question: "Wann wurde der Kölner Dom fertiggestellt und wie hoch ist er?", providers: [picky], fetcher: Self.dom(), llm: nil,
@@ -266,7 +266,7 @@ final class ResearchTests: XCTestCase {
     }
 
     func testAutoDepthCanOnlyBeRaised() async {
-        let wiki = ScriptedProvider(id: "wikipedia", role: .reference) { _ in Self.hits(3) }
+        let wiki = ScriptedSearchProvider(id: "wikipedia", role: .reference) { _ in Self.hits(3) }
         let config = ResearchConfiguration(mode: .standard, limits: ResearchLimits(maxPages: 10, maxSeconds: 30), languages: ["de"],
                                            minHostInterval: 0, autoDepth: true)
         let llm = ScriptedLLM(reply: #"{"depth":"quick","topics":[],"subQuestions":["a"],"queries":[{"q":"Kölner Dom","lang":"de"}]}"#)
