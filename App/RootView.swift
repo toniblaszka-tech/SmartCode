@@ -43,7 +43,14 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
-            if phase == .active { Task { await app.accounts.refreshStatuses() } }
+            if phase == .active {
+                Task { await app.accounts.refreshStatuses() }
+                // Give the network a moment after waking up, then continue cut-off answers.
+                Task {
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    app.resumeInterruptedChats()
+                }
+            }
         }
     }
 }

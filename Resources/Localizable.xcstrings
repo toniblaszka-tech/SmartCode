@@ -747,7 +747,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fortfahren"
+            "value": "Fortsetzen"
           }
         }
       }
@@ -6517,6 +6517,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Komplettes Starter-Projekt mit allen Dateien."
+          }
+        }
+      }
+    },
+    "Connection interrupted – retrying…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung unterbrochen – neuer Versuch …"
+          }
+        }
+      }
+    },
+    "Writing the answer…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort wird geschrieben …"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "Network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerk"
+          }
+        }
+      }
+    },
+    "No crash reports. iOS delivers them up to a day after a problem.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Absturzberichte. iOS liefert sie bis zu einen Tag nach einem Problem."
+          }
+        }
+      }
+    },
+    "Delete reports": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berichte löschen"
+          }
+        }
+      }
+    },
+    "Crash reports": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absturzberichte"
+          }
+        }
+      }
+    },
+    "Stored only on this iPhone. Tap a report to share it, for example to get help fixing a problem.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf diesem iPhone gespeichert. Tippe auf einen Bericht, um ihn zu teilen – zum Beispiel, um Hilfe bei der Fehlersuche zu bekommen."
+          }
+        }
+      }
+    },
+    "Notify when answers finish in the background": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benachrichtigen, wenn Antworten im Hintergrund fertig sind"
+          }
+        }
+      }
+    },
+    "SmartCode tells you when an answer or a Work task finishes while you are in another app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode meldet sich, wenn eine Antwort oder eine Work-Aufgabe fertig ist, während du in einer anderen App bist."
+          }
+        }
+      }
+    },
+    "No connection. The answer continues automatically when you are back online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung. Die Antwort geht automatisch weiter, sobald du wieder online bist."
+          }
+        }
+      }
+    },
+    "Scroll to bottom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten scrollen"
+          }
+        }
+      }
+    },
+    "No answer – connection lost": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Antwort – Verbindung verloren"
+          }
+        }
+      }
+    },
+    "Answer interrupted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort unterbrochen"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "SmartCode %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode %@"
           }
         }
       }

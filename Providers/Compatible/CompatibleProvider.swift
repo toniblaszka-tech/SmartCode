@@ -162,6 +162,25 @@ public struct CompatibleProvider: AIProvider {
         }
     }
 
+    /// Several APIs (e.g. DeepSeek reasoner, Mistral) reject two user or two assistant
+    /// messages in a row, which happens after a failed or stopped answer. Merge them.
+    static func mergeConsecutive(_ messages: [[String: Any]]) -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        for m in messages {
+            if var last = out.last,
+               let role = m["role"] as? String, role == last["role"] as? String,
+               role == "user" || role == "assistant",
+               m["tool_calls"] == nil, last["tool_calls"] == nil,
+               let a = last["content"] as? String, let b = m["content"] as? String {
+                last["content"] = a + "\n\n" + b
+                out[out.count - 1] = last
+            } else {
+                out.append(m)
+            }
+        }
+        return out
+    }
+
     static func body(_ request: ChatRequest) -> [String: Any] {
         var messages: [[String: Any]] = []
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
@@ -203,6 +222,7 @@ public struct CompatibleProvider: AIProvider {
                 messages.append(["role": m.role.rawValue, "content": content])
             }
         }
+        messages = mergeConsecutive(messages)
         var body: [String: Any] = [
             "model": request.model.slug,
             "messages": messages,

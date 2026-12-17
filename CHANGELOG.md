@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased – Stability
+
+- Chats no longer break off after a few messages: lost connections and timeouts are retried quietly; a cut-off answer is continued exactly where it stopped (automatically when you come back or are online again, or with "Continue").
+- Answers keep running while you switch apps (iOS 26 continued processing task where permitted, otherwise extra background time) and while you open other chats.
+- Fixed crashes when a failed answer was removed while on screen, when a chat was deleted during an answer, and when SwiftData objects were read after deletion.
+- Streaming is lighter: no syntax colouring or caching of partial text while an answer is written.
+- Notification when an answer finishes in the background; offline banner; scroll-to-bottom button that does not pull you down while reading; drafts are kept per chat.
+- Crash and hang reports from iOS (MetricKit) in Settings › Advanced › Diagnostics, stored on the device only.
+
 ## Unreleased
 - Connectors (MCP) like Claude/ChatGPT: GitHub, Context7, DeepWiki, Microsoft Learn, Cloudflare Docs, Hugging Face, Notion, Linear, Sentry, Vercel, Supabase, Stripe, custom servers; OAuth with dynamic registration; approval sheet for write actions.
 - Tool calling for OpenAI (Responses), Anthropic and OpenAI-compatible providers, incl. echoing reasoning/thinking items.

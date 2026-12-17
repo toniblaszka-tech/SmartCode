@@ -86,6 +86,8 @@ targets:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
         SmartCodeServerURL: $(SMARTCODE_SERVER_URL)
+        UIBackgroundModes: [processing]
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).generation.*"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.ios

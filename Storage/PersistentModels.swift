@@ -34,7 +34,11 @@ final class ChatThread {
         self.consentedProvidersRaw = ""
     }
 
-    var sortedMessages: [StoredMessage] { messages.sorted { $0.createdAt < $1.createdAt } }
+    /// Messages in order; skips objects SwiftData is about to delete (prevents crashes in views).
+    var sortedMessages: [StoredMessage] {
+        guard !isDeleted, modelContext != nil else { return [] }
+        return messages.filter(\.isAlive).sorted { $0.createdAt < $1.createdAt }
+    }
 
     var consentedProviders: Set<ProviderID> {
         get { Set(consentedProvidersRaw.split(separator: ",").compactMap { ProviderID(rawValue: String($0)) }) }
@@ -58,7 +62,12 @@ final class StoredMessage {
     var isComplete: Bool
     var createdAt: Date
     var syncHash: String? = nil
+    /// Set when the answer was cut off (lost connection, app suspended). Resumed automatically.
+    var interruptedAt: Date? = nil
     var thread: ChatThread?
+
+    /// Safe to read in views even while SwiftData deletes the object.
+    var isAlive: Bool { !isDeleted && modelContext != nil }
 
     init(role: MessageRole, text: String, attachments: [ContentPart] = [], modelName: String? = nil, provider: ProviderID? = nil) {
         self.id = UUID()

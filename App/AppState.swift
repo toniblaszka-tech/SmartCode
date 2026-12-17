@@ -61,6 +61,58 @@ final class AppState {
     /// a thread while sending does not rebuild the screen mid-generation.
     private(set) var chatSessionID = UUID()
 
+    // MARK: Chats that keep running while you switch
+
+    /// One view model per chat, so an answer keeps streaming when you open another chat
+    /// and the chat shows it live when you come back.
+    @ObservationIgnored private var chatModels: [UUID: ChatViewModel] = [:]
+    @ObservationIgnored private var chatOrder: [UUID] = []
+
+    func chatViewModel(threadID: UUID?, context: ModelContext) -> ChatViewModel {
+        if let threadID, let vm = chatModels[threadID] {
+            touch(threadID)
+            return vm
+        }
+        let vm = ChatViewModel(app: self, context: context, threadID: threadID)
+        if let threadID { registerChat(vm, id: threadID) }
+        return vm
+    }
+
+    func registerChat(_ vm: ChatViewModel, id: UUID) {
+        chatModels[id] = vm
+        touch(id)
+        // Keep memory small: drop idle chats beyond the 8 most recent.
+        while chatOrder.count > 8, let victim = chatOrder.first(where: { chatModels[$0]?.isGenerating != true }) {
+            chatOrder.removeAll { $0 == victim }
+            chatModels[victim] = nil
+        }
+    }
+
+    private func touch(_ id: UUID) {
+        chatOrder.removeAll { $0 == id }
+        chatOrder.append(id)
+    }
+
+    /// Stops and forgets a chat before it is deleted.
+    func discardChat(_ id: UUID) {
+        chatModels[id]?.stop()
+        chatModels[id] = nil
+        chatOrder.removeAll { $0 == id }
+    }
+
+    func discardAllChats() {
+        chatModels.values.forEach { $0.stop() }
+        chatModels = [:]
+        chatOrder = []
+    }
+
+    /// Continues answers that were cut off (app was suspended or the connection dropped).
+    func resumeInterruptedChats() {
+        for vm in chatModels.values { vm.resumeInterruptedIfNeeded() }
+    }
+
+    var isAnyChatGenerating: Bool { chatModels.values.contains { $0.isGenerating } }
+
     func openThread(_ id: UUID?) {
         selectedThreadID = id
         chatSessionID = UUID()

@@ -53,6 +53,19 @@ public enum AIProviderError: Error, LocalizedError, Sendable, Equatable {
         }
     }
 
+    /// Short-lived problems (lost connection, timeout, overloaded server) where the
+    /// same request usually succeeds a moment later.
+    public var isTransient: Bool {
+        switch self {
+        case .offline, .network, .server:
+            return true
+        case .http(let status, _):
+            return status == 408 || status == 409 || status == 425 || status == 502 || status == 503 || status == 504 || status == 529
+        default:
+            return false
+        }
+    }
+
     /// Whether the Fallback Manager may try another model.
     public var isRetryableWithOtherModel: Bool {
         switch self {

@@ -64,6 +64,7 @@ struct SidebarView: View {
             Button(String(localized: "Delete"), role: .destructive) {
                 if let d = deleting {
                     if app.selectedThreadID == d.id { app.openThread(nil) }
+                    app.discardChat(d.id)
                     DeletedRecord.track(d, in: context)
                     context.delete(d)
                     try? context.save()

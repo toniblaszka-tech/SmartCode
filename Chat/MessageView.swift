@@ -10,15 +10,40 @@ struct MessageView: View {
     let onEdit: () -> Void
     let onBranch: () -> Void
     let onRemember: () -> Void
+    var onContinue: () -> Void = {}
+    var isGenerating = false
     var liveStatus: String? = nil
     @State private var showReason = false
 
     var body: some View {
-        if message.role == .user {
+        // A message SwiftData is deleting must never be read (that crashes).
+        if !message.isAlive {
+            EmptyView()
+        } else if message.role == .user {
             userBubble
         } else {
             assistantBlock
         }
+    }
+
+    private var interruptedRow: some View {
+        HStack(spacing: DS.Spacing.m) {
+            Label(message.text.isEmpty ? String(localized: "No answer – connection lost")
+                                       : String(localized: "Answer interrupted"),
+                  systemImage: "bolt.horizontal.circle")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button(action: onContinue) {
+                Text(message.text.isEmpty ? String(localized: "Try again") : String(localized: "Continue"))
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.primary.opacity(0.08), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("continueAnswerButton")
+        }
+        .transition(.opacity)
     }
 
     private var userBubble: some View {
@@ -53,8 +78,8 @@ struct MessageView: View {
                             .transition(.opacity)
                     }
                 }
-            } else {
-                MarkdownView(text: message.text)
+            } else if !message.text.isEmpty {
+                MarkdownView(text: message.text, streaming: !message.isComplete)
                 if message.isComplete {
                     let files = ProjectExport.files(in: message.text)
                     if ProjectExport.shouldOffer(files) {
@@ -66,7 +91,10 @@ struct MessageView: View {
             if let error = message.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary)
             }
-            if message.isComplete && isLast {
+            if message.interruptedAt != nil && isLast && !isGenerating {
+                interruptedRow
+            }
+            if message.isComplete && isLast && !isGenerating && !message.text.isEmpty {
                 HStack(spacing: DS.Spacing.l) {
                     Button { UIPasteboard.general.string = message.text; Haptics.tap() } label: { Image(systemName: "doc.on.doc") }
                         .accessibilityLabel(String(localized: "Copy"))

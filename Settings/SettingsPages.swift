@@ -247,7 +247,7 @@ struct NotificationSettingsView: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            Toggle(String(localized: "Notify when Work tasks finish"), isOn: Binding(get: { settings.data.notificationsEnabled }, set: { on in
+            Toggle(String(localized: "Notify when answers finish in the background"), isOn: Binding(get: { settings.data.notificationsEnabled }, set: { on in
                 Task {
                     if on {
                         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
@@ -261,7 +261,7 @@ struct NotificationSettingsView: View {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 }
             }
-            Text("Remote push for server-side Work jobs requires an APNs setup on your Worker Server (see WORKERS.md).")
+            Text("SmartCode tells you when an answer or a Work task finishes while you are in another app.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .navigationTitle(String(localized: "Notifications"))
@@ -329,6 +329,7 @@ struct PrivacySecurityView: View {
 }
 
 struct DataManagementView: View {
+    @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
     @State private var confirmArchived = false
     var body: some View {
@@ -343,6 +344,8 @@ struct DataManagementView: View {
         .confirmationDialog(String(localized: "Delete all archived chats?"), isPresented: $confirmArchived, titleVisibility: .visible) {
             Button(String(localized: "Delete"), role: .destructive) {
                 (try? context.fetch(FetchDescriptor<ChatThread>(predicate: #Predicate { $0.isArchived })))?.forEach {
+                    app.discardChat($0.id)
+                    if app.selectedThreadID == $0.id { app.openThread(nil) }
                     DeletedRecord.track($0, in: context)
                     context.delete($0)
                 }
@@ -417,6 +420,8 @@ struct DeleteDataView: View {
         .confirmationDialog(String(localized: "Delete everything?"), isPresented: $confirm, titleVisibility: .visible) {
             Button(String(localized: "Delete everything"), role: .destructive) {
                 Task {
+                    app.discardAllChats()
+                    app.openThread(nil)
                     try? context.delete(model: StoredMessage.self)
                     try? context.delete(model: ChatThread.self)
                     try? context.delete(model: ProjectFile.self)
@@ -505,6 +510,7 @@ struct DeveloperSettingsView: View {
 
 struct DiagnosticsView: View {
     @Environment(AppState.self) private var app
+    @State private var reports: [DiagnosticsCollector.Report] = []
     @State private var health: [ProviderID: ProviderHealthMonitor.Health] = [:]
     @State private var cooldowns: Set<String> = []
 
@@ -524,6 +530,27 @@ struct DiagnosticsView: View {
             Section(String(localized: "Device")) {
                 LabeledContent("iOS", value: UIDevice.current.systemVersion)
                 LabeledContent(String(localized: "App version"), value: Bundle.main.appVersion)
+                LabeledContent(String(localized: "Network"), value: NetworkMonitor.shared.isOnline ? String(localized: "Online") : String(localized: "Offline"))
+            }
+            Section {
+                if reports.isEmpty {
+                    Text("No crash reports. iOS delivers them up to a day after a problem.").foregroundStyle(.secondary)
+                }
+                ForEach(reports) { r in
+                    ShareLink(item: r.json, preview: SharePreview("SmartCode \(r.kind)")) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(r.kind) · \(r.date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(.primary)
+                            Text(r.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                }
+                if !reports.isEmpty {
+                    Button(String(localized: "Delete reports"), role: .destructive) { DiagnosticsCollector.shared.clear(); reports = [] }
+                }
+            } header: {
+                Text("Crash reports")
+            } footer: {
+                Text("Stored only on this iPhone. Tap a report to share it, for example to get help fixing a problem.")
             }
             Button(String(localized: "Re-check connections")) { Task { await app.accounts.refreshStatuses(); await app.refreshModels(); await load() } }
         }
@@ -532,6 +559,7 @@ struct DiagnosticsView: View {
     }
 
     private func load() async {
+        reports = DiagnosticsCollector.shared.load()
         health = await app.engine.health.snapshot()
         cooldowns = await app.usage.activeCooldowns()
     }

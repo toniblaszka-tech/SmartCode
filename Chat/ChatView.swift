@@ -11,6 +11,7 @@ struct ChatView: View {
     @State private var showModelPicker = false
     @State private var editing: StoredMessage?
     @State private var editText = ""
+    @State private var atBottom = true
 
     var body: some View {
         Group {
@@ -21,7 +22,7 @@ struct ChatView: View {
             }
         }
         .onAppear {
-            if vm == nil { vm = ChatViewModel(app: app, context: context, threadID: threadID) }
+            if vm == nil { vm = app.chatViewModel(threadID: threadID, context: context) }
         }
     }
 
@@ -38,6 +39,12 @@ struct ChatView: View {
             } else {
                 messageList(vm)
             }
+            if !NetworkMonitor.shared.isOnline {
+                OfflineBanner(resumes: vm.interruptedReply != nil || vm.isGenerating)
+                    .padding(.horizontal)
+                    .padding(.bottom, DS.Spacing.s)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             if let error = vm.errorMessage {
                 ErrorBanner(message: error, retry: vm.messages.last?.role == .user ? { vm.errorMessage = nil; vm.regenerate() } : nil)
                     .padding(.horizontal)
@@ -47,6 +54,8 @@ struct ChatView: View {
         }
         .animation(.smooth(duration: 0.35), value: vm.messages.isEmpty)
         .animation(.smooth(duration: 0.25), value: vm.errorMessage)
+        .animation(.smooth(duration: 0.3), value: NetworkMonitor.shared.isOnline)
+        .onChange(of: vm.input) { _, _ in vm.saveDraft() }
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -126,6 +135,8 @@ struct ChatView: View {
                                         if let id = vm.branch(from: message) { app.openThread(id) }
                                     },
                                     onRemember: { vm.remember(message.text) },
+                                    onContinue: { vm.continueAnswer() },
+                                    isGenerating: vm.isGenerating,
                                     liveStatus: vm.isGenerating && message.id == lastID ? vm.statusText : nil)
                         .id(message.id)
                         .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
@@ -144,22 +155,46 @@ struct ChatView: View {
                             .id("typing")
                     }
                     Color.clear.frame(height: 1).id("bottom")
+                        .onAppear { atBottom = true }
+                        .onDisappear { atBottom = false }
                 }
                 .padding(.horizontal, DS.Spacing.l)
                 .padding(.vertical, DS.Spacing.l)
-                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: vm.messages.count)
+                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: messages.count)
                 .animation(.easeInOut(duration: 0.2), value: vm.isGenerating)
                 .frame(maxWidth: DS.maxReadableWidth)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
-            .onChange(of: vm.messages.last?.text) { _, _ in
-                proxy.scrollTo("bottom", anchor: .bottom)
+            .onChange(of: messages.last?.text) { _, _ in
+                // Follow the answer only while you are at the bottom – reading older text is never interrupted.
+                if atBottom { proxy.scrollTo("bottom", anchor: .bottom) }
             }
-            .onChange(of: vm.messages.count) { _, _ in
+            .onChange(of: messages.count) { _, _ in
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
+            .overlay(alignment: .bottom) {
+                if !atBottom {
+                    Button {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        Haptics.tap()
+                    } label: {
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 38, height: 38)
+                            .background(.regularMaterial, in: Circle())
+                            .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
+                            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, DS.Spacing.m)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityLabel(String(localized: "Scroll to bottom"))
+                    .accessibilityIdentifier("scrollToBottom")
+                }
+            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: atBottom)
             .onChange(of: vm.isGenerating) { _, _ in
                 withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
@@ -247,5 +282,23 @@ struct AgentProgressView: View {
         .padding(DS.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+    }
+}
+
+struct OfflineBanner: View {
+    let resumes: Bool
+    var body: some View {
+        HStack(spacing: DS.Spacing.s) {
+            Image(systemName: "wifi.slash").font(.footnote.weight(.semibold))
+            Text(resumes ? String(localized: "No connection. The answer continues automatically when you are back online.")
+                         : String(localized: "No internet connection."))
+                .font(.footnote)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, DS.Spacing.m)
+        .padding(.vertical, 10)
+        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityIdentifier("offlineBanner")
     }
 }

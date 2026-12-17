@@ -5,10 +5,13 @@ import UIKit
 /// lists, quotes, fenced code with syntax highlighting + copy, tables, and display math.
 struct MarkdownView: View {
     let text: String
+    /// While an answer streams: no caching of partial text and no syntax colouring (keeps the
+    /// main thread free, so the app never stalls when you switch apps).
+    var streaming = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            ForEach(Array(MarkdownParser.blocks(text).enumerated()), id: \.offset) { _, block in
+            ForEach(Array((streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)).enumerated()), id: \.offset) { _, block in
                 view(for: block)
             }
         }
@@ -38,7 +41,7 @@ struct MarkdownView: View {
                 .padding(.leading, DS.Spacing.m)
                 .overlay(alignment: .leading) { Rectangle().fill(.tertiary).frame(width: 3) }
         case .code(let lang, let code):
-            CodeBlockView(language: lang, code: code)
+            CodeBlockView(language: lang, code: code, highlight: !streaming)
         case .table(let header, let rows):
             TableBlockView(header: header, rows: rows)
         case .math(let expr):
@@ -222,6 +225,7 @@ enum MathFormatter {
 struct CodeBlockView: View {
     let language: String?
     let code: String
+    var highlight = true
     @State private var copied = false
     @State private var showLineNumbers = false
     @State private var wrap = false
@@ -288,8 +292,14 @@ struct CodeBlockView: View {
                     .foregroundStyle(CodeTheme.muted.opacity(0.6))
                     .multilineTextAlignment(.trailing)
             }
-            Text(SyntaxHighlighter.highlight(code, language: language))
-                .textSelection(.enabled)
+            Group {
+                if highlight {
+                    Text(SyntaxHighlighter.highlight(code, language: language))
+                } else {
+                    Text(code).foregroundStyle(CodeTheme.text)
+                }
+            }
+            .textSelection(.enabled)
         }
         .font(.system(size: 13, design: .monospaced))
         .lineSpacing(2)

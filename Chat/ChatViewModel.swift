@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import UIKit
 import SmartCodeKit
 
 @Observable
@@ -62,9 +63,31 @@ final class ChatViewModel {
         }
         self.thread = loaded
         self.selection = ModelSelection(raw: loaded?.selectionRaw ?? app.settings.data.defaultSelection)
+        self.input = Drafts.load(threadID)
+        // An answer that was still streaming when iOS ended the app: mark it as interrupted
+        // so it can be continued instead of showing a typing indicator forever.
+        if let loaded {
+            for m in loaded.sortedMessages where m.role == .assistant && !m.isComplete {
+                m.isComplete = true
+                m.interruptedAt = Date()
+            }
+            try? context.save()
+        }
     }
 
+    /// Answers resumed automatically per message (prevents loops).
+    private var autoResumes: [UUID: Int] = [:]
+    static let maxAutoResumes = 3
+
     var messages: [StoredMessage] { thread?.sortedMessages ?? [] }
+
+    var threadID: UUID? { thread?.id }
+
+    /// The last answer was cut off and can be continued.
+    var interruptedReply: StoredMessage? {
+        guard !isGenerating, let last = messages.last, last.role == .assistant, last.interruptedAt != nil else { return nil }
+        return last
+    }
 
     var selectionTitle: String {
         switch selection {
@@ -113,6 +136,7 @@ final class ChatViewModel {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = pendingAttachments.map(\.part)
         input = ""
+        Drafts.save("", for: thread?.id)
         pendingAttachments = []
         errorMessage = nil
         modeSuggestion = nil
@@ -130,12 +154,40 @@ final class ChatViewModel {
 
     func regenerate() {
         guard !isGenerating, let thread else { return }
+        errorMessage = nil
         if let last = thread.sortedMessages.last, last.role == .assistant {
-            DeletedRecord.track(last, in: context)
-            context.delete(last)
+            // Reuse the message instead of deleting it while it is on screen.
+            last.text = ""
+            last.errorMessage = nil
+            last.interruptedAt = nil
+            last.isComplete = false
             try? context.save()
+            startGeneration(reusing: last)
+        } else {
+            startGeneration()
         }
-        startGeneration()
+    }
+
+    /// Continues an answer that was cut off, appending to the same message.
+    func continueAnswer() {
+        guard !isGenerating, let reply = interruptedReply else { return }
+        errorMessage = nil
+        if reply.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            regenerate()
+        } else {
+            startGeneration(continuing: reply)
+        }
+    }
+
+    /// Called when the app becomes active or the network returns.
+    func resumeInterruptedIfNeeded() {
+        guard !isGenerating, let reply = interruptedReply, let at = reply.interruptedAt,
+              Date().timeIntervalSince(at) < 6 * 3600,
+              NetworkMonitor.shared.isOnline else { return }
+        let count = autoResumes[reply.id, default: 0]
+        guard count < Self.maxAutoResumes else { return }
+        autoResumes[reply.id] = count + 1
+        continueAnswer()
     }
 
     /// Edits a user message: following messages are removed and the answer is regenerated.
@@ -143,6 +195,7 @@ final class ChatViewModel {
         guard !isGenerating, let thread else { return }
         for m in thread.sortedMessages where m.createdAt > message.createdAt {
             DeletedRecord.track(m, in: context)
+            m.thread = nil
             context.delete(m)
         }
         message.text = newText
@@ -173,6 +226,9 @@ final class ChatViewModel {
         resolveApproval(.deny)
         generationTask?.cancel()
     }
+
+    /// Saves the unsent text of this chat.
+    func saveDraft() { Drafts.save(input, for: thread?.id) }
 
     func resolveApproval(_ decision: ToolApprovalDecision) {
         toolApproval = nil
@@ -231,7 +287,7 @@ final class ChatViewModel {
         thread?.consentedProviders.insert(request.model.provider)
         try? context.save()
         providerSwitchRequest = nil
-        startGeneration()
+        if messages.last?.role == .assistant { regenerate() } else { startGeneration() }
     }
 
     func remember(_ text: String) {
@@ -256,21 +312,33 @@ final class ChatViewModel {
         context.insert(t)
         thread = t
         app.selectedThreadID = t.id
+        app.registerChat(self, id: t.id)
         return t
     }
 
-    private func startGeneration() {
+    private func startGeneration(reusing: StoredMessage? = nil, continuing: StoredMessage? = nil) {
         guard let thread else { return }
         generationTask?.cancel()
         isGenerating = true
+        let workID = UUID()
+        BackgroundActivity.shared.begin(workID, title: thread.displayTitle)
         generationTask = Task { [weak self] in
             guard let self else { return }
-            defer { self.isGenerating = false; self.activeModelName = nil; self.statusText = nil }
+            defer {
+                self.isGenerating = false
+                self.activeModelName = nil
+                self.statusText = nil
+                BackgroundActivity.shared.end(workID)
+            }
+            if let continuing {
+                await self.runChat(thread: thread, workID: workID, reply: continuing, continuing: true)
+                return
+            }
             switch self.selection {
             case .agent, .multiAgent, .work:
                 await self.runAgents(thread: thread)
             case .auto, .model, .deepResearch:
-                await self.runChat(thread: thread)
+                await self.runChat(thread: thread, workID: workID, reply: reusing, continuing: false)
             }
         }
     }
@@ -313,14 +381,31 @@ final class ChatViewModel {
         return parts.joined(separator: "\n\n")
     }
 
-    private func runChat(thread: ChatThread) async {
-        let history = thread.sortedMessages.filter { $0.isComplete || $0.role == .user }.map(\.asChatMessage)
-        guard !history.isEmpty else { return }
+    private func runChat(thread: ChatThread, workID: UUID, reply existing: StoredMessage?, continuing: Bool) async {
+        var history = thread.sortedMessages
+            .filter { $0.id != existing?.id && ($0.isComplete || $0.role == .user) }
+            .filter { !($0.role == .assistant && $0.text.isEmpty) }
+            .map(\.asChatMessage)
+        if continuing, let existing {
+            history.append(ChatMessage(role: .assistant, text: existing.text))
+            history.append(ChatMessage(role: .user, text: """
+            [SmartCode] Your previous answer was cut off by a connection problem. Continue exactly where it stopped: \
+            no repetition, no introduction, no apology. If it stopped inside a code block, continue the code and close the block.
+            """))
+        }
+        guard !history.isEmpty else {
+            if let existing { existing.isComplete = true; existing.interruptedAt = Date() }
+            return
+        }
 
         // Pick model
         let model: AIModel
         var decision: RoutingDecision?
         do {
+            let previous = continuing ? existing.flatMap { e in app.usableModels.first { $0.displayName == e.modelName && $0.provider == e.provider } } : nil
+            if let previous {
+                model = previous
+            } else {
             switch selection {
             case .model(let id):
                 guard let m = app.model(id: id) else { throw AIProviderError.modelUnavailable(selectionTitle) }
@@ -347,7 +432,9 @@ final class ChatViewModel {
                 lastRoutingExplanation = plan.decision.reasons.joined(separator: " ")
                 if plan.recommendedMode != .chat { modeSuggestion = (plan.recommendedMode, plan.modeReason) }
             }
+            }
         } catch {
+            if let existing { markFailed(existing, error: error) }
             errorMessage = error.localizedDescription
             return
         }
@@ -356,16 +443,31 @@ final class ChatViewModel {
         let usedProviders = Set(thread.sortedMessages.compactMap(\.provider))
         if !usedProviders.isEmpty, !usedProviders.contains(model.provider), !thread.consentedProviders.contains(model.provider) {
             providerSwitchRequest = ProviderSwitchRequest(model: model, previous: usedProviders)
+            if let existing { existing.isComplete = true; existing.interruptedAt = Date(); try? context.save() }
             return
         }
 
-        let reply = StoredMessage(role: .assistant, text: "", modelName: model.displayName, provider: model.provider)
+        let reply: StoredMessage
+        let prefix: String
+        if let existing {
+            reply = existing
+            prefix = continuing ? existing.text : ""
+            reply.isComplete = false
+            reply.interruptedAt = nil
+            reply.errorMessage = nil
+            reply.modelName = model.displayName
+            reply.providerRaw = model.provider.rawValue
+        } else {
+            reply = StoredMessage(role: .assistant, text: "", modelName: model.displayName, provider: model.provider)
+            reply.thread = thread
+            context.insert(reply)
+            prefix = ""
+        }
         reply.routingReason = lastRoutingExplanation
-        reply.thread = thread
-        context.insert(reply)
+        try? context.save()
 
-        let deep = selection == .deepResearch
-        let tools = (model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
+        let deep = selection == .deepResearch && !continuing
+        let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
         var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty)
         if deep {
@@ -381,11 +483,21 @@ final class ChatViewModel {
                                   tools: tools,
                                   webSearch: deep)
         let buffer = TextCollector()
+        if !prefix.isEmpty { await buffer.append(prefix) }
+        let ctx = self.context
         let flusher = Task { @MainActor [weak reply] in
+            var ticks = 0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60_000_000) // ~16 fps UI updates
+                try? await Task.sleep(nanoseconds: 80_000_000) // ~12 fps UI updates
                 let text = await buffer.text
-                if let reply, reply.text != text { reply.text = text }
+                guard !Task.isCancelled, let reply, reply.isAlive else { return }
+                if reply.text != text {
+                    reply.text = text
+                    BackgroundActivity.shared.report(workID, amount: text.count)
+                }
+                ticks += 1
+                // Persist partial text regularly so an app termination loses almost nothing.
+                if ticks % 25 == 0 { try? ctx.save() }
             }
         }
         defer { flusher.cancel() }
@@ -458,24 +570,55 @@ final class ChatViewModel {
                 extra.append(ChatMessage(role: .tool, parts: results))
                 statusText = nil
             }
-            reply.text = await buffer.text
+            flusher.cancel()
+            let finalText = await buffer.text
+            guard reply.isAlive else { return }
+            reply.text = finalText
             reply.isComplete = true
+            reply.interruptedAt = nil
             reply.modelName = finalModel.displayName
             thread.updatedAt = Date()
+            autoResumes[reply.id] = nil
+            try? context.save()
             app.sync.scheduleSync()
             if app.settings.data.selectionUsesAutoSpeak { SpeechSynthesizer.shared.speak(reply.text, settings: app.settings.data) }
+            AnswerNotifier.answerFinished(chatTitle: thread.displayTitle, preview: finalText, threadID: thread.id,
+                                          enabled: app.settings.data.notificationsEnabled)
             Haptics.success()
         } catch {
-            reply.text = await buffer.text
-            reply.isComplete = true
+            flusher.cancel()
+            let partial = await buffer.text
+            guard reply.isAlive else { return }
+            reply.text = partial
             if case AIProviderError.cancelled = error {
+                reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
             } else {
-                reply.errorMessage = error.localizedDescription
-                if reply.text.isEmpty { context.delete(reply) }
-                errorMessage = error.localizedDescription
-                Haptics.warning()
+                markFailed(reply, error: error)
             }
+            try? context.save()
+        }
+    }
+
+    /// Keeps the message (never deletes it while it is on screen) and decides whether it can be resumed.
+    private func markFailed(_ reply: StoredMessage, error: Error) {
+        guard reply.isAlive else { return }
+        reply.isComplete = true
+        let transient = (error as? AIProviderError)?.isTransient ?? false
+        if transient {
+            // Connection lost or app suspended: resume automatically when possible.
+            reply.interruptedAt = Date()
+            reply.errorMessage = nil
+            if UIApplication.shared.applicationState == .active {
+                Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    if NetworkMonitor.shared.isOnline { self?.resumeInterruptedIfNeeded() }
+                }
+            }
+        } else {
+            reply.errorMessage = error.localizedDescription
+            errorMessage = error.localizedDescription
+            Haptics.warning()
         }
         try? context.save()
     }
@@ -578,5 +721,15 @@ enum PrettyJSON {
         guard let data = json.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: data),
               let pretty = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return nil }
         return String(data: pretty, encoding: .utf8)
+    }
+}
+
+/// Unsent text per chat, kept across chat switches and app restarts.
+enum Drafts {
+    private static func key(_ id: UUID?) -> String { "draft.\(id?.uuidString ?? "new")" }
+    static func load(_ id: UUID?) -> String { UserDefaults.standard.string(forKey: key(id)) ?? "" }
+    static func save(_ text: String, for id: UUID?) {
+        if text.isEmpty { UserDefaults.standard.removeObject(forKey: key(id)) }
+        else { UserDefaults.standard.set(String(text.prefix(20_000)), forKey: key(id)) }
     }
 }

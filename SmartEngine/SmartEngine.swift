@@ -84,6 +84,9 @@ public actor SmartEngine {
 
     /// Executes a request with streaming, budget checks, context fitting and fallback.
     /// `onEvent` receives text deltas and model switches.
+    /// Waits between quiet retries after transient network errors.
+    public static let transientRetryDelays: [Double] = [0.6, 1.5, 3.5]
+
     public func execute(_ base: ChatRequest,
                         decision: RoutingDecision?,
                         limits: CostLimits,
@@ -94,6 +97,7 @@ public actor SmartEngine {
                         onEvent: @Sendable (StreamEvent) async -> Void) async throws -> ExecutionResult {
         var model = base.model
         var tried = Set<String>()
+        var transientAttempts = 0
         while true {
             try Task.checkCancellation()
             tried.insert(model.id)
@@ -122,10 +126,15 @@ public actor SmartEngine {
             let started = Date()
             var total = TokenUsage()
             var receivedText = false
+            var receivedOutput = false
             do {
                 for try await event in provider.stream(request) {
-                    if case .usage(let u) = event { total = u }
-                    if case .textDelta = event { receivedText = true }
+                    switch event {
+                    case .usage(let u): total = u
+                    case .textDelta: receivedText = true; receivedOutput = true
+                    case .toolCall, .opaque, .sources: receivedOutput = true
+                    default: break
+                    }
                     await onEvent(event)
                 }
                 let duration = Date().timeIntervalSince(started)
@@ -143,7 +152,18 @@ public actor SmartEngine {
                     if case .server = e { await health.recordFailure(model.provider) }
                     if case .network = e { await health.recordFailure(model.provider) }
                 }
-                if error is CancellationError { throw AIProviderError.cancelled }
+                if error is CancellationError || Task.isCancelled { throw AIProviderError.cancelled }
+                // Lost connection / timeout / overloaded: retry the same model quietly,
+                // as long as nothing was shown yet (no duplicated text or tool calls).
+                if !receivedOutput, let e = error as? AIProviderError, e.isTransient,
+                   transientAttempts < Self.transientRetryDelays.count {
+                    let delay = Self.transientRetryDelays[transientAttempts]
+                    transientAttempts += 1
+                    await onEvent(.status(String(localized: "Connection interrupted – retrying…")))
+                    do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) } catch { throw AIProviderError.cancelled }
+                    tried.remove(model.id)
+                    continue
+                }
                 await usage.reportOutcome(modelID: model.id, kind: kind, success: false)
                 // Only fall back if nothing was streamed yet (avoid mixing two answers).
                 guard !receivedText, let decision,

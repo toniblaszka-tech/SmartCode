@@ -15,6 +15,10 @@ struct SmartCodeApp: App {
                 .environment(appState)
                 .preferredColorScheme(colorScheme)
                 .task {
+                    DiagnosticsCollector.shared.start()
+                    NotificationRouter.shared.start()
+                    NotificationRouter.shared.onOpenThread = { id in appState.openThread(id) }
+                    NetworkMonitor.shared.onReconnect = { appState.resumeInterruptedChats() }
                     appState.sync.attach(container)
                     await appState.bootstrap()
                 }
