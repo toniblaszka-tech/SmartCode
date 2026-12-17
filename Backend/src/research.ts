@@ -455,7 +455,14 @@ export function braveProvider(key: string): SearchProvider {
       const u = new URL("https://api.search.brave.com/res/v1/web/search");
       u.searchParams.set("q", q.slice(0, 380)); u.searchParams.set("count", "20"); u.searchParams.set("offset", String(page));
       if (lang && lang.length === 2) u.searchParams.set("search_lang", lang);
-      const j = await getJson(u.toString(), { headers: { accept: "application/json", "x-subscription-token": key } }, signal);
+      let j: Record<string, unknown>;
+      try {
+        j = await getJson(u.toString(), { headers: { accept: "application/json", "x-subscription-token": key } }, signal);
+      } catch (e) {
+        // Brave answers an invalid token with 422 (SUBSCRIPTION_TOKEN_INVALID).
+        if (e instanceof SearchFailure && e.status === 422) throw new SearchFailure("invalidKey", "search API key rejected", 422);
+        throw e;
+      }
       const results = ((j.web as Item | undefined)?.results as Item[] | undefined) ?? [];
       return results.map((r, i) => ({ url: str(r.url), title: clean(stripTags(str(r.title))), snippet: clean(stripTags(str(r.description))), rank: page * 20 + i }));
     },

@@ -86,14 +86,14 @@ final class LiveResearchTests: XCTestCase {
         } catch {
             let e = SearchError.from(error, provider: "Brave")
             print("LIVE-RESEARCH invalid-key state=\(e.state.rawValue) status=\(e.httpStatus.map(String.init) ?? "-")")
-            XCTAssertTrue(e.state.isTechnicalFailure)
+            XCTAssertEqual(e.state, .invalidKey)
         }
-        // Real timeout (1 ms) against Wikipedia.
+        // Real timeout: a non-routable address never answers.
         do {
-            _ = try await WikipediaSearchProvider(transport: transport(timeout: 0.001)).search("Köln", language: "de", page: 0)
-            print("LIVE-RESEARCH timeout test answered unexpectedly fast")
+            _ = try await SearXNGSearchProvider(baseURL: URL(string: "https://10.255.255.1")!, transport: transport(timeout: 3)).search("Köln", language: "de", page: 0)
+            XCTFail("an unreachable host must not succeed")
         } catch {
-            let e = SearchError.from(error, provider: "Wikipedia")
+            let e = SearchError.from(error, provider: "SearXNG")
             print("LIVE-RESEARCH timeout state=\(e.state.rawValue)")
             XCTAssertTrue(e.state == .timeout || e.state == .networkError)
         }

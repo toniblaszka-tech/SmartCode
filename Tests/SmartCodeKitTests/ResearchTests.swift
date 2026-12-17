@@ -271,7 +271,8 @@ final class ResearchTests: XCTestCase {
                                            minHostInterval: 0, autoDepth: true)
         let llm = ScriptedLLM(reply: #"{"depth":"quick","topics":[],"subQuestions":["a"],"queries":[{"q":"Kölner Dom","lang":"de"}]}"#)
         let p = await ResearchEngine(question: "Kölner Dom", providers: [wiki], fetcher: Self.dom(), llm: llm, config: config, onProgress: { _ in }).run().progress
-        XCTAssertEqual(p.mode, .standard, "the planner must not lower the depth")
+        XCTAssertGreaterThanOrEqual(p.mode.rank, ResearchMode.standard.rank, "the planner must not lower the depth")
+        XCTAssertFalse(p.steps.contains { $0.title.contains("Quick") }, "no switch to Quick Search")
     }
 
     static func hits(_ n: Int) -> [SearchHit] {

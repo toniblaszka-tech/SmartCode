@@ -225,6 +225,8 @@ public struct BraveSearchProvider: WebSearchProvider {
         r.setValue(apiKey, forHTTPHeaderField: "X-Subscription-Token")
         r.timeoutInterval = 20
         let (data, response) = try await fetchClassified(transport, r, provider: displayName)
+        // Brave answers an invalid subscription token with 422 (SUBSCRIPTION_TOKEN_INVALID).
+        if response.statusCode == 422, String(decoding: data.prefix(2_000), as: UTF8.self).contains("TOKEN") { throw SearchError.unauthorized(displayName) }
         try check(response, provider: displayName)
         let results = ((try json(data, provider: displayName))["web"] as? [String: Any])?["results"] as? [[String: Any]] ?? []
         return results.enumerated().compactMap { i, item in
