@@ -12,6 +12,7 @@ struct ChatView: View {
     @State private var editing: StoredMessage?
     @State private var editText = ""
     @State private var atBottom = true
+    @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
 
     var body: some View {
         Group {
@@ -31,13 +32,24 @@ struct ChatView: View {
         @Bindable var vm = vm
         VStack(spacing: 0) {
             if vm.messages.isEmpty {
-                EmptyChatView(hasConnection: app.hasAnyConnection) { suggestion in
+                EmptyChatView(hasConnection: app.hasAnyConnection) { suggestion, errorHelp in
                     vm.input = suggestion
+                    vm.errorHelpNext = errorHelp
                 } openSettings: {
                     app.showSettings = true
                 }
             } else {
                 messageList(vm)
+            }
+            if let notice = vm.notice {
+                Label(notice, systemImage: "checkmark.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, DS.Spacing.m)
+                    .padding(.vertical, 8)
+                    .background(Color.secondary.opacity(0.1), in: Capsule())
+                    .padding(.bottom, DS.Spacing.s)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             if !NetworkMonitor.shared.isOnline {
                 OfflineBanner(resumes: vm.interruptedReply != nil || vm.isGenerating)
@@ -56,6 +68,17 @@ struct ChatView: View {
         .animation(.smooth(duration: 0.25), value: vm.errorMessage)
         .animation(.smooth(duration: 0.3), value: NetworkMonitor.shared.isOnline)
         .onChange(of: vm.input) { _, _ in vm.saveDraft() }
+        .environment(\.codeAction, CodeActionHandler { action, code, language in
+            vm.runCodeAction(action, code: code, language: language)
+        })
+        .onChange(of: vm.notice) { _, new in
+            guard new != nil else { return }
+            Task {
+                try? await Task.sleep(nanoseconds: 3_500_000_000)
+                vm.notice = nil
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: vm.notice)
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -79,6 +102,24 @@ struct ChatView: View {
                     .foregroundStyle(.primary)
                 }
                 .accessibilityIdentifier("modelPickerButton")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker(selection: Binding(get: { vm.project?.id }, set: { id in
+                        vm.moveToProject(projects.first { $0.id == id })
+                    })) {
+                        Text("No project").tag(UUID?.none)
+                        ForEach(projects) { p in Label(p.name, systemImage: "folder").tag(UUID?.some(p.id)) }
+                    } label: {
+                        Label(String(localized: "Project"), systemImage: "folder")
+                    }
+                    .pickerStyle(.menu)
+                    Button { vm.projectImportRequested = true } label: {
+                        Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
+                    }
+                } label: { Image(systemName: "folder.badge.gearshape") }
+                .accessibilityLabel(String(localized: "Project"))
+                .accessibilityIdentifier("chatProjectMenu")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -122,6 +163,7 @@ struct ChatView: View {
         // Sort once per render instead of for every row.
         let messages = vm.messages
         let lastID = messages.last?.id
+        let project = vm.project
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
@@ -136,6 +178,7 @@ struct ChatView: View {
                                     },
                                     onRemember: { vm.remember(message.text) },
                                     onContinue: { vm.continueAnswer() },
+                                    project: project,
                                     isGenerating: vm.isGenerating,
                                     liveStatus: vm.isGenerating && message.id == lastID ? vm.statusText : nil)
                         .id(message.id)
@@ -225,8 +268,33 @@ extension ExecutionMode {
 struct EmptyChatView: View {
     @Environment(AppState.self) private var app
     let hasConnection: Bool
-    let onSuggestion: (String) -> Void
+    let onSuggestion: (String, Bool) -> Void
     let openSettings: () -> Void
+
+    private struct Quick: Identifiable {
+        let id: String
+        let title: String
+        let icon: String
+        let prompt: String
+        var errorHelp = false
+    }
+
+    private var quick: [Quick] {
+        [
+            Quick(id: "function", title: String(localized: "Write a function"), icon: "function",
+                  prompt: String(localized: "Write a function in ") ),
+            Quick(id: "error", title: String(localized: "Fix an error"), icon: "stethoscope",
+                  prompt: "", errorHelp: true),
+            Quick(id: "tests", title: String(localized: "Generate tests"), icon: "checkmark.seal",
+                  prompt: String(localized: "Write unit tests for this code:\n")),
+            Quick(id: "improve", title: String(localized: "Improve code"), icon: "wand.and.stars",
+                  prompt: String(localized: "Improve this code and explain the changes briefly:\n")),
+            Quick(id: "website", title: String(localized: "Build a website"), icon: "globe",
+                  prompt: String(localized: "Build a modern, responsive website for ")),
+            Quick(id: "explain", title: String(localized: "Explain code"), icon: "text.bubble",
+                  prompt: String(localized: "Explain this code step by step:\n")),
+        ]
+    }
 
     var body: some View {
         VStack(spacing: DS.Spacing.m) {
@@ -234,6 +302,30 @@ struct EmptyChatView: View {
             Text(hasConnection ? String(localized: "What can I help with?") : String(localized: "Connect an AI to get started"))
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
+            if hasConnection {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+                    ForEach(quick) { q in
+                        Button {
+                            onSuggestion(q.prompt, q.errorHelp)
+                            Haptics.tap()
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: q.icon).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                                Text(q.title).font(.subheadline).lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 11)
+                            .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("quick-\(q.id)")
+                    }
+                }
+                .frame(maxWidth: 460)
+                .padding(.top, DS.Spacing.s)
+            }
             if !hasConnection {
                 Button(String(localized: "Connect")) { openSettings() }
                     .buttonStyle(.borderedProminent)

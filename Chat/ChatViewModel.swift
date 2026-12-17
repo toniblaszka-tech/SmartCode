@@ -75,6 +75,22 @@ final class ChatViewModel {
         }
     }
 
+    /// "Error help" mode for the next message (from the + menu).
+    var errorHelpNext = false
+    @ObservationIgnored private var errorHelpMessageIDs: Set<UUID> = []
+    /// Asks the composer to open its file picker for a project import (one picker per screen).
+    var projectImportRequested = false
+    /// Short confirmation shown above the composer (e.g. after importing files).
+    var notice: String?
+    /// Files of the project that were sent with the last request.
+    var lastProjectContext: ProjectContextBuilder.Result?
+
+    /// The project this chat belongs to.
+    var project: Project? {
+        guard let id = thread?.projectID else { return nil }
+        return try? context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == id })).first
+    }
+
     /// Answers resumed automatically per message (prevents loops).
     private var autoResumes: [UUID: Int] = [:]
     static let maxAutoResumes = 3
@@ -145,11 +161,52 @@ final class ChatViewModel {
         let message = StoredMessage(role: .user, text: text, attachments: attachments)
         message.thread = thread
         context.insert(message)
+        if errorHelpNext { errorHelpMessageIDs.insert(message.id); errorHelpNext = false }
         if thread.title.isEmpty { thread.title = Self.autoTitle(from: text) }
         thread.updatedAt = Date()
         try? context.save()
         Haptics.tap()
         startGeneration()
+    }
+
+    /// Sends a ready-made request about a code block (explain, improve, tests, find bugs).
+    func runCodeAction(_ action: CodeAction, code: String, language: String?) {
+        guard !isGenerating else { return }
+        let fence = "```" + (language ?? "")
+        input = action.prompt + "\n\n" + fence + "\n" + code + "\n```"
+        send()
+    }
+
+    /// Adds files or ZIP archives to this chat's project (creates one if needed), so the AI knows the code.
+    func importProjectFiles(_ urls: [URL]) {
+        let thread = ensureThread()
+        let target: Project
+        if let existing = project {
+            target = existing
+        } else {
+            target = Project(name: ProjectImporter.projectName(for: urls))
+            context.insert(target)
+            thread.projectID = target.id
+        }
+        do {
+            let r = try ProjectImporter.importURLs(urls, into: target, context: context)
+            notice = r.added + r.updated == 0
+                ? String(localized: "No new files.")
+                : String(localized: "\(r.added + r.updated) files in \(target.name). The AI now knows the code.")
+            Haptics.success()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        try? context.save()
+    }
+
+    /// Moves this chat into a project (or out of it).
+    func moveToProject(_ project: Project?) {
+        let thread = ensureThread()
+        thread.projectID = project?.id
+        thread.updatedAt = Date()
+        try? context.save()
+        notice = project.map { String(localized: "Chat moved to \($0.name).") } ?? String(localized: "Chat removed from project.")
     }
 
     func regenerate() {
@@ -343,7 +400,7 @@ final class ChatViewModel {
         }
     }
 
-    private func systemPrompt(for thread: ChatThread, toolsAvailable: Bool = false) -> String {
+    private func systemPrompt(for thread: ChatThread, toolsAvailable: Bool = false, model: AIModel? = nil) -> String {
         var parts = ["You are SmartCode, a helpful assistant inside a native iOS app. Answer in the user's language. Use Markdown."]
         let lastUser = thread.sortedMessages.last { $0.role == .user }?.text ?? ""
         let kind = app.engine.classifier.classify(messages: [ChatMessage(role: .user, text: lastUser)]).dominantKind
@@ -370,10 +427,27 @@ final class ChatViewModel {
         if let pluginText = app.plugins.instructions(for: lastUser) { parts.append(pluginText) }
         let instructions = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
         if !instructions.isEmpty { parts.append("User instructions:\n\(instructions)") }
+        let lastUserMessage = thread.sortedMessages.last { $0.role == .user }
+        if let lastUserMessage,
+           errorHelpMessageIDs.contains(lastUserMessage.id) || ErrorDetector.looksLikeError(String(lastUser.prefix(8_000))) {
+            parts.append(ErrorDetector.helpInstructions)
+        }
+        lastProjectContext = nil
         if let projectID = thread.projectID,
            let project = try? context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == projectID })).first {
             if !project.instructions.isEmpty { parts.append("Project \"\(project.name)\" instructions:\n\(project.instructions)") }
             if !project.memoryNotes.isEmpty { parts.append("Project memory:\n\(project.memoryNotes)") }
+            if !project.files.isEmpty {
+                // About a third of the model's context window (≈4 characters per token), capped.
+                let window = model?.contextWindow ?? 32_000
+                let budget = min(400_000, max(12_000, window * 4 / 3))
+                let files = project.files.map {
+                    ProjectContextBuilder.File(path: $0.path, text: String(data: $0.content, encoding: .utf8))
+                }
+                let ctx = ProjectContextBuilder.build(projectName: project.name, files: files, query: lastUser, budgetCharacters: budget)
+                parts.append(ctx.prompt)
+                lastProjectContext = ctx
+            }
         }
         if app.settings.data.memoryEnabled, let items = try? context.fetch(FetchDescriptor<MemoryItem>()), !items.isEmpty {
             parts.append("Things the user asked you to remember:\n" + items.map { "- \($0.text)" }.joined(separator: "\n"))
@@ -469,7 +543,7 @@ final class ChatViewModel {
         let deep = selection == .deepResearch && !continuing
         let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
-        var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty)
+        var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
         if deep {
             prompt += "\n\nDeep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
         }
@@ -482,6 +556,7 @@ final class ChatViewModel {
                                   reasoningEffort: effort,
                                   tools: tools,
                                   webSearch: deep)
+        reply.sendReport = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: deep)
         let buffer = TextCollector()
         if !prefix.isEmpty { await buffer.append(prefix) }
         let ctx = self.context
@@ -598,6 +673,30 @@ final class ChatViewModel {
             }
             try? context.save()
         }
+    }
+
+    private func makeReport(model: AIModel, history: [ChatMessage], prompt: String, tools: [ToolDefinition], webSearch: Bool) -> SendReport {
+        var chars = prompt.count, images = 0, files = 0
+        for m in history {
+            for part in m.parts {
+                switch part {
+                case .text(let t): chars += t.count
+                case .image: images += 1
+                case .file: files += 1
+                default: break
+                }
+            }
+        }
+        let memory = app.settings.data.memoryEnabled ? ((try? context.fetchCount(FetchDescriptor<MemoryItem>())) ?? 0) : 0
+        let connectorNames = Array(Set(tools.compactMap { app.connectors.connectorName(forTool: $0.name) })).sorted()
+        return SendReport(date: Date(), provider: model.provider.displayName, model: model.displayName,
+                          accessMode: model.accessMode.rawValue, host: SendReport.host(for: model.provider),
+                          messages: history.count, characters: chars, images: images, files: files,
+                          projectName: lastProjectContext != nil ? project?.name : nil,
+                          projectFiles: lastProjectContext?.included ?? [],
+                          memoryItems: memory,
+                          personalInstructions: !app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                          connectors: connectorNames, webSearch: webSearch)
     }
 
     /// Keeps the message (never deletes it while it is on screen) and decides whether it can be resumed.
@@ -731,5 +830,35 @@ enum Drafts {
     static func save(_ text: String, for id: UUID?) {
         if text.isEmpty { UserDefaults.standard.removeObject(forKey: key(id)) }
         else { UserDefaults.standard.set(String(text.prefix(20_000)), forKey: key(id)) }
+    }
+}
+
+/// Ready-made requests for a code block.
+enum CodeAction: String, CaseIterable, Identifiable {
+    case explain, improve, tests, bugs
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .explain: return String(localized: "Explain")
+        case .improve: return String(localized: "Improve")
+        case .tests: return String(localized: "Write tests")
+        case .bugs: return String(localized: "Find bugs")
+        }
+    }
+    var icon: String {
+        switch self {
+        case .explain: return "text.bubble"
+        case .improve: return "wand.and.stars"
+        case .tests: return "checkmark.seal"
+        case .bugs: return "ant"
+        }
+    }
+    var prompt: String {
+        switch self {
+        case .explain: return String(localized: "Explain this code step by step: what it does, how it works and what to watch out for.")
+        case .improve: return String(localized: "Improve this code (readability, performance, edge cases). Show the complete improved version and list the changes briefly.")
+        case .tests: return String(localized: "Write thorough unit tests for this code (normal cases, edge cases, errors) using the usual test framework for the language.")
+        case .bugs: return String(localized: "Review this code for bugs and risky spots. For each problem: where, why, and the fix.")
+        }
     }
 }

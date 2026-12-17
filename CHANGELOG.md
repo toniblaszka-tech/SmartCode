@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased – Coding workspace
+
+- Code blocks: "Explain" button plus Improve, Write tests and Find bugs.
+- Projects: import single files or whole ZIP archives (also from the chat's + menu); the AI now receives the project's file tree and the most relevant file contents within the model's context budget.
+- Proposed changes: in project chats, files in an answer are compared with the project; review each file as a diff and accept changes hunk by hunk.
+- Error help: pasted errors and stack traces are detected; answers follow cause → fix → why → prevention.
+- Quick actions on the start screen (write a function, fix an error, tests, improve, website, explain).
+- Move a chat into a project from the chat's project menu.
+- Transparency: every answer records what was sent to which provider (hand icon under the answer); privacy page summarises Keychain storage and consent.
+
 ## Unreleased – Stability
 
 - Chats no longer break off after a few messages: lost connections and timeouts are retried quietly; a cut-off answer is continued exactly where it stopped (automatically when you come back or are online again, or with "Continue").

@@ -9,6 +9,8 @@ struct ComposerView: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showPhotoPicker = false
     @State private var showFileImporter = false
+    /// The same file picker serves attachments and project imports (SwiftUI allows one per view).
+    @State private var importsIntoProject = false
     @State private var showCamera = false
     @State private var speech = SpeechRecognizer()
     @State private var showVoiceMode = false
@@ -93,7 +95,14 @@ struct ComposerView: View {
                     Button { showPhotoPicker = true } label: { Label(String(localized: "Photos"), systemImage: "photo.on.rectangle") }
                     Button { showCamera = true } label: { Label(String(localized: "Camera"), systemImage: "camera") }
                         .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
-                    Button { showFileImporter = true } label: { Label(String(localized: "Files"), systemImage: "folder") }
+                    Button { importsIntoProject = false; showFileImporter = true } label: { Label(String(localized: "Files"), systemImage: "folder") }
+                    Button { importsIntoProject = true; showFileImporter = true } label: {
+                        Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
+                    }
+                    Button {
+                        vm.errorHelpNext = true
+                        focused = true
+                    } label: { Label(String(localized: "Error help"), systemImage: "stethoscope") }
                     Divider()
                     Button { vm.setSelection(vm.selection == .deepResearch ? .auto : .deepResearch) } label: {
                         Label("Deep Research", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
@@ -118,9 +127,35 @@ struct ComposerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     let effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:))
                     let active = app.connectors.connected.filter(\.enabled)
-                    if vm.selection == .deepResearch || effort != nil || !active.isEmpty {
+                    let project = vm.project
+                    let errorDetected = vm.errorHelpNext || (vm.input.count >= 15 && ErrorDetector.looksLikeError(String(vm.input.prefix(5_000))))
+                    if vm.selection == .deepResearch || effort != nil || !active.isEmpty || project != nil || errorDetected {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
+                                if errorDetected {
+                                    Button { vm.errorHelpNext.toggle() } label: {
+                                        ComposerChip(title: vm.errorHelpNext ? String(localized: "Error help")
+                                                                             : String(localized: "Error detected · cause & fix"),
+                                                     icon: "stethoscope", tint: .orange)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("errorHelpChip")
+                                }
+                                if let project {
+                                    Menu {
+                                        Button { importsIntoProject = true; showFileImporter = true } label: {
+                                            Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
+                                        }
+                                        Button {
+                                            app.sidebarDestination = .projects
+                                        } label: { Label(String(localized: "Open project"), systemImage: "folder") }
+                                    } label: {
+                                        ComposerChip(title: project.files.isEmpty ? project.name
+                                                                                  : String(localized: "\(project.name) · \(project.files.count) files"),
+                                                     icon: "folder.fill", tint: .indigo)
+                                    }
+                                    .accessibilityIdentifier("projectChip")
+                                }
                                 if vm.selection == .deepResearch {
                                     ComposerChip(title: "Deep Research", icon: "globe.europe.africa", tint: .blue)
                                 }
@@ -140,7 +175,8 @@ struct ComposerView: View {
                         }
                         .padding(.top, 4)
                     }
-                    TextField(String(localized: "Ask anything"), text: $vm.input, axis: .vertical)
+                    TextField(vm.errorHelpNext ? String(localized: "Paste the error message (and the code)…") : String(localized: "Ask anything"),
+                              text: $vm.input, axis: .vertical)
                         .lineLimit(1...8)
                         .focused($focused)
                         .padding(.vertical, 8)
@@ -197,9 +233,17 @@ struct ComposerView: View {
                 photoItems = []
             }
         }
-        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.pdf, .plainText, .sourceCode, .json, .commaSeparatedText, .text],
+        .onChange(of: vm.projectImportRequested) { _, requested in
+            guard requested else { return }
+            vm.projectImportRequested = false
+            importsIntoProject = true
+            showFileImporter = true
+        }
+        .fileImporter(isPresented: $showFileImporter,
+                      allowedContentTypes: importsIntoProject ? [.zip, .item] : [.pdf, .plainText, .sourceCode, .json, .commaSeparatedText, .text],
                       allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { urls.forEach(vm.addFile(url:)) }
+            guard case .success(let urls) = result else { return }
+            if importsIntoProject { vm.importProjectFiles(urls) } else { urls.forEach(vm.addFile(url:)) }
         }
         .sheet(isPresented: $showConnectors) {
             NavigationStack {

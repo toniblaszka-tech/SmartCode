@@ -64,6 +64,8 @@ final class StoredMessage {
     var syncHash: String? = nil
     /// Set when the answer was cut off (lost connection, app suspended). Resumed automatically.
     var interruptedAt: Date? = nil
+    /// JSON `SendReport`: what was sent to which provider for this answer.
+    var sentInfoRaw: Data? = nil
     var thread: ChatThread?
 
     /// Safe to read in views even while SwiftData deletes the object.

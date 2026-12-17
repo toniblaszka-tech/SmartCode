@@ -222,10 +222,27 @@ enum MathFormatter {
     }
 }
 
+/// Lets code blocks start a chat action (explain, improve, tests, bugs).
+struct CodeActionHandler {
+    let run: (CodeAction, String, String?) -> Void
+}
+
+private struct CodeActionKey: EnvironmentKey {
+    static let defaultValue: CodeActionHandler? = nil
+}
+
+extension EnvironmentValues {
+    var codeAction: CodeActionHandler? {
+        get { self[CodeActionKey.self] }
+        set { self[CodeActionKey.self] = newValue }
+    }
+}
+
 struct CodeBlockView: View {
     let language: String?
     let code: String
     var highlight = true
+    @Environment(\.codeAction) private var codeAction
     @State private var copied = false
     @State private var showLineNumbers = false
     @State private var wrap = false
@@ -244,6 +261,18 @@ struct CodeBlockView: View {
                 if canPreview {
                     Button { preview = true } label: { Image(systemName: "play.fill") }
                         .accessibilityLabel(String(localized: "Preview"))
+                }
+                if let codeAction, highlight {
+                    Menu {
+                        ForEach(CodeAction.allCases) { action in
+                            Button { codeAction.run(action, code, language) } label: { Label(action.title, systemImage: action.icon) }
+                        }
+                    } label: {
+                        Label(String(localized: "Explain"), systemImage: "sparkles").labelStyle(.titleAndIcon)
+                    } primaryAction: {
+                        codeAction.run(.explain, code, language)
+                    }
+                    .accessibilityIdentifier("codeExplainButton")
                 }
                 Menu {
                     Toggle(String(localized: "Line numbers"), isOn: $showLineNumbers)

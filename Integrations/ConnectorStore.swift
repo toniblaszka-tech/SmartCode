@@ -327,6 +327,11 @@ final class ConnectorStore {
         return name
     }
 
+    /// Name of the connector behind an exposed tool name (for the "sent data" view).
+    func connectorName(forTool exposedName: String) -> String? {
+        exposed[exposedName].flatMap { connector($0.0)?.name }
+    }
+
     func resolve(_ exposedName: String) -> ResolvedTool? {
         guard let (cid, toolName) = exposed[exposedName], let c = connector(cid),
               let tool = c.tools.first(where: { $0.name == toolName }) else { return nil }

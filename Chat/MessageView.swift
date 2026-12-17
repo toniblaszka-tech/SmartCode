@@ -11,7 +11,9 @@ struct MessageView: View {
     let onBranch: () -> Void
     let onRemember: () -> Void
     var onContinue: () -> Void = {}
+    var project: Project? = nil
     var isGenerating = false
+    @State private var showSendReport = false
     var liveStatus: String? = nil
     @State private var showReason = false
 
@@ -82,6 +84,11 @@ struct MessageView: View {
                 MarkdownView(text: message.text, streaming: !message.isComplete)
                 if message.isComplete {
                     let files = ProjectExport.files(in: message.text)
+                    if let project, !files.isEmpty {
+                        // Project chat: changes to review and accept one by one.
+                        ProjectChangesCard(text: message.text, project: project)
+                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    }
                     if ProjectExport.shouldOffer(files) {
                         ProjectFilesCard(files: files)
                             .transition(.opacity.combined(with: .scale(scale: 0.98)))
@@ -106,6 +113,11 @@ struct MessageView: View {
                         Button(action: onRegenerate) { Image(systemName: "arrow.clockwise") }
                             .accessibilityLabel(String(localized: "Regenerate"))
                     }
+                    if message.sentInfoRaw != nil {
+                        Button { showSendReport = true } label: { Image(systemName: "hand.raised") }
+                            .accessibilityLabel(String(localized: "Sent data"))
+                            .accessibilityIdentifier("sentDataButton")
+                    }
                     Spacer()
                 }
                 .font(.footnote)
@@ -115,12 +127,18 @@ struct MessageView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: message.isComplete)
+        .sheet(isPresented: $showSendReport) {
+            if let report = message.sendReport { SendReportView(report: report) }
+        }
         .contextMenu {
             Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
             ShareLink(item: message.text) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
             Button { SpeechSynthesizer.shared.toggle(message.text) } label: { Label(String(localized: "Read aloud"), systemImage: "speaker.wave.2") }
             Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
             if isLast { Button(action: onRegenerate) { Label(String(localized: "Regenerate"), systemImage: "arrow.clockwise") } }
+            if message.sendReport != nil {
+                Button { showSendReport = true } label: { Label(String(localized: "Sent data"), systemImage: "hand.raised") }
+            }
             if let model = message.modelName {
                 Section(showRouting ? (message.routingReason ?? model) : model) {
                     Text(model)

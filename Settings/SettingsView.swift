@@ -92,6 +92,29 @@ struct PrivacyHubView: View {
                 })) { Label(BiometricLock.biometryName, systemImage: "faceid") }
             }
             Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Keys in the Keychain")
+                        Text("API keys and sign-ins are stored encrypted in the iOS Keychain, only on this device.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: { Image(systemName: "key.fill").foregroundStyle(.green) }
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("You see what is sent")
+                        Text("Under every answer, the hand icon shows which provider received which data: messages, project files, memory, connectors.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: { Image(systemName: "hand.raised.fill").foregroundStyle(.blue) }
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("No switch without asking")
+                        Text("A chat is only sent to another provider after you agree.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: { Image(systemName: "arrow.left.arrow.right").foregroundStyle(.orange) }
+            } header: { Text("Your data") }
+            Section {
                 NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }
                 NavigationLink(String(localized: "Export Data")) { ExportDataView() }
                 NavigationLink(String(localized: "Data Management")) { DataManagementView() }

@@ -6690,6 +6690,796 @@
           }
         }
       }
+    },
+    "This is not a ZIP file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine ZIP-Datei."
+          }
+        }
+      }
+    },
+    "Unsupported ZIP feature: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht unterstützte ZIP-Funktion: %@"
+          }
+        }
+      }
+    },
+    "The ZIP archive is too large.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ZIP-Archiv ist zu groß."
+          }
+        }
+      }
+    },
+    "The ZIP archive is damaged (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ZIP-Archiv ist beschädigt (%@)."
+          }
+        }
+      }
+    },
+    "password protection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwortschutz"
+          }
+        }
+      }
+    },
+    "Added %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hinzugefügt"
+          }
+        }
+      }
+    },
+    "Changed %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ geändert"
+          }
+        }
+      }
+    },
+    "All changes applied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Änderungen übernommen"
+          }
+        }
+      }
+    },
+    "%lld proposed changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld vorgeschlagene Änderungen"
+          }
+        }
+      }
+    },
+    "Apply all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle übernehmen"
+          }
+        }
+      }
+    },
+    "Applied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernommen"
+          }
+        }
+      }
+    },
+    "New file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Datei"
+          }
+        }
+      }
+    },
+    "Apply %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld übernehmen"
+          }
+        }
+      }
+    },
+    "Select all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle auswählen"
+          }
+        }
+      }
+    },
+    "Select none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine auswählen"
+          }
+        }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt"
+          }
+        }
+      }
+    },
+    "Line %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %lld"
+          }
+        }
+      }
+    },
+    "Accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        }
+      }
+    },
+    "Provider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieter"
+          }
+        }
+      }
+    },
+    "Billing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrechnung"
+          }
+        }
+      }
+    },
+    "Your subscription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Abo"
+          }
+        }
+      }
+    },
+    "Your API key (metered)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein API-Schlüssel (nutzungsbasiert)"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit"
+          }
+        }
+      }
+    },
+    "Sent to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet an"
+          }
+        }
+      }
+    },
+    "Chat messages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat-Nachrichten"
+          }
+        }
+      }
+    },
+    "%lld characters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zeichen"
+          }
+        }
+      }
+    },
+    "Images": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder"
+          }
+        }
+      }
+    },
+    "Attached files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angehängte Dateien"
+          }
+        }
+      }
+    },
+    "Personal instructions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönliche Anweisungen"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
+          }
+        }
+      }
+    },
+    "Memory entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedächtnis-Einträge"
+          }
+        }
+      }
+    },
+    "Web search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websuche"
+          }
+        }
+      }
+    },
+    "Only the file list, no file contents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die Dateiliste, keine Dateiinhalte."
+          }
+        }
+      }
+    },
+    "Project %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt %@"
+          }
+        }
+      }
+    },
+    "Connectors the AI could use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectors, die die KI nutzen konnte"
+          }
+        }
+      }
+    },
+    "Connector tokens stay on this iPhone. The AI only sees tool names and results.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connector-Zugangsdaten bleiben auf diesem iPhone. Die KI sieht nur Werkzeugnamen und Ergebnisse."
+          }
+        }
+      }
+    },
+    "API keys and sign-in tokens are stored in the iOS Keychain and are only sent to their own provider. They are never part of the chat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel und Anmelde-Tokens liegen im iOS-Schlüsselbund und gehen nur an ihren eigenen Anbieter. Sie sind nie Teil des Chats."
+          }
+        }
+      }
+    },
+    "Sent data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendete Daten"
+          }
+        }
+      }
+    },
+    "No new files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine neuen Dateien."
+          }
+        }
+      }
+    },
+    "%lld files in %@. The AI now knows the code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien in %@. Die KI kennt jetzt den Code."
+          }
+        }
+      }
+    },
+    "Chat moved to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat nach %@ verschoben."
+          }
+        }
+      }
+    },
+    "Chat removed from project.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat aus dem Projekt entfernt."
+          }
+        }
+      }
+    },
+    "Explain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erklären"
+          }
+        }
+      }
+    },
+    "Improve": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbessern"
+          }
+        }
+      }
+    },
+    "Write tests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests schreiben"
+          }
+        }
+      }
+    },
+    "Find bugs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler finden"
+          }
+        }
+      }
+    },
+    "Explain this code step by step: what it does, how it works and what to watch out for.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkläre diesen Code Schritt für Schritt: was er macht, wie er funktioniert und worauf man achten muss."
+          }
+        }
+      }
+    },
+    "Improve this code (readability, performance, edge cases). Show the complete improved version and list the changes briefly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbessere diesen Code (Lesbarkeit, Performance, Randfälle). Zeig die vollständige verbesserte Version und liste die Änderungen kurz auf."
+          }
+        }
+      }
+    },
+    "Write thorough unit tests for this code (normal cases, edge cases, errors) using the usual test framework for the language.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib gründliche Unit-Tests für diesen Code (Normalfälle, Randfälle, Fehler) mit dem üblichen Test-Framework der Sprache."
+          }
+        }
+      }
+    },
+    "Review this code for bugs and risky spots. For each problem: where, why, and the fix.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe diesen Code auf Fehler und riskante Stellen. Für jedes Problem: wo, warum und die Lösung."
+          }
+        }
+      }
+    },
+    "Add project files or ZIP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektdateien oder ZIP hinzufügen"
+          }
+        }
+      }
+    },
+    "Error help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlerhilfe"
+          }
+        }
+      }
+    },
+    "Error detected · cause & fix": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler erkannt · Ursache & Lösung"
+          }
+        }
+      }
+    },
+    "Open project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt öffnen"
+          }
+        }
+      }
+    },
+    "%@ · %lld files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld Dateien"
+          }
+        }
+      }
+    },
+    "Paste the error message (and the code)…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlermeldung (und Code) einfügen …"
+          }
+        }
+      }
+    },
+    "No project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Projekt"
+          }
+        }
+      }
+    },
+    "Write a function": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktion schreiben"
+          }
+        }
+      }
+    },
+    "Fix an error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler beheben"
+          }
+        }
+      }
+    },
+    "Generate tests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests generieren"
+          }
+        }
+      }
+    },
+    "Improve code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code verbessern"
+          }
+        }
+      }
+    },
+    "Build a website": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website bauen"
+          }
+        }
+      }
+    },
+    "Explain code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code erklären"
+          }
+        }
+      }
+    },
+    "Write a function in ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib eine Funktion in "
+          }
+        }
+      }
+    },
+    "Write unit tests for this code:\n": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreib Unit-Tests für diesen Code:\n"
+          }
+        }
+      }
+    },
+    "Improve this code and explain the changes briefly:\n": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbessere diesen Code und erkläre die Änderungen kurz:\n"
+          }
+        }
+      }
+    },
+    "Build a modern, responsive website for ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bau eine moderne, responsive Website für "
+          }
+        }
+      }
+    },
+    "Explain this code step by step:\n": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkläre diesen Code Schritt für Schritt:\n"
+          }
+        }
+      }
+    },
+    "%lld added, %lld updated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hinzugefügt, %lld aktualisiert"
+          }
+        }
+      }
+    },
+    "Import files or ZIP": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien oder ZIP importieren"
+          }
+        }
+      }
+    },
+    "Keys in the Keychain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel im Schlüsselbund"
+          }
+        }
+      }
+    },
+    "API keys and sign-ins are stored encrypted in the iOS Keychain, only on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel und Anmeldungen liegen verschlüsselt im iOS-Schlüsselbund – nur auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "You see what is sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst, was gesendet wird"
+          }
+        }
+      }
+    },
+    "Under every answer, the hand icon shows which provider received which data: messages, project files, memory, connectors.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter jeder Antwort zeigt das Hand-Symbol, welcher Anbieter welche Daten bekommen hat: Nachrichten, Projektdateien, Gedächtnis, Connectors."
+          }
+        }
+      }
+    },
+    "No switch without asking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Wechsel ohne Nachfrage"
+          }
+        }
+      }
+    },
+    "A chat is only sent to another provider after you agree.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Chat geht nur nach deiner Zustimmung an einen anderen Anbieter."
+          }
+        }
+      }
+    },
+    "Your data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

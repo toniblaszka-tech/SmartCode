@@ -94,3 +94,123 @@ public enum ZipArchive {
     static func le16(_ v: UInt16) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
     static func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
 }
+
+/// Minimal, safe ZIP reader for importing projects (store + deflate, UTF-8 names).
+/// Protects against zip bombs and path traversal ("zip slip").
+public enum ZipReader {
+    public struct Limits: Sendable {
+        public var maxEntries = 3_000
+        public var maxFileBytes = 8 * 1024 * 1024
+        public var maxTotalBytes = 80 * 1024 * 1024
+        public init() {}
+    }
+
+    public enum ReadError: LocalizedError, Equatable {
+        case notAZip, unsupported(String), tooLarge, corrupt(String)
+        public var errorDescription: String? {
+            switch self {
+            case .notAZip: return String(localized: "This is not a ZIP file.")
+            case .unsupported(let what): return String(localized: "Unsupported ZIP feature: \(what)")
+            case .tooLarge: return String(localized: "The ZIP archive is too large.")
+            case .corrupt(let what): return String(localized: "The ZIP archive is damaged (\(what)).")
+            }
+        }
+    }
+
+    /// Folders and files that never belong in a project import.
+    public static func isIgnored(_ path: String) -> Bool {
+        let parts = path.split(separator: "/").map(String.init)
+        let ignoredDirs: Set<String> = ["__MACOSX", ".git", "node_modules", ".build", "build", "dist", "DerivedData",
+                                        ".next", ".svelte-kit", "Pods", ".gradle", "__pycache__", ".venv", "venv", ".idea", ".vscode"]
+        if parts.dropLast().contains(where: ignoredDirs.contains) { return true }
+        let name = parts.last ?? ""
+        return name == ".DS_Store" || name.hasPrefix("._") || name == "Thumbs.db"
+    }
+
+    /// Returns the files of the archive (directories, ignored and unsafe paths are skipped).
+    /// A single shared top-level folder is removed ("my-app/src/x.js" → "src/x.js").
+    public static func read(_ data: Data, limits: Limits = Limits()) throws -> [ZipArchive.Entry] {
+        let bytes = [UInt8](data)
+        guard bytes.count >= 22 else { throw ReadError.notAZip }
+        func u16(_ o: Int) throws -> Int {
+            guard o >= 0, o + 2 <= bytes.count else { throw ReadError.corrupt("offset") }
+            return Int(bytes[o]) | Int(bytes[o + 1]) << 8
+        }
+        func u32(_ o: Int) throws -> Int {
+            guard o >= 0, o + 4 <= bytes.count else { throw ReadError.corrupt("offset") }
+            return Int(bytes[o]) | Int(bytes[o + 1]) << 8 | Int(bytes[o + 2]) << 16 | Int(bytes[o + 3]) << 24
+        }
+        // End of central directory: search backwards (comment can be up to 64 KB).
+        var eocd = -1
+        var i = bytes.count - 22
+        let stop = max(0, bytes.count - 22 - 65_535)
+        while i >= stop {
+            if bytes[i] == 0x50, bytes[i + 1] == 0x4b, bytes[i + 2] == 0x05, bytes[i + 3] == 0x06 { eocd = i; break }
+            i -= 1
+        }
+        guard eocd >= 0 else { throw ReadError.notAZip }
+        let count = try u16(eocd + 10)
+        let cdOffset = try u32(eocd + 16)
+        if count == 0xFFFF || cdOffset == 0xFFFF_FFFF { throw ReadError.unsupported("ZIP64") }
+        guard count <= limits.maxEntries else { throw ReadError.tooLarge }
+
+        var entries: [ZipArchive.Entry] = []
+        var total = 0
+        var p = cdOffset
+        for _ in 0..<count {
+            guard try u32(p) == 0x02014b50 else { throw ReadError.corrupt("central directory") }
+            let flags = try u16(p + 8)
+            let method = try u16(p + 10)
+            let crc = UInt32(try u32(p + 16))
+            let compSize = try u32(p + 20)
+            let size = try u32(p + 24)
+            let nameLen = try u16(p + 28), extraLen = try u16(p + 30), commentLen = try u16(p + 32)
+            let localOffset = try u32(p + 42)
+            guard p + 46 + nameLen <= bytes.count else { throw ReadError.corrupt("name") }
+            let rawName = String(decoding: bytes[(p + 46)..<(p + 46 + nameLen)], as: UTF8.self)
+            p += 46 + nameLen + extraLen + commentLen
+
+            let name = rawName.replacingOccurrences(of: "\\", with: "/")
+            if name.hasSuffix("/") || isIgnored(name) { continue }
+            if flags & 1 != 0 { throw ReadError.unsupported(String(localized: "password protection")) }
+            guard size <= limits.maxFileBytes else { continue }   // skip huge single files (videos, binaries)
+            total += size
+            guard total <= limits.maxTotalBytes else { throw ReadError.tooLarge }
+            guard let path = FileExtractor.sanitize(name) else { continue }
+
+            guard try u32(localOffset) == 0x04034b50 else { throw ReadError.corrupt("local header") }
+            let start = localOffset + 30 + (try u16(localOffset + 26)) + (try u16(localOffset + 28))
+            guard start >= 0, start + compSize <= bytes.count else { throw ReadError.corrupt("data") }
+            let payload = Data(bytes[start..<(start + compSize)])
+            let content: Data
+            switch method {
+            case 0: content = payload
+            case 8: content = try inflate(payload, size: size)
+            default: throw ReadError.unsupported("method \(method)")
+            }
+            guard content.count == size, ZipArchive.crc32(content) == crc else { throw ReadError.corrupt(path) }
+            entries.append(ZipArchive.Entry(path: path, data: content))
+        }
+        return stripCommonRoot(entries)
+    }
+
+    static func inflate(_ data: Data, size: Int) throws -> Data {
+        if size == 0 { return Data() }
+        var out = Data(count: size)
+        let written = out.withUnsafeMutableBytes { dst in
+            data.withUnsafeBytes { src in
+                compression_decode_buffer(dst.bindMemory(to: UInt8.self).baseAddress!, size,
+                                          src.bindMemory(to: UInt8.self).baseAddress!, data.count, nil, COMPRESSION_ZLIB)
+            }
+        }
+        guard written == size else { throw ReadError.corrupt("deflate") }
+        return out
+    }
+
+    static func stripCommonRoot(_ entries: [ZipArchive.Entry]) -> [ZipArchive.Entry] {
+        guard entries.count > 0, entries.allSatisfy({ $0.path.contains("/") }) else { return entries }
+        let roots = Set(entries.map { $0.path.split(separator: "/")[0] })
+        guard roots.count == 1, let root = roots.first else { return entries }
+        return entries.map { ZipArchive.Entry(path: String($0.path.dropFirst(root.count + 1)), data: $0.data) }
+    }
+}

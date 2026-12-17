@@ -51,6 +51,7 @@ struct ProjectDetailView: View {
     @State private var showImporter = false
     @State private var exportURL: URL?
     @State private var error: String?
+    @State private var notice: String?
 
     init(project: Project) {
         self.project = project
@@ -96,10 +97,11 @@ struct ProjectDetailView: View {
                     idx.map { sorted[$0] }.forEach { context.delete($0) }
                     try? context.save()
                 }
-                Button { showImporter = true } label: { Label(String(localized: "Import files"), systemImage: "square.and.arrow.down") }
+                Button { showImporter = true } label: { Label(String(localized: "Import files or ZIP"), systemImage: "square.and.arrow.down") }
                 Button { exportZIP() } label: { Label(String(localized: "Export as ZIP"), systemImage: "doc.zipper") }
                     .disabled(project.files.isEmpty)
                 if let exportURL { ShareLink(item: exportURL) { Label(exportURL.lastPathComponent, systemImage: "square.and.arrow.up") } }
+                if let notice { Text(notice).foregroundStyle(.secondary).font(.footnote) }
                 if let error { Text(error).foregroundStyle(.red).font(.footnote) }
             }
             Section(String(localized: "Activity")) {
@@ -114,7 +116,11 @@ struct ProjectDetailView: View {
         .navigationTitle(project.name)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            for url in urls { importFile(url) }
+            do {
+                let r = try ProjectImporter.importURLs(urls, into: project, context: context)
+                error = nil
+                notice = String(localized: "\(r.added) added, \(r.updated) updated")
+            } catch { self.error = error.localizedDescription }
         }
         .onDisappear { project.updatedAt = Date(); try? context.save() }
     }
@@ -125,22 +131,6 @@ struct ProjectDetailView: View {
         try? context.save()
         app.openThread(t.id)
         app.sidebarDestination = .chats
-    }
-
-    private func importFile(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let data = try Data(contentsOf: url)
-            guard data.count <= 25 * 1024 * 1024 else { throw AIProviderError.invalidFile(url.lastPathComponent) }
-            let path = FileExtractor.sanitize(url.lastPathComponent) ?? "file-\(UUID().uuidString.prefix(6))"
-            project.files.filter { $0.path == path }.forEach { context.delete($0) }
-            let f = ProjectFile(path: path, content: data)
-            f.project = project
-            context.insert(f)
-            project.log(String(localized: "Imported \(path)"))
-            try context.save()
-        } catch { self.error = error.localizedDescription }
     }
 
     private func exportZIP() {
