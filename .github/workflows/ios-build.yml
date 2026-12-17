@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
 
@@ -121,18 +121,8 @@ jobs:
             --notes "Unsigned IPA. Install with SideStore or AltStore (they sign it with your Apple ID)." \
             --prerelease
 
-  ui-screenshots:
-    needs: build
-    runs-on: macos-26
-    timeout-minutes: 55
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select newest Xcode
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-      - name: Generate Xcode project
-        run: brew install xcodegen && xcodegen generate
       - name: Pick simulators
+        continue-on-error: true
         id: sims
         run: |
           xcrun simctl list devices available -j > devs.json
@@ -153,12 +143,16 @@ jobs:
           PY
           cat "$GITHUB_OUTPUT"
       - name: Build for testing
+        if: steps.sims.outcome == 'success'
+        continue-on-error: true
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode \
             -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.big }}" \
             -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
       - name: Screenshots
+        if: steps.sims.outcome == 'success'
+        continue-on-error: true
         run: |
           mkdir -p screens
           for pair in "${{ steps.sims.outputs.big }}:${{ steps.sims.outputs.bigname }}" "${{ steps.sims.outputs.small }}:${{ steps.sims.outputs.smallname }}"; do
@@ -173,6 +167,8 @@ jobs:
           ls screens | head -100
           for f in screens/*.png; do sips -Z 1100 "$f" >/dev/null; done
       - name: Publish screenshots to branch ci-screens
+        if: steps.sims.outcome == 'success'
+        continue-on-error: true
         run: |
           cd screens
           echo "${{ github.sha }}" > commit.txt
