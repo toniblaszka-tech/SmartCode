@@ -41,6 +41,7 @@ struct SmartCodeApp: App {
                     appState.sync.attach(container)
                     DemoSeed.applyIfRequested(app: appState, context: container.mainContext)
                     await appState.bootstrap()
+                    DemoSeed.openRequestedChat(app: appState)
                     // Reconnect running server-side jobs and continue cut-off answers after a restart.
                     if !SmartCodeApp.isUITesting {
                         try? await Task.sleep(nanoseconds: 1_500_000_000)

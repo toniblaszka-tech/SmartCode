@@ -5,6 +5,15 @@ import SmartCodeKit
 /// Sample content for automated UI screenshots only (`-uitesting -seed-demo`, in-memory store).
 /// Never runs for real users.
 enum DemoSeed {
+    /// Sample chat to open after start-up (UI tests of a chat with messages).
+    @MainActor static var demoChatID: UUID?
+
+    /// Called after bootstrap (which starts with a new chat), so the selection is not reset.
+    @MainActor
+    static func openRequestedChat(app: AppState) {
+        if let id = demoChatID { app.openThread(id) }
+    }
+
     @MainActor
     static func applyIfRequested(app: AppState, context: ModelContext) {
         let args = ProcessInfo.processInfo.arguments
@@ -77,7 +86,7 @@ enum DemoSeed {
         seedDynamicUI(context: context)
         try? context.save()
         // UI tests of a chat with messages (keyboard, selection) open the first sample chat directly.
-        if args.contains("-open-demo-chat"), let t = first { app.selectedThreadID = t.id }
+        if args.contains("-open-demo-chat"), let t = first { demoChatID = t.id }
     }
 
     /// UI-test sample: an answer with native components and a finished DeepSearch card (test data only,
