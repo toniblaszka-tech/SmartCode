@@ -236,8 +236,15 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       lastId = e.id;
       res.write(`id: ${e.id}\nevent: ${e.kind}\ndata: ${redact(JSON.stringify(e))}\n\n`);
     };
-    const unsubscribe = bus.subscribe(job.id, (e) => send(e as { id: number; kind: string; data: unknown }));
+    // Live events that arrive while the stored ones are replayed are held back, otherwise a newer live
+    // event would move lastId past older stored events and those would be skipped.
+    type Ev = { id: number; kind: string; data: unknown };
+    let replaying = true;
+    const held: Ev[] = [];
+    const unsubscribe = bus.subscribe(job.id, (e) => { if (replaying) held.push(e as Ev); else send(e as Ev); });
     for (const e of await deps.store.events(job.id, lastId)) send(e);
+    replaying = false;
+    for (const e of held.sort((a, b) => a.id - b.id)) send(e);
     const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
     req.raw.on("close", () => { clearInterval(keepAlive); unsubscribe(); });
   });
