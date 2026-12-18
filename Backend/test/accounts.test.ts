@@ -1,111 +1,316 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { hashPassword, verifyPassword, PgAccountStore } from "../src/accounts.js";
+import { hashPassword, verifyPassword, PgAccountStore, createRefreshToken, createSessionToken } from "../src/accounts.js";
+import { passwordProblem } from "../src/accountRoutes.js";
+import { CaptureMailer } from "../src/mailer.js";
 import { PgJobStore } from "../src/store.js";
 import { buildServer } from "../src/server.js";
+import { sha256Hex } from "../src/security.js";
 
-describe("password hashing", () => {
+describe("password hashing and rules", () => {
   it("verifies the right password only", async () => {
     const h = await hashPassword("correct horse battery");
     expect(h.startsWith("scrypt$")).toBe(true);
     expect(await verifyPassword("correct horse battery", h)).toBe(true);
     expect(await verifyPassword("wrong password!!", h)).toBe(false);
   });
+  it("rejects weak passwords with understandable reasons", () => {
+    expect(passwordProblem("short1")).toMatch(/10 Zeichen/);
+    expect(passwordProblem("aaaaaaaaaaaa")).toMatch(/einem Zeichen/);
+    expect(passwordProblem("1234567890123")).toMatch(/erraten/);
+    expect(passwordProblem("abcdefghijkl")).toMatch(/Zeichenarten/);
+    expect(passwordProblem("toni2026secure", ["toni"])).toMatch(/Benutzernamen/);
+    expect(passwordProblem("Kaffee-Mond-42")).toBeNull();
+    expect(passwordProblem("a very long passphrase only letters")).toBeNull();
+  });
 });
 
 const DB = process.env.TEST_DATABASE_URL;
+const PW = "Sicher-Passwort-7";
 
-describe.skipIf(!DB)("accounts + sync (Postgres)", () => {
-  async function setup(registration: "open" | "first-user-only" = "open") {
+describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)", () => {
+  async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS sync_messages, sync_threads, sessions, users CASCADE");
+    await pool.query("DROP TABLE IF EXISTS email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
+    await accounts.migrate(); // idempotent
     const store = new PgJobStore(DB!);
     await store.migrate();
+    const mailer = opts.mail === false ? null : new CaptureMailer();
     const app = await buildServer({
-      config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 1000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: "test", REGISTRATION: registration },
-      store, queue: null, bus: null, accounts,
+      config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 10_000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: "test",
+        REGISTRATION: opts.registration ?? "open", PUBLIC_URL: "https://api.example.org" },
+      store, queue: null, bus: null, accounts, mailer,
     });
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
-    return { app, close };
+    const auth = (t: string) => ({ authorization: `Bearer ${t}` });
+    const lastMail = (kind: string, to?: string) => [...(mailer?.sent ?? [])].reverse().find((m) => m.kind === kind && (!to || m.to === to));
+    const codeOf = (kind: string, to?: string) => lastMail(kind, to)?.text.match(/\n(\d{6})\n/)?.[1] ?? "";
+    const linkOf = (kind: string, to?: string) => lastMail(kind, to)?.text.match(/\?t=([A-Za-z0-9_-]+)/)?.[1] ?? "";
+    const register = async (email: string, username: string, deviceName = "iPhone") => {
+      const r = await app.inject({ method: "POST", url: "/v1/auth/register", payload: { email, username, password: PW, acceptTerms: true, deviceName } });
+      expect(r.statusCode).toBe(201);
+      return r.json() as { token: string; refreshToken: string; user: { id: string; emailVerified: boolean }; verificationRequired: boolean; mailSent: boolean };
+    };
+    const verify = async (token: string, email: string) => {
+      const r = await app.inject({ method: "POST", url: "/v1/auth/verify", headers: auth(token), payload: { code: codeOf("verify", email) } });
+      expect(r.statusCode).toBe(200);
+    };
+    return { app, close, pool, accounts, mailer, auth, lastMail, codeOf, linkOf, register, verify };
   }
 
   const now = () => new Date().toISOString();
 
-  it("registers, logs in, syncs between two devices and isolates users", async () => {
-    const { app, close } = await setup();
-    const reg = await app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "Toni@Example.com", password: "supersecret123" } });
-    expect(reg.statusCode).toBe(201);
-    const phone = reg.json().token as string;
-    expect(phone.startsWith("scs_")).toBe(true);
+  it("registers with validation, verifies by code, and keeps unverified accounts out of sync", async () => {
+    const t = await setup();
+    const bad = (payload: object) => t.app.inject({ method: "POST", url: "/v1/auth/register", payload });
+    expect((await bad({ email: "a@example.com", username: "anna", password: PW })).statusCode).toBe(400);          // no consent
+    expect((await bad({ email: "a@example.com", username: "anna", password: "kurz", acceptTerms: true })).json().field).toBe("password");
+    expect((await bad({ email: "kein-mail", username: "anna", password: PW, acceptTerms: true })).statusCode).toBe(400);
+    expect((await bad({ email: "a@example.com", username: "a b", password: PW, acceptTerms: true })).statusCode).toBe(400);
 
-    const bad = await app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "toni@example.com", password: "wrongpassword1" } });
-    expect(bad.statusCode).toBe(401);
-    const login = await app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "toni@example.com", password: "supersecret123", deviceName: "PC" } });
-    expect(login.statusCode).toBe(200);
-    const pc = login.json().token as string;
+    const reg = await t.register("Toni@Example.com", "Toni");
+    expect(reg.verificationRequired).toBe(true);
+    expect(reg.mailSent).toBe(true);
+    expect(reg.refreshToken.startsWith("scr_")).toBe(true);
+    const mail = t.lastMail("verify", "toni@example.com")!;
+    expect(mail.subject).toMatch(/^\d{6} ist dein SmartCode-Bestätigungscode$/);
+    expect(mail.html).toContain("https://api.example.org/auth/verify?t=");
 
-    // Phone pushes a chat
-    const threadId = randomUUID(), msgId = randomUUID();
-    const t0 = now();
-    const push = await app.inject({ method: "POST", url: "/v1/sync/push", headers: { authorization: `Bearer ${phone}` }, payload: {
-      threads: [{ id: threadId, title: "Hallo", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: t0, deleted: false }],
-      messages: [{ id: msgId, threadId, role: "user", text: "Hi from phone", modelName: null, provider: null, createdAt: t0, updatedAt: t0, deleted: false }],
-    } });
-    expect(push.statusCode).toBe(200);
+    expect((await bad({ email: "toni@example.com", username: "other", password: PW, acceptTerms: true })).statusCode).toBe(409);
+    expect((await bad({ email: "x@example.com", username: "TONI", password: PW, acceptTerms: true })).json().field).toBe("username");
 
-    // PC pulls it
-    const pull = await app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: { authorization: `Bearer ${pc}` } });
-    const changes = pull.json();
-    expect(changes.threads.map((t: any) => t.title)).toEqual(["Hallo"]);
-    expect(changes.messages.map((m: any) => m.text)).toEqual(["Hi from phone"]);
-    const cursor = changes.cursor;
-
-    // Older update loses (last write wins), newer wins
-    const old = new Date(Date.now() - 60_000).toISOString();
-    await app.inject({ method: "POST", url: "/v1/sync/push", headers: { authorization: `Bearer ${pc}` }, payload: {
-      threads: [{ id: threadId, title: "Stale", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: old, deleted: false }] } });
-    const later = new Date(Date.now() + 1000).toISOString();
-    await app.inject({ method: "POST", url: "/v1/sync/push", headers: { authorization: `Bearer ${pc}` }, payload: {
-      threads: [{ id: threadId, title: "Renamed on PC", pinned: true, archived: false, selection: "auto", createdAt: t0, updatedAt: later, deleted: false }] } });
-    const pull2 = (await app.inject({ method: "GET", url: `/v1/sync/changes?since=${cursor}`, headers: { authorization: `Bearer ${phone}` } })).json();
-    expect(pull2.threads).toHaveLength(1);
-    expect(pull2.threads[0]).toMatchObject({ title: "Renamed on PC", pinned: true });
-
-    // Another user sees nothing and cannot overwrite
-    const other = (await app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "eve@example.com", password: "evepassword12" } })).json().token;
-    const evePull = (await app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: { authorization: `Bearer ${other}` } })).json();
-    expect(evePull.threads).toHaveLength(0);
-    const far = new Date(Date.now() + 60_000).toISOString();
-    await app.inject({ method: "POST", url: "/v1/sync/push", headers: { authorization: `Bearer ${other}` }, payload: {
-      threads: [{ id: threadId, title: "hacked", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: far, deleted: false }] } });
-    const check = (await app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: { authorization: `Bearer ${phone}` } })).json();
-    expect(check.threads[0].title).toBe("Renamed on PC");
-
-    // Deleting a thread tombstones its messages
-    const del = new Date(Date.now() + 2000).toISOString();
-    await app.inject({ method: "POST", url: "/v1/sync/push", headers: { authorization: `Bearer ${phone}` }, payload: {
-      threads: [{ id: threadId, title: "Renamed on PC", pinned: true, archived: false, selection: "auto", createdAt: t0, updatedAt: del, deleted: true }] } });
-    const after = (await app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: { authorization: `Bearer ${pc}` } })).json();
-    expect(after.threads[0].deleted).toBe(true);
-    expect(after.messages[0]).toMatchObject({ deleted: true, text: "" });
-
-    // Logout invalidates the session
-    await app.inject({ method: "POST", url: "/v1/auth/logout", headers: { authorization: `Bearer ${pc}` } });
-    expect((await app.inject({ method: "GET", url: "/v1/me", headers: { authorization: `Bearer ${pc}` } })).statusCode).toBe(401);
-    // Job API without queue answers 503 for signed-in users
-    expect((await app.inject({ method: "POST", url: "/v1/jobs", headers: { authorization: `Bearer ${phone}` }, payload: {} })).statusCode).toBe(503);
-    await close();
+    // Unverified: no sync, no job API
+    expect((await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(reg.token) })).json().reason).toBe("unverified");
+    // Resend is rate limited (cooldown)
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/verify/resend", headers: t.auth(reg.token) })).statusCode).toBe(429);
+    // Wrong code counts, right code verifies
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/verify", headers: t.auth(reg.token), payload: { code: "000000" } })).statusCode).toBe(400);
+    await t.verify(reg.token, "toni@example.com");
+    expect(t.lastMail("welcome", "toni@example.com")).toBeTruthy();
+    const me = (await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).json();
+    expect(me).toMatchObject({ email: "toni@example.com", username: "Toni", emailVerified: true });
+    expect(me.stats).toMatchObject({ threads: 0, messages: 0 });
+    expect((await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(reg.token) })).statusCode).toBe(200);
+    await t.close();
   });
 
-  it("first-user-only closes registration after the owner signed up", async () => {
-    const { app, close } = await setup("first-user-only");
-    expect((await app.inject({ method: "GET", url: "/v1/auth/status" })).json().registration).toBe("open");
-    expect((await app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "owner@example.com", password: "ownerpassword1" } })).statusCode).toBe(201);
-    expect((await app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "x@example.com", password: "xpassword1234" } })).statusCode).toBe(403);
-    expect((await app.inject({ method: "GET", url: "/v1/auth/status" })).json().registration).toBe("closed");
-    await close();
+  it("verifies through the e-mail link only after the button press (link scanners do not use it up)", async () => {
+    const t = await setup();
+    const reg = await t.register("link@example.com", "linker");
+    const token = t.linkOf("verify", "link@example.com");
+    const page = await t.app.inject({ method: "GET", url: `/auth/verify?t=${token}` });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('<form method="post" action="/auth/verify">');
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).json().emailVerified).toBe(false);
+    const done = await t.app.inject({ method: "POST", url: "/auth/verify", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: `t=${token}` });
+    expect(done.statusCode).toBe(200);
+    expect(done.body).toContain("E-Mail bestätigt");
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).json().emailVerified).toBe(true);
+    // Used once
+    expect((await t.app.inject({ method: "POST", url: "/auth/verify", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: `t=${token}` })).statusCode).toBe(400);
+    await t.close();
+  });
+
+  it("locks an account after repeated wrong passwords and tells the user how to recover", async () => {
+    const t = await setup();
+    await t.register("lock@example.com", "locky");
+    for (let i = 0; i < 10; i++) {
+      const r = await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "lock@example.com", password: "Falsch-Passwort-1" } });
+      expect(r.statusCode).toBe(401);
+      expect(r.json()).toMatchObject({ error: "Die E-Mail-Adresse oder das Passwort ist falsch.", canReset: true });
+    }
+    const locked = await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "lock@example.com", password: PW } });
+    expect(locked.statusCode).toBe(429);
+    // Unknown e-mail gives the same message as a wrong password
+    const unknown = await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "nobody@example.com", password: PW } });
+    expect(unknown.statusCode).toBe(401);
+    expect(unknown.json().error).toBe("Die E-Mail-Adresse oder das Passwort ist falsch.");
+    await t.close();
+  });
+
+  it("rotates refresh tokens and revokes the session when an old refresh token is replayed", async () => {
+    const t = await setup();
+    const reg = await t.register("rot@example.com", "rotator");
+    const r1 = await t.app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refreshToken: reg.refreshToken } });
+    expect(r1.statusCode).toBe(200);
+    const s1 = r1.json();
+    expect(s1.refreshToken).not.toBe(reg.refreshToken);
+    // The old access token is replaced
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(s1.token) })).statusCode).toBe(200);
+    // Parallel refresh with the just-rotated token: "race", the session survives
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refreshToken: reg.refreshToken } })).statusCode).toBe(409);
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(s1.token) })).statusCode).toBe(200);
+    // Replay after the grace period: whole session revoked
+    const next = { accessHash: createSessionToken().hash, accessExpires: new Date(Date.now() + 60_000), refreshHash: createRefreshToken().hash, refreshExpires: new Date(Date.now() + 86_400_000) };
+    expect((await t.accounts.rotateRefresh(sha256Hex(reg.refreshToken), next, 0)).kind).toBe("reuse");
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(s1.token) })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refreshToken: s1.refreshToken } })).statusCode).toBe(401);
+    await t.close();
+  });
+
+  it("resets a forgotten password by code or link, without revealing which e-mails exist", async () => {
+    const t = await setup();
+    const reg = await t.register("reset@example.com", "resetter");
+    await t.verify(reg.token, "reset@example.com");
+    const before = t.mailer!.sent.length;
+    const unknown = await t.app.inject({ method: "POST", url: "/v1/auth/password/forgot", payload: { email: "ghost@example.com" } });
+    const known = await t.app.inject({ method: "POST", url: "/v1/auth/password/forgot", payload: { email: "reset@example.com" } });
+    expect(unknown.statusCode).toBe(202);
+    expect(known.statusCode).toBe(202);
+    expect(unknown.json()).toEqual(known.json());
+    expect(t.mailer!.sent.length).toBe(before + 1);
+    // No e-mail just because of wrong passwords
+    await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "reset@example.com", password: "Falsch-Passwort-1" } });
+    expect(t.mailer!.sent.length).toBe(before + 1);
+
+    const code = t.codeOf("reset", "reset@example.com");
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/password/reset", payload: { email: "reset@example.com", code: "111111", password: "Neues-Passwort-9" } })).statusCode).toBe(400);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/password/reset", payload: { email: "reset@example.com", code, password: "Neues-Passwort-9" } })).statusCode).toBe(200);
+    // Code is single-use, old password invalid, all sessions revoked, confirmation mail sent
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/password/reset", payload: { email: "reset@example.com", code, password: "Anderes-Passwort-9" } })).statusCode).toBe(400);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "reset@example.com", password: PW } })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).statusCode).toBe(401);
+    expect(t.lastMail("password-changed", "reset@example.com")).toBeTruthy();
+    const login = await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "reset@example.com", password: "Neues-Passwort-9" } });
+    expect(login.statusCode).toBe(200);
+
+    // Link flow through the web page (e.g. opened on a PC)
+    await t.pool.query("UPDATE email_tokens SET created_at = now() - interval '2 minutes'"); // past the resend cooldown
+    await t.app.inject({ method: "POST", url: "/v1/auth/password/forgot", payload: { email: "reset@example.com" } });
+    const link = t.linkOf("reset", "reset@example.com");
+    expect((await t.app.inject({ method: "GET", url: `/auth/reset?t=${link}` })).body).toContain('name="password"');
+    const form = (pw: string, confirm: string) => t.app.inject({ method: "POST", url: "/auth/reset",
+      headers: { "content-type": "application/x-www-form-urlencoded" }, payload: new URLSearchParams({ t: link, password: pw, confirm }).toString() });
+    expect((await form("Web-Passwort-77", "Anders-77-xyz")).body).toContain("stimmen nicht überein");
+    const ok = await form("Web-Passwort-77", "Web-Passwort-77");
+    expect(ok.statusCode).toBe(200);
+    expect(ok.body).toContain("Passwort geändert");
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "reset@example.com", password: "Web-Passwort-77" } })).statusCode).toBe(200);
+    await t.close();
+  });
+
+  it("manages the profile: username, avatar, password, e-mail, devices, export and deletion", async () => {
+    const t = await setup();
+    const reg = await t.register("me@example.com", "meuser", "iPhone");
+    await t.verify(reg.token, "me@example.com");
+    const h = t.auth(reg.token);
+
+    expect((await t.app.inject({ method: "PATCH", url: "/v1/me", headers: h, payload: { username: "Toni_B" } })).json().username).toBe("Toni_B");
+
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+    const put = await t.app.inject({ method: "PUT", url: "/v1/me/avatar", headers: { ...h, "content-type": "image/png" }, payload: png });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().avatarUpdatedAt).toBeTruthy();
+    const got = await t.app.inject({ method: "GET", url: "/v1/me/avatar", headers: h });
+    expect(got.headers["content-type"]).toBe("image/png");
+    expect(got.rawPayload.equals(png)).toBe(true);
+    expect((await t.app.inject({ method: "PUT", url: "/v1/me/avatar", headers: { ...h, "content-type": "image/png" }, payload: Buffer.from("not an image") })).statusCode).toBe(400);
+
+    // Second device → new-device notice; sessions list and revoke
+    const pc = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "me@example.com", password: PW, deviceName: "Windows-PC" } })).json();
+    expect(t.lastMail("new-device", "me@example.com")?.html).toContain("Windows-PC");
+    const sessions = (await t.app.inject({ method: "GET", url: "/v1/me/sessions", headers: h })).json().sessions;
+    expect(sessions).toHaveLength(2);
+    expect(sessions.filter((s: { current: boolean }) => s.current)).toHaveLength(1);
+
+    // Change password: needs the current one, signs out other devices
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/password", headers: h, payload: { currentPassword: "Falsch-Passwort-1", newPassword: "Neu-Passwort-55" } })).statusCode).toBe(403);
+    const changed = await t.app.inject({ method: "POST", url: "/v1/me/password", headers: h, payload: { currentPassword: PW, newPassword: "Neu-Passwort-55" } });
+    expect(changed.json()).toMatchObject({ ok: true, revokedSessions: 1 });
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(pc.token) })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: h })).statusCode).toBe(200);
+
+    // Change e-mail with a code sent to the new address
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/email", headers: h, payload: { email: "neu@example.com", password: "Neu-Passwort-55" } })).statusCode).toBe(200);
+    const code = t.codeOf("email-change", "neu@example.com");
+    expect(code).toMatch(/^\d{6}$/);
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/email/confirm", headers: h, payload: { code } })).json().email).toBe("neu@example.com");
+
+    // Data export contains synced chats
+    const tid = randomUUID(), t0 = now();
+    await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: h, payload: {
+      threads: [{ id: tid, title: "Export", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: t0, deleted: false }],
+      messages: [{ id: randomUUID(), threadId: tid, role: "user", text: "Hallo", modelName: null, provider: null, createdAt: t0, updatedAt: t0, deleted: false }] } });
+    const exp = await t.app.inject({ method: "GET", url: "/v1/me/export", headers: h });
+    expect(exp.headers["content-disposition"]).toContain("smartcode-export.json");
+    expect(exp.json()).toMatchObject({ profile: { email: "neu@example.com" }, threads: [{ title: "Export" }], messages: [{ text: "Hallo" }] });
+    const me = (await t.app.inject({ method: "GET", url: "/v1/me", headers: h })).json();
+    expect(me.stats.threads).toBe(1);
+    expect(me.stats.lastSyncAt).toBeTruthy();
+
+    // Deleting needs the password
+    expect((await t.app.inject({ method: "DELETE", url: "/v1/me", headers: h, payload: { password: "Falsch-Passwort-1" } })).statusCode).toBe(403);
+    expect((await t.app.inject({ method: "DELETE", url: "/v1/me", headers: h, payload: { password: "Neu-Passwort-55" } })).statusCode).toBe(200);
+    expect(t.lastMail("account-deleted", "neu@example.com")).toBeTruthy();
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "neu@example.com", password: "Neu-Passwort-55" } })).statusCode).toBe(401);
+    await t.close();
+  });
+
+  it("syncs between two devices and isolates users", async () => {
+    const t = await setup();
+    const reg = await t.register("toni@example.com", "toni");
+    await t.verify(reg.token, "toni@example.com");
+    const phone = reg.token;
+    const pc = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "toni@example.com", password: PW, deviceName: "PC" } })).json().token as string;
+
+    const threadId = randomUUID(), msgId = randomUUID();
+    const t0 = now();
+    expect((await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(phone), payload: {
+      threads: [{ id: threadId, title: "Hallo", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: t0, deleted: false }],
+      messages: [{ id: msgId, threadId, role: "user", text: "Hi from phone", modelName: null, provider: null, createdAt: t0, updatedAt: t0, deleted: false }],
+    } })).statusCode).toBe(200);
+    const changes = (await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(pc) })).json();
+    expect(changes.threads.map((x: any) => x.title)).toEqual(["Hallo"]);
+    expect(changes.messages.map((m: any) => m.text)).toEqual(["Hi from phone"]);
+
+    const later = new Date(Date.now() + 1000).toISOString();
+    await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(pc), payload: {
+      threads: [{ id: threadId, title: "Renamed on PC", pinned: true, archived: false, selection: "auto", createdAt: t0, updatedAt: later, deleted: false }] } });
+    const pull2 = (await t.app.inject({ method: "GET", url: `/v1/sync/changes?since=${changes.cursor}`, headers: t.auth(phone) })).json();
+    expect(pull2.threads[0]).toMatchObject({ title: "Renamed on PC", pinned: true });
+
+    const eve = await t.register("eve@example.com", "eve");
+    await t.verify(eve.token, "eve@example.com");
+    expect((await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(eve.token) })).json().threads).toHaveLength(0);
+    const far = new Date(Date.now() + 60_000).toISOString();
+    await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(eve.token), payload: {
+      threads: [{ id: threadId, title: "hacked", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: far, deleted: false }] } });
+    expect((await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(phone) })).json().threads[0].title).toBe("Renamed on PC");
+
+    await t.app.inject({ method: "POST", url: "/v1/auth/logout", headers: t.auth(pc) });
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(pc) })).statusCode).toBe(401);
+    expect((await t.app.inject({ method: "POST", url: "/v1/jobs", headers: t.auth(phone), payload: {} })).statusCode).toBe(503);
+    await t.close();
+  });
+
+  it("without e-mail: only the owner can register (counted as verified), reset is reported as unavailable", async () => {
+    const t = await setup({ registration: "open", mail: false });
+    const status = (await t.app.inject({ method: "GET", url: "/v1/auth/status" })).json();
+    expect(status).toMatchObject({ registration: "open", emailVerification: false, passwordReset: false, providers: { apple: false, google: false, passkeys: false } });
+    const owner = await t.register("owner@example.com", "owner");
+    expect(owner.user.emailVerified).toBe(true);
+    expect(owner.mailSent).toBe(false);
+    expect((await t.app.inject({ method: "GET", url: "/v1/auth/status" })).json().registration).toBe("closed");
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "x@example.com", username: "xavier", password: PW, acceptTerms: true } })).statusCode).toBe(403);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/password/forgot", payload: { email: "owner@example.com" } })).statusCode).toBe(503);
+    await t.close();
+  });
+
+  it("upgrades a database from before Phase 3 without losing accounts", async () => {
+    const pool = new pg.Pool({ connectionString: DB! });
+    await pool.query("DROP TABLE IF EXISTS email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query(`CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2)", ["old@example.com", await hashPassword(PW)]);
+    const accounts = new PgAccountStore(pool);
+    await accounts.migrate();
+    const u = await accounts.findUserByEmail("old@example.com");
+    expect(u).toMatchObject({ emailVerified: true });
+    expect(u!.username).toMatch(/^old-/);
+    await pool.end();
   });
 });

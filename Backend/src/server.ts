@@ -8,6 +8,7 @@ import { createJobBody } from "./schemas.js";
 import { bearer, redact, sha256Hex, verifyToken } from "./security.js";
 import fastifyStatic from "@fastify/static";
 import type { AccountStore } from "./accounts.js";
+import type { Mailer } from "./mailer.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -16,7 +17,7 @@ import { contentType, readBlenderStatus } from "./blender.js";
 
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
-    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string }
+    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -24,6 +25,8 @@ export interface ServerDeps {
   bus: EventBus | null;
   /** SmartCode accounts + chat sync. */
   accounts?: AccountStore;
+  /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
+  mailer?: Mailer | null;
   /** Directory of the web app, served at "/". */
   webDir?: string;
   /** Data folder shared with the worker (Blender status and result files). */
@@ -70,8 +73,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (!req.url.startsWith("/v1/")) return;
     if (deps.accounts && selfAuthenticated(req.url)) return;
     if (verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) return;
-    // Signed-in SmartCode users may also use the job API.
-    if (deps.accounts && (await sessionUser(req, deps.accounts))) return;
+    // Signed-in SmartCode users with a confirmed e-mail may also use the job API.
+    if (deps.accounts && (await sessionUser(req, deps.accounts))?.emailVerified) return;
     return reply.code(401).send({ error: "unauthorized" });
   });
 
@@ -80,6 +83,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       accounts: deps.accounts,
       registration: deps.config.REGISTRATION ?? "first-user-only",
       sessionDays: deps.config.SESSION_DAYS ?? 90,
+      accessMinutes: deps.config.ACCESS_TOKEN_MINUTES ?? 60,
+      mailer: deps.mailer ?? null,
+      publicUrl: deps.config.PUBLIC_URL,
+      log: (m) => app.log.warn(m),
+      rateLimitFactor: deps.config.NODE_ENV === "test" ? 1000 : 1,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
     });
   }

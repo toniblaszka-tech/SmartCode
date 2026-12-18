@@ -121,6 +121,11 @@ RESEARCH_ENABLED=true
 # Erst nach DNS-Freigabe setzen, dann: deploy.sh (startet Caddy mit HTTPS)
 API_DOMAIN=
 ACME_EMAIL=
+PUBLIC_URL=
+# E-Mail (Bestätigung, Passwort-Reset): none | resend | brevo | smtp
+MAIL_PROVIDER=none
+MAIL_API_KEY=
+MAIL_FROM=
 ENV
     chgrp "$DEPLOY_USER" "$ENV_DIR/.env"; chmod 640 "$ENV_DIR/.env"
     info "$ENV_DIR/.env mit zufälligem Datenbank-Passwort angelegt"

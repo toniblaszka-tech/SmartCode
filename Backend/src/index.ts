@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
 import { PgAccountStore } from "./accounts.js";
+import { createMailer } from "./mailer.js";
 import { BLENDER_QUEUE_NAME, BullJobQueue, QUEUE_NAME, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
 import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
@@ -28,7 +29,17 @@ async function main() {
   const webDir = fileURLToPath(new URL("../web", import.meta.url));
 
   if (config.ROLE === "api" || config.ROLE === "all") {
-    const app = await buildServer({ config, store, queue, bus, accounts, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
+    const mailer = createMailer(config);
+    console.log(mailer ? `e-mail: ${mailer.provider}` : "e-mail: not configured (verification and password reset unavailable)");
+    const app = await buildServer({ config, store, queue, bus, accounts, mailer, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
+    if (accounts) {
+      const clean = () => accounts.cleanup(config.UNVERIFIED_DAYS)
+        .then((r) => { if (r.users || r.tokens || r.sessions) console.log(`account cleanup: ${JSON.stringify(r)}`); })
+        .catch((e) => console.error(`account cleanup failed: ${(e as Error).message}`));
+      void clean();
+      const t = setInterval(() => void clean(), 3600_000);
+      t.unref();
+    }
     await app.listen({ host: config.HOST, port: config.PORT });
     closers.push(() => app.close());
   }

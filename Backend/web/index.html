@@ -16,8 +16,10 @@
       <h1>SmartCode</h1>
       <p class="muted" id="auth-sub" data-i18n="signInSub">Melde dich an, um deine Chats zu sehen.</p>
       <form id="auth-form" autocomplete="on">
+        <input id="username" type="text" hidden autocomplete="nickname" minlength="3" maxlength="30" data-i18n-ph="username" placeholder="Benutzername">
         <input id="email" type="email" required autocomplete="username" data-i18n-ph="email" placeholder="E-Mail">
         <input id="password" type="password" required minlength="10" autocomplete="current-password" data-i18n-ph="password" placeholder="Passwort (min. 10 Zeichen)">
+        <label id="terms-row" class="muted" hidden><input id="terms" type="checkbox"> <span data-i18n="terms">Ich stimme den Datenschutzhinweisen und Nutzungsbedingungen zu.</span></label>
         <button type="submit" class="primary" id="auth-submit" data-i18n="signIn">Anmelden</button>
       </form>
       <button class="link" id="auth-toggle" hidden data-i18n="createAccount">Konto erstellen</button>

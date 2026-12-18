@@ -33,12 +33,19 @@ ok "https via caddy"
 curl -fsS -k -I https://localhost/healthz | grep -i strict-transport-security >/dev/null
 ok "hsts header"
 
-api -d '{"email":"owner@example.org","password":"correct horse battery"}' http://127.0.0.1:8787/v1/auth/register >/dev/null
-ok "register owner"
-code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"email":"intruder@example.org","password":"another password 1"}' http://127.0.0.1:8787/v1/auth/register)
+REG="$(api -d '{"email":"owner@example.org","username":"owner","password":"correct horse battery","acceptTerms":true}' http://127.0.0.1:8787/v1/auth/register)"
+expect "$(jq -r .user.emailVerified <<<"$REG")" true "register owner (no e-mail configured: owner counts as verified)"
+expect "$(jq -r '.refreshToken | startswith("scr_")' <<<"$REG")" true "refresh token issued"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"email":"intruder@example.org","username":"intruder","password":"another password 1","acceptTerms":true}' http://127.0.0.1:8787/v1/auth/register)
 expect "$code" 403 "second registration closed (first-user-only)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"email":"owner@example.org","password":"wrong password 99"}' http://127.0.0.1:8787/v1/auth/login)
 expect "$code" 401 "wrong password rejected"
+# Brute force: the per-IP limit / account lock answers 429 before the 12th attempt
+for _ in $(seq 1 11); do code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"email":"owner@example.org","password":"wrong password 99"}' http://127.0.0.1:8787/v1/auth/login); done
+expect "$code" 429 "brute-force protection"
+# The real owner can still get in after the lock expires – here we clear it directly for the test
+compose exec -T postgres psql -U smartcode -d smartcode -qc "UPDATE users SET failed_logins = 0, locked_until = NULL" >/dev/null
+sleep 61   # per-IP login limit window
 
 # Postgres and Redis must not be reachable from the host.
 if timeout 3 bash -c 'echo > /dev/tcp/127.0.0.1/5432' 2>/dev/null; then echo "postgres exposed"; exit 1; fi
@@ -59,7 +66,7 @@ ok "backup $(basename "$DUMP") checksum ok"
 
 # Change data after the backup (delete the account), then restore → account is back.
 TOKEN=$(api -d '{"email":"owner@example.org","password":"correct horse battery"}' http://127.0.0.1:8787/v1/auth/login | jq -r .token)
-curl -fsS -X DELETE -H "authorization: Bearer $TOKEN" http://127.0.0.1:8787/v1/me >/dev/null
+curl -fsS -X DELETE -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"password":"correct horse battery"}' http://127.0.0.1:8787/v1/me >/dev/null
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '{"email":"owner@example.org","password":"correct horse battery"}' http://127.0.0.1:8787/v1/auth/login)
 expect "$code" 401 "account deleted"
 "$ROOT/deploy/restore.sh" "$DUMP" --yes

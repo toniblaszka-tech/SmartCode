@@ -1,22 +1,85 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { createSessionToken, hashPassword, verifyPassword, type AccountStore, type User } from "./accounts.js";
+import {
+  codeHash, createCode, createLinkToken, createRefreshToken, createSessionToken, hashPassword, verifyPassword,
+  type AccountStore, type SessionUser, type TokenPurpose, type User,
+} from "./accounts.js";
 import { bearer, sha256Hex } from "./security.js";
+import type { Mailer, MailMessage } from "./mailer.js";
+import * as mails from "./emailTemplates.js";
+import { authPage, resetForm, verifyForm } from "./authPages.js";
 
 export type RegistrationMode = "open" | "first-user-only" | "closed";
 
 export interface AccountRouteDeps {
   accounts: AccountStore;
   registration: RegistrationMode;
+  /** Lifetime of the refresh token (sliding: renewed on every refresh). */
   sessionDays: number;
+  /** Lifetime of an access token. */
+  accessMinutes?: number;
+  mailer?: Mailer | null;
+  /** Public base URL for links in e-mails, e.g. https://api.example.com */
+  publicUrl?: string;
   audit?: (actor: string, action: string, detail?: string) => Promise<void>;
+  log?: (msg: string) => void;
+  /** Multiplies the per-route rate limits (tests use a large factor; production keeps 1). */
+  rateLimitFactor?: number;
 }
 
-const credentials = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(10, "Password must have at least 10 characters").max(200),
-  deviceName: z.string().max(100).optional(),
+const VERIFY_MINUTES = 60 * 24;
+const RESET_MINUTES = 30;
+const RESEND_COOLDOWN_S = 60;
+const MAX_PER_HOUR = 5;
+const MAX_CODE_ATTEMPTS = 5;
+const LOCK_AFTER = 10;
+const LOCK_MINUTES = 15;
+
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
+
+const email = z.string().trim().toLowerCase().email("Bitte gib eine gültige E-Mail-Adresse ein.").max(254);
+const COMMON = new Set(["password", "passwort", "1234567890", "qwertzuiop", "qwertyuiop", "0123456789", "abcdefghij", "smartcode1"]);
+
+/** Password rules (shared by register, reset and change). Returns an error text or null. */
+export function passwordProblem(pw: string, context: string[] = []): string | null {
+  if (pw.length < 10) return "Das Passwort muss mindestens 10 Zeichen lang sein.";
+  if (pw.length > 200) return "Das Passwort darf höchstens 200 Zeichen lang sein.";
+  if (/^(.)\1+$/.test(pw)) return "Das Passwort darf nicht nur aus einem Zeichen bestehen.";
+  const lower = pw.toLowerCase();
+  if (COMMON.has(lower) || /^\d+$/.test(pw)) return "Dieses Passwort ist zu leicht zu erraten.";
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
+  if (classes < 2 && pw.length < 16) return "Nutze mindestens zwei Zeichenarten (z. B. Buchstaben und Zahlen) oder 16 Zeichen.";
+  for (const c of context) if (c && c.length >= 3 && lower.includes(c.toLowerCase())) return "Das Passwort darf deinen Benutzernamen oder deine E-Mail nicht enthalten.";
+  return null;
+}
+
+const username = z.string().trim().min(3, "Der Benutzername braucht mindestens 3 Zeichen.").max(30, "Der Benutzername darf höchstens 30 Zeichen haben.")
+  .regex(/^[\p{L}\p{N}._-]+$/u, "Erlaubt sind Buchstaben, Zahlen, Punkt, Unterstrich und Bindestrich.");
+const locale = z.enum(["de", "en"]).optional();
+const device = z.string().trim().max(100).optional();
+
+const registerBody = z.object({
+  username: username.optional(),
+  email,
+  password: z.string().max(200),
+  acceptTerms: z.literal(true, { message: "Bitte stimme den Datenschutzhinweisen und Nutzungsbedingungen zu." }),
+  locale,
+  deviceName: device,
 });
+const loginBody = z.object({ email, password: z.string().max(200), deviceName: device });
+const codeBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Der Code hat 6 Ziffern.") });
+const forgotBody = z.object({ email, locale });
+const resetBody = z.union([
+  z.object({ email, code: z.string().trim().regex(/^\d{6}$/), password: z.string().max(200) }),
+  z.object({ token: z.string().min(20).max(100), password: z.string().max(200) }),
+]);
+const changePasswordBody = z.object({ currentPassword: z.string().max(200), newPassword: z.string().max(200) });
+const profileBody = z.object({ username: username.optional(), locale });
+const emailChangeBody = z.object({ email, password: z.string().max(200) });
+const deleteBody = z.object({ password: z.string().max(200) });
+const refreshBody = z.object({ refreshToken: z.string().startsWith("scr_").max(200) });
 
 const iso = z.string().datetime({ offset: true });
 const uuid = z.string().uuid();
@@ -49,54 +112,219 @@ const pushBody = z.object({
   messages: z.array(syncMessage).max(2_000).default([]),
 });
 
-/** Resolves the signed-in user from a `scs_` session token, or null. */
-export async function sessionUser(req: FastifyRequest, accounts: AccountStore): Promise<User | null> {
+const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? "Ungültige Eingabe.";
+
+/** Resolves the signed-in user from a `scs_` access token, or null. */
+export async function sessionUser(req: FastifyRequest, accounts: AccountStore): Promise<SessionUser | null> {
   const token = bearer(req.headers.authorization);
   if (!token || !token.startsWith("scs_") || token.length > 200) return null;
   return accounts.userForSession(sha256Hex(token));
 }
 
+export function profileOf(u: User) {
+  return { id: u.id, email: u.email, username: u.username, emailVerified: u.emailVerified, createdAt: u.createdAt,
+    locale: u.locale, avatarUpdatedAt: u.avatarUpdatedAt };
+}
+
+const AVATAR_TYPES: Record<string, (b: Buffer) => boolean> = {
+  "image/png": (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  "image/jpeg": (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+};
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+
 export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDeps) {
   const { accounts } = deps;
-  const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+  const mailer = deps.mailer ?? null;
+  const accessMs = (deps.accessMinutes ?? 60) * 60_000;
+  const refreshMs = deps.sessionDays * 86_400_000;
+  const base = (deps.publicUrl ?? "").replace(/\/$/, "");
+  const factor = deps.rateLimitFactor ?? 1;
+  const limit = (max: number, timeWindow: string) => ({ config: { rateLimit: { max: max * factor, timeWindow } } });
+  const log = deps.log ?? (() => {});
 
-  async function issueSession(user: User, deviceName?: string) {
-    const { token, hash } = createSessionToken();
-    const expiresAt = new Date(Date.now() + deps.sessionDays * 86_400_000);
-    await accounts.createSession(user.id, hash, expiresAt, deviceName ?? "");
-    return { token, expiresAt: expiresAt.toISOString(), user: { id: user.id, email: user.email } };
+  for (const type of Object.keys(AVATAR_TYPES)) {
+    if (!app.hasContentTypeParser(type)) app.addContentTypeParser(type, { parseAs: "buffer", bodyLimit: 1_048_576 }, (_r, body, done) => done(null, body));
+  }
+  // HTML forms of the web pages (verify / reset).
+  if (!app.hasContentTypeParser("application/x-www-form-urlencoded")) {
+    app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 8_192 },
+      (_r, body, done) => done(null, Object.fromEntries(new URLSearchParams(body as string))));
   }
 
+  async function send(m: MailMessage) {
+    if (!mailer) throw Object.assign(new Error("mail not configured"), { statusCode: 503 });
+    try {
+      await mailer.send(m);
+      await deps.audit?.("system", "mail.sent", m.kind);
+    } catch (e) {
+      log(`mail ${m.kind} failed: ${(e as Error).message}`);
+      await deps.audit?.("system", "mail.failed", m.kind);
+      throw Object.assign(new Error("Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es gleich noch einmal."), { statusCode: 502 });
+    }
+  }
+  /** Security notices must never block the action they report. */
+  const notify = (m: MailMessage) => { if (mailer) void mailer.send(m).catch((e) => log(`mail ${m.kind} failed: ${(e as Error).message}`)); };
+
+  async function issueSession(user: User, deviceName?: string) {
+    const access = createSessionToken();
+    const refresh = createRefreshToken();
+    const accessExpires = new Date(Date.now() + accessMs);
+    const refreshExpires = new Date(Date.now() + refreshMs);
+    const known = await accounts.sessionLabels(user.id);
+    const sessionId = await accounts.createSession(user.id, {
+      accessHash: access.hash, accessExpires, refreshHash: refresh.hash, refreshExpires, label: deviceName ?? "",
+    });
+    if (user.emailVerified && known.length > 0 && !known.includes(deviceName ?? "")) {
+      notify(mails.newDevice(mails.localeOf(user.locale), user.email, user.username, deviceName ?? "", new Date()));
+    }
+    return {
+      token: access.token, expiresAt: accessExpires.toISOString(),
+      refreshToken: refresh.token, refreshExpiresAt: refreshExpires.toISOString(),
+      sessionId, user: profileOf(user),
+    };
+  }
+
+  /** Sends a verification / reset / e-mail-change message with code and link. */
+  async function sendToken(user: User, purpose: TokenPurpose, to = user.email, newEmail?: string) {
+    const stats = await accounts.emailTokenStats(user.id, purpose);
+    if (stats.lastCreatedAt) {
+      const wait = RESEND_COOLDOWN_S - Math.floor((Date.now() - stats.lastCreatedAt.getTime()) / 1000);
+      if (wait > 0) return { sent: false as const, retryAfter: wait };
+    }
+    if (stats.lastHour >= MAX_PER_HOUR) return { sent: false as const, retryAfter: 3600 };
+    const code = createCode();
+    const link = createLinkToken();
+    const minutes = purpose === "reset" ? RESET_MINUTES : VERIFY_MINUTES;
+    await accounts.createEmailToken(user.id, purpose, link.hash, codeHash(user.id, purpose, code), new Date(Date.now() + minutes * 60_000), newEmail);
+    const path = purpose === "reset" ? "reset" : purpose === "verify" ? "verify" : "email";
+    const url = `${base}/auth/${path}?t=${link.token}`;
+    const loc = mails.localeOf(user.locale);
+    const m = purpose === "reset" ? mails.resetPassword(loc, to, user.username, code, url, minutes)
+      : purpose === "verify" ? mails.verifyEmail(loc, to, user.username, code, url, minutes)
+      : mails.emailChange(loc, to, user.username, code, url, minutes);
+    await send(m);
+    return { sent: true as const, retryAfter: RESEND_COOLDOWN_S };
+  }
+
+  async function requireUser(req: FastifyRequest, reply: FastifyReply): Promise<SessionUser | null> {
+    const user = await sessionUser(req, accounts);
+    if (!user) { await reply.code(401).send({ error: "unauthorized" }); return null; }
+    return user;
+  }
+
+  const registrationState = async () => {
+    if (deps.registration === "closed") return "closed";
+    const users = await accounts.userCount();
+    if (deps.registration === "first-user-only") return users === 0 ? "open" : "closed";
+    // Open registration needs working e-mail verification (spam/abuse protection).
+    return mailer || users === 0 ? "open" : "closed";
+  };
+
+  // --- Public status -------------------------------------------------------
+
   app.get("/v1/auth/status", async () => ({
-    registration: deps.registration === "first-user-only"
-      ? ((await accounts.userCount()) === 0 ? "open" : "closed")
-      : deps.registration,
+    registration: await registrationState(),
+    emailVerification: mailer != null,
+    passwordReset: mailer != null,
+    providers: { apple: false, google: false, passkeys: false },
   }));
 
-  app.post("/v1/auth/register", authLimit, async (req, reply) => {
-    const parsed = credentials.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? "invalid input" });
-    const allowed = deps.registration === "open" || (deps.registration === "first-user-only" && (await accounts.userCount()) === 0);
-    if (!allowed) return reply.code(403).send({ error: "registration is closed on this server" });
-    const user = await accounts.createUser(parsed.data.email, await hashPassword(parsed.data.password));
-    if (!user) return reply.code(409).send({ error: "an account with this e-mail already exists" });
+  // --- Register / verify -------------------------------------------------
+
+  app.post("/v1/auth/register", limit(5, "1 hour"), async (req, reply) => {
+    const parsed = registerBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    const b = parsed.data;
+    const pwProblem = passwordProblem(b.password, [b.username ?? "", b.email.split("@")[0]!]);
+    if (pwProblem) return reply.code(400).send({ error: pwProblem, field: "password" });
+    if ((await registrationState()) !== "open") return reply.code(403).send({ error: "Registrierung ist auf diesem Server derzeit geschlossen." });
+    // Without e-mail only the server owner (first account) can register; it counts as verified.
+    const firstUser = (await accounts.userCount()) === 0;
+    const created = await accounts.createUser(b.email, await hashPassword(b.password),
+      { username: b.username, locale: b.locale ?? "de", verified: !mailer && firstUser });
+    if ("conflict" in created) {
+      return reply.code(409).send(created.conflict === "email"
+        ? { error: "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich an oder setze dein Passwort zurück.", field: "email" }
+        : { error: "Dieser Benutzername ist schon vergeben.", field: "username" });
+    }
+    const user = created.user;
     await deps.audit?.(`user:${user.id}`, "account.register");
-    return reply.code(201).send(await issueSession(user, parsed.data.deviceName));
+    let mailSent = false;
+    if (mailer && !user.emailVerified) {
+      try { mailSent = (await sendToken(user, "verify")).sent; } catch { mailSent = false; }
+    }
+    return reply.code(201).send({ ...(await issueSession(user, b.deviceName)), verificationRequired: !user.emailVerified, mailSent });
   });
 
-  app.post("/v1/auth/login", authLimit, async (req, reply) => {
-    const parsed = credentials.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: "invalid e-mail or password" });
+  app.post("/v1/auth/verify", limit(20, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    if (user.emailVerified) return { ok: true, user: profileOf(user) };
+    const parsed = codeBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    const r = await accounts.consumeCode(user.id, "verify", codeHash(user.id, "verify", parsed.data.code), MAX_CODE_ATTEMPTS);
+    if (!r.ok) {
+      const msg = { invalid: "Der Code ist falsch.", expired: "Der Code ist abgelaufen. Fordere einen neuen an.",
+        locked: "Zu viele falsche Versuche. Fordere einen neuen Code an." }[r.reason];
+      return reply.code(r.reason === "locked" ? 429 : 400).send({ error: msg, reason: r.reason });
+    }
+    await accounts.markVerified(user.id);
+    await deps.audit?.(`user:${user.id}`, "account.verified");
+    notify(mails.welcome(mails.localeOf(user.locale), user.email, user.username));
+    return { ok: true, user: profileOf({ ...user, emailVerified: true }) };
+  });
+
+  app.post("/v1/auth/verify/resend", limit(10, "1 hour"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    if (user.emailVerified) return { ok: true, alreadyVerified: true };
+    if (!mailer) return reply.code(503).send({ error: "E-Mail-Versand ist auf dem Server noch nicht eingerichtet." });
+    const r = await sendToken(user, "verify");
+    if (!r.sent) return reply.code(429).send({ error: "Bitte warte kurz, bevor du einen neuen Code anforderst.", retryAfter: r.retryAfter });
+    return { ok: true, retryAfter: r.retryAfter };
+  });
+
+  // --- Login / refresh / logout -------------------------------------------
+
+  app.post("/v1/auth/login", limit(10, "1 minute"), async (req, reply) => {
+    const parsed = loginBody.safeParse(req.body);
+    const wrong = { error: "Die E-Mail-Adresse oder das Passwort ist falsch.", canReset: mailer != null };
+    if (!parsed.success) return reply.code(400).send(wrong);
     const found = await accounts.findUserByEmail(parsed.data.email);
-    // Always run a hash verification to avoid revealing whether the e-mail exists.
+    if (found?.lockedUntil && new Date(found.lockedUntil) > new Date()) {
+      return reply.code(429).send({ error: "Zu viele Fehlversuche. Bitte warte ein paar Minuten oder setze dein Passwort zurück.", canReset: mailer != null });
+    }
+    // Always run a hash verification so timing does not reveal whether the e-mail exists.
     const ok = found ? await verifyPassword(parsed.data.password, found.passwordHash)
                      : (await hashPassword(parsed.data.password), false);
     if (!found || !ok) {
+      if (found) await accounts.recordLoginFailure(found.id, LOCK_AFTER, LOCK_MINUTES);
       await deps.audit?.("anonymous", "account.login.failed");
-      return reply.code(401).send({ error: "invalid e-mail or password" });
+      return reply.code(401).send(wrong);
     }
+    await accounts.clearLoginFailures(found.id);
     await deps.audit?.(`user:${found.id}`, "account.login");
-    return issueSession(found, parsed.data.deviceName);
+    return { ...(await issueSession(found, parsed.data.deviceName)), verificationRequired: !found.emailVerified };
+  });
+
+  app.post("/v1/auth/refresh", limit(60, "1 minute"), async (req, reply) => {
+    const parsed = refreshBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "invalid refresh token" });
+    const access = createSessionToken();
+    const refresh = createRefreshToken();
+    const accessExpires = new Date(Date.now() + accessMs);
+    const refreshExpires = new Date(Date.now() + refreshMs);
+    const r = await accounts.rotateRefresh(sha256Hex(parsed.data.refreshToken),
+      { accessHash: access.hash, accessExpires, refreshHash: refresh.hash, refreshExpires }, 30);
+    if (r.kind === "race") return reply.code(409).send({ error: "refresh in progress – use the newest token" });
+    if (r.kind === "reuse") {
+      await deps.audit?.("anonymous", "session.refresh.reuse");
+      return reply.code(401).send({ error: "session revoked", reason: "reuse" });
+    }
+    if (r.kind === "invalid") return reply.code(401).send({ error: "session expired", reason: "expired" });
+    return { token: access.token, expiresAt: accessExpires.toISOString(), refreshToken: refresh.token,
+      refreshExpiresAt: refreshExpires.toISOString(), sessionId: r.sessionId, user: profileOf(r.user) };
   });
 
   app.post("/v1/auth/logout", async (req) => {
@@ -105,35 +333,265 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     return { ok: true };
   });
 
-  app.get("/v1/me", async (req, reply) => {
-    const user = await sessionUser(req, accounts);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
-    return { id: user.id, email: user.email, createdAt: user.createdAt };
+  // --- Forgot / reset password ------------------------------------------
+
+  app.post("/v1/auth/password/forgot", limit(5, "10 minutes"), async (req, reply) => {
+    const parsed = forgotBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    if (!mailer) return reply.code(503).send({ error: "E-Mail-Versand ist auf dem Server noch nicht eingerichtet." });
+    const user = await accounts.findUserByEmail(parsed.data.email);
+    // Same answer whether or not the account exists (no account enumeration).
+    if (user) {
+      try { await sendToken(user, "reset"); } catch (e) { log(`reset mail: ${(e as Error).message}`); }
+      await deps.audit?.(`user:${user.id}`, "password.reset.requested");
+    }
+    return reply.code(202).send({ ok: true, message: "Wenn ein Konto mit dieser Adresse existiert, ist eine E-Mail unterwegs." });
   });
 
-  app.delete("/v1/me", async (req, reply) => {
-    const user = await sessionUser(req, accounts);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
-    await accounts.deleteUser(user.id);
-    await deps.audit?.(`user:${user.id}`, "account.deleted");
+  async function completeReset(userId: string, password: string) {
+    const user = await accounts.findUserById(userId);
+    if (!user) return { error: "Konto nicht gefunden." };
+    const problem = passwordProblem(password, [user.username, user.email.split("@")[0]!]);
+    if (problem) return { error: problem };
+    await accounts.setPassword(user.id, await hashPassword(password));
+    await accounts.markVerified(user.id); // the reset proved control of the mailbox
+    const revoked = await accounts.deleteOtherSessions(user.id, null);
+    await deps.audit?.(`user:${user.id}`, "password.reset", `revoked ${revoked} sessions`);
+    notify(mails.passwordChanged(mails.localeOf(user.locale), user.email, user.username));
+    return { ok: true };
+  }
+
+  app.post("/v1/auth/password/reset", limit(10, "10 minutes"), async (req, reply) => {
+    const parsed = resetBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Bitte gib den 6-stelligen Code und ein neues Passwort ein." });
+    const b = parsed.data;
+    let userId: string | null = null;
+    if ("token" in b) {
+      userId = (await accounts.consumeLinkToken("reset", sha256Hex(b.token)))?.userId ?? null;
+      if (!userId) return reply.code(400).send({ error: "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an." });
+    } else {
+      const user = await accounts.findUserByEmail(b.email);
+      const problemFirst = passwordProblem(b.password);
+      if (problemFirst) return reply.code(400).send({ error: problemFirst, field: "password" });
+      const r = user ? await accounts.consumeCode(user.id, "reset", codeHash(user.id, "reset", b.code), MAX_CODE_ATTEMPTS)
+                     : { ok: false as const, reason: "invalid" as const };
+      if (!r.ok) return reply.code(r.reason === "locked" ? 429 : 400).send({ error: r.reason === "expired"
+        ? "Der Code ist abgelaufen. Fordere einen neuen an." : r.reason === "locked"
+        ? "Zu viele falsche Versuche. Fordere einen neuen Code an." : "Der Code ist falsch.", reason: r.reason });
+      userId = user!.id;
+    }
+    const done = await completeReset(userId, b.password);
+    if ("error" in done) return reply.code(400).send({ error: done.error, field: "password" });
     return { ok: true };
   });
 
+  // --- Web pages for the links in e-mails (also on a PC without the app) ------
+  // GET only shows a button: mail scanners that open links must not use up the token.
+
+  app.get("/auth/verify", async (req, reply) => {
+    const t = String((req.query as { t?: string }).t ?? "");
+    return reply.type("text/html").send(verifyForm("verify", t));
+  });
+  app.get("/auth/email", async (req, reply) => {
+    const t = String((req.query as { t?: string }).t ?? "");
+    return reply.type("text/html").send(verifyForm("email", t));
+  });
+  app.post("/auth/verify", limit(20, "10 minutes"), async (req, reply) => {
+    const t = String((req.body as { t?: string } | undefined)?.t ?? "");
+    const r = t ? await accounts.consumeLinkToken("verify", sha256Hex(t)) : null;
+    if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen Code an.", false));
+    await accounts.markVerified(r.userId);
+    const u = await accounts.findUserById(r.userId);
+    if (u) notify(mails.welcome(mails.localeOf(u.locale), u.email, u.username));
+    await deps.audit?.(`user:${r.userId}`, "account.verified", "link");
+    return reply.type("text/html").send(authPage("E-Mail bestätigt", "Deine E-Mail-Adresse ist bestätigt. Du kannst zur SmartCode-App zurückkehren – sie meldet dich automatisch an.", true));
+  });
+  app.post("/auth/email", limit(20, "10 minutes"), async (req, reply) => {
+    const t = String((req.body as { t?: string } | undefined)?.t ?? "");
+    const r = t ? await accounts.consumeLinkToken("email_change", sha256Hex(t)) : null;
+    if (!r?.newEmail) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt.", false));
+    if (!(await accounts.setEmail(r.userId, r.newEmail))) {
+      return reply.code(409).type("text/html").send(authPage("Adresse vergeben", "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto.", false));
+    }
+    await deps.audit?.(`user:${r.userId}`, "account.email.changed", "link");
+    return reply.type("text/html").send(authPage("E-Mail geändert", "Deine neue E-Mail-Adresse ist bestätigt und aktiv.", true));
+  });
+  app.get("/auth/reset", async (req, reply) => {
+    const t = String((req.query as { t?: string }).t ?? "");
+    return reply.type("text/html").send(resetForm(t));
+  });
+  app.post("/auth/reset", limit(10, "10 minutes"), async (req, reply) => {
+    const body = (req.body ?? {}) as { t?: string; password?: string; confirm?: string };
+    const t = String(body.t ?? ""), pw = String(body.password ?? "");
+    if (pw !== String(body.confirm ?? "")) return reply.code(400).type("text/html").send(resetForm(t, "Die Passwörter stimmen nicht überein."));
+    const problem = passwordProblem(pw);
+    if (problem) return reply.code(400).type("text/html").send(resetForm(t, problem));
+    const r = t ? await accounts.consumeLinkToken("reset", sha256Hex(t)) : null;
+    if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen an.", false));
+    const done = await completeReset(r.userId, pw);
+    if ("error" in done) return reply.code(400).type("text/html").send(authPage("Nicht möglich", done.error ?? "", false));
+    return reply.type("text/html").send(authPage("Passwort geändert", "Dein neues Passwort ist aktiv. Alle Geräte wurden abgemeldet – melde dich in der App mit dem neuen Passwort an.", true));
+  });
+
+  // --- Own account ---------------------------------------------------------
+
+  app.get("/v1/me", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    return { ...profileOf(user), sessionId: user.sessionId, stats: await accounts.stats(user.id) };
+  });
+
+  app.patch("/v1/me", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const parsed = profileBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    if (parsed.data.username && parsed.data.username !== user.username) {
+      if (!(await accounts.setUsername(user.id, parsed.data.username))) return reply.code(409).send({ error: "Dieser Benutzername ist schon vergeben.", field: "username" });
+    }
+    if (parsed.data.locale) await accounts.setLocale(user.id, parsed.data.locale);
+    const fresh = await accounts.findUserById(user.id);
+    return profileOf(fresh!);
+  });
+
+  app.put("/v1/me/avatar", { bodyLimit: 1_048_576 }, async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const type = String(req.headers["content-type"] ?? "").split(";")[0]!.trim();
+    const body = req.body as Buffer;
+    const check = AVATAR_TYPES[type];
+    if (!check || !Buffer.isBuffer(body) || !check(body)) return reply.code(400).send({ error: "Bitte ein PNG- oder JPEG-Bild bis 1 MB." });
+    await accounts.setAvatar(user.id, body, type);
+    return profileOf((await accounts.findUserById(user.id))!);
+  });
+
+  app.delete("/v1/me/avatar", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    await accounts.setAvatar(user.id, null, null);
+    return { ok: true };
+  });
+
+  app.get("/v1/me/avatar", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const a = await accounts.getAvatar(user.id);
+    if (!a) return reply.code(404).send({ error: "no avatar" });
+    return reply.type(a.type).header("cache-control", "private, max-age=300").send(a.image);
+  });
+
+  app.post("/v1/me/password", limit(10, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const parsed = changePasswordBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Ungültige Eingabe." });
+    const stored = await accounts.findUserById(user.id);
+    if (!stored || !(await verifyPassword(parsed.data.currentPassword, stored.passwordHash))) {
+      return reply.code(403).send({ error: "Das aktuelle Passwort ist falsch.", field: "currentPassword" });
+    }
+    const problem = passwordProblem(parsed.data.newPassword, [user.username, user.email.split("@")[0]!]);
+    if (problem) return reply.code(400).send({ error: problem, field: "newPassword" });
+    await accounts.setPassword(user.id, await hashPassword(parsed.data.newPassword));
+    const revoked = await accounts.deleteOtherSessions(user.id, user.sessionId);
+    await deps.audit?.(`user:${user.id}`, "password.changed", `revoked ${revoked} sessions`);
+    notify(mails.passwordChanged(mails.localeOf(user.locale), user.email, user.username));
+    return { ok: true, revokedSessions: revoked };
+  });
+
+  app.post("/v1/me/email", limit(5, "1 hour"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    if (!mailer) return reply.code(503).send({ error: "E-Mail-Versand ist auf dem Server noch nicht eingerichtet." });
+    const parsed = emailChangeBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    const stored = await accounts.findUserById(user.id);
+    if (!stored || !(await verifyPassword(parsed.data.password, stored.passwordHash))) return reply.code(403).send({ error: "Das Passwort ist falsch.", field: "password" });
+    if (parsed.data.email === user.email) return reply.code(400).send({ error: "Das ist bereits deine E-Mail-Adresse." });
+    if (await accounts.findUserByEmail(parsed.data.email)) return reply.code(409).send({ error: "Diese E-Mail-Adresse gehört bereits zu einem Konto.", field: "email" });
+    const r = await sendToken(user, "email_change", parsed.data.email, parsed.data.email);
+    if (!r.sent) return reply.code(429).send({ error: "Bitte warte kurz, bevor du es erneut versuchst.", retryAfter: r.retryAfter });
+    return { ok: true, retryAfter: r.retryAfter };
+  });
+
+  app.post("/v1/me/email/confirm", limit(20, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const parsed = codeBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    const r = await accounts.consumeCode(user.id, "email_change", codeHash(user.id, "email_change", parsed.data.code), MAX_CODE_ATTEMPTS);
+    if (!r.ok || !r.newEmail) return reply.code(400).send({ error: r.ok ? "Kein Wechsel angefordert." : r.reason === "expired" ? "Der Code ist abgelaufen." : "Der Code ist falsch." });
+    if (!(await accounts.setEmail(user.id, r.newEmail))) return reply.code(409).send({ error: "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto." });
+    await deps.audit?.(`user:${user.id}`, "account.email.changed");
+    return profileOf((await accounts.findUserById(user.id))!);
+  });
+
+  app.get("/v1/me/sessions", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const list = await accounts.listSessions(user.id);
+    return { sessions: list.map((s) => ({ ...s, current: s.id === user.sessionId })) };
+  });
+
+  app.delete("/v1/me/sessions/:id", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const id = (req.params as { id: string }).id;
+    if (!uuid.safeParse(id).success) return reply.code(400).send({ error: "invalid id" });
+    if (!(await accounts.deleteSessionById(user.id, id))) return reply.code(404).send({ error: "not found" });
+    await deps.audit?.(`user:${user.id}`, "session.revoked");
+    return { ok: true };
+  });
+
+  app.post("/v1/me/sessions/revoke-others", async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const n = await accounts.deleteOtherSessions(user.id, user.sessionId);
+    await deps.audit?.(`user:${user.id}`, "session.revoked.others", String(n));
+    return { ok: true, revoked: n };
+  });
+
+  app.get("/v1/me/export", limit(5, "1 hour"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const threads = [], messages = [];
+    let cursor = 0;
+    for (;;) {
+      const page = await accounts.changesSince(user.id, cursor, 500);
+      threads.push(...page.threads.filter((t) => !t.deleted));
+      messages.push(...page.messages.filter((m) => !m.deleted));
+      if (!page.hasMore || page.cursor === cursor) break;
+      cursor = page.cursor;
+    }
+    await deps.audit?.(`user:${user.id}`, "account.export");
+    return reply.header("content-disposition", 'attachment; filename="smartcode-export.json"')
+      .send({ exportedAt: new Date().toISOString(), profile: profileOf(user), sessions: await accounts.listSessions(user.id), threads, messages });
+  });
+
+  app.delete("/v1/me", limit(5, "1 hour"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const parsed = deleteBody.safeParse(req.body ?? {});
+    const stored = await accounts.findUserById(user.id);
+    if (!parsed.success || !stored || !(await verifyPassword(parsed.data.password, stored.passwordHash))) {
+      return reply.code(403).send({ error: "Zum Löschen des Kontos bitte dein Passwort eingeben.", field: "password" });
+    }
+    await accounts.deleteUser(user.id);
+    await deps.audit?.(`user:${user.id}`, "account.deleted");
+    notify(mails.accountDeleted(mails.localeOf(user.locale), user.email, user.username));
+    return { ok: true };
+  });
+
+  // --- Sync (verified accounts only) --------------------------------------
+
+  const verified = async (req: FastifyRequest, reply: FastifyReply) => {
+    const user = await requireUser(req, reply); if (!user) return null;
+    if (!user.emailVerified) { await reply.code(403).send({ error: "Bitte bestätige zuerst deine E-Mail-Adresse.", reason: "unverified" }); return null; }
+    return user;
+  };
+
   app.get("/v1/sync/changes", async (req, reply) => {
-    const user = await sessionUser(req, accounts);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    const user = await verified(req, reply); if (!user) return;
     const since = Number((req.query as { since?: string }).since ?? 0);
-    return accounts.changesSince(user.id, Number.isFinite(since) && since >= 0 ? since : 0, 500);
+    const r = await accounts.changesSince(user.id, Number.isFinite(since) && since >= 0 ? since : 0, 500);
+    await accounts.touchSync(user.id);
+    return r;
   });
 
   app.post("/v1/sync/push", async (req, reply) => {
-    const user = await sessionUser(req, accounts);
-    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    const user = await verified(req, reply); if (!user) return;
     const parsed = pushBody.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid sync data", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
     }
     const cursor = await accounts.pushChanges(user.id, parsed.data.threads, parsed.data.messages);
+    await accounts.touchSync(user.id);
     return { ok: true, cursor };
   });
 }

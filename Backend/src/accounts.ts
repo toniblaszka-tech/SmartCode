@@ -1,5 +1,5 @@
 import pg from "pg";
-import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
+import { randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { sha256Hex } from "./security.js";
 
 // ---------------------------------------------------------------------------
@@ -33,6 +33,21 @@ export function createSessionToken(): { token: string; hash: string } {
   const token = `scs_${randomBytes(32).toString("base64url")}`;
   return { token, hash: sha256Hex(token) };
 }
+
+export function createRefreshToken(): { token: string; hash: string } {
+  const token = `scr_${randomBytes(32).toString("base64url")}`;
+  return { token, hash: sha256Hex(token) };
+}
+
+/** One-time link token (in e-mails) – only its hash is stored. */
+export function createLinkToken(): { token: string; hash: string } {
+  const token = randomBytes(32).toString("base64url");
+  return { token, hash: sha256Hex(token) };
+}
+
+/** 6-digit one-time code; hashed together with user and purpose so equal codes never collide. */
+export function createCode(): string { return String(randomInt(0, 1_000_000)).padStart(6, "0"); }
+export const codeHash = (userId: string, purpose: string, code: string) => sha256Hex(`${userId}:${purpose}:${code}`);
 
 // ---------------------------------------------------------------------------
 // Sync records
@@ -68,23 +83,76 @@ export interface SyncChanges {
   hasMore: boolean;
 }
 
-export interface User { id: string; email: string; createdAt: string }
+export interface User {
+  id: string;
+  email: string;
+  createdAt: string;
+  username: string;
+  emailVerified: boolean;
+  locale: string;
+  avatarUpdatedAt: string | null;
+}
+
+export interface SessionUser extends User { sessionId: string }
+export interface StoredUser extends User { passwordHash: string; failedLogins: number; lockedUntil: string | null }
+
+export interface SessionInfo { id: string; label: string; createdAt: string; lastUsedAt: string; expiresAt: string }
+
+export type TokenPurpose = "verify" | "reset" | "email_change";
+
+export interface NewSession {
+  accessHash: string; accessExpires: Date; refreshHash: string; refreshExpires: Date; label: string;
+}
+
+export type RefreshResult =
+  | { kind: "ok"; user: User; sessionId: string }
+  | { kind: "reuse" }        // an old refresh token was replayed: the whole session was revoked
+  | { kind: "race" }         // rotated seconds ago by a parallel request: retry with the newest token
+  | { kind: "invalid" };
+
+export interface AccountStats { storageBytes: number; threads: number; messages: number; lastSyncAt: string | null }
 
 /** Persistence port for accounts, sessions and synced chats. */
 export interface AccountStore {
   migrate(): Promise<void>;
   userCount(): Promise<number>;
-  createUser(email: string, passwordHash: string): Promise<User | null>; // null = e-mail taken
-  findUserByEmail(email: string): Promise<(User & { passwordHash: string }) | null>;
-  createSession(userId: string, tokenHash: string, expiresAt: Date, label: string): Promise<void>;
-  userForSession(tokenHash: string): Promise<User | null>;
-  deleteSession(tokenHash: string): Promise<void>;
+  /** null = e-mail or username taken (see `conflict`). */
+  createUser(email: string, passwordHash: string, opts?: { username?: string; locale?: string; verified?: boolean }):
+    Promise<{ user: User } | { conflict: "email" | "username" }>;
+  findUserByEmail(email: string): Promise<StoredUser | null>;
+  findUserById(id: string): Promise<StoredUser | null>;
+  recordLoginFailure(userId: string, lockAfter: number, lockMinutes: number): Promise<void>;
+  clearLoginFailures(userId: string): Promise<void>;
+  createSession(userId: string, s: NewSession): Promise<string>;
+  userForSession(accessHash: string): Promise<SessionUser | null>;
+  rotateRefresh(refreshHash: string, next: Omit<NewSession, "label">, graceSeconds: number): Promise<RefreshResult>;
+  sessionLabels(userId: string): Promise<string[]>;
+  listSessions(userId: string): Promise<SessionInfo[]>;
+  deleteSession(accessHash: string): Promise<void>;
+  deleteSessionById(userId: string, sessionId: string): Promise<boolean>;
+  deleteOtherSessions(userId: string, keepSessionId: string | null): Promise<number>;
+  setPassword(userId: string, passwordHash: string): Promise<void>;
+  setUsername(userId: string, username: string): Promise<boolean>;
+  setLocale(userId: string, locale: string): Promise<void>;
+  setEmail(userId: string, email: string): Promise<boolean>;
+  markVerified(userId: string): Promise<void>;
+  setAvatar(userId: string, image: Buffer | null, type: string | null): Promise<void>;
+  getAvatar(userId: string): Promise<{ image: Buffer; type: string } | null>;
+  createEmailToken(userId: string, purpose: TokenPurpose, linkHash: string, codeHash: string, expires: Date, newEmail?: string): Promise<void>;
+  emailTokenStats(userId: string, purpose: TokenPurpose): Promise<{ lastCreatedAt: Date | null; lastHour: number }>;
+  consumeLinkToken(purpose: TokenPurpose, linkHash: string): Promise<{ userId: string; newEmail: string | null } | null>;
+  consumeCode(userId: string, purpose: TokenPurpose, codeHash: string, maxAttempts: number):
+    Promise<{ ok: true; newEmail: string | null } | { ok: false; reason: "invalid" | "expired" | "locked" }>;
+  stats(userId: string): Promise<AccountStats>;
+  touchSync(userId: string): Promise<void>;
+  cleanup(unverifiedDays: number): Promise<{ users: number; tokens: number; sessions: number }>;
   deleteUser(userId: string): Promise<void>;
   pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]): Promise<number>;
   changesSince(userId: string, cursor: number, limit: number): Promise<SyncChanges>;
 }
 
-const MIGRATIONS = [
+/** Versioned migrations: each runs exactly once (table schema_migrations). Never edit an applied one. */
+const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
      email TEXT NOT NULL UNIQUE,
@@ -122,7 +190,61 @@ const MIGRATIONS = [
      deleted BOOLEAN NOT NULL DEFAULT false,
      version BIGINT NOT NULL DEFAULT nextval('sync_version_seq'))`,
   `CREATE INDEX IF NOT EXISTS sync_messages_user_version ON sync_messages (user_id, version)`,
+  // --- Phase 3: profile, verification, refresh tokens, sessions ---
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT,
+     ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'de',
+     ADD COLUMN IF NOT EXISTS avatar BYTEA,
+     ADD COLUMN IF NOT EXISTS avatar_type TEXT,
+     ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS failed_logins INT NOT NULL DEFAULT 0,
+     ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS last_sync_at TIMESTAMPTZ`,
+  // Accounts that existed before e-mail verification keep working: they count as verified once.
+  `UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL`,
+  `UPDATE users SET username = split_part(email, '@', 1) || '-' || substr(id::text, 1, 4) WHERE username IS NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users (lower(username))`,
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS id UUID NOT NULL DEFAULT gen_random_uuid(),
+     ADD COLUMN IF NOT EXISTS refresh_hash TEXT,
+     ADD COLUMN IF NOT EXISTS prev_refresh_hash TEXT,
+     ADD COLUMN IF NOT EXISTS rotated_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS refresh_expires_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ NOT NULL DEFAULT now()`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS sessions_id ON sessions (id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS sessions_refresh ON sessions (refresh_hash)`,
+  `CREATE INDEX IF NOT EXISTS sessions_prev_refresh ON sessions (prev_refresh_hash)`,
+  `CREATE TABLE IF NOT EXISTS email_tokens (
+     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     purpose TEXT NOT NULL,
+     link_hash TEXT NOT NULL UNIQUE,
+     code_hash TEXT NOT NULL,
+     new_email TEXT,
+     attempts INT NOT NULL DEFAULT 0,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     expires_at TIMESTAMPTZ NOT NULL,
+     used_at TIMESTAMPTZ)`,
+  `CREATE INDEX IF NOT EXISTS email_tokens_user ON email_tokens (user_id, purpose, created_at DESC)`,
 ];
+
+const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at`;
+
+function toUser(r: Record<string, unknown>): User {
+  return {
+    id: r.id as string, email: r.email as string, createdAt: iso(r.created_at), username: (r.username as string) ?? "",
+    emailVerified: r.email_verified_at != null, locale: (r.locale as string) ?? "de",
+    avatarUpdatedAt: r.avatar_updated_at ? iso(r.avatar_updated_at) : null,
+  };
+}
+
+function toStored(r: Record<string, unknown>): StoredUser {
+  return { ...toUser(r), passwordHash: r.password_hash as string, failedLogins: Number(r.failed_logins ?? 0),
+    lockedUntil: r.locked_until ? iso(r.locked_until) : null };
+}
+
+const isUniqueViolation = (e: unknown, index?: string) =>
+  (e as { code?: string }).code === "23505" && (!index || String((e as { constraint?: string }).constraint ?? "").includes(index));
 
 const iso = (d: unknown) => new Date(d as string).toISOString();
 
@@ -135,7 +257,22 @@ export class PgAccountStore implements AccountStore {
     const client = await this.pool.connect();
     try {
       await client.query("SELECT pg_advisory_lock(424243)");
-      for (const m of MIGRATIONS) await client.query(m);
+      await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+        version INT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+      const { rows } = await client.query("SELECT version FROM schema_migrations");
+      const done = new Set(rows.map((r) => Number(r.version)));
+      for (const [i, m] of MIGRATIONS.entries()) {
+        if (done.has(i + 1)) continue;
+        await client.query("BEGIN");
+        try {
+          await client.query(m);
+          await client.query("INSERT INTO schema_migrations (version) VALUES ($1)", [i + 1]);
+          await client.query("COMMIT");
+        } catch (e) {
+          await client.query("ROLLBACK");
+          throw new Error(`migration ${i + 1} failed: ${(e as Error).message}`);
+        }
+      }
     } finally {
       await client.query("SELECT pg_advisory_unlock(424243)").catch(() => {});
       client.release();
@@ -147,35 +284,216 @@ export class PgAccountStore implements AccountStore {
     return rows[0].n as number;
   }
 
-  async createUser(email: string, passwordHash: string) {
-    const { rows } = await this.pool.query(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id, email, created_at",
-      [email, passwordHash]);
-    const r = rows[0];
-    return r ? { id: r.id, email: r.email, createdAt: iso(r.created_at) } : null;
+  async createUser(email: string, passwordHash: string, opts: { username?: string; locale?: string; verified?: boolean } = {}) {
+    const username = opts.username ?? `${email.split("@")[0]!.slice(0, 20)}-${randomBytes(2).toString("hex")}`;
+    try {
+      const { rows } = await this.pool.query(
+        `INSERT INTO users (email, password_hash, username, locale, email_verified_at, password_changed_at)
+         VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() ELSE NULL END, now())
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id, email, created_at, username, email_verified_at, locale, avatar_updated_at`,
+        [email, passwordHash, username, opts.locale ?? "de", opts.verified ?? false]);
+      return rows[0] ? { user: toUser(rows[0]) } : { conflict: "email" as const };
+    } catch (e) {
+      if (isUniqueViolation(e, "username")) return { conflict: "username" as const };
+      throw e;
+    }
   }
 
   async findUserByEmail(email: string) {
-    const { rows } = await this.pool.query("SELECT id, email, created_at, password_hash FROM users WHERE email = $1", [email]);
-    const r = rows[0];
-    return r ? { id: r.id, email: r.email, createdAt: iso(r.created_at), passwordHash: r.password_hash } : null;
-  }
-
-  async createSession(userId: string, tokenHash: string, expiresAt: Date, label: string) {
-    await this.pool.query("INSERT INTO sessions (token_hash, user_id, expires_at, label) VALUES ($1, $2, $3, $4)",
-      [tokenHash, userId, expiresAt, label.slice(0, 100)]);
-  }
-
-  async userForSession(tokenHash: string) {
     const { rows } = await this.pool.query(
-      `SELECT u.id, u.email, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = $1 AND s.expires_at > now()`, [tokenHash]);
-    const r = rows[0];
-    return r ? { id: r.id, email: r.email, createdAt: iso(r.created_at) } : null;
+      `SELECT ${USER_COLS}, u.password_hash, u.failed_logins, u.locked_until FROM users u WHERE u.email = $1`, [email]);
+    return rows[0] ? toStored(rows[0]) : null;
   }
 
-  async deleteSession(tokenHash: string) {
-    await this.pool.query("DELETE FROM sessions WHERE token_hash = $1", [tokenHash]);
+  async findUserById(id: string) {
+    const { rows } = await this.pool.query(
+      `SELECT ${USER_COLS}, u.password_hash, u.failed_logins, u.locked_until FROM users u WHERE u.id = $1`, [id]);
+    return rows[0] ? toStored(rows[0]) : null;
+  }
+
+  async recordLoginFailure(userId: string, lockAfter: number, lockMinutes: number) {
+    await this.pool.query(
+      `UPDATE users SET failed_logins = failed_logins + 1,
+         locked_until = CASE WHEN failed_logins + 1 >= $2 THEN now() + make_interval(mins => $3) ELSE locked_until END
+       WHERE id = $1`, [userId, lockAfter, lockMinutes]);
+  }
+
+  async clearLoginFailures(userId: string) {
+    await this.pool.query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1", [userId]);
+  }
+
+  async createSession(userId: string, s: NewSession) {
+    const { rows } = await this.pool.query(
+      `INSERT INTO sessions (token_hash, user_id, expires_at, label, refresh_hash, refresh_expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [s.accessHash, userId, s.accessExpires, s.label.slice(0, 100), s.refreshHash, s.refreshExpires]);
+    return rows[0].id as string;
+  }
+
+  async userForSession(accessHash: string) {
+    const { rows } = await this.pool.query(
+      `UPDATE sessions s SET last_used_at = now()
+       FROM users u WHERE u.id = s.user_id AND s.token_hash = $1 AND s.expires_at > now()
+       RETURNING ${USER_COLS}, s.id AS session_id`, [accessHash]);
+    return rows[0] ? { ...toUser(rows[0]), sessionId: rows[0].session_id as string } : null;
+  }
+
+  /** Refresh-token rotation with reuse detection (a replayed old token revokes the session). */
+  async rotateRefresh(refreshHash: string, next: Omit<NewSession, "label">, graceSeconds: number): Promise<RefreshResult> {
+    const { rows } = await this.pool.query(
+      `UPDATE sessions SET token_hash = $2, expires_at = $3, prev_refresh_hash = refresh_hash, refresh_hash = $4,
+         refresh_expires_at = $5, rotated_at = now(), last_used_at = now()
+       WHERE refresh_hash = $1 AND refresh_expires_at > now()
+       RETURNING id, user_id`, [refreshHash, next.accessHash, next.accessExpires, next.refreshHash, next.refreshExpires]);
+    if (rows[0]) {
+      const u = await this.findUserById(rows[0].user_id as string);
+      return u ? { kind: "ok", user: u, sessionId: rows[0].id as string } : { kind: "invalid" };
+    }
+    const old = await this.pool.query(
+      `SELECT id, rotated_at > now() - make_interval(secs => $2) AS recent FROM sessions WHERE prev_refresh_hash = $1`,
+      [refreshHash, graceSeconds]);
+    if (!old.rows[0]) return { kind: "invalid" };
+    if (old.rows[0].recent) return { kind: "race" };
+    await this.pool.query("DELETE FROM sessions WHERE id = $1", [old.rows[0].id]);
+    return { kind: "reuse" };
+  }
+
+  async sessionLabels(userId: string) {
+    const { rows } = await this.pool.query("SELECT DISTINCT label FROM sessions WHERE user_id = $1", [userId]);
+    return rows.map((r) => r.label as string);
+  }
+
+  async listSessions(userId: string) {
+    const { rows } = await this.pool.query(
+      `SELECT id, label, created_at, last_used_at, COALESCE(refresh_expires_at, expires_at) AS until
+       FROM sessions WHERE user_id = $1 AND COALESCE(refresh_expires_at, expires_at) > now() ORDER BY last_used_at DESC`, [userId]);
+    return rows.map((r) => ({ id: r.id, label: r.label, createdAt: iso(r.created_at), lastUsedAt: iso(r.last_used_at), expiresAt: iso(r.until) }));
+  }
+
+  async deleteSession(accessHash: string) {
+    await this.pool.query("DELETE FROM sessions WHERE token_hash = $1", [accessHash]);
+  }
+
+  async deleteSessionById(userId: string, sessionId: string) {
+    const r = await this.pool.query("DELETE FROM sessions WHERE user_id = $1 AND id = $2", [userId, sessionId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async deleteOtherSessions(userId: string, keepSessionId: string | null) {
+    const r = await this.pool.query("DELETE FROM sessions WHERE user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)", [userId, keepSessionId]);
+    return r.rowCount ?? 0;
+  }
+
+  async setPassword(userId: string, passwordHash: string) {
+    await this.pool.query(
+      "UPDATE users SET password_hash = $2, password_changed_at = now(), failed_logins = 0, locked_until = NULL WHERE id = $1",
+      [userId, passwordHash]);
+  }
+
+  async setUsername(userId: string, username: string) {
+    try {
+      await this.pool.query("UPDATE users SET username = $2 WHERE id = $1", [userId, username]);
+      return true;
+    } catch (e) {
+      if (isUniqueViolation(e)) return false;
+      throw e;
+    }
+  }
+
+  async setLocale(userId: string, locale: string) {
+    await this.pool.query("UPDATE users SET locale = $2 WHERE id = $1", [userId, locale]);
+  }
+
+  async setEmail(userId: string, email: string) {
+    try {
+      await this.pool.query("UPDATE users SET email = $2, email_verified_at = now() WHERE id = $1", [userId, email]);
+      return true;
+    } catch (e) {
+      if (isUniqueViolation(e)) return false;
+      throw e;
+    }
+  }
+
+  async markVerified(userId: string) {
+    await this.pool.query("UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1", [userId]);
+  }
+
+  async setAvatar(userId: string, image: Buffer | null, type: string | null) {
+    await this.pool.query("UPDATE users SET avatar = $2, avatar_type = $3, avatar_updated_at = CASE WHEN $2::bytea IS NULL THEN NULL ELSE now() END WHERE id = $1",
+      [userId, image, type]);
+  }
+
+  async getAvatar(userId: string) {
+    const { rows } = await this.pool.query("SELECT avatar, avatar_type FROM users WHERE id = $1 AND avatar IS NOT NULL", [userId]);
+    return rows[0] ? { image: rows[0].avatar as Buffer, type: rows[0].avatar_type as string } : null;
+  }
+
+  async createEmailToken(userId: string, purpose: TokenPurpose, linkHash: string, code: string, expires: Date, newEmail?: string) {
+    // A new token replaces older unused ones of the same purpose.
+    await this.pool.query("UPDATE email_tokens SET used_at = now() WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL", [userId, purpose]);
+    await this.pool.query(
+      "INSERT INTO email_tokens (user_id, purpose, link_hash, code_hash, expires_at, new_email) VALUES ($1,$2,$3,$4,$5,$6)",
+      [userId, purpose, linkHash, code, expires, newEmail ?? null]);
+  }
+
+  async emailTokenStats(userId: string, purpose: TokenPurpose) {
+    const { rows } = await this.pool.query(
+      `SELECT max(created_at) AS last, count(*) FILTER (WHERE created_at > now() - interval '1 hour')::int AS hour
+       FROM email_tokens WHERE user_id = $1 AND purpose = $2`, [userId, purpose]);
+    return { lastCreatedAt: rows[0]?.last ? new Date(rows[0].last) : null, lastHour: Number(rows[0]?.hour ?? 0) };
+  }
+
+  async consumeLinkToken(purpose: TokenPurpose, linkHash: string) {
+    const { rows } = await this.pool.query(
+      `UPDATE email_tokens SET used_at = now()
+       WHERE purpose = $1 AND link_hash = $2 AND used_at IS NULL AND expires_at > now()
+       RETURNING user_id, new_email`, [purpose, linkHash]);
+    return rows[0] ? { userId: rows[0].user_id as string, newEmail: (rows[0].new_email as string | null) ?? null } : null;
+  }
+
+  async consumeCode(userId: string, purpose: TokenPurpose, hash: string, maxAttempts: number) {
+    const { rows } = await this.pool.query(
+      `SELECT id, code_hash, attempts, expires_at > now() AS valid, new_email FROM email_tokens
+       WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1`, [userId, purpose]);
+    const t = rows[0];
+    if (!t) return { ok: false as const, reason: "invalid" as const };
+    if (!t.valid) return { ok: false as const, reason: "expired" as const };
+    if (Number(t.attempts) >= maxAttempts) return { ok: false as const, reason: "locked" as const };
+    const a = Buffer.from(String(t.code_hash)), b = Buffer.from(hash);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      await this.pool.query("UPDATE email_tokens SET attempts = attempts + 1 WHERE id = $1", [t.id]);
+      return { ok: false as const, reason: Number(t.attempts) + 1 >= maxAttempts ? "locked" as const : "invalid" as const };
+    }
+    const used = await this.pool.query("UPDATE email_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL", [t.id]);
+    if ((used.rowCount ?? 0) === 0) return { ok: false as const, reason: "invalid" as const };
+    return { ok: true as const, newEmail: (t.new_email as string | null) ?? null };
+  }
+
+  async stats(userId: string) {
+    const { rows } = await this.pool.query(
+      `SELECT
+         (SELECT count(*)::int FROM sync_threads WHERE user_id = $1 AND NOT deleted) AS threads,
+         (SELECT count(*)::int FROM sync_messages WHERE user_id = $1 AND NOT deleted) AS messages,
+         (SELECT COALESCE(sum(octet_length(text)), 0)::bigint FROM sync_messages WHERE user_id = $1) +
+         (SELECT COALESCE(sum(octet_length(title)), 0)::bigint FROM sync_threads WHERE user_id = $1) +
+         (SELECT COALESCE(octet_length(avatar), 0)::bigint FROM users WHERE id = $1) AS bytes,
+         (SELECT last_sync_at FROM users WHERE id = $1) AS last_sync`, [userId]);
+    const r = rows[0];
+    return { storageBytes: Number(r.bytes), threads: r.threads, messages: r.messages, lastSyncAt: r.last_sync ? iso(r.last_sync) : null };
+  }
+
+  async touchSync(userId: string) {
+    await this.pool.query("UPDATE users SET last_sync_at = now() WHERE id = $1", [userId]);
+  }
+
+  /** Housekeeping: expired sessions/tokens, and accounts never verified within `unverifiedDays`. */
+  async cleanup(unverifiedDays: number) {
+    const s = await this.pool.query("DELETE FROM sessions WHERE COALESCE(refresh_expires_at, expires_at) < now()");
+    const t = await this.pool.query("DELETE FROM email_tokens WHERE expires_at < now() - interval '1 day'");
+    const u = await this.pool.query(
+      "DELETE FROM users WHERE email_verified_at IS NULL AND created_at < now() - make_interval(days => $1)", [unverifiedDays]);
+    return { users: u.rowCount ?? 0, tokens: t.rowCount ?? 0, sessions: s.rowCount ?? 0 };
   }
 
   async deleteUser(userId: string) {

@@ -7,7 +7,7 @@ const T = {
   de: {
     signInSub: "Melde dich an, um deine Chats zu sehen.", signIn: "Anmelden", createAccount: "Konto erstellen",
     haveAccount: "Ich habe schon ein Konto", register: "Registrieren", registerSub: "Erstelle dein SmartCode-Konto.",
-    email: "E-Mail", password: "Passwort (min. 10 Zeichen)", newChat: "Neuer Chat", search: "Chats durchsuchen",
+    email: "E-Mail", password: "Passwort (min. 10 Zeichen)", username: "Benutzername", terms: "Ich stimme den Datenschutzhinweisen und Nutzungsbedingungen zu.", newChat: "Neuer Chat", search: "Chats durchsuchen",
     message: "Nachricht an SmartCode", settings: "Einstellungen", done: "Fertig", account: "Konto", signOut: "Abmelden",
     apiKeys: "API-Schlüssel (nur auf diesem PC gespeichert)", saveKeys: "Schlüssel speichern & Modelle laden",
     rename: "Umbenennen", pin: "Anheften", unpin: "Loslösen", archive: "Archivieren", unarchive: "Aus Archiv holen",
@@ -23,7 +23,7 @@ const T = {
   en: {
     signInSub: "Sign in to see your chats.", signIn: "Sign in", createAccount: "Create account",
     haveAccount: "I already have an account", register: "Create account", registerSub: "Create your SmartCode account.",
-    email: "E-mail", password: "Password (min. 10 characters)", newChat: "New chat", search: "Search chats",
+    email: "E-mail", password: "Password (min. 10 characters)", username: "Username", terms: "I agree to the privacy notice and terms of use.", newChat: "New chat", search: "Search chats",
     message: "Message SmartCode", settings: "Settings", done: "Done", account: "Account", signOut: "Sign out",
     apiKeys: "API keys (stored on this PC only)", saveKeys: "Save keys & load models",
     rename: "Rename", pin: "Pin", unpin: "Unpin", archive: "Archive", unarchive: "Unarchive",
@@ -81,9 +81,25 @@ async function api(path, opts = {}) {
     headers: { "content-type": "application/json", ...(state.token ? { authorization: `Bearer ${state.token}` } : {}), ...(opts.headers || {}) },
   });
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && state.token && !opts._retried && (await refreshSession())) return api(path, { ...opts, _retried: true });
   if (res.status === 401 && state.token) { signOut(); throw new Error("unauthorized"); }
   if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
   return body;
+}
+
+// Access tokens are short-lived; the refresh token renews them (rotated on every use).
+let refreshing = null;
+async function refreshSession() {
+  const rt = ls.get("sc.refresh");
+  if (!rt) return false;
+  refreshing ??= (async () => {
+    const res = await fetch("/v1/auth/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ refreshToken: rt }) });
+    if (!res.ok) return false;
+    const r = await res.json();
+    state.token = r.token; ls.set("sc.token", r.token); ls.set("sc.refresh", r.refreshToken);
+    return true;
+  })().catch(() => false).finally(() => { setTimeout(() => { refreshing = null; }, 0); });
+  return refreshing;
 }
 
 // ---------------------------------------------------------------- auth
@@ -102,6 +118,8 @@ function renderAuthMode() {
   $("#auth-sub").textContent = state.registerMode ? T.registerSub : T.signInSub;
   $("#auth-toggle").textContent = state.registerMode ? T.haveAccount : T.createAccount;
   $("#password").autocomplete = state.registerMode ? "new-password" : "current-password";
+  $("#username").hidden = !state.registerMode; $("#username").required = state.registerMode;
+  $("#terms-row").hidden = !state.registerMode; $("#terms").required = state.registerMode;
 }
 
 $("#auth-toggle").onclick = () => { state.registerMode = !state.registerMode; renderAuthMode(); };
@@ -111,10 +129,12 @@ $("#auth-form").onsubmit = async (e) => {
   $("#auth-error").hidden = true;
   $("#auth-submit").disabled = true;
   try {
-    const body = JSON.stringify({ email: $("#email").value, password: $("#password").value, deviceName: "Web" });
+    const body = JSON.stringify(state.registerMode
+      ? { username: $("#username").value, email: $("#email").value, password: $("#password").value, acceptTerms: $("#terms").checked, deviceName: "Web" }
+      : { email: $("#email").value, password: $("#password").value, deviceName: "Web" });
     const r = await api(state.registerMode ? "/v1/auth/register" : "/v1/auth/login", { method: "POST", body });
     state.token = r.token; state.email = r.user.email;
-    ls.set("sc.token", r.token); ls.set("sc.email", r.user.email);
+    ls.set("sc.token", r.token); ls.set("sc.email", r.user.email); if (r.refreshToken) ls.set("sc.refresh", r.refreshToken);
     $("#password").value = "";
     startApp();
   } catch (err) {
@@ -125,7 +145,7 @@ $("#auth-form").onsubmit = async (e) => {
 
 function signOut() {
   api("/v1/auth/logout", { method: "POST" }).catch(() => {});
-  ["sc.token", "sc.email", "sc.cursor", "sc.threads", "sc.messages", "sc.dirtyThreads", "sc.dirtyMessages"].forEach(ls.del);
+  ["sc.token", "sc.refresh", "sc.email", "sc.cursor", "sc.threads", "sc.messages", "sc.dirtyThreads", "sc.dirtyMessages"].forEach(ls.del);
   Object.assign(state, { token: null, email: "", cursor: 0, current: null });
   state.threads.clear(); state.messages.clear(); state.dirtyThreads.clear(); state.dirtyMessages.clear();
   $("#settings").close?.();

@@ -31,6 +31,10 @@ export function createToken(): { token: string; hash: string } {
 const SECRET_PATTERNS: RegExp[] = [
   /sk-[A-Za-z0-9_-]{8,}/g,
   /scw_[A-Za-z0-9_-]{16,}/g,
+  /sc[sr]_[A-Za-z0-9_-]{16,}/g,            // SmartCode access/refresh tokens
+  /re_[A-Za-z0-9_]{16,}/g,                 // Resend API keys
+  /xkeysib-[A-Za-z0-9-]{16,}/g,            // Brevo API keys
+  /smtps?:\/\/[^\s:@]+:[^\s@]+@/gi,        // SMTP URLs with credentials
   /bearer\s+[A-Za-z0-9._-]+/gi,
   /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
   /(api[_-]?key|token|password|secret)\s*[:=]\s*\S+/gi,

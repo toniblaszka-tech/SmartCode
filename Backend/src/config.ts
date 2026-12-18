@@ -17,6 +17,17 @@ const schema = z.object({
   /** SmartCode accounts: who may register. first-user-only = only the owner's account. */
   REGISTRATION: z.enum(["open", "first-user-only", "closed"]).default("first-user-only"),
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  /** Lifetime of access tokens; the app renews them with its refresh token. */
+  ACCESS_TOKEN_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(60),
+  /** Accounts that never confirmed their e-mail are deleted after this many days. */
+  UNVERIFIED_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  /** Transactional e-mail (verification, password reset): none | resend | brevo | smtp. */
+  MAIL_PROVIDER: z.enum(["none", "resend", "brevo", "smtp", "capture"]).default("none"),
+  MAIL_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
+  SMTP_URL: z.string().optional(),
+  /** Public HTTPS base URL of this server, used in e-mail links (e.g. https://api.example.com). */
+  PUBLIC_URL: z.string().url().optional(),
   ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),
   DATA_DIR: z.string().default("/var/lib/smartcode"),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
