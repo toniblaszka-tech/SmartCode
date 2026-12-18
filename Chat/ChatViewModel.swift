@@ -822,7 +822,8 @@ final class ChatViewModel {
                                   webSearch: providerWebSearch)
         // Server-side background job where the provider supports it (OpenAI API): keeps running when iOS suspends
         // SmartCode and can be resumed from the last event. Not for tool rounds (they need the app's results).
-        let background = tools.isEmpty && (app.settings.data.backgroundJobs ?? true) && (await app.engine.supportsBackground(model))
+        let providerBackground = await app.engine.supportsBackground(model)
+        let background = tools.isEmpty && (app.settings.data.backgroundJobs ?? true) && providerBackground
         request.background = background
         var report = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: providerWebSearch)
         if let opt = thread.sortedMessages.last(where: { $0.role == .user })?.promptOptimization, opt.outcome != .skipped {
