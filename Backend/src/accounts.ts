@@ -59,6 +59,7 @@ export interface SyncThread {
   pinned: boolean;
   archived: boolean;
   selection: string;
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
   deleted: boolean;
@@ -75,6 +76,9 @@ export interface SyncMessage {
   updatedAt: string;
   deleted: boolean;
 }
+
+export interface SyncDoc { kind: string; id: string; data: string; updatedAt: string; deleted: boolean }
+export interface SyncDocChanges { docs: SyncDoc[]; cursor: number; hasMore: boolean }
 
 export interface SyncChanges {
   threads: SyncThread[];
@@ -110,7 +114,7 @@ export type RefreshResult =
   | { kind: "race" }         // rotated seconds ago by a parallel request: retry with the newest token
   | { kind: "invalid" };
 
-export interface AccountStats { storageBytes: number; threads: number; messages: number; lastSyncAt: string | null }
+export interface AccountStats { storageBytes: number; threads: number; messages: number; projects: number; lastSyncAt: string | null }
 
 /** Persistence port for accounts, sessions and synced chats. */
 export interface AccountStore {
@@ -155,6 +159,9 @@ export interface AccountStore {
   takeLoginCode(codeHash: string): Promise<string | null>;
   deleteUser(userId: string): Promise<void>;
   pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]): Promise<number>;
+  /** Last-write-wins upsert of documents; false = storage quota exceeded (nothing written). */
+  pushDocs(userId: string, docs: SyncDoc[], quotaBytes: number): Promise<{ ok: boolean; cursor: number; usedBytes: number }>;
+  docsSince(userId: string, cursor: number, maxDocs: number, maxBytes: number): Promise<SyncDocChanges>;
   changesSince(userId: string, cursor: number, limit: number): Promise<SyncChanges>;
 }
 
@@ -241,6 +248,18 @@ const MIGRATIONS: string[] = [
      verifier TEXT NOT NULL,
      client TEXT NOT NULL,
      expires_at TIMESTAMPTZ NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sync_docs (
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL,
+     id TEXT NOT NULL,
+     data TEXT NOT NULL DEFAULT '',
+     bytes INT NOT NULL DEFAULT 0,
+     updated_at TIMESTAMPTZ NOT NULL,
+     deleted BOOLEAN NOT NULL DEFAULT false,
+     version BIGINT NOT NULL DEFAULT nextval('sync_version_seq'),
+     PRIMARY KEY (user_id, kind, id))`,
+  `CREATE INDEX IF NOT EXISTS sync_docs_user_version ON sync_docs (user_id, version)`,
+  `ALTER TABLE sync_threads ADD COLUMN IF NOT EXISTS project_id UUID`,
   `CREATE TABLE IF NOT EXISTS login_codes (
      code_hash TEXT PRIMARY KEY,
      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -497,10 +516,13 @@ export class PgAccountStore implements AccountStore {
          (SELECT count(*)::int FROM sync_messages WHERE user_id = $1 AND NOT deleted) AS messages,
          (SELECT COALESCE(sum(octet_length(text)), 0)::bigint FROM sync_messages WHERE user_id = $1) +
          (SELECT COALESCE(sum(octet_length(title)), 0)::bigint FROM sync_threads WHERE user_id = $1) +
-         (SELECT COALESCE(octet_length(avatar), 0)::bigint FROM users WHERE id = $1) AS bytes,
+         (SELECT COALESCE(octet_length(avatar), 0)::bigint FROM users WHERE id = $1) +
+         (SELECT COALESCE(sum(bytes), 0)::bigint FROM sync_docs WHERE user_id = $1 AND NOT deleted) AS bytes,
+         (SELECT count(*)::int FROM sync_docs WHERE user_id = $1 AND kind = 'project' AND NOT deleted) AS projects,
          (SELECT last_sync_at FROM users WHERE id = $1) AS last_sync`, [userId]);
     const r = rows[0];
-    return { storageBytes: Number(r.bytes), threads: r.threads, messages: r.messages, lastSyncAt: r.last_sync ? iso(r.last_sync) : null };
+    return { storageBytes: Number(r.bytes), threads: r.threads, messages: r.messages, projects: r.projects,
+      lastSyncAt: r.last_sync ? iso(r.last_sync) : null };
   }
 
   async touchSync(userId: string) {
@@ -516,6 +538,60 @@ export class PgAccountStore implements AccountStore {
     const u = await this.pool.query(
       "DELETE FROM users WHERE email_verified_at IS NULL AND created_at < now() - make_interval(days => $1)", [unverifiedDays]);
     return { users: u.rowCount ?? 0, tokens: t.rowCount ?? 0, sessions: s.rowCount ?? 0 };
+  }
+
+  async pushDocs(userId: string, docs: SyncDoc[], quotaBytes: number) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Serialise pushes of one user so the quota check sees a consistent total.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [userId]);
+      const used = await client.query("SELECT COALESCE(sum(bytes), 0)::bigint AS b FROM sync_docs WHERE user_id = $1", [userId]);
+      const current = await client.query(
+        "SELECT kind, id, bytes FROM sync_docs WHERE user_id = $1 AND (kind, id) IN (SELECT * FROM unnest($2::text[], $3::text[]))",
+        [userId, docs.map((d) => d.kind), docs.map((d) => d.id)]);
+      const old = new Map(current.rows.map((r) => [`${r.kind}\u0000${r.id}`, Number(r.bytes)]));
+      let total = Number(used.rows[0].b);
+      for (const d of docs) total += (d.deleted ? 0 : Buffer.byteLength(d.data)) - (old.get(`${d.kind}\u0000${d.id}`) ?? 0);
+      if (total > quotaBytes) {
+        await client.query("ROLLBACK");
+        return { ok: false, cursor: 0, usedBytes: Number(used.rows[0].b) };
+      }
+      for (const d of docs) {
+        const data = d.deleted ? "" : d.data;
+        await client.query(
+          `INSERT INTO sync_docs (user_id, kind, id, data, bytes, updated_at, deleted) VALUES ($1,$2,$3,$4,$5,$6,$7)
+           ON CONFLICT (user_id, kind, id) DO UPDATE SET data = EXCLUDED.data, bytes = EXCLUDED.bytes, updated_at = EXCLUDED.updated_at,
+             deleted = EXCLUDED.deleted, version = nextval('sync_version_seq')
+           WHERE EXCLUDED.updated_at >= sync_docs.updated_at`,
+          [userId, d.kind, d.id, data, Buffer.byteLength(data), d.updatedAt, d.deleted]);
+      }
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+    const { rows } = await this.pool.query("SELECT last_value::bigint AS v FROM sync_version_seq");
+    const used = await this.pool.query("SELECT COALESCE(sum(bytes), 0)::bigint AS b FROM sync_docs WHERE user_id = $1", [userId]);
+    return { ok: true, cursor: Number(rows[0].v), usedBytes: Number(used.rows[0].b) };
+  }
+
+  /** Pages by count and size (project files can be large). */
+  async docsSince(userId: string, cursor: number, maxDocs: number, maxBytes: number) {
+    const { rows } = await this.pool.query(
+      "SELECT kind, id, data, updated_at, deleted, version, bytes FROM sync_docs WHERE user_id = $1 AND version > $2 ORDER BY version LIMIT $3",
+      [userId, cursor, maxDocs]);
+    const docs: SyncDoc[] = [];
+    let bytes = 0, next = cursor;
+    for (const r of rows) {
+      if (docs.length > 0 && bytes + Number(r.bytes) > maxBytes) break;
+      bytes += Number(r.bytes);
+      docs.push({ kind: r.kind, id: r.id, data: r.data, updatedAt: iso(r.updated_at), deleted: r.deleted });
+      next = Number(r.version);
+    }
+    return { docs, cursor: next, hasMore: docs.length < rows.length || rows.length === maxDocs };
   }
 
   async googleUser(sub: string, email: string) {
@@ -571,14 +647,14 @@ export class PgAccountStore implements AccountStore {
       await client.query("BEGIN");
       for (const t of threads) {
         await client.query(
-          `INSERT INTO sync_threads (id, user_id, title, pinned, archived, selection, created_at, updated_at, deleted)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+          `INSERT INTO sync_threads (id, user_id, title, pinned, archived, selection, created_at, updated_at, deleted, project_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
            ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, pinned = EXCLUDED.pinned, archived = EXCLUDED.archived,
-             selection = EXCLUDED.selection, updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted,
+             selection = EXCLUDED.selection, updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted, project_id = EXCLUDED.project_id,
              version = nextval('sync_version_seq')
            WHERE sync_threads.user_id = EXCLUDED.user_id AND EXCLUDED.updated_at >= sync_threads.updated_at
              AND NOT sync_threads.deleted`,
-          [t.id, userId, t.title, t.pinned, t.archived, t.selection, t.createdAt, t.updatedAt, t.deleted]);
+          [t.id, userId, t.title, t.pinned, t.archived, t.selection, t.createdAt, t.updatedAt, t.deleted, t.projectId ?? null]);
       }
       for (const m of messages) {
         await client.query(
@@ -625,7 +701,7 @@ export class PgAccountStore implements AccountStore {
     const next = all.length ? Math.max(...all) : cursor;
     return {
       threads: threads.map((r) => ({ id: r.id, title: r.title, pinned: r.pinned, archived: r.archived, selection: r.selection,
-        createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
+        projectId: r.project_id ?? null, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
       messages: messages.map((r) => ({ id: r.id, threadId: r.thread_id, role: r.role, text: r.text, modelName: r.model_name,
         provider: r.provider, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
       cursor: next,

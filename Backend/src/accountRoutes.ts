@@ -30,6 +30,8 @@ export interface AccountRouteDeps {
   google?: GoogleConfig | null;
   /** Injected in tests (Google token endpoint). */
   fetch?: typeof fetch;
+  /** Cloud storage per account for synced documents and files. */
+  quotaBytes?: number;
 }
 
 const VERIFY_MINUTES = 60 * 24;
@@ -95,6 +97,7 @@ const syncThread = z.object({
   pinned: z.boolean(),
   archived: z.boolean(),
   selection: z.string().max(300).default("auto"),
+  projectId: uuid.nullable().optional(),
   createdAt: iso,
   updatedAt: iso,
   deleted: z.boolean().default(false),
@@ -111,6 +114,17 @@ const syncMessage = z.object({
   updatedAt: iso,
   deleted: z.boolean().default(false),
 });
+
+/** Everything besides chats: projects with their files, memory, agents, work sessions, settings. */
+export const DOC_KINDS = ["project", "projectFile", "memory", "agent", "workSession", "settings"] as const;
+const syncDoc = z.object({
+  kind: z.enum(DOC_KINDS),
+  id: z.string().min(1).max(100).regex(/^[A-Za-z0-9._:-]+$/),
+  data: z.string().max(4_500_000),
+  updatedAt: iso,
+  deleted: z.boolean().default(false),
+});
+const pushDocsBody = z.object({ docs: z.array(syncDoc).max(500) });
 
 const pushBody = z.object({
   threads: z.array(syncThread).max(500).default([]),
@@ -562,9 +576,17 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       if (!page.hasMore || page.cursor === cursor) break;
       cursor = page.cursor;
     }
+    const docs = [];
+    let dcur = 0;
+    for (;;) {
+      const page = await accounts.docsSince(user.id, dcur, 300, 16 * 1024 * 1024);
+      docs.push(...page.docs.filter((d) => !d.deleted));
+      if (!page.hasMore || page.cursor === dcur) break;
+      dcur = page.cursor;
+    }
     await deps.audit?.(`user:${user.id}`, "account.export");
     return reply.header("content-disposition", 'attachment; filename="smartcode-export.json"')
-      .send({ exportedAt: new Date().toISOString(), profile: profileOf(user), sessions: await accounts.listSessions(user.id), threads, messages });
+      .send({ exportedAt: new Date().toISOString(), profile: profileOf(user), sessions: await accounts.listSessions(user.id), threads, messages, docs });
   });
 
   app.delete("/v1/me", limit(5, "1 hour"), async (req, reply) => {
@@ -594,6 +616,28 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const r = await accounts.changesSince(user.id, Number.isFinite(since) && since >= 0 ? since : 0, 500);
     await accounts.touchSync(user.id);
     return r;
+  });
+
+  app.post("/v1/sync/docs/push", { bodyLimit: 12 * 1024 * 1024 }, async (req, reply) => {
+    const user = await verified(req, reply); if (!user) return;
+    const parsed = pushDocsBody.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "invalid sync data", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
+    }
+    const quota = deps.quotaBytes ?? 1024 * 1024 * 1024;
+    const r = await accounts.pushDocs(user.id, parsed.data.docs, quota);
+    if (!r.ok) {
+      return reply.code(413).send({ error: "Dein Cloud-Speicher ist voll. Lösche alte Projekte oder Dateien, damit wieder synchronisiert werden kann.",
+        reason: "quota", usedBytes: r.usedBytes, quotaBytes: quota });
+    }
+    await accounts.touchSync(user.id);
+    return { ok: true, cursor: r.cursor, usedBytes: r.usedBytes, quotaBytes: quota };
+  });
+
+  app.get("/v1/sync/docs", async (req, reply) => {
+    const user = await verified(req, reply); if (!user) return;
+    const since = Number((req.query as { since?: string }).since ?? 0);
+    return accounts.docsSince(user.id, Number.isFinite(since) && since >= 0 ? since : 0, 300, 8 * 1024 * 1024);
   });
 
   app.post("/v1/sync/push", async (req, reply) => {

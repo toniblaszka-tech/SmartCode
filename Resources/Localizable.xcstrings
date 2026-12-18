@@ -17989,6 +17989,36 @@
           }
         }
       }
+    },
+    "The local backup before the first sync failed – nothing was uploaded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die lokale Sicherung vor der ersten Synchronisierung ist fehlgeschlagen – es wurde nichts hochgeladen."
+          }
+        }
+      }
+    },
+    "Synced projects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisierte Projekte"
+          }
+        }
+      }
+    },
+    "Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats, Projekte mit ihren Dateien, Gedächtnis, Agenten und deine persönlichen Einstellungen werden in deinem Konto gespeichert. Bild- und PDF-Anhänge sowie Dateien über 3 MB bleiben vorerst auf diesem Gerät."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

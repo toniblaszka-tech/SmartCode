@@ -159,6 +159,7 @@ struct AccountManagementView: View {
                                value: sync.stats.map { ByteCountFormatter.string(fromByteCount: Int64($0.storageBytes), countStyle: .file) } ?? "—")
                 if let stats = sync.stats {
                     LabeledContent(String(localized: "Synced chats"), value: "\(stats.threads)")
+                    LabeledContent(String(localized: "Synced projects"), value: "\(stats.projects ?? 0)")
                 }
                 LabeledContent(String(localized: "Last sync")) {
                     if sync.isSyncing { ProgressView() }
@@ -167,7 +168,7 @@ struct AccountManagementView: View {
                 Button(String(localized: "Sync now")) { Task { await sync.syncNow() } }.disabled(sync.isSyncing)
                 if let error = sync.lastError { Text(error).font(.footnote).foregroundStyle(.orange) }
             } header: { Text("Sync") } footer: {
-                Text("Chats sync automatically. Image and PDF attachments stay on this device for now.")
+                Text("Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now.")
             }
 
             SCSection {

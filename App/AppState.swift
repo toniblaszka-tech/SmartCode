@@ -194,6 +194,7 @@ final class AppState {
         self.accounts = AccountManager(store: credentials, registry: providers)
         self.worker = WorkerClient(store: credentials)
         self.sync = SyncService(store: credentials)
+        self.sync.linkedSettings = settings
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
         accounts.onChange = { [weak self] in await self?.refreshModels() }

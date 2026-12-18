@@ -52,6 +52,8 @@ final class SyncService {
     private var pending: Task<Void, Never>?
     private var loop: Task<Void, Never>?
     private var refreshTask: Task<Bool, Never>?
+    /// Settings that follow the account (set by AppState).
+    weak var linkedSettings: AppSettings?
 
     init(store: CredentialStore) {
         self.store = store
@@ -75,7 +77,7 @@ final class SyncService {
         var avatarUpdatedAt: String?
         var createdDate: Date? { AccountDates.parse(createdAt) }
     }
-    struct Stats: Codable, Equatable { var storageBytes: Int; var threads: Int; var messages: Int; var lastSyncAt: String? }
+    struct Stats: Codable, Equatable { var storageBytes: Int; var threads: Int; var messages: Int; var projects: Int?; var lastSyncAt: String? }
     struct Me: Decodable { var id: String; var email: String; var username: String; var emailVerified: Bool; var createdAt: String
         var locale: String?; var avatarUpdatedAt: String?; var stats: Stats?
         var profile: Profile { Profile(id: id, email: email, username: username, emailVerified: emailVerified, createdAt: createdAt, locale: locale, avatarUpdatedAt: avatarUpdatedAt) } }
@@ -157,6 +159,7 @@ final class SyncService {
         let body = ["email": email, "password": password, "deviceName": UIDevice.current.name]
         let r: AuthResponse = try await request(url, "/v1/auth/login", method: "POST", body: body, token: nil)
         UserDefaults.standard.set(0, forKey: Self.cursorKey)
+        forgetDocSync()
         try await saveSession(r, url: url)
         await AuditLog.shared.record("account.signin", url.host ?? "")
         await refreshProfile()
@@ -357,6 +360,7 @@ final class SyncService {
         try? await store.delete(Self.tokenKey)
         try? await store.delete(Self.refreshKey)
         for key in [Self.urlKey, Self.emailKey, Self.cursorKey, Self.profileKey, "smartcode.avatar.version"] { UserDefaults.standard.removeObject(forKey: key) }
+        forgetDocSync()
         email = nil
         serverURL = nil
         lastSync = nil
@@ -412,7 +416,7 @@ final class SyncService {
 
     /// Authenticated request: renews an expired access token once; signs out only if the server says
     /// the session is gone (never because of a network problem).
-    private func authedData(_ path: String, method: String = "GET", data: Data? = nil, contentType: String = "application/json") async throws -> Data {
+    func authedData(_ path: String, method: String = "GET", data: Data? = nil, contentType: String = "application/json") async throws -> Data {
         guard let url = serverURL else { throw ServerError(status: 401, message: String(localized: "Please sign in."), canReset: false) }
         for attempt in 0..<2 {
             let token = try? await store.readString(Self.tokenKey)
@@ -468,11 +472,14 @@ final class SyncService {
             await refreshProfile()                       // picks up a confirmation made via the e-mail link
             guard profile?.emailVerified == true else { return }
         }
+        guard backupBeforeFirstSync(container: container) else { return }
         isSyncing = true
         defer { isSyncing = false }
         do {
             try await push(context: context)
             try await pull(context: context)
+            try await pushDocs(context: context)
+            try await pullDocs(context: context)
             try? context.save()
             lastSync = Date()
             lastError = nil
@@ -488,6 +495,7 @@ final class SyncService {
 
     struct WireThread: Codable {
         var id: String; var title: String; var pinned: Bool; var archived: Bool; var selection: String
+        var projectId: String? = nil
         var createdAt: String; var updatedAt: String; var deleted: Bool
     }
     struct WireMessage: Codable {
@@ -512,7 +520,7 @@ final class SyncService {
     }
 
     static func hash(_ t: ChatThread) -> String {
-        hash([t.title, String(t.isPinned), String(t.isArchived), t.selectionRaw])
+        hash([t.title, String(t.isPinned), String(t.isArchived), t.selectionRaw, t.projectID?.uuidString ?? ""])
     }
 
     static func hash(_ m: StoredMessage) -> String {
@@ -531,8 +539,8 @@ final class SyncService {
             let h = Self.hash(t)
             if t.syncHash != h {
                 wireThreads.append(WireThread(id: t.id.uuidString.lowercased(), title: t.title, pinned: t.isPinned, archived: t.isArchived,
-                                              selection: t.selectionRaw, createdAt: Self.iso.string(from: t.createdAt),
-                                              updatedAt: now, deleted: false))
+                                              selection: t.selectionRaw, projectId: t.projectID?.uuidString.lowercased(),
+                                              createdAt: Self.iso.string(from: t.createdAt), updatedAt: now, deleted: false))
                 syncedThreads.append((t, h))
             }
             for m in t.messages where m.isComplete && m.role != .system && m.role != .tool {
@@ -621,6 +629,7 @@ final class SyncService {
             t.title = w.title
             t.isPinned = w.pinned
             t.isArchived = w.archived
+            t.projectID = w.projectId.flatMap(UUID.init(uuidString:))
             if let updated = Self.date(w.updatedAt), updated > t.updatedAt { t.updatedAt = updated }
             t.syncHash = Self.hash(t)
         }

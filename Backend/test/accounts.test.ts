@@ -32,7 +32,7 @@ const PW = "Sicher-Passwort-7";
 describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)", () => {
   async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean; googleClaims?: () => Record<string, unknown> } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
@@ -370,9 +370,52 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     await t.close();
   });
 
+  it("syncs projects, files, memory and settings as documents with last-write-wins, deletions and a storage quota", async () => {
+    const t = await setup();
+    const a = await t.register("docs@example.com", "docsuser", "iPhone");
+    await t.verify(a.token, "docs@example.com");
+    const pc = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "docs@example.com", password: PW, deviceName: "PC" } })).json().token;
+    const t0 = now();
+    const push = (token: string, docs: object[]) => t.app.inject({ method: "POST", url: "/v1/sync/docs/push", headers: t.auth(token), payload: { docs } });
+    const project = { kind: "project", id: randomUUID(), data: JSON.stringify({ name: "Rechenzentrum" }), updatedAt: t0, deleted: false };
+    const file = { kind: "projectFile", id: randomUUID(), data: JSON.stringify({ path: "main.swift", content: Buffer.from("print(1)").toString("base64") }), updatedAt: t0, deleted: false };
+    const settings = { kind: "settings", id: "main", data: JSON.stringify({ personalInstructions: "Antworte auf Deutsch" }), updatedAt: t0, deleted: false };
+    const r1 = await push(a.token, [project, file, settings]);
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json().usedBytes).toBeGreaterThan(0);
+
+    // The PC gets everything
+    const pulled = (await t.app.inject({ method: "GET", url: "/v1/sync/docs?since=0", headers: t.auth(pc) })).json();
+    expect(pulled.docs.map((d: { kind: string }) => d.kind).sort()).toEqual(["project", "projectFile", "settings"]);
+    expect(JSON.parse(pulled.docs.find((d: { kind: string }) => d.kind === "settings").data).personalInstructions).toBe("Antworte auf Deutsch");
+
+    // Older change loses, newer wins, deletion propagates
+    await push(pc, [{ ...project, data: JSON.stringify({ name: "alt" }), updatedAt: new Date(Date.now() - 60_000).toISOString() }]);
+    await push(pc, [{ ...project, data: JSON.stringify({ name: "Rechenzentrum v2" }), updatedAt: new Date(Date.now() + 1000).toISOString() }]);
+    await push(pc, [{ ...file, data: "", deleted: true, updatedAt: new Date(Date.now() + 1000).toISOString() }]);
+    const after = (await t.app.inject({ method: "GET", url: `/v1/sync/docs?since=${pulled.cursor}`, headers: t.auth(a.token) })).json();
+    expect(JSON.parse(after.docs.find((d: { kind: string }) => d.kind === "project").data).name).toBe("Rechenzentrum v2");
+    expect(after.docs.find((d: { kind: string }) => d.kind === "projectFile")).toMatchObject({ deleted: true, data: "" });
+
+    // Other users never see these documents; invalid kinds are rejected
+    const eve = await t.register("eve2@example.com", "eve2");
+    await t.verify(eve.token, "eve2@example.com");
+    expect((await t.app.inject({ method: "GET", url: "/v1/sync/docs?since=0", headers: t.auth(eve.token) })).json().docs).toHaveLength(0);
+    expect((await push(a.token, [{ ...project, kind: "apiKey" }])).statusCode).toBe(400);
+
+    // Quota: a document that would exceed the limit is refused, nothing is written
+    await t.pool.query("UPDATE sync_docs SET bytes = 1024 * 1024 * 1024 WHERE kind = 'settings'");
+    const full = await push(a.token, [{ kind: "memory", id: randomUUID(), data: "x".repeat(100), updatedAt: now(), deleted: false }]);
+    expect(full.statusCode).toBe(413);
+    expect(full.json().reason).toBe("quota");
+    const me = (await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(a.token) })).json();
+    expect(me.stats.projects).toBe(1);
+    await t.close();
+  });
+
   it("upgrades a database from before Phase 3 without losing accounts", async () => {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query(`CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     await pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2)", ["old@example.com", await hashPassword(PW)]);
     const accounts = new PgAccountStore(pool);

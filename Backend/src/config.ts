@@ -19,6 +19,8 @@ const schema = z.object({
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
   /** Lifetime of access tokens; the app renews them with its refresh token. */
   ACCESS_TOKEN_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(60),
+  /** Cloud storage per account (synced projects, files, settings …). */
+  SYNC_QUOTA_MB: z.coerce.number().int().min(10).max(1_000_000).default(1024),
   /** Accounts that never confirmed their e-mail are deleted after this many days. */
   UNVERIFIED_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   /** Transactional e-mail (verification, password reset): none | resend | brevo | smtp. */
