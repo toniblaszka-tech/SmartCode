@@ -51,6 +51,8 @@ final class BlenderJobs {
         var costUSD = 0.0
         var threadID: UUID?
         var finishedAt: Date?
+        /// The server no longer had the base .blend: send SmartCode's copy instead.
+        var sendLocalBase = false
         var blenderVersion: String?
         /// Conversation with the script model (for fixes): alternating user/assistant texts.
         var conversation: [String] = []
@@ -243,8 +245,15 @@ final class BlenderJobs {
                         step(key, String(localized: "Attempt \(next): the AI corrects the script"))
                         phase = .writing
                     case .failed(let message):
-                        finishFailed(key, message)
-                        return
+                        if let job = jobs[key], job.edit, !job.sendLocalBase, message.contains("baseBlend"),
+                           let info = latestInfo(job.sceneID), blendURL(job.sceneID, info: info) != nil {
+                            step(key, String(localized: "The server no longer had the Blender file – sending SmartCode's copy"))
+                            update(key) { $0.sendLocalBase = true; $0.workerJobID = nil; $0.phase = .submitting }
+                            phase = .submitting
+                        } else {
+                            finishFailed(key, message)
+                            return
+                        }
                     }
                 case .importing:
                     try await importResult(key)
@@ -338,7 +347,13 @@ final class BlenderJobs {
         guard let app, let job = jobs[key], let script = job.script else { return }
         var payload: [String: Any] = ["script": script, "exports": ["glb", "blend"], "quality": job.quality,
                                       "timeoutSeconds": min(1_800, app.settings.data.blenderMaxSeconds ?? 600)]
-        if job.edit, let info = latestInfo(job.sceneID) { payload["baseJobId"] = info.workerJobID }
+        if job.edit, let info = latestInfo(job.sceneID) {
+            if job.sendLocalBase, let local = blendURL(job.sceneID, info: info), let data = try? Data(contentsOf: local) {
+                payload["baseBlend"] = data.base64EncodedString()
+            } else {
+                payload["baseJobId"] = info.workerJobID
+            }
+        }
         step(key, String(localized: "Sending the script to Blender"), app.worker.baseURL?.host)
         let created = try await app.worker.submit(type: "blender.run", payload: payload)
         update(key) { $0.workerJobID = created.id; $0.phase = .running; $0.progress = 0 }
@@ -346,7 +361,7 @@ final class BlenderJobs {
 
     enum Outcome { case completed, scriptError(String, Int?, String?), failed(String) }
 
-    private struct ErrorInfo: Decodable { var kind: String; var message: String; var line: Int?; var code: String? }
+    private struct ErrorInfo: Decodable { var kind: String?; var message: String?; var line: Int?; var code: String? }
     private struct ResultInfo: Decodable {
         struct File: Decodable { var name: String; var format: String; var bytes: Int }
         var ok: Bool?
@@ -391,8 +406,8 @@ final class BlenderJobs {
                 return .completed
             case "failed":
                 if let r = job.result { rememberResult(key, r) }
-                if let e = job.result?.error, ["validation", "python", "empty", "too_complex", "invalid"].contains(e.kind) {
-                    return .scriptError(e.message, e.line, e.code)
+                if let e = job.result?.error, let kind = e.kind, ["validation", "python", "empty", "too_complex", "invalid"].contains(kind) {
+                    return .scriptError(e.message ?? kind, e.line, e.code)
                 }
                 return .failed(job.result?.error?.message ?? job.error ?? String(localized: "Blender failed"))
             case "cancelled":
@@ -469,7 +484,9 @@ final class BlenderJobs {
         guard let app, let info = latestInfo(sceneID) else { throw Scene3DProviderError.rejected(String(localized: "No Blender file for this scene")) }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("blender-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let base = Scene3DStore.shared.meta(sceneID)?.title ?? sceneID
+        let title = Scene3DStore.shared.meta(sceneID)?.title ?? sceneID
+        let allowed = CharacterSet.letters.union(.decimalDigits).union(CharacterSet(charactersIn: " ._-"))
+        let base = String(String.UnicodeScalarView(title.unicodeScalars.map { allowed.contains($0) ? $0 : "_" })).prefix(80).description
         if format == "blend", let local = blendURL(sceneID, info: info) {
             let target = dir.appendingPathComponent(base + ".blend")
             try FileManager.default.copyItem(at: local, to: target)
@@ -477,23 +494,24 @@ final class BlenderJobs {
         }
         var payload: [String: Any] = ["script": "", "exports": [format], "quality": quality, "timeoutSeconds": min(1_800, app.settings.data.blenderMaxSeconds ?? 900)]
         payload["baseJobId"] = info.workerJobID
-        var created: WorkerClient.Job
-        do {
-            created = try await app.worker.submit(type: "blender.run", payload: payload)
-        } catch {
-            // The server file expired: send the local .blend instead (≤ 8 MB).
-            guard let local = blendURL(sceneID, info: info), let data = try? Data(contentsOf: local), data.count < 8_000_000 else { throw error }
-            payload["baseJobId"] = nil
-            payload["baseBlend"] = data.base64EncodedString()
-            created = try await app.worker.submit(type: "blender.run", payload: payload)
-        }
+        var created = try await app.worker.submit(type: "blender.run", payload: payload)
+        var retried = false
         while true {
             try Task.checkCancellation()
             let data = try await app.worker.jobData(created.id)
             let job = try JSONDecoder().decode(JobInfo.self, from: data)
             if job.status == "completed" { break }
             if job.status == "failed" || job.status == "cancelled" {
-                throw Scene3DProviderError.rejected(job.result?.error?.message ?? job.error ?? String(localized: "Blender failed"))
+                let message = job.result?.error?.message ?? job.error ?? String(localized: "Blender failed")
+                // The server file expired: send SmartCode's copy of the .blend once.
+                if !retried, message.contains("baseBlend"), let local = blendURL(sceneID, info: info), let blend = try? Data(contentsOf: local) {
+                    retried = true
+                    payload["baseJobId"] = nil
+                    payload["baseBlend"] = blend.base64EncodedString()
+                    created = try await app.worker.submit(type: "blender.run", payload: payload)
+                    continue
+                }
+                throw Scene3DProviderError.rejected(message)
             }
             if let p = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let value = (p["progress"] as? NSNumber)?.doubleValue { progress(value) }

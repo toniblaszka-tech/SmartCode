@@ -17099,6 +17099,16 @@
           }
         }
       }
+    },
+    "The server no longer had the Blender file – sending SmartCode's copy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hatte die Blender-Datei nicht mehr – SmartCodes Kopie wird gesendet"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

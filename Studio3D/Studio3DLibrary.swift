@@ -158,11 +158,15 @@ struct BlenderSettingsSection: View {
             }
             Picker(String(localized: "Generation quality"), selection: Binding(
                 get: { app.settings.data.blenderQuality ?? "standard" }, set: { app.settings.data.blenderQuality = $0 })) {
-                Text(String(localized: "Draft")).tag("draft"); Text(String(localized: "Standard")).tag("standard"); Text(String(localized: "High")).tag("high")
+                Text(String(localized: "Draft")).tag("draft")
+                Text(String(localized: "Standard")).tag("standard")
+                Text(String(localized: "High")).tag("high")
             }
             Picker(String(localized: "Rendering quality"), selection: Binding(
                 get: { app.settings.data.blenderRenderQuality ?? "standard" }, set: { app.settings.data.blenderRenderQuality = $0 })) {
-                Text(String(localized: "Draft")).tag("draft"); Text(String(localized: "Standard")).tag("standard"); Text(String(localized: "High")).tag("high")
+                Text(String(localized: "Draft")).tag("draft")
+                Text(String(localized: "Standard")).tag("standard")
+                Text(String(localized: "High")).tag("high")
             }
             Stepper(value: Binding(get: { app.settings.data.blenderMaxSeconds ?? 600 }, set: { app.settings.data.blenderMaxSeconds = $0 }),
                     in: 60...1_800, step: 60) {

@@ -346,23 +346,31 @@ struct ResultPreview: View {
     @Binding var studio: Scene3DCardView.StudioPresentation?
     let exports: Scene3DExportState
 
+    @State private var model: Studio3DModel?
+
     var body: some View {
-        if let doc = Scene3DStore.shared.latest(sceneID) {
-            VStack(alignment: .leading, spacing: 8) {
-                Scene3DViewport(model: Studio3DModel(document: doc, version: Scene3DStore.shared.latestVersion(sceneID), readOnly: true), editing: false)
-                    .frame(height: 280)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .accessibilityIdentifier("blenderResultViewport")
-                HStack(spacing: 14) {
-                    Text(caption).font(.caption).foregroundStyle(theme.textSecondary).lineLimit(2)
-                    Spacer()
-                    Button { studio = .init(sceneID: sceneID, viewer: true) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                        .accessibilityLabel(String(localized: "Full screen"))
-                    Button { studio = .init(sceneID: sceneID, viewer: false) } label: { Image(systemName: "slider.horizontal.3") }
-                        .accessibilityLabel(String(localized: "Open in 3D Studio"))
-                    Scene3DExportMenu(doc: doc, mode: .realistic, state: exports)
+        Group {
+            if let model {
+                VStack(alignment: .leading, spacing: 8) {
+                    Scene3DViewport(model: model, editing: false)
+                        .frame(height: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .accessibilityIdentifier("blenderResultViewport")
+                    HStack(spacing: 14) {
+                        Text(caption).font(.caption).foregroundStyle(theme.textSecondary).lineLimit(2)
+                        Spacer()
+                        Button { studio = .init(sceneID: sceneID, viewer: true) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
+                            .accessibilityLabel(String(localized: "Full screen"))
+                        Button { studio = .init(sceneID: sceneID, viewer: false) } label: { Image(systemName: "slider.horizontal.3") }
+                            .accessibilityLabel(String(localized: "Open in 3D Studio"))
+                        Scene3DExportMenu(doc: model.doc, mode: .realistic, state: exports)
+                    }
                 }
             }
+        }
+        .task(id: Scene3DStore.shared.latestVersion(sceneID)) {
+            guard let doc = Scene3DStore.shared.latest(sceneID) else { return }
+            model = Studio3DModel(document: doc, version: Scene3DStore.shared.latestVersion(sceneID), readOnly: true)
         }
     }
 }
