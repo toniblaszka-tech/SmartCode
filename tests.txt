@@ -1,42 +1,42 @@
 Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testAuthorizeURLContainsRequiredParameters]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testCodeExchangeStoresIssuedClientID]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testIDTokenClaimValidation]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testRejectsStateMismatch]' passed (0.001 seconds).
-Test Suite 'ChatGPTAuthTests' passed at 2026-12-18 13:56:42.060.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testIDTokenClaimValidation]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.ChatGPTAuthTests testRejectsStateMismatch]' passed (0.000 seconds).
+Test Suite 'ChatGPTAuthTests' passed at 2026-12-18 16:22:46.753.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
 Test Case '-[SmartCodeKitTests.ChatGPTInvalidGrantTests testInvalidGrantCarriesIssuedClientID]' passed (0.001 seconds).
-Test Suite 'ChatGPTInvalidGrantTests' passed at 2026-12-18 13:56:42.061.
+Test Suite 'ChatGPTInvalidGrantTests' passed at 2026-12-18 16:22:46.754.
 	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Case '-[SmartCodeKitTests.CodeToolsTests testDiffHunksAndPartialApply]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.CodeToolsTests testDiffIdenticalAndNewFile]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.CodeToolsTests testErrorDetection]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.CodeToolsTests testProjectContextPrefersMentionedFilesAndRespectsBudget]' passed (0.006 seconds).
-Test Case '-[SmartCodeKitTests.CodeToolsTests testZipRejectsTraversalAndGarbage]' passed (0.006 seconds).
-Test Case '-[SmartCodeKitTests.CodeToolsTests testZipRoundTripStripsRootAndIgnoresJunk]' passed (0.002 seconds).
-Test Suite 'CodeToolsTests' passed at 2026-12-18 13:56:42.081.
-	 Executed 6 tests, with 0 failures (0 unexpected) in 0.018 (0.020) seconds
+Test Case '-[SmartCodeKitTests.CodeToolsTests testDiffHunksAndPartialApply]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.CodeToolsTests testDiffIdenticalAndNewFile]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.CodeToolsTests testErrorDetection]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.CodeToolsTests testProjectContextPrefersMentionedFilesAndRespectsBudget]' passed (0.004 seconds).
+Test Case '-[SmartCodeKitTests.CodeToolsTests testZipRejectsTraversalAndGarbage]' passed (0.003 seconds).
+Test Case '-[SmartCodeKitTests.CodeToolsTests testZipRoundTripStripsRootAndIgnoresJunk]' passed (0.000 seconds).
+Test Suite 'CodeToolsTests' passed at 2026-12-18 16:22:46.765.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.010 (0.010) seconds
 Test Case '-[SmartCodeKitTests.CompatibleProviderTests testEveryCompatibleProviderHasBaseURLAndRequiresConsent]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.CompatibleProviderTests testGeminiAndOpenRouterProfiles]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.CompatibleProviderTests testStreamsChatCompletionsAndPerplexitySources]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.CompatibleProviderTests testWebSearchToolIsSentTogetherWithFunctionTools]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.CompatibleProviderTests testWebSearchToolsAreAdded]' passed (0.001 seconds).
-Test Suite 'CompatibleProviderTests' passed at 2026-12-18 13:56:42.089.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
-Test Case '-[SmartCodeKitTests.CostAndContextTests testBudgetBlocksAndWarns]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.CompatibleProviderTests testStreamsChatCompletionsAndPerplexitySources]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.CompatibleProviderTests testWebSearchToolIsSentTogetherWithFunctionTools]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.CompatibleProviderTests testWebSearchToolsAreAdded]' passed (0.000 seconds).
+Test Suite 'CompatibleProviderTests' passed at 2026-12-18 16:22:46.767.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Case '-[SmartCodeKitTests.CostAndContextTests testBudgetBlocksAndWarns]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.CostAndContextTests testContextFitKeepsRecentAndSystem]' passed (0.002 seconds).
 Test Case '-[SmartCodeKitTests.CostAndContextTests testHealthCircuitBreaker]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.CostAndContextTests testSubscriptionCostsNothing]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.CostAndContextTests testUsageManagerCooldownAndSuccess]' passed (0.000 seconds).
-Test Suite 'CostAndContextTests' passed at 2026-12-18 13:56:42.094.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'CostAndContextTests' passed at 2026-12-18 16:22:46.771.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
 Test Case '-[SmartCodeKitTests.DynamicUITests testArrayAndComponentsWrapper]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testBarChartParsesAndKeepsValues]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testCalculatorEvaluatesSafely]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.DynamicUITests testCalculatorRejectsUnknownVariablesAndCode]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.DynamicUITests testCSVEscapingAndFormulaInjectionGuard]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.DynamicUITests testFormMessageOnlyFromTemplate]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.DynamicUITests testFormula]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.DynamicUITests testInstructionsMentionAllTypes]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.DynamicUITests testCalculatorRejectsUnknownVariablesAndCode]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.DynamicUITests testCSVEscapingAndFormulaInjectionGuard]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.DynamicUITests testFormMessageOnlyFromTemplate]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.DynamicUITests testFormula]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.DynamicUITests testInstructionsMentionAllTypes]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testInvalidJSONFallsBackToText]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testMapValidatesCoordinates]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testMarkdownExportOfComparison]' passed (0.000 seconds).
@@ -46,186 +46,186 @@ Test Case '-[SmartCodeKitTests.DynamicUITests testTableFromObjectsAndPadding]' p
 Test Case '-[SmartCodeKitTests.DynamicUITests testTrailingCommaIsRepaired]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testUnknownTypeAndMissingDataAreRejected]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.DynamicUITests testXLSXIsZipWithSheet]' passed (0.001 seconds).
-Test Suite 'DynamicUITests' passed at 2026-12-18 13:56:42.110.
-	 Executed 17 tests, with 0 failures (0 unexpected) in 0.014 (0.017) seconds
+Test Suite 'DynamicUITests' passed at 2026-12-18 16:22:46.781.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
 Test Case '-[SmartCodeKitTests.EndpointTests testEmptyMeansProviderDefault]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.EndpointTests testInsecureAndInvalidURLsAreRejected]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.EndpointTests testModelIDsParsing]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.EndpointTests testTrailingSlashesAreRemovedAndPathsJoinCleanly]' passed (0.000 seconds).
-Test Suite 'EndpointTests' passed at 2026-12-18 13:56:42.113.
+Test Suite 'EndpointTests' passed at 2026-12-18 16:22:46.783.
 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Case '-[SmartCodeKitTests.ExecutionPlanTests testDetectsCycle]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ExecutionPlanTests testParsesFencedJSON]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ExecutionPlanTests testDetectsCycle]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.ExecutionPlanTests testParsesFencedJSON]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.ExecutionPlanTests testRejectsTooManyTasksAndUnknownAgents]' passed (0.000 seconds).
-Test Suite 'ExecutionPlanTests' passed at 2026-12-18 13:56:42.115.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ExecutionPlanTests' passed at 2026-12-18 16:22:46.784.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
 Test Case '-[SmartCodeKitTests.FileExtractorTests testExtractsFiles]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.FileExtractorTests testSanitize]' passed (0.000 seconds).
-Test Suite 'FileExtractorTests' passed at 2026-12-18 13:56:42.116.
+Test Suite 'FileExtractorTests' passed at 2026-12-18 16:22:46.785.
 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveEngineResearchesDifferentTopics]' passed (120.262 seconds).
-Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveFailuresAreClassifiedNotReportedAsEmpty]' passed (20.625 seconds).
-Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveProvidersAnswerRealQueries]' passed (2.395 seconds).
-Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveUserRegressionQueries]' passed (55.158 seconds).
-Test Suite 'LiveResearchTests' passed at 2026-12-18 14:00:00.558.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 198.440 (198.441) seconds
+Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveEngineResearchesDifferentTopics]' passed (120.226 seconds).
+Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveFailuresAreClassifiedNotReportedAsEmpty]' passed (20.710 seconds).
+Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveProvidersAnswerRealQueries]' passed (1.940 seconds).
+Test Case '-[SmartCodeKitTests.LiveResearchTests testLiveUserRegressionQueries]' passed (150.183 seconds).
+Test Suite 'LiveResearchTests' passed at 2026-12-18 16:27:39.848.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 293.060 (293.062) seconds
 Test Case '-[SmartCodeKitTests.MCPClientTests testFallsBackToLegacyInitializeWithSession]' passed (0.005 seconds).
-Test Case '-[SmartCodeKitTests.MCPClientTests testFlattenResult]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.MCPClientTests testHeaderEncodingAndInvalidHeaderToolIsRejected]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.MCPClientTests testLivePublicServers]' passed (1.100 seconds).
+Test Case '-[SmartCodeKitTests.MCPClientTests testFlattenResult]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.MCPClientTests testHeaderEncodingAndInvalidHeaderToolIsRejected]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.MCPClientTests testLivePublicServers]' passed (0.921 seconds).
 Test Case '-[SmartCodeKitTests.MCPClientTests testModernServerListsToolsWithMetaAndHeaders]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.MCPClientTests testSSEResponseSkipsNotifications]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.MCPClientTests testUnauthorizedCarriesChallenge]' passed (0.001 seconds).
-Test Suite 'MCPClientTests' passed at 2026-12-18 14:00:01.668.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 1.109 (1.111) seconds
-Test Case '-[SmartCodeKitTests.MCPOAuthTests testChallengeParsing]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.MCPOAuthTests testFullFlowWithDynamicRegistration]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.MCPOAuthTests testWellKnownOrder]' passed (0.000 seconds).
-Test Suite 'MCPOAuthTests' passed at 2026-12-18 14:00:01.673.
+Test Case '-[SmartCodeKitTests.MCPClientTests testSSEResponseSkipsNotifications]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.MCPClientTests testUnauthorizedCarriesChallenge]' passed (0.002 seconds).
+Test Suite 'MCPClientTests' passed at 2026-12-18 16:27:40.781.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.932 (0.934) seconds
+Test Case '-[SmartCodeKitTests.MCPOAuthTests testChallengeParsing]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.MCPOAuthTests testFullFlowWithDynamicRegistration]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.MCPOAuthTests testWellKnownOrder]' passed (0.001 seconds).
+Test Suite 'MCPOAuthTests' passed at 2026-12-18 16:27:40.787.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
 Test Case '-[SmartCodeKitTests.ModelRouterTests testAPIModelsExcludedWithoutConsent]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ModelRouterTests testContextWindowIsHardFilter]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ModelRouterTests testCooldownExcludesModel]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ModelRouterTests testPrefersSubscriptionOverAPI]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ModelRouterTests testSimpleTaskPrefersFastModelComplexPrefersStrong]' passed (0.007 seconds).
-Test Suite 'ModelRouterTests' passed at 2026-12-18 14:00:01.684.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.011) seconds
-Test Case '-[SmartCodeKitTests.OpenAIProviderTests testAPIUsageRequiresConsent]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.ModelRouterTests testContextWindowIsHardFilter]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ModelRouterTests testCooldownExcludesModel]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ModelRouterTests testPrefersSubscriptionOverAPI]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ModelRouterTests testSimpleTaskPrefersFastModelComplexPrefersStrong]' passed (0.006 seconds).
+Test Suite 'ModelRouterTests' passed at 2026-12-18 16:27:40.799.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.010 (0.012) seconds
+Test Case '-[SmartCodeKitTests.OpenAIProviderTests testAPIUsageRequiresConsent]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.OpenAIProviderTests testParsesSIWCModelList]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.OpenAIProviderTests testPlanLimitErrorIsMapped]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.OpenAIProviderTests testResponsesBodyUsesStoreFalseAndStreamTrue]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.OpenAIProviderTests testStreamsTextAndUsage]' passed (0.001 seconds).
-Test Suite 'OpenAIProviderTests' passed at 2026-12-18 14:00:01.689.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
-Test Case '-[SmartCodeKitTests.OrchestratorTests testCancellation]' passed (0.106 seconds).
-Test Case '-[SmartCodeKitTests.OrchestratorTests testCostLimitStopsRun]' passed (0.225 seconds).
-Test Case '-[SmartCodeKitTests.OrchestratorTests testFailureSkipsDependents]' passed (0.272 seconds).
-Test Case '-[SmartCodeKitTests.OrchestratorTests testRespectsDependenciesAndRunsInParallel]' passed (0.231 seconds).
-Test Case '-[SmartCodeKitTests.OrchestratorTests testTimeout]' passed (0.051 seconds).
-Test Suite 'OrchestratorTests' passed at 2026-12-18 14:00:02.575.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.885 (0.886) seconds
-Test Case '-[SmartCodeKitTests.PKCETests testChallengeMatchesSHA256]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.PKCETests testFreshValuesEachTime]' passed (0.000 seconds).
-Test Suite 'PKCETests' passed at 2026-12-18 14:00:02.576.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Case '-[SmartCodeKitTests.ProjectFileExtractionTests testIgnoresProseBeforeBlock]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ProjectFileExtractionTests testRecognisesCommonLabelStyles]' passed (0.000 seconds).
-Test Suite 'ProjectFileExtractionTests' passed at 2026-12-18 14:00:02.577.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Case '-[SmartCodeKitTests.PromptEngineTests testAutoPicksModeByComplexityAndContext]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testChangedMeaningIsRejected]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testChoosesFastModelOfSameProviderOnly]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testCodeIsMaskedAndRestoredExactly]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testContextIsLimitedByModeAndHidesCode]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testGermanHyphenWordsAreNotTreatedAsFlags]' passed (0.000 seconds).
+Test Suite 'OpenAIProviderTests' passed at 2026-12-18 16:27:40.802.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Case '-[SmartCodeKitTests.OrchestratorTests testCancellation]' passed (0.156 seconds).
+Test Case '-[SmartCodeKitTests.OrchestratorTests testCostLimitStopsRun]' passed (0.260 seconds).
+Test Case '-[SmartCodeKitTests.OrchestratorTests testFailureSkipsDependents]' passed (0.154 seconds).
+Test Case '-[SmartCodeKitTests.OrchestratorTests testRespectsDependenciesAndRunsInParallel]' passed (0.406 seconds).
+Test Case '-[SmartCodeKitTests.OrchestratorTests testTimeout]' passed (0.148 seconds).
+Test Suite 'OrchestratorTests' passed at 2026-12-18 16:27:41.930.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.125 (1.128) seconds
+Test Case '-[SmartCodeKitTests.PKCETests testChallengeMatchesSHA256]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PKCETests testFreshValuesEachTime]' passed (0.001 seconds).
+Test Suite 'PKCETests' passed at 2026-12-18 16:27:41.934.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
+Test Case '-[SmartCodeKitTests.ProjectFileExtractionTests testIgnoresProseBeforeBlock]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ProjectFileExtractionTests testRecognisesCommonLabelStyles]' passed (0.002 seconds).
+Test Suite 'ProjectFileExtractionTests' passed at 2026-12-18 16:27:41.937.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Case '-[SmartCodeKitTests.PromptEngineTests testAutoPicksModeByComplexityAndContext]' passed (0.005 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testChangedMeaningIsRejected]' passed (0.005 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testChoosesFastModelOfSameProviderOnly]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testCodeIsMaskedAndRestoredExactly]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testContextIsLimitedByModeAndHidesCode]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testGermanHyphenWordsAreNotTreatedAsFlags]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.PromptEngineTests testOptimisesAndKeepsCode]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testParse]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testParse]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.PromptEngineTests testProviderErrorFallsBackToOriginal]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.PromptEngineTests testSkipsWithoutCallingTheModel]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testTimeoutFallsBackToOriginal]' passed (0.306 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testTrivialMessagesAreNotOptimised]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testUnchangedWhenAlreadyClear]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.PromptEngineTests testValidationRejectsChangedValues]' passed (0.001 seconds).
-Test Suite 'PromptEngineTests' passed at 2026-12-18 14:00:02.897.
-	 Executed 14 tests, with 0 failures (0 unexpected) in 0.318 (0.320) seconds
-Test Case '-[SmartCodeKitTests.ReasoningSupportTests testAnthropicMapping]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ReasoningSupportTests testEffortRejectionDetection]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ReasoningSupportTests testOpenAIMapping]' passed (0.000 seconds).
-Test Suite 'ReasoningSupportTests' passed at 2026-12-18 14:00:02.898.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Case '-[SmartCodeKitTests.ResearchTests testAutoDepthCanOnlyBeRaised]' passed (0.425 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testAutoMode]' passed (0.004 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testBM25PrefersRelevantPassage]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testBriefRespectsBudgetAndMarksUntrustedData]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testCancelStopsResearch]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testEmptyResultsTriggerAlternativeQueries]' passed (0.671 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testEngineCrawlsRespectsRobotsDedupsAndCitesSources]' passed (0.889 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testFallbackToAnotherProviderWhenOneFails]' passed (4.792 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testHTMLExtraction]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testTimeoutFallsBackToOriginal]' passed (0.339 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testTrivialMessagesAreNotOptimised]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testUnchangedWhenAlreadyClear]' passed (0.003 seconds).
+Test Case '-[SmartCodeKitTests.PromptEngineTests testValidationRejectsChangedValues]' passed (0.004 seconds).
+Test Suite 'PromptEngineTests' passed at 2026-12-18 16:27:42.308.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.366 (0.371) seconds
+Test Case '-[SmartCodeKitTests.ReasoningSupportTests testAnthropicMapping]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ReasoningSupportTests testEffortRejectionDetection]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ReasoningSupportTests testOpenAIMapping]' passed (0.001 seconds).
+Test Suite 'ReasoningSupportTests' passed at 2026-12-18 16:27:42.312.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Case '-[SmartCodeKitTests.ResearchTests testAutoDepthCanOnlyBeRaised]' passed (0.535 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testAutoMode]' passed (0.006 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testBM25PrefersRelevantPassage]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testBriefRespectsBudgetAndMarksUntrustedData]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testCancelStopsResearch]' passed (0.003 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testEmptyResultsTriggerAlternativeQueries]' passed (0.743 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testEngineCrawlsRespectsRobotsDedupsAndCitesSources]' passed (0.730 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testFallbackToAnotherProviderWhenOneFails]' passed (4.563 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testHTMLExtraction]' passed (0.002 seconds).
 Test Case '-[SmartCodeKitTests.ResearchTests testKeywordsDropQuestionWordsAndKeepNames]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.ResearchTests testNetworkGuard]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testPagesAreFetchedWhileASlowSearchHangs]' passed (10.403 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testProgressRoundTrip]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testPagesAreFetchedWhileASlowSearchHangs]' passed (10.466 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testProgressRoundTrip]' passed (0.004 seconds).
 Test Case '-[SmartCodeKitTests.ResearchTests testPromptInjectionIsNeutralised]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.ResearchTests testRobotsDoesNotMatchForeignAgentsBySubstring]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testRobotsRules]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testSourceReviewTiers]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testTechnicalFailureIsNeverReportedAsNoInformation]' passed (0.334 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testTimeoutAndNetworkErrorsAreClassified]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResearchTests testURLNormalisationAndDomains]' passed (0.001 seconds).
-Test Suite 'ResearchTests' passed at 2026-12-18 14:00:20.438.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 17.534 (17.540) seconds
-Test Case '-[SmartCodeKitTests.ResilienceTests testAgentStepRestartsAfterConnectionDropMidAnswer]' passed (4.230 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testRobotsRules]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testSourceReviewTiers]' passed (0.004 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testTechnicalFailureIsNeverReportedAsNoInformation]' passed (0.213 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testTimeoutAndNetworkErrorsAreClassified]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.ResearchTests testURLNormalisationAndDomains]' passed (0.000 seconds).
+Test Suite 'ResearchTests' passed at 2026-12-18 16:27:59.599.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 17.279 (17.287) seconds
+Test Case '-[SmartCodeKitTests.ResilienceTests testAgentStepRestartsAfterConnectionDropMidAnswer]' passed (4.241 seconds).
 Test Case '-[SmartCodeKitTests.ResilienceTests testConsecutiveRolesAreMerged]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResilienceTests testLostConnectionIsRetriedQuietly]' passed (3.035 seconds).
-Test Case '-[SmartCodeKitTests.ResilienceTests testNoRetryAfterTextWasShown]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.ResilienceTests testLostConnectionIsRetriedQuietly]' passed (2.857 seconds).
+Test Case '-[SmartCodeKitTests.ResilienceTests testNoRetryAfterTextWasShown]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.ResilienceTests testPermanentErrorsAreNotRetried]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.ResilienceTests testSocketAbortMapsToNetworkError]' passed (0.005 seconds).
+Test Case '-[SmartCodeKitTests.ResilienceTests testSocketAbortMapsToNetworkError]' passed (0.015 seconds).
 Test Case '-[SmartCodeKitTests.ResilienceTests testTransientClassification]' passed (0.001 seconds).
-Test Suite 'ResilienceTests' passed at 2026-12-18 14:00:27.717.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 7.275 (7.279) seconds
+Test Suite 'ResilienceTests' passed at 2026-12-18 16:28:06.720.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 7.118 (7.121) seconds
 Test Case '-[SmartCodeKitTests.SSEParserTests testIgnoresCommentsAndHandlesCRLF]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.SSEParserTests testParsesEventAndData]' passed (0.001 seconds).
-Test Suite 'SSEParserTests' passed at 2026-12-18 14:00:27.720.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Case '-[SmartCodeKitTests.Scene3DTests testAllGeneratorsProduceConsistentScenes]' passed (0.217 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testBoxHasRealDimensions]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.SSEParserTests testParsesEventAndData]' passed (0.000 seconds).
+Test Suite 'SSEParserTests' passed at 2026-12-18 16:28:06.722.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Case '-[SmartCodeKitTests.Scene3DTests testAllGeneratorsProduceConsistentScenes]' passed (0.314 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testBoxHasRealDimensions]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testDynamicUIRecognisesScene3D]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testEditsChangeOnlyWhatWasAsked]' passed (0.002 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testEulerQuaternionRoundTrip]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testEditsChangeOnlyWhatWasAsked]' passed (0.003 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testEulerQuaternionRoundTrip]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testEveryShapeBuildsValidClosedOutwardGeometry]' passed (0.008 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testGLBRoundTripKeepsGeometryMaterialsAndAnimations]' passed (0.074 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testImportRejectsBrokenFiles]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testImportRejectsBrokenFiles]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testInvalidNumbersAreClamped]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testMeshBinaryRoundTrip]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testMeshBinaryRoundTrip]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testOBJAndSTLRoundTrips]' passed (0.199 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testOpsParserReportsUnknownOps]' passed (0.001 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testParsesSceneWithAliasesNestedChildrenAndGenerator]' passed (0.003 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testRegenerateAddsFloorsKeepingPosition]' passed (0.004 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testOpsParserReportsUnknownOps]' passed (0.000 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testParsesSceneWithAliasesNestedChildrenAndGenerator]' passed (0.002 seconds).
+Test Case '-[SmartCodeKitTests.Scene3DTests testRegenerateAddsFloorsKeepingPosition]' passed (0.003 seconds).
 Test Case '-[SmartCodeKitTests.Scene3DTests testSpinLoopsAndKeyframesInterpolate]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.Scene3DTests testUSDAIsReadableByModelIO]' passed (0.167 seconds).
-Test Suite 'Scene3DTests' passed at 2026-12-18 14:00:28.406.
-	 Executed 16 tests, with 0 failures (0 unexpected) in 0.683 (0.686) seconds
+Test Case '-[SmartCodeKitTests.Scene3DTests testUSDAIsReadableByModelIO]' passed (0.145 seconds).
+Test Suite 'Scene3DTests' passed at 2026-12-18 16:28:07.480.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.756 (0.758) seconds
 Test Case '-[SmartCodeKitTests.TaskClassifierTests testCodingDetected]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.TaskClassifierTests testImageNeedsVision]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.TaskClassifierTests testLargeProjectIsComplex]' passed (0.001 seconds).
 Test Case '-[SmartCodeKitTests.TaskClassifierTests testSimpleQuestionIsLowComplexityChat]' passed (0.000 seconds).
-Test Suite 'TaskClassifierTests' passed at 2026-12-18 14:00:28.410.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'TaskClassifierTests' passed at 2026-12-18 16:28:07.484.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
 Test Case '-[SmartCodeKitTests.ToolTurnEncodingTests testAnthropicKeepsThinkingFirstAndToolResult]' passed (0.000 seconds).
-Test Case '-[SmartCodeKitTests.ToolTurnEncodingTests testCompatibleToolMessages]' passed (0.001 seconds).
+Test Case '-[SmartCodeKitTests.ToolTurnEncodingTests testCompatibleToolMessages]' passed (0.000 seconds).
 Test Case '-[SmartCodeKitTests.ToolTurnEncodingTests testOpenAIFunctionItems]' passed (0.000 seconds).
-Test Suite 'ToolTurnEncodingTests' passed at 2026-12-18 14:00:28.412.
+Test Suite 'ToolTurnEncodingTests' passed at 2026-12-18 16:28:07.486.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
-Test Case '-[SmartCodeKitTests.ZipArchiveTests testArchiveIsValid]' passed (0.200 seconds).
-Test Case '-[SmartCodeKitTests.ZipArchiveTests testCRC32KnownValue]' passed (0.000 seconds).
-Test Suite 'ZipArchiveTests' passed at 2026-12-18 14:00:28.613.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.200 (0.201) seconds
-Test Suite 'SmartCodeKitPackageTests.xctest' passed at 2026-12-18 14:00:28.613.
-	 Executed 156 tests, with 0 failures (0 unexpected) in 226.535 (226.575) seconds
-Test Suite 'All tests' passed at 2026-12-18 14:00:28.613.
-	 Executed 156 tests, with 0 failures (0 unexpected) in 226.535 (226.595) seconds
-LIVE-RESEARCH topic=archive phase=synthesizing searches=25 discovered=88 fetched=20 analysed=20 failed=1 skipped=3 duplicates=0 sources=8 seconds=120 providers=[Wikipedia:ok/100,OpenAlex:ok/47,Internet Archive:ok/2] failure=-
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Joseph_Peruschitz
+Test Case '-[SmartCodeKitTests.ZipArchiveTests testArchiveIsValid]' passed (0.230 seconds).
+Test Case '-[SmartCodeKitTests.ZipArchiveTests testCRC32KnownValue]' passed (0.001 seconds).
+Test Suite 'ZipArchiveTests' passed at 2026-12-18 16:28:07.718.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.231 (0.232) seconds
+Test Suite 'SmartCodeKitPackageTests.xctest' passed at 2026-12-18 16:28:07.718.
+	 Executed 163 tests, with 0 failures (0 unexpected) in 320.934 (320.980) seconds
+Test Suite 'All tests' passed at 2026-12-18 16:28:07.718.
+	 Executed 163 tests, with 0 failures (0 unexpected) in 320.934 (320.988) seconds
+LIVE-RESEARCH topic=archive phase=synthesizing searches=27 discovered=88 fetched=20 analysed=20 failed=1 skipped=3 duplicates=0 sources=9 seconds=120 providers=[Wikipedia:ok/110,OpenAlex:ok/47,Internet Archive:ok/2] failure=-
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Oceanic_(Schiff,_1899)
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Belle_%C3%89poque
-LIVE-RESEARCH topic=historical phase=synthesizing searches=17 discovered=65 fetched=20 analysed=20 failed=0 skipped=5 duplicates=0 sources=6 seconds=120 providers=[Wikipedia:ok/90,OpenAlex:ok/34,Internet Archive:noResults/0] failure=-
+LIVE-RESEARCH   source https://de.wikipedia.org/wiki/In_Nacht_und_Eis
+LIVE-RESEARCH topic=historical phase=synthesizing searches=11 discovered=50 fetched=20 analysed=20 failed=0 skipped=4 duplicates=0 sources=6 seconds=120 providers=[Wikipedia:ok/70,OpenAlex:ok/20,Internet Archive:noResults/0] failure=-
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/K%C3%B6lner_Dom
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_Kirchen
+LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Dom_zu_Halberstadt
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Stephansdom
-LIVE-RESEARCH topic=multilingual phase=synthesizing searches=10 discovered=92 fetched=20 analysed=20 failed=0 skipped=0 duplicates=0 sources=3 seconds=120 providers=[Wikipedia:ok/37,OpenAlex:noResults/0,Internet Archive:noResults/0] failure=-
+LIVE-RESEARCH topic=multilingual phase=synthesizing searches=10 discovered=97 fetched=20 analysed=20 failed=0 skipped=0 duplicates=0 sources=4 seconds=120 providers=[Wikipedia:ok/37,OpenAlex:noResults/0,Internet Archive:noResults/0] failure=-
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Gustave_Eiffel
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Eiffelturm
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Eiffel
-LIVE-RESEARCH topic=news phase=synthesizing searches=30 discovered=288 fetched=20 analysed=19 failed=0 skipped=2 duplicates=1 sources=4 seconds=120 providers=[Wikipedia:ok/130,OpenAlex:ok/105,Internet Archive:ok/90] failure=-
+LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Eiffelturm_(Sucre)
+LIVE-RESEARCH topic=news phase=synthesizing searches=29 discovered=309 fetched=20 analysed=19 failed=0 skipped=2 duplicates=1 sources=4 seconds=120 providers=[Wikipedia:ok/130,OpenAlex:ok/105,Internet Archive:ok/75] failure=-
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/BSW_(political_party)
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Bundestagswahl_2025
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/Cans%C4%B1n_K%C3%B6kt%C3%BCrk
-LIVE-RESEARCH topic=scientific phase=synthesizing searches=30 discovered=108 fetched=19 analysed=18 failed=9 skipped=15 duplicates=1 sources=6 seconds=120 providers=[Wikipedia:ok/47,OpenAlex:ok/120,Internet Archive:ok/30] failure=-
+LIVE-RESEARCH topic=scientific phase=synthesizing searches=30 discovered=110 fetched=19 analysed=19 failed=10 skipped=15 duplicates=0 sources=7 seconds=120 providers=[Wikipedia:ok/45,OpenAlex:ok/120,Internet Archive:ok/30] failure=-
 LIVE-RESEARCH   source https://publikationen.ub.uni-frankfurt.de/frontdoor/index/index/docId/98816
+LIVE-RESEARCH   source https://en.wikipedia.org/wiki/CRISPR_gene_editing
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Proteinkinase_R
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Heterologe_Effekte
-LIVE-RESEARCH topic=technical phase=synthesizing searches=2 discovered=10 fetched=8 analysed=8 failed=0 skipped=0 duplicates=0 sources=3 seconds=120 providers=[Wikipedia:ok/11,OpenAlex:waiting/0,Internet Archive:waiting/0] failure=-
+LIVE-RESEARCH topic=technical phase=synthesizing searches=2 discovered=10 fetched=8 analysed=8 failed=0 skipped=0 duplicates=0 sources=4 seconds=120 providers=[Wikipedia:ok/11,OpenAlex:waiting/0,Internet Archive:waiting/0] failure=-
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/Single-page_application
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/Document_Object_Model
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/OpenStreetMap
@@ -236,8 +236,8 @@ LIVE-RESEARCH provider=Wikipedia lang=de query="Wann wurde der Kölner Dom ferti
 LIVE-RESEARCH provider=Wikipedia lang=en query="Eiffel Tower construction Gustave Eiffel" hits=10 first=https://en.wikipedia.org/wiki/Gustave_Eiffel
 LIVE-RESEARCH provider=Wikipedia lang=fr query="Tour Eiffel construction" hits=10 first=https://fr.wikipedia.org/wiki/Tour_Eiffel
 LIVE-RESEARCH provider=OpenAlex lang=en query="CRISPR Cas9 off-target effects" hits=15 first=https://reference-global.com/2/v2/download/article/10.2478/ebtj-2024-0020.pdf
-LIVE-RESEARCH provider=Internet Archive lang=en query="Titanic 1912 disaster" hits=15 first=https://archive.org/details/girlwhocamehomen0000gayn
-LIVE-RESEARCH user=kowal-history phase=synthesizing searches=58 discovered=227 fetched=20 analysed=19 failed=3 sources=6 seconds=55 firstFetch=4.6s searchesAtFirstFetch=12 providers=[Wikipedia:ok/207,OpenAlex:ok/195,Internet Archive:ok/75] stop=Page limit reached failure=-
+LIVE-RESEARCH provider=Internet Archive lang=en query="Titanic 1912 disaster" hits=15 first=https://archive.org/details/titanicdisastero0000wade
+LIVE-RESEARCH user=kowal-history phase=synthesizing searches=46 discovered=166 fetched=20 analysed=20 failed=3 sources=5 seconds=150 firstFetch=3.7s searchesAtFirstFetch=6 providers=[Wikipedia:ok/207,OpenAlex:ok/30,Internet Archive:ok/75] stop=Page limit reached failure=-
 LIVE-RESEARCH   query Wikipedia: Historische Stadt Kowal Polen [pl]
 LIVE-RESEARCH   query Wikipedia: Historische Informationen über die Stadt Kowal in Polen [pl]
 LIVE-RESEARCH   query Wikipedia: Historische Stadt Kowal Polen [de]
@@ -247,19 +247,19 @@ LIVE-RESEARCH   query Wikipedia: Historische Stadt Kowal Polen Geschichte [de]
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Rzesz%C3%B3w
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Batken_(Begriffskl%C3%A4rung)
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Breslau
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Georgsmarienh%C3%BCtte
-LIVE-RESEARCH user=nvidia-news phase=synthesizing searches=23 discovered=189 fetched=20 analysed=20 failed=0 sources=7 seconds=55 firstFetch=1.6s searchesAtFirstFetch=2 providers=[Wikipedia:ok/90,OpenAlex:ok/105,Internet Archive:ok/15] stop=Page limit reached failure=-
+LIVE-RESEARCH   source https://en.wikipedia.org/wiki/Kowal
+LIVE-RESEARCH user=nvidia-news phase=synthesizing searches=15 discovered=139 fetched=20 analysed=20 failed=0 sources=6 seconds=150 firstFetch=1.2s searchesAtFirstFetch=2 providers=[Wikipedia:ok/90,OpenAlex:noResults/0,Internet Archive:noResults/0] stop=Page limit reached failure=-
 LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten [en]
 LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten [de]
-LIVE-RESEARCH   query OpenAlex: Aktuelle NVIDIA Nachrichten grafikkart radeo testbericht [en]
-LIVE-RESEARCH   query OpenAlex: Aktuelle NVIDIA Nachrichten grafikkart radeo testbericht [de]
-LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten grafikkart radeo testbericht [en]
-LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten grafikkart radeo testbericht [de]
+LIVE-RESEARCH   query OpenAlex: Aktuelle NVIDIA Nachrichten grafikkart radeo februar [en]
+LIVE-RESEARCH   query OpenAlex: Aktuelle NVIDIA Nachrichten grafikkart radeo februar [de]
+LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten grafikkart radeo februar [en]
+LIVE-RESEARCH   query Wikipedia: Aktuelle NVIDIA Nachrichten grafikkart radeo februar [de]
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Perplexity.ai
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/November_2026
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/List_of_-gate_scandals_and_controversies
-LIVE-RESEARCH   source https://de.wikipedia.org/wiki/ATI-Radeon-HD-4000-Serie
-LIVE-RESEARCH user=oled-science phase=synthesizing searches=28 discovered=148 fetched=20 analysed=20 failed=14 sources=8 seconds=55 firstFetch=2.8s searchesAtFirstFetch=10 providers=[Wikipedia:ok/56,OpenAlex:ok/135,Internet Archive:ok/30] stop=Page limit reached failure=-
+LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Nvidia-GeForce-200-Serie
+LIVE-RESEARCH   source https://web.archive.org/web/20090317072326/http://ht4u.net/reviews/2009/leistungsaufnahme_graka/index31.php
+LIVE-RESEARCH user=oled-science phase=synthesizing searches=10 discovered=69 fetched=8 analysed=8 failed=6 sources=6 seconds=150 firstFetch=2.7s searchesAtFirstFetch=10 providers=[Wikipedia:ok/20,OpenAlex:ok/75,Internet Archive:waiting/0] stop=Time limit reached failure=-
 LIVE-RESEARCH   query Wikipedia: Wissenschaftliche OLED-Technologie [en]
 LIVE-RESEARCH   query Wikipedia: Wissenschaftliche Informationen zu OLED-Technologie [en]
 LIVE-RESEARCH   query Wikipedia: Wissenschaftliche OLED-Technologie [de]
@@ -268,20 +268,20 @@ LIVE-RESEARCH   query Wikipedia: Wissenschaftliche OLED-Technologie study [en]
 LIVE-RESEARCH   query OpenAlex: Wissenschaftliche OLED-Technologie [en]
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Stefan_Schramm
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Karlsruher_Institut_f%C3%BCr_Technologie
-LIVE-RESEARCH   source https://publikationen.bibliothek.kit.edu/1000035545
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Organic_Electronics_Saxony
-LIVE-RESEARCH user=polish-archives phase=synthesizing searches=30 discovered=67 fetched=18 analysed=18 failed=8 sources=12 seconds=55 firstFetch=4.3s searchesAtFirstFetch=12 providers=[Wikipedia:ok/57,OpenAlex:ok/60,Internet Archive:noResults/0] stop=All relevant results processed failure=-
+LIVE-RESEARCH   source https://publikationen.bibliothek.kit.edu/1000035545
+LIVE-RESEARCH user=polish-archives phase=synthesizing searches=53 discovered=168 fetched=20 analysed=20 failed=0 sources=7 seconds=150 firstFetch=4.0s searchesAtFirstFetch=12 providers=[Wikipedia:ok/148,OpenAlex:rateLimited/0,Internet Archive:ok/142] stop=Page limit reached failure=-
 LIVE-RESEARCH   query Internet Archive: Öffentlich zugängliche historische Archive Polen [pl]
 LIVE-RESEARCH   query Internet Archive: Öffentlich zugängliche historische Archive aus Polen [pl]
 LIVE-RESEARCH   query Internet Archive: Öffentlich zugängliche historische Archive Polen [de]
 LIVE-RESEARCH   query Internet Archive: Öffentlich zugängliche historische Archive aus Polen [de]
 LIVE-RESEARCH   query Internet Archive: zugängliche Archive Polen [pl]
 LIVE-RESEARCH   query Internet Archive: Öffentlich zugängliche historische Archive Polen Geschichte [de]
-LIVE-RESEARCH   source https://zeitgeschichte-digital.de/doks/frontdoor/index/index/docId/2079
+LIVE-RESEARCH   source https://archive.org/details/ahmk_20250821
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Institut_national_de_l%E2%80%99audiovisuel
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Arolsen_Archives
 LIVE-RESEARCH   source https://de.wikipedia.org/wiki/Gr%C3%BCnes_Gew%C3%B6lbe
-LIVE-RESEARCH user=swiftui-docs phase=synthesizing searches=15 discovered=127 fetched=20 analysed=20 failed=6 sources=13 seconds=55 firstFetch=1.8s searchesAtFirstFetch=3 providers=[Wikipedia:ok/34,OpenAlex:ok/60,Internet Archive:ok/41] stop=Page limit reached failure=-
+LIVE-RESEARCH user=swiftui-docs phase=synthesizing searches=15 discovered=128 fetched=20 analysed=20 failed=6 sources=11 seconds=150 firstFetch=1.9s searchesAtFirstFetch=3 providers=[Wikipedia:ok/34,OpenAlex:ok/60,Internet Archive:ok/41] stop=Page limit reached failure=-
 LIVE-RESEARCH   query Wikipedia: Aktuelle SwiftUI Dokumentation [en]
 LIVE-RESEARCH   query OpenAlex: Aktuelle SwiftUI Dokumentation [en]
 LIVE-RESEARCH   query Internet Archive: Aktuelle SwiftUI Dokumentation [en]
@@ -289,9 +289,9 @@ LIVE-RESEARCH   query Wikipedia: Aktuelle [en]
 LIVE-RESEARCH   query Wikipedia: SwiftUI [en]
 LIVE-RESEARCH   query Wikipedia: Dokumentation [en]
 LIVE-RESEARCH   source https://dlc.mpg.de/resolver?field=MD_PI_DOI&identifier=10.48644/mpib_escidoc_33618
+LIVE-RESEARCH   source https://en.wikipedia.org/wiki/SwiftUI
 LIVE-RESEARCH   source https://en.wikipedia.org/wiki/Dokumentationszentrum_Obersalzberg
 LIVE-RESEARCH   source https://archive.org/details/isbn_3931397157
-LIVE-RESEARCH   source https://archive.org/details/VetenskapligInformationOchDokumentationEttLokaltSystemIUtveckling
 LIVE https://mcp.deepwiki.com/mcp: 3 tools: ask_wiki_question, read_wiki_contents, read_wiki_structure
 LIVE https://mcp.context7.com/mcp: 2 tools: resolve-library-id, query-docs
 LIVE call read_wiki_structure: error=false Available pages for modelcontextprotocol/modelcontextprotocol:
