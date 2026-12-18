@@ -81,7 +81,7 @@ final class Scene3DSceneBuilder {
                 node.name = o.id
                 nodes[o.id] = node
             }
-            node.simdTransform = simd_float4x4(o.localMatrix)
+            node.simdTransform = Scene3DMath.float(o.localMatrix)
             node.isHidden = !o.isVisible
             if o.type != .group {
                 let gk = Self.geometryKey(o, quality: quality)
@@ -357,7 +357,7 @@ final class Scene3DSceneBuilder {
 
     /// Applies all animations at time t (viewport playback, scrubbing, video export).
     func apply(time t: Double) {
-        for (id, matrix) in Scene3DAnimator.overrides(at: t, in: document) { nodes[id]?.simdTransform = simd_float4x4(matrix) }
+        for (id, matrix) in Scene3DAnimator.overrides(at: t, in: document) { nodes[id]?.simdTransform = Scene3DMath.float(matrix) }
         if document.animations.contains(where: { $0.target == "camera" }) {
             let base = Scene3DAnimator.Pose(position: SIMD3<Double>(cameraNode.simdPosition), rotation: .zero, scale: SIMD3(1, 1, 1))
             let pose = Scene3DAnimator.pose(of: "camera", base: base, at: t, in: document)
@@ -368,7 +368,7 @@ final class Scene3DSceneBuilder {
 
     /// Resets animated nodes to their static pose.
     func resetPose() {
-        for o in document.objects { nodes[o.id]?.simdTransform = simd_float4x4(o.localMatrix) }
+        for o in document.objects { nodes[o.id]?.simdTransform = Scene3DMath.float(o.localMatrix) }
     }
 
     var center: SIMD3<Double> { (bounds.min + bounds.max) / 2 }

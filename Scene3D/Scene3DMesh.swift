@@ -55,7 +55,7 @@ public struct Scene3DMesh: Sendable, Equatable {
 
     /// Mesh transformed by a matrix (normals by its inverse transpose).
     public func transformed(_ m: simd_double4x4) -> Scene3DMesh {
-        let mf = simd_float4x4(m)
+        let mf = Scene3DMath.float(m)
         let upper = simd_float3x3(SIMD3(mf.columns.0.x, mf.columns.0.y, mf.columns.0.z),
                                   SIMD3(mf.columns.1.x, mf.columns.1.y, mf.columns.1.z),
                                   SIMD3(mf.columns.2.x, mf.columns.2.y, mf.columns.2.z))

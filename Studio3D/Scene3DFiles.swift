@@ -238,7 +238,7 @@ enum Scene3DFiles {
             let normal = m.vertexAttributeData(forAttributeNamed: MDLVertexAttributeNormal, as: .float3)
             let uv = m.vertexAttributeData(forAttributeNamed: MDLVertexAttributeTextureCoordinate, as: .float2)
             let count = m.vertexCount
-            let world = simd_double4x4(MDLTransform.globalTransform(with: m, atTime: 0))
+            let world = Scene3DMath.double(MDLTransform.globalTransform(with: m, atTime: 0))
             var base = Scene3DMesh()
             base.positions = (0..<count).map { k in let p = pos.map.bytes.advanced(by: k * pos.stride).assumingMemoryBound(to: Float.self); return SIMD3(p[0], p[1], p[2]) }
             if let normal { base.normals = (0..<count).map { k in let p = normal.map.bytes.advanced(by: k * normal.stride).assumingMemoryBound(to: Float.self); return SIMD3(p[0], p[1], p[2]) } }

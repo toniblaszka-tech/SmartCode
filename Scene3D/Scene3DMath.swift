@@ -57,6 +57,14 @@ public enum Scene3DMath {
         return (t, q, s)
     }
 
+    public static func float(_ m: simd_double4x4) -> simd_float4x4 {
+        simd_float4x4(columns: (SIMD4<Float>(m.columns.0), SIMD4<Float>(m.columns.1), SIMD4<Float>(m.columns.2), SIMD4<Float>(m.columns.3)))
+    }
+
+    public static func double(_ m: simd_float4x4) -> simd_double4x4 {
+        simd_double4x4(columns: (SIMD4<Double>(m.columns.0), SIMD4<Double>(m.columns.1), SIMD4<Double>(m.columns.2), SIMD4<Double>(m.columns.3)))
+    }
+
     public static func quatf(_ q: simd_quatd) -> simd_quatf { simd_quatf(vector: SIMD4<Float>(q.vector)) }
 
     /// World matrix of an object (parents included). Cycles are cut.
