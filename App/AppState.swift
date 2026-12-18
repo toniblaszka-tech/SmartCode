@@ -112,6 +112,16 @@ final class AppState {
         for vm in chatModels.values { vm.resumeInterruptedIfNeeded() }
     }
 
+    /// When the app went to the background (nil while active).
+    var backgroundSince: Date?
+
+    /// On return: running answers without any real event for a long time lost their connection → reconnect.
+    func checkStalledChats() {
+        guard let since = backgroundSince else { return }
+        backgroundSince = nil
+        for vm in chatModels.values { vm.checkStalled(backgroundSince: since) }
+    }
+
     /// After a restart: reopen chats whose answer was still running (or interrupted) in the last hours,
     /// so server-side jobs reconnect and cut-off answers continue without the user opening each chat.
     func restoreRunningWork(context: ModelContext) {
@@ -119,6 +129,19 @@ final class AppState {
         let descriptor = FetchDescriptor<StoredMessage>(predicate: #Predicate { $0.createdAt > since })
         guard let recent = try? context.fetch(descriptor) else { return }
         let pending = recent.filter { $0.role == .assistant && (!$0.isComplete || $0.interruptedAt != nil || $0.backgroundCheckpointRaw != nil) }
+        // Nothing runs right after a launch: an answer still marked as running was cut off when the app ended.
+        // Show it as interrupted (no "AI is working", no running timer) and continue it from there.
+        for m in pending where !m.isComplete {
+            m.isComplete = true
+            m.interruptedAt = m.interruptedAt ?? Date()
+            if var r = m.research, r.isRunning {
+                r.phase = .paused
+                r.finishedAt = r.steps.last?.at ?? Date()
+                r.log(.manager, String(localized: "Interrupted – continues when SmartCode is open"))
+                m.researchRaw = r.encoded()
+            }
+        }
+        try? context.save()
         for threadID in Set(pending.compactMap { $0.thread?.id }) {
             let vm = chatViewModel(threadID: threadID, context: context)
             vm.resumeInterruptedIfNeeded()

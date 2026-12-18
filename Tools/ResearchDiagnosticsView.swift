@@ -244,6 +244,7 @@ struct BackgroundDiagnosticsView: View {
                     row(String(localized: "Task ID"), job.id.uuidString.prefix(8).lowercased() + "…")
                     if let server = job.serverJobID { row(String(localized: "Server job"), String(server.prefix(18)) + "…") }
                     row(String(localized: "Duration"), "\(Int(job.elapsed)) s")
+                    row(String(localized: "Last real event"), String(localized: "\(Int(Date().timeIntervalSince(job.lastActivity))) s ago"))
                     if job.characters > 0 { row(String(localized: "Characters received"), job.characters.formatted()) }
                     if job.discovered > 0 { row(String(localized: "Pages"), "\(job.fetched) / \(job.discovered)") }
                     if job.reconnects > 0 { row(String(localized: "Reconnects"), String(job.reconnects)) }

@@ -68,14 +68,28 @@ struct ModelWebSearchProvider: WebSearchProvider {
         let text = TextCollector()
         let sources = SourceCollector()
         do {
-            let result = try await engine.execute(request, decision: nil, limits: limits, agentName: "DeepSearch", kind: .research,
-                                                  onEvent: { event in
-                                                      switch event {
-                                                      case .textDelta(let t): await text.append(t)
-                                                      case .sources(let list): await sources.add(list)
-                                                      default: break
-                                                      }
-                                                  })
+            let engine = self.engine
+            let limits = self.limits
+            // One model search may not block the research: at most 90 s, then it counts as a timeout.
+            let result = try await withThrowingTaskGroup(of: SmartEngine.ExecutionResult.self) { group in
+                group.addTask {
+                    try await engine.execute(request, decision: nil, limits: limits, agentName: "DeepSearch", kind: .research,
+                                             onEvent: { event in
+                                                 switch event {
+                                                 case .textDelta(let t): await text.append(t)
+                                                 case .sources(let list): await sources.add(list)
+                                                 default: break
+                                                 }
+                                             })
+                }
+                group.addTask {
+                    try await Task.sleep(nanoseconds: 90_000_000_000)
+                    throw ResearchNetworkError.timeout
+                }
+                guard let first = try await group.next() else { throw ResearchNetworkError.timeout }
+                group.cancelAll()
+                return first
+            }
             let cost = result.model.accessMode == .api
                 ? CostManager().estimateCost(model: result.model, inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens) : nil
             await tally.add(tokens: result.usage.inputTokens + result.usage.outputTokens, cost: cost)

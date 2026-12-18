@@ -44,6 +44,20 @@ final class ScriptedSearchProvider: WebSearchProvider, @unchecked Sendable {
     func search(_ query: String, language: String?, page: Int) async throws -> [SearchHit] { try handler(query) }
 }
 
+/// A search source that answers only after a long time (like a slow AI web search or a hanging API).
+final class SlowSearchProvider: WebSearchProvider, @unchecked Sendable {
+    let id: String
+    let displayName: String
+    let maxPage = 0
+    let role = SearchProviderRole.web
+    let seconds: Double
+    init(id: String, seconds: Double) { self.id = id; self.displayName = id; self.seconds = seconds }
+    func search(_ query: String, language: String?, page: Int) async throws -> [SearchHit] {
+        try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        return []
+    }
+}
+
 struct ScriptedLLM: ResearchLLM {
     let reply: String
     func complete(system: String, user: String, maxOutputTokens: Int) async throws -> ResearchLLMReply {
@@ -252,6 +266,25 @@ final class ResearchTests: XCTestCase {
         XCTAssertFalse(p.sources.isEmpty)
         XCTAssertEqual(p.providerStatus?.first { $0.id == "searxng" }?.state, .timeout)
         XCTAssertEqual(p.providerStatus?.first { $0.id == "wikipedia" }?.state, .ok)
+    }
+
+    /// Regression (screenshot "50 discovered, 0 fetched, 0 workers"): pages found by a fast source are read while a
+    /// slow source still searches, and the watchdog ends a hanging search instead of waiting for minutes.
+    func testPagesAreFetchedWhileASlowSearchHangs() async {
+        let hanging = SlowSearchProvider(id: "model-openai", seconds: 600)
+        let wiki = ScriptedSearchProvider(id: "wikipedia", role: .reference) { _ in Self.hits(6) }
+        var config = ResearchConfiguration(mode: .quick, limits: ResearchLimits(maxPages: 10, maxSeconds: 120), languages: ["de"], minHostInterval: 0)
+        config.stallSeconds = 4
+        let engine = ResearchEngine(question: "Kölner Dom Höhe", providers: [wiki, hanging], fetcher: Self.dom(), llm: nil,
+                                    config: config, onProgress: { _ in })
+        let started = Date()
+        let p = await engine.run().progress
+        let seconds = Date().timeIntervalSince(started)
+        print("LIVE-RESEARCH regression=stall seconds=\(Int(seconds)) discovered=\(p.discovered) fetched=\(p.fetched) sources=\(p.sources.count) phase=\(p.phase.rawValue)")
+        XCTAssertLessThan(seconds, 60, "a hanging search must not block the research")
+        XCTAssertGreaterThan(p.fetched, 0, "found pages must be fetched")
+        XCTAssertFalse(p.sources.isEmpty)
+        XCTAssertNotEqual(p.phase, .failed)
     }
 
     func testEmptyResultsTriggerAlternativeQueries() async {

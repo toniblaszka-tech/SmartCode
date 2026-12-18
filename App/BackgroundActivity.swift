@@ -60,7 +60,15 @@ final class BackgroundTaskManager {
         var reconnects = 0
         var serverJobID: String?
         var reason: String?
+        /// Last real event of the work (stream event, research progress) – a running timer is no evidence.
+        var clock: ActivityClock?
         var elapsed: TimeInterval { (endedAt ?? Date()).timeIntervalSince(startedAt) }
+        var lastActivity: Date { clock?.last ?? startedAt }
+        static func == (a: Job, b: Job) -> Bool {
+            a.id == b.id && a.state == b.state && a.characters == b.characters && a.discovered == b.discovered
+                && a.fetched == b.fetched && a.reconnects == b.reconnects && a.endedAt == b.endedAt && a.serverJobID == b.serverJobID
+                && a.detail == b.detail && a.reason == b.reason && a.title == b.title
+        }
     }
 
     /// Running and recently finished jobs (diagnostics).
@@ -77,9 +85,11 @@ final class BackgroundTaskManager {
     // MARK: Lifecycle of one job
 
     /// Starts protecting one piece of work. Call `end` with the real outcome when it finishes.
-    func begin(_ id: UUID, title: String, threadID: UUID? = nil, kind: Kind = .answer) {
+    func begin(_ id: UUID, title: String, threadID: UUID? = nil, kind: Kind = .answer, clock: ActivityClock? = nil) {
         if let i = jobs.firstIndex(where: { $0.id == id }) { jobs.remove(at: i) }
-        jobs.insert(Job(id: id, threadID: threadID, title: title, kind: kind, state: .processing, startedAt: Date()), at: 0)
+        var job = Job(id: id, threadID: threadID, title: title, kind: kind, state: .processing, startedAt: Date())
+        job.clock = clock
+        jobs.insert(job, at: 0)
         if jobs.count > 40 { jobs.removeLast(jobs.count - 40) }
         startBackgroundTaskIfNeeded()
         if #available(iOS 26.0, *) { startContinuedTaskIfPossible(title: title) }
@@ -202,8 +212,7 @@ final class BackgroundTaskManager {
             }
         }
         refreshContinued()
-        // iOS ends continued tasks whose progress stops. Research and reasoning can run for minutes without new
-        // text, so progress is reported continuously while work is really running.
+        // Checks every 1.5 s whether real events arrived (see refreshContinued) and updates the system UI.
         heartbeat?.cancel()
         heartbeat = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -217,19 +226,26 @@ final class BackgroundTaskManager {
     @available(iOS 26.0, *)
     private func refreshContinued() {
         guard let task = continuedTask as? BGContinuedProcessingTask, let job = activeJobs.first else { return }
-        // Approach 95 %: research by pages read, answers by text received, plus elapsed time; always moves forward.
-        let byText = 1 - exp(-Double(job.characters) / 4_000)
-        let byPages = job.discovered > 0 ? Double(job.fetched) / Double(max(job.discovered, 20)) : 0
-        let byTime = 1 - exp(-job.elapsed / 240)
-        let target = Int64(950 * max(byText, byPages * 0.9, byTime * 0.8))
-        continuedUnits = min(950, max(continuedUnits + 1, target))
-        task.progress.completedUnitCount = continuedUnits
+        // Progress only moves with real events (text, search/reading progress, provider status such as
+        // "searching the web"). Without any for 20 s it stands still – then iOS may end the task, which is
+        // shown as interrupted and continued when SmartCode is open, never faked by a timer.
+        let idle = Date().timeIntervalSince(job.lastActivity)
+        if idle < 20 {
+            let byText = 1 - exp(-Double(job.characters) / 4_000)
+            let byPages = job.discovered > 0 ? Double(job.fetched) / Double(max(job.discovered, 20)) : 0
+            let target = Int64(950 * max(byText, byPages * 0.9))
+            continuedUnits = min(950, max(continuedUnits + 1, target))
+            task.progress.completedUnitCount = continuedUnits
+        }
         var subtitle = job.state.title
         if job.state == .researching, job.discovered > 0 {
             subtitle += " · " + String(localized: "\(job.fetched) of \(job.discovered) pages")
         }
-        let minutes = Int(job.elapsed) / 60, seconds = Int(job.elapsed) % 60
-        subtitle += String(format: " · %d:%02d", minutes, seconds)
+        if idle >= 10 {
+            subtitle += " · " + String(localized: "last activity \(Int(idle)) s ago")
+        } else if job.characters > 0 {
+            subtitle += " · " + String(localized: "\(job.characters) characters")
+        }
         if activeJobs.count > 1 { subtitle += " · " + String(localized: "\(activeJobs.count) tasks") }
         task.updateTitle(job.title, subtitle: subtitle)
     }
@@ -344,4 +360,12 @@ enum MarkdownPlain {
         for token in ["**", "__", "`", "#", "> "] { t = t.replacingOccurrences(of: token, with: "") }
         return t.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+}
+
+/// Time of the last real event (stream event, research progress) of a running task. Thread-safe.
+final class ActivityClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var date = Date()
+    var last: Date { lock.lock(); defer { lock.unlock() }; return date }
+    func touch() { lock.lock(); date = Date(); lock.unlock() }
 }

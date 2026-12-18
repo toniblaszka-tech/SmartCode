@@ -81,6 +81,13 @@ struct SettingsData: Codable, Equatable {
     var researchArchives: Bool? = nil
     /// The AI provider's own web search as a source. nil = on.
     var researchModelSearch: Bool? = nil
+    /// Normal chat: the model may use its provider's native web search tool on its own (as before DeepSearch 2.0
+    /// for Deep Research). nil = on for plan/subscription access.
+    var autoWebSearch: Bool? = nil
+    /// Explicit consent that automatic web searches with an API key are billed per search by the provider. nil = off.
+    var autoWebSearchAPI: Bool? = nil
+    /// Run SmartCode's own multi-step research engine in addition to the model's web search (experimental). nil = off.
+    var researchEngineSupplement: Bool? = nil
     var researchUseServer: Bool? = nil
     var researchFollowLinks: Bool? = nil
     var researchMaxMinutes: Int? = nil

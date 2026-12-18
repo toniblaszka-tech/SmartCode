@@ -376,6 +376,22 @@ final class ChatViewModel {
 
     /// Set by `stop()`: a cancellation the user asked for (otherwise iOS or the network ended the stream).
     private var userStopped = false
+    /// Set when a stream was found dead after the app returned from the background (see `checkStalled`).
+    private var interruptedBySystem = false
+    /// Time of the last real event of the running work (stream event or research progress), not a timer.
+    let activityClock = ActivityClock()
+
+    /// After returning from the background: a running answer that has received no real event for two minutes
+    /// lost its connection while the app was suspended. It is ended as an interruption and continued
+    /// (server-side jobs reconnect to the same job, without a second request), instead of showing "AI is working" forever.
+    func checkStalled(backgroundSince: Date) {
+        guard isGenerating else { return }
+        let last = activityClock.last
+        guard Date().timeIntervalSince(last) > 120, last < Date().addingTimeInterval(-15) else { return }
+        interruptedBySystem = true
+        logActivity(.update, String(localized: "No response for \(Int(Date().timeIntervalSince(last))) s after returning – reconnecting"))
+        generationTask?.cancel()
+    }
     /// Outcome reported to the BackgroundTaskManager when the current work ends.
     private var currentOutcome: BackgroundTaskManager.State = .completed
 
@@ -542,9 +558,12 @@ final class ChatViewModel {
         resetActivity()
         let workID = UUID()
         userStopped = false
+        interruptedBySystem = false
+        activityClock.touch()
         currentOutcome = .completed
         BackgroundTaskManager.shared.begin(workID, title: thread.displayTitle, threadID: thread.id,
-                                           kind: selection == .deepResearch ? .research : [.agent, .multiAgent, .work].contains(selection) ? .agents : .answer)
+                                           kind: selection == .deepResearch ? .research : [.agent, .multiAgent, .work].contains(selection) ? .agents : .answer,
+                                           clock: activityClock)
         generationTask = Task { [weak self] in
             guard let self else { return }
             defer {
@@ -790,18 +809,27 @@ final class ChatViewModel {
                         return
                     }
                 case .stopped:
+                    reply.activity = activity
+                    if interruptedBySystem {
+                        markFailed(reply, error: AIProviderError.network(String(localized: "The connection was lost while SmartCode was in the background")))
+                        return
+                    }
                     reply.isComplete = true
                     reply.errorMessage = String(localized: "Stopped")
-                    reply.activity = activity
                     try? context.save()
                     return
                 }
             }
             statusText = nativeSearch ? String(localized: "Searching the web…") : String(localized: "Writing the answer")
         }
+        // Normal chat: the model gets its provider's native web search tool and decides itself when to use it
+        // (tool choice "auto"). Separate from DeepSearch – no engine, no workers.
+        let autoSearch = !deep && !continuing && autoWebSearchAllowed(for: model)
+        if autoSearch { providerWebSearch = true }
         let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
         var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
+        if autoSearch { prompt += "\n\n" + ResearchPrompts.autoWebSearchInstructions }
         if deep {
             if providerWebSearch {
                 // Original Deep Research instruction (unchanged since before DeepSearch 2.0).
@@ -861,7 +889,9 @@ final class ChatViewModel {
                 round += 1
                 let turn = TurnCollector()
                 request.messages = history + extra
-                let result = try await app.engine.execute(request, decision: turnDecision, limits: app.settings.data.costLimits,
+                let result: SmartEngine.ExecutionResult
+                do {
+                result = try await app.engine.execute(request, decision: turnDecision, limits: app.settings.data.costLimits,
                                                       projectID: thread.projectID,
                                                       kind: kind,
                                                       onModel: { m in await MainActor.run { [weak self] in
@@ -870,7 +900,8 @@ final class ChatViewModel {
                                                           reply.providerRaw = m.provider.rawValue
                                                           if background { reply.backgroundModelID = m.id }
                                                       } },
-                                                      onEvent: { event in
+                                                      onEvent: { [activityClock] event in
+                                                          activityClock.touch()
                                                           switch event {
                                                           case .textDelta(let t):
                                                               let first = await buffer.isEmpty
@@ -912,6 +943,22 @@ final class ChatViewModel {
                                                               break
                                                           }
                                                       })
+                } catch {
+                    // The provider rejected its web search tool (e.g. not enabled for the account): answer without it
+                    // and say so – never pretend a search happened.
+                    if autoSearch, request.webSearch, round == 1, await buffer.isEmpty, Self.rejectsTool(error) {
+                        request.webSearch = false
+                        providerWebSearch = false
+                        report.webSearch = false
+                        reply.sendReport = report
+                        let reason = String(localized: "Web search is not available for this model: \(error.localizedDescription)")
+                        notice = reason
+                        logActivity(.update, reason)
+                        round = 0
+                        continue
+                    }
+                    throw error
+                }
                 // Keep the same model for the rest of this answer (tool turns must not switch provider).
                 request.model = result.model
                 finalModel = result.model
@@ -982,7 +1029,9 @@ final class ChatViewModel {
             reply.text = partial
             logActivity(.update, error.localizedDescription)
             reply.activity = activity
-            if case AIProviderError.cancelled = error, userStopped || Task.isCancelled {
+            if interruptedBySystem && !userStopped {
+                markFailed(reply, error: AIProviderError.network(String(localized: "The connection was lost while SmartCode was in the background")))
+            } else if case AIProviderError.cancelled = error, userStopped || Task.isCancelled {
                 reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
                 currentOutcome = .cancelled
@@ -1030,7 +1079,8 @@ final class ChatViewModel {
         }
         do {
             _ = try await app.engine.execute(request, decision: nil, limits: app.settings.data.costLimits, projectID: thread.projectID,
-                                             kind: .chat, onEvent: { event in
+                                             kind: .chat, onEvent: { [activityClock] event in
+                                                 activityClock.touch()
                                                  switch event {
                                                  case .textDelta(let t):
                                                      await buffer.append(t)
@@ -1102,8 +1152,31 @@ final class ChatViewModel {
     /// The own research engine only runs where it adds something to the native web search: when no model with
     /// web search is connected, or when the user explicitly chose DeepSearch/Ultra and configured extra sources
     /// (a search API key or a Worker Server).
+    /// Whether the normal chat may offer the model its provider's native web search.
+    /// API keys need explicit consent (each search is billed); Perplexity searches anyway.
+    private func autoWebSearchAllowed(for model: AIModel) -> Bool {
+        let s = app.settings.data
+        guard s.autoWebSearch ?? true, model.capabilities.contains(.webSearch), model.provider != .perplexity else { return false }
+        return model.accessMode == .subscription || (s.autoWebSearchAPI ?? false)
+    }
+
+    /// A request the provider refused because of a tool (HTTP 400/422 or "unsupported"), not a network problem.
+    static func rejectsTool(_ error: Error) -> Bool {
+        guard let e = error as? AIProviderError else { return false }
+        switch e {
+        case .http(let status, _): return status == 400 || status == 422
+        case .unsupported, .invalidResponse: return true
+        case .server(let message), .modelUnavailable(let message):
+            let m = message.lowercased()
+            return m.contains("web_search") || m.contains("web search") || m.contains("tool")
+        default: return false
+        }
+    }
+
     private func researchEngineAddsValue() -> Bool {
         let s = app.settings.data
+        // The original Deep Research (the model's own web search) is the default; the engine only on request.
+        guard s.researchEngineSupplement ?? false else { return false }
         let explicit = s.researchMode == .deep || s.researchMode == .ultra
         let hasAPI = s.researchProvider != nil && ((s.researchPaidSearchApproved ?? false) || s.researchProvider == SearchProviderKind.searxng.rawValue)
         let hasServer = (s.researchUseServer ?? true) && app.worker.supportsResearch
@@ -1167,6 +1240,10 @@ final class ChatViewModel {
             limits.maxPages = min(limits.maxPages, 1_000)
             note = String(localized: "Ultra DeepSearch with more than 1,000 pages runs on a Worker Server. Without one, this research is limited to 1,000 pages on the iPhone.")
         }
+        if !useServer && settings.researchMaxMinutes == nil {
+            // On the iPhone a quick result with a few good sources beats a 20-minute run: at most 5 minutes.
+            limits.maxSeconds = min(limits.maxSeconds, 300)
+        }
         if supplement && !useServer {
             // Supplement only: the answer must not wait long for it.
             limits.maxSeconds = min(limits.maxSeconds, 240)
@@ -1200,7 +1277,8 @@ final class ChatViewModel {
             embedder: embedder.isAvailable ? embedder : nil, cache: DiskResearchCache.shared,
             remote: useServer ? WorkerResearchCrawler(client: app.worker) : nil, control: control, config: config,
             onDiagnostics: { d in Task { @MainActor in ResearchDiagnosticsStore.shared.update(d) } },
-            onProgress: { [weak self, weak reply] p in
+            onProgress: { [weak self, weak reply, activityClock] p in
+                activityClock.touch()
                 Task { @MainActor in
                     let extraTokens = await tally.tokens, extraCost = await tally.costUSD
                     guard let self, !self.researchFinished, let reply, reply.isAlive else { return }
@@ -1272,6 +1350,13 @@ final class ChatViewModel {
             // Connection lost or app suspended: resume automatically when possible (not a failure).
             reply.interruptedAt = Date()
             reply.errorMessage = nil
+            if var r = reply.research, r.isRunning {
+                // No timer for work that is not running.
+                r.phase = .paused
+                r.finishedAt = Date()
+                r.log(.manager, String(localized: "Interrupted – continues when SmartCode is open"))
+                reply.researchRaw = r.encoded()
+            }
             if UIApplication.shared.applicationState == .active {
                 Task { [weak self] in
                     try? await Task.sleep(nanoseconds: 1_200_000_000)

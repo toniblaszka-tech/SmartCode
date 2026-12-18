@@ -21,6 +21,8 @@ public struct ResearchConfiguration: Sendable {
     /// Limits the user set explicitly (kept when the depth changes).
     public var userLimits: Bool
     public var topics: ResearchTopics
+    /// Watchdog: searches stop after this long without a new URL or page read.
+    public var stallSeconds: TimeInterval = 75
 
     public init(mode: ResearchMode, limits: ResearchLimits, languages: [String], followLinks: Bool = true,
                 maxConcurrentFetches: Int = 6, minHostInterval: Double = 1.0, now: Date = Date(),
@@ -193,6 +195,11 @@ public actor ResearchEngine {
     var hostCount: [String: Int] = [:]
     var concurrency: Int
     var active = 0
+    /// Search stage still running (fetch workers wait for more URLs instead of finishing).
+    var searching = false
+    var stopSearching = false
+    var lastProgressAt = Date()
+    var watchdogReason: String?
     var lastEmit = Date.distantPast
     var fetchLog: [(at: Date, ok: Bool, seconds: Double)] = []
     var tokensUsed = 0
@@ -398,13 +405,22 @@ public actor ResearchEngine {
         while round < rounds {
             round += 1
             if await control.isCancelled || Date() > deadline { break }
-            await search(queries, round: round)
             let maxPages = config.limits.maxPages
             let target = round >= rounds ? maxPages : max(min(maxPages, 10), maxPages * round / rounds)
-            progress.phase = .fetching
-            progress.activeAgents = [.crawler, .analysis, .sourceReview]
-            emit(force: true)
-            await crawl(until: target)
+            // Search and fetch run in parallel: pages found by the first searches are read while others still run.
+            searching = true
+            stopSearching = false
+            lastProgressAt = Date()
+            await withTaskGroup(of: Bool.self) { group in
+                group.addTask { await self.search(queries, round: round); await self.searchFinished(); return false }
+                group.addTask { await self.crawl(until: target); return true }
+                group.addTask { await self.watchdog(); return false }
+                // When reading is finished (page target, time limit, or nothing left after the watchdog ended the
+                // searches), a still hanging search request is cancelled instead of being waited for.
+                for await crawlFinished in group where crawlFinished { group.cancelAll() }
+            }
+            searching = false
+            if let reason = watchdogReason { progress.log(.manager, reason); diag.add(error: reason); watchdogReason = nil }
             if await control.isCancelled { return }
             if progress.fetched >= config.limits.maxPages { progress.stopReason = String(localized: "Page limit reached"); break }
             if Date() > deadline { progress.stopReason = String(localized: "Time limit reached"); break }
@@ -439,6 +455,34 @@ public actor ResearchEngine {
 
     /// Providers for a round: web APIs and Wikipedia always; scholarly/archive sources when the topic needs them
     /// or from round 2; the AI provider's web search when no web API exists or the others found too little.
+    func searchFinished() {
+        searching = false
+        progress.phase = .fetching
+        progress.activeAgents = [.crawler, .analysis, .sourceReview]
+        emit(force: true)
+    }
+
+    /// Watchdog: ends the search stage when nothing new was found or read for `stallSeconds`
+    /// (hanging provider, slow model search), so the pages already found are processed and an answer is written.
+    func watchdog() async {
+        while searching || active > 0 {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if await control.isCancelled { return }
+            if await control.isPaused { lastProgressAt = Date(); continue }
+            let idle = Date().timeIntervalSince(lastProgressAt)
+            if searching && idle > config.stallSeconds {
+                stopSearching = true
+                watchdogReason = String(localized: "Watchdog: no new results for \(Int(idle)) s – searches stopped, continuing with \(progress.discovered) pages found")
+                searching = false
+            }
+            if !searching && active == 0 && frontier.isEmpty { return }
+            if Date() > deadline { return }
+        }
+    }
+
+    /// Searches stop at the time limit or when the watchdog ended them.
+    func searchMayContinue() -> Bool { !stopSearching && Date() < deadline }
+
     func sources(_ roles: Set<SearchProviderRole>) -> [WebSearchProvider] {
         providers.filter { roles.contains($0.role) && providerStatus[$0.id]?.state != .invalidKey && (rateLimitedUntil[$0.id] ?? .distantPast) < Date() }
     }
@@ -478,7 +522,7 @@ public actor ResearchEngine {
         // Query expansion: alternative wording, synonyms, spellings, other languages, broader/narrower terms.
         var attempt = 0
         while newURLs < minNew && attempt < 2 {
-            if await control.isCancelled || Date() > deadline { break }
+            if await control.isCancelled || !searchMayContinue() { break }
             attempt += 1
             let alternatives = await alternativeQueries(for: fresh, attempt: attempt)
             if alternatives.isEmpty { continue }
@@ -517,6 +561,7 @@ public actor ResearchEngine {
                         let pageCount = provider.role == .modelFallback ? 1 : max(1, min(pages, provider.maxPage + 1))
                         for page in 0..<pageCount {
                             if await self.control.isCancelled { break outer }
+                            if !(await self.searchMayContinue()) { break outer }
                             await self.control.waitIfPaused()
                             let started = Date()
                             do {
@@ -635,6 +680,7 @@ public actor ResearchEngine {
             guard !Self.isBinary(url) else { diag.add(filter: .init(url: url.absoluteString, reason: String(localized: "file type (image, video, archive)"))); continue }
             guard seen.insert(key).inserted else { continue }
             progress.discovered += 1
+            lastProgressAt = Date()
             added += 1
             diag.add(found: url.absoluteString)
             let terms = TextAnalysis.tokens(hit.title + " " + hit.snippet)
@@ -715,7 +761,7 @@ public actor ResearchEngine {
             }
             if progress.fetched + active >= target { return }
             if index >= concurrency {
-                if frontier.isEmpty && active == 0 { return }
+                if frontier.isEmpty && active == 0 && !searching { return }
                 try? await Task.sleep(nanoseconds: 200_000_000)
                 continue
             }
@@ -733,7 +779,7 @@ public actor ResearchEngine {
             case .wait(let seconds):
                 try? await Task.sleep(nanoseconds: UInt64(min(1, max(0.05, seconds)) * 1_000_000_000))
             case .empty:
-                if active == 0 { return }
+                if active == 0 && !searching { return }
                 try? await Task.sleep(nanoseconds: 200_000_000)
             }
         }
@@ -782,6 +828,7 @@ public actor ResearchEngine {
         }
         record(ok: true, seconds: seconds)
         progress.fetched += 1
+        lastProgressAt = Date()
         await analyze(page, item: item)
         updateETA()
         emit()

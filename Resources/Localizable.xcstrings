@@ -13249,6 +13249,136 @@
           }
         }
       }
+    },
+    "Automatic web search in chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Websuche im Chat"
+          }
+        }
+      }
+    },
+    "Also with API keys (billed per search)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch mit API-Schlüsseln (pro Suche kostenpflichtig)"
+          }
+        }
+      }
+    },
+    "The AI decides by itself when a question needs the internet (news, current facts, history, documentation, products, science) and then uses the official web search of its provider (ChatGPT, Claude). Perplexity always searches. With an API key the provider bills each search separately, so that needs your consent here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI entscheidet selbst, wann eine Frage das Internet braucht (Nachrichten, aktuelle Fakten, Geschichte, Dokumentation, Produkte, Wissenschaft), und nutzt dann die offizielle Websuche ihres Anbieters (ChatGPT, Claude). Perplexity sucht immer. Mit einem API-Schlüssel berechnet der Anbieter jede Suche gesondert – dafür ist hier deine Zustimmung nötig."
+          }
+        }
+      }
+    },
+    "SmartCode research engine in addition (experimental)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Recherche-Engine zusätzlich (experimentell)"
+          }
+        }
+      }
+    },
+    "DeepSearch uses the web search of your AI model, as in the original version. The engine (search APIs, databases, page analysis) then only runs additionally when this is on, or on its own when no connected model can search the web.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch nutzt wie in der ursprünglichen Version die Websuche deines KI-Modells. Die Engine (Such-APIs, Datenbanken, Seitenanalyse) läuft nur zusätzlich, wenn dies eingeschaltet ist, oder allein, wenn kein verbundenes Modell im Web suchen kann."
+          }
+        }
+      }
+    },
+    "Web search is not available for this model: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websuche ist für dieses Modell nicht verfügbar: %@"
+          }
+        }
+      }
+    },
+    "Watchdog: no new results for %lld s – searches stopped, continuing with %lld pages found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchdog: seit %lld s keine neuen Ergebnisse – Suche beendet, weiter mit %lld gefundenen Seiten"
+          }
+        }
+      }
+    },
+    "Interrupted – continues when SmartCode is open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterbrochen – läuft weiter, sobald SmartCode geöffnet ist"
+          }
+        }
+      }
+    },
+    "No response for %lld s after returning – reconnecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach der Rückkehr seit %lld s keine Antwort – Verbindung wird neu aufgebaut"
+          }
+        }
+      }
+    },
+    "The connection was lost while SmartCode was in the background": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung ging verloren, während SmartCode im Hintergrund war"
+          }
+        }
+      }
+    },
+    "last activity %lld s ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "letzte Aktivität vor %lld s"
+          }
+        }
+      }
+    },
+    "Last real event": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes echtes Ereignis"
+          }
+        }
+      }
+    },
+    "%lld s ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vor %lld s"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

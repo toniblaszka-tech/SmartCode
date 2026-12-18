@@ -77,6 +77,52 @@ final class LiveResearchTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(good, 5, "at least five of six real research tasks must read pages and find sources")
     }
 
+    /// The user's own regression queries (fallback engine with the free sources only – no AI model in CI).
+    /// Records when the first page was read: reading must start while searches still run.
+    func testLiveUserRegressionQueries() async throws {
+        try XCTSkipUnless(live, "LIVE_RESEARCH not set")
+        let questions: [(String, String, [String])] = [
+            ("kowal-history", "Historische Informationen über die Stadt Kowal in Polen", ["pl", "de", "en"]),
+            ("polish-archives", "Öffentlich zugängliche historische Archive aus Polen", ["pl", "de", "en"]),
+            ("nvidia-news", "Aktuelle NVIDIA Nachrichten", ["en", "de"]),
+            ("swiftui-docs", "Aktuelle SwiftUI Dokumentation", ["en"]),
+            ("oled-science", "Wissenschaftliche Informationen zu OLED-Technologie", ["en", "de"]),
+        ]
+        final class FirstFetch: @unchecked Sendable {
+            let lock = NSLock(); var at: Date?; var searchesAtFirstFetch = 0
+            func note(_ p: ResearchProgress) { lock.withLock { if at == nil && p.fetched > 0 { at = Date(); searchesAtFirstFetch = p.queries } } }
+        }
+        let results = await withTaskGroup(of: (String, ResearchProgress, Double?, Int).self) { group -> [(String, ResearchProgress, Double?, Int)] in
+            for (name, question, langs) in questions {
+                group.addTask {
+                    var config = ResearchConfiguration(mode: .standard, limits: ResearchLimits(maxPages: 20, maxSeconds: 150), languages: langs,
+                                                       maxConcurrentFetches: 6, minHostInterval: 1)
+                    config.topics = ResearchPrompts.topics(for: question)
+                    let first = FirstFetch()
+                    let started = Date()
+                    let engine = ResearchEngine(question: question, providers: self.freeProviders(),
+                                                fetcher: HTTPPageFetcher(transport: self.transport()), llm: nil, config: config,
+                                                onProgress: { first.note($0) })
+                    let p = await engine.run().progress
+                    return (name, p, first.at.map { $0.timeIntervalSince(started) }, first.searchesAtFirstFetch)
+                }
+            }
+            var out: [(String, ResearchProgress, Double?, Int)] = []
+            for await r in group { out.append(r) }
+            return out
+        }
+        var good = 0
+        for (name, p, firstFetch, searchesThen) in results.sorted(by: { $0.0 < $1.0 }) {
+            let providers = (p.providerStatus ?? []).map { "\($0.name):\($0.state.rawValue)/\($0.hits)" }.joined(separator: ",")
+            print("LIVE-RESEARCH user=\(name) phase=\(p.phase.rawValue) searches=\(p.queries) discovered=\(p.discovered) fetched=\(p.fetched) analysed=\(p.analyzed) failed=\(p.failed) sources=\(p.sources.count) seconds=\(Int(p.elapsed)) firstFetch=\(firstFetch.map { String(format: "%.1f", $0) } ?? "-")s searchesAtFirstFetch=\(searchesThen) providers=[\(providers)] stop=\(p.stopReason ?? "-") failure=\(p.failure ?? "-")")
+            for q in (p.executedQueries ?? []).prefix(6) { print("LIVE-RESEARCH   query \(q)") }
+            for src in p.sources.prefix(4) { print("LIVE-RESEARCH   source \(src.url)") }
+            if p.fetched > 0 && !p.sources.isEmpty { good += 1 }
+            XCTAssertLessThan(p.elapsed, 200, "\(name): the research must end within its time limit")
+        }
+        XCTAssertGreaterThanOrEqual(good, 3, "at least three of five real research tasks must read pages and find sources")
+    }
+
     func testLiveFailuresAreClassifiedNotReportedAsEmpty() async throws {
         try XCTSkipUnless(live, "LIVE_RESEARCH not set")
         // Invalid key against the real Brave API.

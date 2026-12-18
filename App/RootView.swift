@@ -64,7 +64,9 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
+            if phase == .background { app.backgroundSince = Date() }
             if phase == .active {
+                app.checkStalledChats()
                 Task { await app.accounts.refreshStatuses() }
                 // Give the network a moment after waking up, then continue cut-off answers.
                 Task {

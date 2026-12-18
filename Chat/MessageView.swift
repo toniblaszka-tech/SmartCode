@@ -113,7 +113,7 @@ struct MessageView: View {
             let research = message.research
             if let research {
                 // DeepSearch: live progress while it runs, then a compact summary with details.
-                ResearchCard(progress: research, answerText: message.text, live: !message.isComplete)
+                ResearchCard(progress: research, answerText: message.text, live: !message.isComplete && isLast && isGenerating)
                     .transition(AnimationManager.appearTransition)
             }
             // While the answer is still empty, the chat's "AI is working…" row shows the status.

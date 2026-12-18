@@ -77,6 +77,29 @@ struct ResearchSettingsView: View {
             }
 
             SCSection {
+                Toggle(String(localized: "Automatic web search in chat"), isOn: Binding(
+                    get: { app.settings.data.autoWebSearch ?? true },
+                    set: { app.settings.data.autoWebSearch = $0 }))
+                    .accessibilityIdentifier("autoWebSearchToggle")
+                Toggle(String(localized: "Also with API keys (billed per search)"), isOn: Binding(
+                    get: { app.settings.data.autoWebSearchAPI ?? false },
+                    set: { app.settings.data.autoWebSearchAPI = $0 }))
+                    .disabled(!(app.settings.data.autoWebSearch ?? true))
+            } header: {
+                Text(String(localized: "Web search"))
+            } footer: {
+                Text(String(localized: "The AI decides by itself when a question needs the internet (news, current facts, history, documentation, products, science) and then uses the official web search of its provider (ChatGPT, Claude). Perplexity always searches. With an API key the provider bills each search separately, so that needs your consent here."))
+            }
+
+            SCSection {
+                Toggle(String(localized: "SmartCode research engine in addition (experimental)"), isOn: Binding(
+                    get: { app.settings.data.researchEngineSupplement ?? false },
+                    set: { app.settings.data.researchEngineSupplement = $0 }))
+            } footer: {
+                Text(String(localized: "DeepSearch uses the web search of your AI model, as in the original version. The engine (search APIs, databases, page analysis) then only runs additionally when this is on, or on its own when no connected model can search the web."))
+            }
+
+            SCSection {
                 Toggle(String(localized: "Wikipedia and OpenAlex (free)"), isOn: Binding(
                     get: { app.settings.data.researchPublicDatabases ?? true },
                     set: { app.settings.data.researchPublicDatabases = $0 }))

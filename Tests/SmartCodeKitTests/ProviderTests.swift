@@ -219,6 +219,27 @@ final class CompatibleProviderTests: XCTestCase {
         XCTAssertEqual(ctools?.first?["type"] as? String, "web_search_20250305")
     }
 
+    /// Normal chat with automatic web search: the native search tool goes out next to the connector functions,
+    /// and the model decides (no forced tool choice).
+    func testWebSearchToolIsSentTogetherWithFunctionTools() {
+        let fn = ToolDefinition(name: "github__search", description: "Search code", inputSchemaJSON: #"{"type":"object","properties":{}}"#)
+        var req = ChatRequest(model: .test("gpt-5", .openAI, .subscription), messages: [ChatMessage(role: .user, text: "News?")], tools: [fn], webSearch: true)
+        var body = OpenAIProvider.responsesBody(req)
+        var types = (body["tools"] as? [[String: Any]])?.compactMap { $0["type"] as? String } ?? []
+        XCTAssertEqual(Set(types), ["function", "web_search"])
+        XCTAssertNil(body["tool_choice"], "the model chooses its tools itself")
+        req.tools = []
+        req.background = true
+        body = OpenAIProvider.responsesBody(req)
+        types = (body["tools"] as? [[String: Any]])?.compactMap { $0["type"] as? String } ?? []
+        XCTAssertEqual(types, ["web_search"], "server-side jobs keep the web search")
+        XCTAssertEqual(body["background"] as? Bool, true)
+        let creq = ChatRequest(model: .test("claude-sonnet", .anthropic, .api), messages: [ChatMessage(role: .user, text: "x")], tools: [fn], webSearch: true)
+        let ctypes = (AnthropicProvider.messagesBody(creq)["tools"] as? [[String: Any]])?.compactMap { ($0["type"] as? String) ?? ($0["name"] as? String) } ?? []
+        XCTAssertTrue(ctypes.contains("web_search_20250305"))
+        XCTAssertEqual(ctypes.count, 2)
+    }
+
     func testGeminiAndOpenRouterProfiles() {
         XCTAssertEqual(CapabilityRegistry.shared.profile(for: .test("gemini-3-pro", .gemini, .api)).tier, .frontier)
         XCTAssertEqual(CapabilityRegistry.shared.profile(for: .test("anthropic/claude-haiku-5", .openrouter, .api)).tier, .fast)
