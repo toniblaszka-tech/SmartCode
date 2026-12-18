@@ -37,6 +37,7 @@ struct SettingsView: View {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
                     row(String(localized: "DeepSearch"), "globe.europe.africa", .blue) { ResearchSettingsView() }
                     row(String(localized: "Dynamic answers"), "chart.bar.xaxis", .blue) { DynamicUISettingsView() }
+                    row(String(localized: "3D Studio"), "cube.transparent", .indigo) { Studio3DSettingsView() }
                         .accessibilityIdentifier("connectorsLink")
                     row(String(localized: "Prompt Intelligence"), "sparkles", .purple) { PromptIntelligenceSettingsView() }
                         .accessibilityIdentifier("promptIntelligenceLink")

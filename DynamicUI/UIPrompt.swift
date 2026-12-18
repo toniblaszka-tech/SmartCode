@@ -35,5 +35,9 @@ extension DynamicUI {
     {"type":"form","fields":[{"id":"city","label":"City","kind":"text|number|choice|toggle|date","options":["…"]}],\
     "submitLabel":"Send","template":"Plan a trip to {city}"} (the user's answers are sent as a new message only when they tap submit)
     {"type":"code","language":"swift","title":"File.swift","code":"…"}
+    {"type":"scene3d",…} interactive 3D models and scenes – see the 3D section.
     """
+
+    /// Dynamic UI plus the 3D section (what the chat sends when Dynamic UI is on).
+    public static var instructionsWith3D: String { instructions + "\n\n" + Scene3DParser.instructions }
 }

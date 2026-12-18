@@ -88,6 +88,10 @@ struct SettingsData: Codable, Equatable {
     var autoWebSearchAPI: Bool? = nil
     /// Run SmartCode's own multi-step research engine in addition to the model's web search (experimental). nil = off.
     var researchEngineSupplement: Bool? = nil
+    /// 3D Studio: geometry detail (low/medium/high). nil = medium.
+    var scene3DQuality: String? = nil
+    /// External 3D services the user allowed to bill their own key (explicit consent per provider).
+    var scene3DPaidApproved: [String]? = nil
     var researchUseServer: Bool? = nil
     var researchFollowLinks: Bool? = nil
     var researchMaxMinutes: Int? = nil

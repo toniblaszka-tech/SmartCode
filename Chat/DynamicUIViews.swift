@@ -122,6 +122,8 @@ struct DynamicComponentView: View {
                 CodeBlockView(language: c.language, code: c.code)
             }
             .smoothAppear()
+        case .scene3d(let s):
+            Scene3DCardView(component: s, raw: raw).smoothAppear()
         default:
             ComponentCard(component: component, raw: raw)
         }
@@ -185,6 +187,7 @@ struct DynamicComponentBody: View {
         case .infoCard(let i): InfoCardComponentView(card: i)
         case .text(let md): MarkdownView(text: md)
         case .code(let c): CodeBlockView(language: c.language, code: c.code)
+        case .scene3d(let s): Scene3DStaticImage(block: s.block, raw: "")
         }
     }
 }

@@ -615,7 +615,9 @@ final class ChatViewModel {
         // Dynamic UI Engine: the model may answer with native charts, tables, maps … (smartui blocks).
         // Not for the small on-device model (limited context).
         if app.settings.data.dynamicUIEnabled ?? true, model?.provider != .apple {
-            parts.append(DynamicUI.instructions)
+            parts.append(DynamicUI.instructionsWith3D)
+            // The current state of this chat's 3D scenes (incl. Studio edits), so edits change only what was asked.
+            if let scenes = Scene3DStore.shared.context(for: Self.sceneIDs(in: thread)) { parts.append(scenes) }
         }
         if let pluginText = app.plugins.instructions(for: lastUser) { parts.append(pluginText) }
         let instructions = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1152,6 +1154,20 @@ final class ChatViewModel {
     /// The own research engine only runs where it adds something to the native web search: when no model with
     /// web search is connected, or when the user explicitly chose DeepSearch/Ultra and configured extra sources
     /// (a search API key or a Worker Server).
+    /// Ids of the 3D scenes created or edited in this chat (oldest first).
+    static func sceneIDs(in thread: ChatThread) -> [String] {
+        var ids: [String] = []
+        for m in thread.sortedMessages where m.role == .assistant && m.text.contains("scene3d") {
+            for case .ui(let raw) in MarkdownParser.blocks(m.text) {
+                for case .component(.scene3d(let c)) in UIParser.parse(raw) {
+                    ids.removeAll { $0 == c.block.id }
+                    ids.append(c.block.id)
+                }
+            }
+        }
+        return ids
+    }
+
     /// Whether the normal chat may offer the model its provider's native web search.
     /// API keys need explicit consent (each search is billed); Perplexity searches anyway.
     private func autoWebSearchAllowed(for model: AIModel) -> Bool {

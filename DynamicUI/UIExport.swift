@@ -33,7 +33,7 @@ public enum UIExport {
         case .checklist(let c): return Tabular(header: ["item", "done"], rows: c.items.map { [$0.text, $0.checked ? "yes" : "no"] })
         case .progress(let p): return Tabular(header: ["label", "percent"], rows: p.items.map { [$0.label, num(($0.fraction * 1000).rounded() / 10)] })
         case .infoCard(let i): return Tabular(header: ["field", "value"], rows: i.fields.map { [$0.label, $0.value] })
-        case .text, .calculator, .accordion, .form, .code: return nil
+        case .text, .calculator, .accordion, .form, .code, .scene3d: return nil
         }
     }
 

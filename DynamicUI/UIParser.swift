@@ -179,6 +179,9 @@ public enum UIParser {
         case "code", "codepreview", "snippet":
             guard let code = o.string("code"), !code.isEmpty else { throw fail(String(localized: "Code component without code")) }
             return .code(UICode(header: header, language: o.string("language") ?? o.string("lang"), code: String(code.prefix(200_000))))
+        case "scene3d", "3d", "model3d", "3dmodel", "scene", "3dscene":
+            do { return .scene3d(UIScene3D(header: header, block: try Scene3DParser.block(o.dict))) }
+            catch let e as Scene3DParser.ParseError { throw fail(e.message) }
         case "":
             throw fail(String(localized: "Component type missing"))
         default:

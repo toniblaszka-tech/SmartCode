@@ -67,6 +67,8 @@ struct RootView: View {
             if phase == .background { app.backgroundSince = Date() }
             if phase == .active {
                 app.checkStalledChats()
+                Scene3DJobs.shared.app = app
+                Scene3DJobs.shared.resumeAll()
                 Task { await app.accounts.refreshStatuses() }
                 // Give the network a moment after waking up, then continue cut-off answers.
                 Task {

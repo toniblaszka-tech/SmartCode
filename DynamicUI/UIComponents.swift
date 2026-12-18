@@ -14,7 +14,7 @@ public enum DynamicUI {
     /// Component type names accepted in `type` (aliases map to the same component).
     public static let typeNames: [String] = [
         "text", "table", "barChart", "lineChart", "pieChart", "statisticCard", "comparison", "timeline",
-        "map", "calculator", "sourceCard", "checklist", "accordion", "form", "progress", "infoCard", "code",
+        "map", "calculator", "sourceCard", "checklist", "accordion", "form", "progress", "infoCard", "code", "scene3d",
     ]
 }
 
@@ -270,6 +270,7 @@ public enum UIComponent: Sendable, Equatable {
     case progress(UIProgressList)
     case infoCard(UIInfoCard)
     case code(UICode)
+    case scene3d(UIScene3D)
 
     public var typeName: String {
         switch self {
@@ -290,6 +291,7 @@ public enum UIComponent: Sendable, Equatable {
         case .progress: return "progress"
         case .infoCard: return "infoCard"
         case .code: return "code"
+        case .scene3d: return "scene3d"
         }
     }
 
@@ -312,8 +314,15 @@ public enum UIComponent: Sendable, Equatable {
         case .progress(let c): return c.header
         case .infoCard(let c): return c.header
         case .code(let c): return c.header
+        case .scene3d(let c): return c.header
         }
     }
+}
+
+/// Interactive 3D model or scene (see `Scene3DParser`).
+public struct UIScene3D: Sendable, Equatable {
+    public var header: UIHeader
+    public var block: Scene3DBlock
 }
 
 /// One parsed element of a `smartui` block: a valid component or a readable fallback.

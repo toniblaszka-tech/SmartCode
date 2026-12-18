@@ -36,6 +36,7 @@ targets:
       - Connectors
       - DynamicUI
       - Research
+      - Scene3D
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.smartcode.kit
@@ -61,6 +62,7 @@ targets:
       - Tools
       - AppleIntegration
       - Integrations
+      - Studio3D
       - Resources
     dependencies:
       - target: SmartCodeKit

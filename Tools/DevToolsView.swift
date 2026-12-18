@@ -62,6 +62,20 @@ struct DevToolsView: View {
                 Text("Work offline – nothing is sent to an AI.")
             }
             SCSection {
+                NavigationLink { Studio3DLibraryView() } label: {
+                    HStack(spacing: DS.Spacing.m) {
+                        Image(systemName: "cube.transparent")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(theme.textSecondary)
+                            .frame(width: 26)
+                        Text(String(localized: "3D Studio")).font(DS.Typo.body)
+                    }
+                }
+                .accessibilityIdentifier("studio3DLink")
+            } footer: {
+                Text(String(localized: "Create, import, edit and export 3D models and animations."))
+            }
+            SCSection {
                 NavigationLink { ResearchDiagnosticsView() } label: {
                     HStack(spacing: DS.Spacing.m) {
                         Image(systemName: "stethoscope")
