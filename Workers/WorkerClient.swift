@@ -61,10 +61,12 @@ final class WorkerClient {
     private let store: CredentialStore
     private let session = URLSession(configuration: .ephemeral)
 
-    init(store: CredentialStore) { self.store = store }
+    private let defaults: UserDefaults
+
+    init(store: CredentialStore, defaults: UserDefaults = .standard) { self.store = store; self.defaults = defaults }
 
     var baseURL: URL? {
-        guard let raw = UserDefaults.standard.string(forKey: Self.urlDefaultsKey), let url = URL(string: raw) else { return nil }
+        guard let raw = defaults.string(forKey: Self.urlDefaultsKey), let url = URL(string: raw) else { return nil }
         return url
     }
 
@@ -79,7 +81,7 @@ final class WorkerClient {
         let allowed = scheme == "https"
         #endif
         guard allowed else { lastError = String(localized: "The Worker Server must use HTTPS."); return false }
-        UserDefaults.standard.set(parsed.absoluteString, forKey: Self.urlDefaultsKey)
+        defaults.set(parsed.absoluteString, forKey: Self.urlDefaultsKey)
         try? await store.writeString(token, for: Self.tokenKey)
         await checkHealth()
         if isConnected { await AuditLog.shared.record("worker.connected", parsed.host ?? "") }
@@ -88,7 +90,7 @@ final class WorkerClient {
 
     func disconnect() async throws {
         try await store.delete(Self.tokenKey)
-        UserDefaults.standard.removeObject(forKey: Self.urlDefaultsKey)
+        defaults.removeObject(forKey: Self.urlDefaultsKey)
         isConnected = false
         health = nil
     }

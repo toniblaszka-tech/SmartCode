@@ -112,6 +112,7 @@ struct AccountManagementView: View {
     @State private var exportURL: ExportFile?
     @State private var confirmSignOut = false
     @State private var showDelete = false
+    @State private var legacy: SyncService.ImportSummary?
 
     var body: some View {
         let sync = app.sync
@@ -166,13 +167,28 @@ struct AccountManagementView: View {
                     else { Text(sync.lastSync.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "—") }
                 }
                 Button(String(localized: "Sync now")) { Task { await sync.syncNow() } }.disabled(sync.isSyncing)
-                if let error = sync.lastError { Text(error).font(.footnote).foregroundStyle(.orange) }
+                if let problem = sync.lastSyncProblem ?? sync.lastError { Text(problem).font(.footnote).foregroundStyle(.orange) }
             } header: { Text("Sync") } footer: {
-                Text("Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now.")
+                Text("Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now. AI provider keys and sign-ins belong to this account but stay on this iPhone.")
+            }
+
+            if let legacy {
+                SCSection {
+                    Button { act { await app.host?.decideLegacyImport(takeOver: true) } } label: {
+                        Label(String(localized: "Take data from before signing in into this account"), systemImage: "tray.and.arrow.up")
+                    }
+                } footer: {
+                    Text(String(localized: "This iPhone still has \(legacy.chats) chats, \(legacy.projects) projects and \(legacy.other) other items from before you signed in. A backup is made first."))
+                }
             }
 
             SCSection {
                 NavigationLink { ChangePasswordView() } label: { Label(String(localized: "Change password"), systemImage: "key") }
+                NavigationLink { TwoFactorView() } label: {
+                    LabeledContent {
+                        Text(sync.profile?.twoFactor == true ? String(localized: "On") : String(localized: "Off"))
+                    } label: { Label(String(localized: "Two-factor authentication"), systemImage: "lock.shield") }
+                }
                 NavigationLink { DevicesView() } label: { Label(String(localized: "Devices & sessions"), systemImage: "laptopcomputer.and.iphone") }
                 Toggle(isOn: Binding(get: { app.settings.data.faceIDEnabled }, set: { app.settings.data.faceIDEnabled = $0 })) {
                     Label(String(localized: "Lock app with Face ID"), systemImage: "faceid")
@@ -186,14 +202,17 @@ struct AccountManagementView: View {
                 Button(String(localized: "Sign out"), role: .destructive) { confirmSignOut = true }
                 Button(String(localized: "Delete account"), role: .destructive) { showDelete = true }
             } footer: {
-                Text("Deleting your account removes it and all synced data from the server. Data on this iPhone stays.")
+                Text("Deleting your account removes it and all synced data from the server, and this account's data from this iPhone.")
             }
 
             if let message { SCSection { Text(message).font(.footnote).foregroundStyle(.red) } }
         }
         .disabled(working)
         .refreshable { await sync.refreshProfile() }
-        .task { await sync.refreshProfile() }
+        .task {
+            await sync.refreshProfile()
+            legacy = app.host?.legacySummary()
+        }
         .onChange(of: photo) { _, item in
             guard let item else { return }
             act {
@@ -208,8 +227,11 @@ struct AccountManagementView: View {
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: { Text("3–30 characters: letters, numbers, dot, underscore, hyphen.") }
         .confirmationDialog(String(localized: "Sign out of SmartCode?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(String(localized: "Sign out"), role: .destructive) { Task { await sync.signOut() } }
-        } message: { Text("Chats stay on this iPhone and on the server, but stop syncing.") }
+            Button(String(localized: "Sign out")) { act { try await sync.signOut() } }
+            Button(String(localized: "Sign out and remove data from this iPhone"), role: .destructive) { act { try await sync.signOut(removeLocalData: true) } }
+        } message: {
+            Text("Everything that is synced stays in your account. Another account that signs in here starts with its own data, keys and settings and never sees yours. If you also remove the data from this iPhone, AI provider keys and sign-ins, attachments and files over 3 MB are deleted, because they are not stored on the server.")
+        }
         .sheet(isPresented: $showDelete) { DeleteAccountView() }
         .sheet(item: $exportURL) { f in ActivityShareSheet(items: [f.url]) }
     }

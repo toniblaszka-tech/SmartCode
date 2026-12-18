@@ -59,6 +59,10 @@ struct RootView: View {
             set: { _ in })) {
             WelcomeView()
         }
+        .sheet(item: Binding(get: { app.sync.isSignedIn && !SmartCodeApp.isUITestingShared ? app.sync.pendingImport : nil },
+                             set: { _ in })) { summary in
+            ImportDecisionView(summary: summary)
+        }
         // Native "tap outside to close the keyboard" for the whole window (observes taps only).
         .background(KeyboardDismissInstaller().frame(width: 0, height: 0))
         .onChange(of: IntentInbox.shared.pending, initial: true) { _, action in

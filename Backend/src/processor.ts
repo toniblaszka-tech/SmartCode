@@ -130,11 +130,14 @@ export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
         await emit(id, "blender", { phase: "queued", detail: "Waiting for a free Blender slot" });
         await blenderSlots.acquire();
         let r;
+        // Phase events are stored one after another and all of them before the job is reported finished
+        // (otherwise "completed" could overtake the last phases).
+        let events: Promise<unknown> = Promise.resolve();
         try {
           // Progress comes only from Blender's own phase events (no timers).
           let lastProgress = 0;
           r = await deps.blender.runner.run(id, payload, controller.signal, (e) => {
-            void emit(id, "blender", e);
+            events = events.then(() => emit(id, "blender", e)).catch(() => undefined);
             if (typeof e.progress === "number" && e.progress - lastProgress >= 0.01) {
               lastProgress = e.progress;
               void deps.store.update(id, { progress: Math.min(0.99, e.progress) });
@@ -142,6 +145,7 @@ export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
           }, (line) => { pending.push(line); void flushLogs(); });
         } finally {
           blenderSlots.release();
+          await events;
         }
         await flushLogs(true);
         const { log, ...summary } = r;

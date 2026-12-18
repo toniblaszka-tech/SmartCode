@@ -7,6 +7,7 @@ import { CaptureMailer } from "../src/mailer.js";
 import { PgJobStore } from "../src/store.js";
 import { buildServer } from "../src/server.js";
 import { sha256Hex } from "../src/security.js";
+import { hotp, totpCounter, base32Decode } from "../src/totp.js";
 
 describe("password hashing and rules", () => {
   it("verifies the right password only", async () => {
@@ -32,7 +33,7 @@ const PW = "Sicher-Passwort-7";
 describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)", () => {
   async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean; googleClaims?: () => Record<string, unknown> } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
@@ -278,6 +279,14 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     expect(changes.threads.map((x: any) => x.title)).toEqual(["Hallo"]);
     expect(changes.messages.map((m: any) => m.text)).toEqual(["Hi from phone"]);
 
+    // A NUL character (PostgreSQL cannot store it) must not block the sync.
+    const nulMsg = randomUUID();
+    expect((await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(phone), payload: {
+      messages: [{ id: nulMsg, threadId, role: "assistant", text: "a\u0000b", modelName: null, provider: null, createdAt: t0, updatedAt: t0, deleted: false }],
+    } })).statusCode).toBe(200);
+    const withNul = (await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(pc) })).json();
+    expect(withNul.messages.find((m: any) => m.id === nulMsg).text).toBe("ab");
+
     const later = new Date(Date.now() + 1000).toISOString();
     await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(pc), payload: {
       threads: [{ id: threadId, title: "Renamed on PC", pinned: true, archived: false, selection: "auto", createdAt: t0, updatedAt: later, deleted: false }] } });
@@ -413,9 +422,59 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     await t.close();
   });
 
+  it("two-factor authentication: setup, sign-in with code, recovery code, replay protection, switching off", async () => {
+    const t = await setup();
+    const reg = await t.register("tfa@example.com", "tfauser");
+    await t.verify(reg.token, "tfa@example.com");
+    const h = t.auth(reg.token);
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/2fa/setup", headers: h, payload: { password: "falsch-falsch-1" } })).statusCode).toBe(403);
+    const setup1 = (await t.app.inject({ method: "POST", url: "/v1/me/2fa/setup", headers: h, payload: { password: PW } })).json();
+    expect(setup1.otpauthUrl).toContain("otpauth://totp/SmartCode");
+    const secret = base32Decode(setup1.secret);
+    const codeAt = (offset = 0) => hotp(secret, totpCounter() + offset);
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/2fa/enable", headers: h, payload: { code: "000000" } })).statusCode).toBe(400);
+    const enabled = (await t.app.inject({ method: "POST", url: "/v1/me/2fa/enable", headers: h, payload: { code: codeAt() } })).json();
+    expect(enabled.recoveryCodes).toHaveLength(10);
+    expect(t.lastMail("security", "tfa@example.com")?.subject).toContain("Zwei-Faktor");
+    expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: h })).json()).toMatchObject({ twoFactor: true, recoveryCodesLeft: 10 });
+    // Secret is stored encrypted
+    const raw = (await t.pool.query("SELECT totp_secret FROM users WHERE email = 'tfa@example.com'")).rows[0].totp_secret as string;
+    expect(raw.startsWith("v1.")).toBe(true);
+    expect(raw).not.toContain(setup1.secret);
+
+    // Password alone is not enough
+    const login = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "tfa@example.com", password: PW, deviceName: "PC" } })).json();
+    expect(login).toMatchObject({ twoFactorRequired: true });
+    expect(login.token).toBeUndefined();
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login.challenge, code: "123456" } })).statusCode).toBe(400);
+    // The code that was already used for enabling cannot be replayed; the next one works
+    const replay = await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login.challenge, code: codeAt() } });
+    expect(replay.statusCode).toBe(400);
+    const ok = await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login.challenge, code: codeAt(1) } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().token.startsWith("scs_")).toBe(true);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login.challenge, code: codeAt(1) } })).statusCode).toBe(401);
+
+    // Recovery code: once only
+    const login2 = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "tfa@example.com", password: PW } })).json();
+    const rc = enabled.recoveryCodes[0].toUpperCase();
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login2.challenge, recoveryCode: rc } })).statusCode).toBe(200);
+    const login3 = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "tfa@example.com", password: PW } })).json();
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login3.challenge, recoveryCode: rc } })).statusCode).toBe(400);
+    // Five wrong tries end the challenge
+    for (let i = 0; i < 4; i++) await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login3.challenge, code: "111111" } });
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/2fa", payload: { challenge: login3.challenge, code: codeAt() } })).statusCode).toBe(401);
+
+    // Switching off needs password and a code
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/2fa/disable", headers: h, payload: { password: PW, code: "000000" } })).statusCode).toBe(400);
+    expect((await t.app.inject({ method: "POST", url: "/v1/me/2fa/disable", headers: h, payload: { password: PW, recoveryCode: enabled.recoveryCodes[1] } })).statusCode).toBe(200);
+    expect((await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "tfa@example.com", password: PW } })).json().token).toBeTruthy();
+    await t.close();
+  });
+
   it("upgrades a database from before Phase 3 without losing accounts", async () => {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query(`CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     await pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2)", ["old@example.com", await hashPassword(PW)]);
     const accounts = new PgAccountStore(pool);

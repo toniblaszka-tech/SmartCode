@@ -9,6 +9,8 @@ import type { Mailer, MailMessage } from "./mailer.js";
 import * as mails from "./emailTemplates.js";
 import { authPage, resetForm, verifyForm } from "./authPages.js";
 import { registerGoogleRoutes, type GoogleConfig } from "./googleAuth.js";
+import { SecretBox, newTotpSecret, otpauthUrl, recoveryCodes, verifyTotp, base32Decode } from "./totp.js";
+import { randomBytes } from "node:crypto";
 
 export type RegistrationMode = "open" | "first-user-only" | "closed";
 
@@ -32,6 +34,8 @@ export interface AccountRouteDeps {
   fetch?: typeof fetch;
   /** Cloud storage per account for synced documents and files. */
   quotaBytes?: number;
+  /** Encrypts two-factor secrets at rest. */
+  secretBox?: SecretBox;
 }
 
 const VERIFY_MINUTES = 60 * 24;
@@ -142,7 +146,7 @@ export async function sessionUser(req: FastifyRequest, accounts: AccountStore): 
 
 export function profileOf(u: User) {
   return { id: u.id, email: u.email, username: u.username, emailVerified: u.emailVerified, createdAt: u.createdAt,
-    locale: u.locale, avatarUpdatedAt: u.avatarUpdatedAt };
+    locale: u.locale, avatarUpdatedAt: u.avatarUpdatedAt, twoFactor: u.twoFactor ?? false };
 }
 
 const AVATAR_TYPES: Record<string, (b: Buffer) => boolean> = {
@@ -206,6 +210,26 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     };
   }
 
+  const box = deps.secretBox ?? SecretBox.forTests();
+  const normRecovery = (c: string) => c.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  /** With two-factor authentication on, a password (or Google) only opens a short challenge. */
+  async function sessionOrChallenge(user: User, deviceName?: string): Promise<Record<string, unknown>> {
+    if (!user.twoFactor) return issueSession(user, deviceName);
+    const challenge = randomBytes(32).toString("base64url");
+    await accounts.createChallenge(sha256Hex(challenge), user.id, deviceName ?? "", new Date(Date.now() + 5 * 60_000));
+    return { twoFactorRequired: true, challenge, user: { username: user.username, email: user.email } };
+  }
+
+  async function checkSecondFactor(userId: string, code?: string, recovery?: string): Promise<boolean> {
+    if (recovery) return accounts.useRecoveryCode(userId, sha256Hex(normRecovery(recovery)));
+    if (!code) return false;
+    const state = await accounts.totpState(userId);
+    if (!state.enabled || !state.secret) return false;
+    const step = verifyTotp(base32Decode(box.open(state.secret)), code);
+    return step != null && (await accounts.useTotpStep(userId, step));
+  }
+
   /** Sends a verification / reset / e-mail-change message with code and link. */
   async function sendToken(user: User, purpose: TokenPurpose, to = user.email, newEmail?: string) {
     const stats = await accounts.emailTokenStats(user.id, purpose);
@@ -253,7 +277,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
   if (deps.google) {
     registerGoogleRoutes(app, {
-      accounts, google: deps.google, issueSession, limit, audit: deps.audit, log, fetch: deps.fetch,
+      accounts, google: deps.google, issueSession: sessionOrChallenge, limit, audit: deps.audit, log, fetch: deps.fetch,
       registrationOpen: async () => (await registrationState()) === "open",
     });
   }
@@ -331,7 +355,26 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     }
     await accounts.clearLoginFailures(found.id);
     await deps.audit?.(`user:${found.id}`, "account.login");
-    return { ...(await issueSession(found, parsed.data.deviceName)), verificationRequired: !found.emailVerified };
+    return { ...(await sessionOrChallenge(found, parsed.data.deviceName)), verificationRequired: !found.emailVerified };
+  });
+
+  // Second step of the sign-in with two-factor authentication.
+  const twoFactorBody = z.object({ challenge: z.string().min(20).max(100), code: z.string().trim().max(10).optional(),
+    recoveryCode: z.string().trim().max(20).optional() });
+  app.post("/v1/auth/2fa", limit(10, "5 minutes"), async (req, reply) => {
+    const parsed = twoFactorBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Bitte gib den 6-stelligen Code ein." });
+    const ch = await accounts.peekChallenge(sha256Hex(parsed.data.challenge), 5);
+    if (!ch) return reply.code(401).send({ error: "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an.", reason: "expired" });
+    if (!(await checkSecondFactor(ch.userId, parsed.data.code, parsed.data.recoveryCode))) {
+      await deps.audit?.(`user:${ch.userId}`, "account.2fa.failed");
+      return reply.code(400).send({ error: parsed.data.recoveryCode ? "Dieser Wiederherstellungscode ist ungültig oder wurde schon benutzt." : "Der Code ist falsch." });
+    }
+    await accounts.dropChallenge(sha256Hex(parsed.data.challenge));
+    const user = await accounts.findUserById(ch.userId);
+    if (!user) return reply.code(401).send({ error: "unauthorized" });
+    await deps.audit?.(`user:${user.id}`, parsed.data.recoveryCode ? "account.2fa.recovery" : "account.2fa.ok");
+    return { ...(await issueSession(user, ch.deviceName || undefined)), verificationRequired: !user.emailVerified };
   });
 
   app.post("/v1/auth/refresh", limit(60, "1 minute"), async (req, reply) => {
@@ -463,7 +506,8 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
   app.get("/v1/me", async (req, reply) => {
     const user = await requireUser(req, reply); if (!user) return;
-    return { ...profileOf(user), sessionId: user.sessionId, stats: await accounts.stats(user.id) };
+    return { ...profileOf(user), sessionId: user.sessionId, stats: await accounts.stats(user.id),
+      recoveryCodesLeft: user.twoFactor ? await accounts.remainingRecoveryCodes(user.id) : null };
   });
 
   app.patch("/v1/me", async (req, reply) => {
@@ -516,6 +560,57 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     await deps.audit?.(`user:${user.id}`, "password.changed", `revoked ${revoked} sessions`);
     notify(mails.passwordChanged(mails.localeOf(user.locale), user.email, user.username));
     return { ok: true, revokedSessions: revoked };
+  });
+
+  // --- Two-factor authentication ---------------------------------------
+
+  app.post("/v1/me/2fa/setup", limit(10, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const stored = await accounts.findUserById(user.id);
+    const password = String((req.body as { password?: string } | undefined)?.password ?? "");
+    if (!stored || !(await verifyPassword(password, stored.passwordHash))) {
+      return reply.code(403).send({ error: stored?.passwordHash === "disabled"
+        ? "Lege zuerst über „Passwort vergessen“ ein Passwort für dein Konto fest." : "Das Passwort ist falsch.", field: "password" });
+    }
+    if (user.twoFactor) return reply.code(409).send({ error: "Zwei-Faktor-Authentifizierung ist bereits aktiv." });
+    const secret = newTotpSecret();
+    await accounts.setTotpPending(user.id, box.seal(secret));
+    return { secret, otpauthUrl: otpauthUrl(secret, user.email) };
+  });
+
+  app.post("/v1/me/2fa/enable", limit(10, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const parsed = codeBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) });
+    const state = await accounts.totpState(user.id);
+    if (!state.pending) return reply.code(400).send({ error: "Bitte starte die Einrichtung neu." });
+    const secret = box.open(state.pending);
+    const step = verifyTotp(base32Decode(secret), parsed.data.code);
+    if (step == null) return reply.code(400).send({ error: "Der Code passt nicht. Prüfe die Uhrzeit deines Geräts und versuche es erneut." });
+    const codes = recoveryCodes();
+    await accounts.enableTotp(user.id, box.seal(secret), codes.map((c) => sha256Hex(normRecovery(c))));
+    await accounts.useTotpStep(user.id, step);
+    await deps.audit?.(`user:${user.id}`, "account.2fa.enabled");
+    notify(mails.securityNotice(mails.localeOf(user.locale), user.email, user.username,
+      { de: "Zwei-Faktor-Authentifizierung aktiviert", en: "Two-factor authentication turned on" },
+      { de: "für dein SmartCode-Konto ist jetzt die Zwei-Faktor-Authentifizierung aktiv.", en: "two-factor authentication is now on for your SmartCode account." }));
+    return { ok: true, recoveryCodes: codes };
+  });
+
+  app.post("/v1/me/2fa/disable", limit(10, "10 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    const b = (req.body ?? {}) as { password?: string; code?: string; recoveryCode?: string };
+    const stored = await accounts.findUserById(user.id);
+    if (!stored || !(await verifyPassword(String(b.password ?? ""), stored.passwordHash))) return reply.code(403).send({ error: "Das Passwort ist falsch.", field: "password" });
+    if (!(await checkSecondFactor(user.id, b.code ? String(b.code) : undefined, b.recoveryCode ? String(b.recoveryCode) : undefined))) {
+      return reply.code(400).send({ error: "Der Code ist falsch.", field: "code" });
+    }
+    await accounts.disableTotp(user.id);
+    await deps.audit?.(`user:${user.id}`, "account.2fa.disabled");
+    notify(mails.securityNotice(mails.localeOf(user.locale), user.email, user.username,
+      { de: "Zwei-Faktor-Authentifizierung ausgeschaltet", en: "Two-factor authentication turned off" },
+      { de: "die Zwei-Faktor-Authentifizierung für dein SmartCode-Konto wurde ausgeschaltet.", en: "two-factor authentication was turned off for your SmartCode account." }));
+    return { ok: true };
   });
 
   app.post("/v1/me/email", limit(5, "1 hour"), async (req, reply) => {

@@ -15,7 +15,8 @@ const EN = {
   devices: "Signed-in devices", revokeOthers: "Sign out all other devices", changePassword: "Change password",
   appHint: "Your chats, projects and settings are in the SmartCode app.", export: "Export my data", signout: "Sign out",
   deleteAccount: "Delete account", deleteHint: "Your account and all synced data are deleted from the server. This cannot be undone.",
-  deleteForever: "Delete account permanently",
+  deleteForever: "Delete account permanently", twofaTitle: "Verification code",
+  twofaSub: "Enter the 6-digit code from your authenticator app.", useRecovery: "Use a recovery code",
 };
 const DE_MSG = {
   noMatch: "Die Passwörter stimmen nicht überein.", terms: "Bitte stimme den Datenschutzhinweisen und Nutzungsbedingungen zu.",
@@ -43,7 +44,14 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
   del: (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } },
 };
-const state = { status: null, profile: null, resetEmail: "", cooldown: 0 };
+const state = { status: null, profile: null, resetEmail: "", cooldown: 0, challenge: null };
+
+/** A sign-in answer is either a session or – with two-factor authentication – a challenge. */
+async function afterSignIn(r) {
+  if (r.twoFactorRequired) { state.challenge = r.challenge; show("twofa"); return; }
+  saveSession(r);
+  await loadAccount();
+}
 
 // ---------------------------------------------------------------- API
 
@@ -226,9 +234,8 @@ function wire() {
     const form = e.target;
     submit(form, async () => {
       const r = await api("/v1/auth/login", { method: "POST", body: { email: $("#si-email").value, password: $("#si-password").value, deviceName: "Web" } });
-      saveSession(r);
       $("#si-password").value = "";
-      await loadAccount();
+      await afterSignIn(r);
     });
   });
 
@@ -293,10 +300,31 @@ function wire() {
       if ($("#rs-password").value !== $("#rs-confirm").value) throw new Error(M.noMatch);
       await api("/v1/auth/password/reset", { method: "POST", body: { email: state.resetEmail, code: $("#rs-code").value.trim(), password: $("#rs-password").value } });
       const r = await api("/v1/auth/login", { method: "POST", body: { email: state.resetEmail, password: $("#rs-password").value, deviceName: "Web" } });
-      saveSession(r);
       $("#rs-password").value = ""; $("#rs-confirm").value = "";
+      await afterSignIn(r);
+    });
+  });
+
+  $("#twofa-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submit(e.target, async () => {
+      const recovery = !$("#tf-recovery").hidden;
+      const r = await api("/v1/auth/2fa", { method: "POST", body: recovery
+        ? { challenge: state.challenge, recoveryCode: $("#tf-recovery").value }
+        : { challenge: state.challenge, code: $("#tf-code").value.trim() } });
+      if (r.error && r.reason === "expired") { show("signin"); return; }
+      saveSession(r);
+      $("#tf-code").value = ""; $("#tf-recovery").value = "";
       await loadAccount();
     });
+  });
+  $("#tf-code").addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+    if (e.target.value.length === 6) $("#twofa-form").requestSubmit();
+  });
+  $("#tf-toggle").addEventListener("click", () => {
+    const show2 = $("#tf-recovery").hidden;
+    $("#tf-recovery").hidden = !show2; $("#tf-code").hidden = show2;
   });
 
   $("#password-form").addEventListener("submit", (e) => {
@@ -353,8 +381,11 @@ async function start() {
   if (hash.has("code") || hash.has("error")) {
     history.replaceState(null, "", "/");
     if (hash.has("code")) {
-      try { saveSession(await api("/v1/auth/google/exchange", { method: "POST", body: { code: hash.get("code"), deviceName: "Web" } })); }
-      catch (err) { show("signin"); fail($("#signin-form"), err); return; }
+      try {
+        const r = await api("/v1/auth/google/exchange", { method: "POST", body: { code: hash.get("code"), deviceName: "Web" } });
+        if (r.twoFactorRequired) { await afterSignIn(r); return; }
+        saveSession(r);
+      } catch (err) { show("signin"); fail($("#signin-form"), err); return; }
     } else {
       show("signin");
       const err = hash.get("error");

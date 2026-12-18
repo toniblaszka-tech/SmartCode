@@ -1532,11 +1532,13 @@ enum PrettyJSON {
 
 /// Unsent text per chat, kept across chat switches and app restarts.
 enum Drafts {
+    /// Settings storage of the signed-in account (drafts never show up in another account).
+    @MainActor static var defaults: UserDefaults = .standard
     private static func key(_ id: UUID?) -> String { "draft.\(id?.uuidString ?? "new")" }
-    static func load(_ id: UUID?) -> String { UserDefaults.standard.string(forKey: key(id)) ?? "" }
-    static func save(_ text: String, for id: UUID?) {
-        if text.isEmpty { UserDefaults.standard.removeObject(forKey: key(id)) }
-        else { UserDefaults.standard.set(String(text.prefix(20_000)), forKey: key(id)) }
+    @MainActor static func load(_ id: UUID?) -> String { defaults.string(forKey: key(id)) ?? "" }
+    @MainActor static func save(_ text: String, for id: UUID?) {
+        if text.isEmpty { defaults.removeObject(forKey: key(id)) }
+        else { defaults.set(String(text.prefix(20_000)), forKey: key(id)) }
     }
 }
 

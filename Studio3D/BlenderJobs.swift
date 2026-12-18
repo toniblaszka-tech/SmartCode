@@ -9,7 +9,8 @@ import SmartCodeKit
 @Observable
 @MainActor
 final class BlenderJobs {
-    static let shared = BlenderJobs()
+    /// One per account space (recreated by Scene3DStore.activate).
+    static var shared = BlenderJobs()
     static let maxAttempts = 3
 
     enum Phase: String, Codable {

@@ -18019,6 +18019,406 @@
           }
         }
       }
+    },
+    "%lld recovery codes left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld Wiederherstellungscodes"
+          }
+        }
+      }
+    },
+    "1. Add SmartCode to your authenticator app:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Füge SmartCode zu deiner Authenticator-App hinzu:"
+          }
+        }
+      }
+    },
+    "2. Enter the 6-digit code the app shows:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Gib den 6-stelligen Code ein, den die App anzeigt:"
+          }
+        }
+      }
+    },
+    "A backup is made on this iPhone first. Nothing is duplicated and newer data is not overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorher wird auf diesem iPhone eine Sicherung erstellt. Nichts wird doppelt angelegt und Neueres wird nicht überschrieben."
+          }
+        }
+      }
+    },
+    "A sync package was too large for the server. SmartCode retries with smaller packages.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Sync-Paket war zu groß für den Server. SmartCode versucht es mit kleineren Paketen erneut."
+          }
+        }
+      }
+    },
+    "Add to Passwords / authenticator app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Passwörter / Authenticator-App hinzufügen"
+          }
+        }
+      }
+    },
+    "Chats are synced. Projects, memory and settings need the server update (run deploy on the server).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats sind synchronisiert. Für Projekte, Gedächtnis und Einstellungen braucht der Server das Update (deploy auf dem Server ausführen)."
+          }
+        }
+      }
+    },
+    "Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now. AI provider keys and sign-ins belong to this account but stay on this iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats, Projekte mit ihren Dateien, Gedächtnis, Agenten und deine persönlichen Einstellungen werden in deinem Konto gespeichert. Bild- und PDF-Anhänge sowie Dateien über 3 MB bleiben vorerst auf diesem Gerät. API-Schlüssel und Anmeldungen bei KI-Anbietern gehören zu diesem Konto, bleiben aber auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "Code from the app or recovery code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code aus der App oder Wiederherstellungscode"
+          }
+        }
+      }
+    },
+    "Confirm your e-mail address first – until then nothing is stored in your account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätige zuerst deine E-Mail-Adresse – bis dahin wird nichts in deinem Konto gespeichert."
+          }
+        }
+      }
+    },
+    "Deleting your account removes it and all synced data from the server, and this account's data from this iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Löschen werden dein Konto und alle synchronisierten Daten vom Server entfernt und die Daten dieses Kontos von diesem iPhone."
+          }
+        }
+      }
+    },
+    "Enter the 6-digit code from your authenticator app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den 6-stelligen Code aus deiner Authenticator-App ein."
+          }
+        }
+      }
+    },
+    "Everything that is synced stays in your account. Another account that signs in here starts with its own data, keys and settings and never sees yours. If you also remove the data from this iPhone, AI provider keys and sign-ins, attachments and files over 3 MB are deleted, because they are not stored on the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles Synchronisierte bleibt in deinem Konto. Ein anderes Konto, das sich hier anmeldet, startet mit eigenen Daten, Schlüsseln und Einstellungen und sieht deine nie. Wenn du die Daten zusätzlich von diesem iPhone entfernst, werden API-Schlüssel und Anmeldungen bei KI-Anbietern, Anhänge und Dateien über 3 MB gelöscht, weil sie nicht auf dem Server liegen."
+          }
+        }
+      }
+    },
+    "Keep these recovery codes in a safe place. Each works once if you lose access to your authenticator app. They are shown only now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewahre diese Wiederherstellungscodes sicher auf. Jeder funktioniert einmal, falls du keinen Zugriff mehr auf deine Authenticator-App hast. Sie werden nur jetzt angezeigt."
+          }
+        }
+      }
+    },
+    "No internet connection – syncs as soon as you are online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Internetverbindung – wird synchronisiert, sobald du online bist."
+          }
+        }
+      }
+    },
+    "Not everything could be uploaded, so the data stays on this iPhone. Check the connection and try again, or sign out without removing the data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht alles konnte hochgeladen werden, deshalb bleiben die Daten auf diesem iPhone. Prüfe die Verbindung und versuche es erneut, oder melde dich ab, ohne die Daten zu entfernen."
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        }
+      }
+    },
+    "Recovery code (xxxxx-xxxxx)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellungscode (xxxxx-xxxxx)"
+          }
+        }
+      }
+    },
+    "Save or share codes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes sichern oder teilen"
+          }
+        }
+      }
+    },
+    "Set up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten"
+          }
+        }
+      }
+    },
+    "Sign out and remove data from this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden und Daten von diesem iPhone entfernen"
+          }
+        }
+      }
+    },
+    "Stay signed in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet bleiben"
+          }
+        }
+      }
+    },
+    "Take data from before signing in into this account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten von vor der Anmeldung in dieses Konto übernehmen"
+          }
+        }
+      }
+    },
+    "Take into my account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In mein Konto übernehmen"
+          }
+        }
+      }
+    },
+    "Take your data into your account?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten ins Konto übernehmen?"
+          }
+        }
+      }
+    },
+    "The SmartCode server had a problem (%lld). The next sync retries automatically.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der SmartCode-Server hatte ein Problem (%lld). Die nächste Synchronisierung versucht es automatisch erneut."
+          }
+        }
+      }
+    },
+    "The data stays untouched on this iPhone. You can take it over later in the account settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Daten bleiben unverändert auf diesem iPhone. Du kannst sie später in den Kontoeinstellungen übernehmen."
+          }
+        }
+      }
+    },
+    "This iPhone has %lld chats, %lld projects and %lld other items from before you signed in. In your account they are also available on your other devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem iPhone sind %lld Chats, %lld Projekte und %lld weitere Einträge von vor der Anmeldung. In deinem Konto sind sie auch auf deinen anderen Geräten verfügbar."
+          }
+        }
+      }
+    },
+    "This iPhone still has %lld chats, %lld projects and %lld other items from before you signed in. A backup is made first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem iPhone sind noch %lld Chats, %lld Projekte und %lld weitere Einträge von vor der Anmeldung. Vorher wird eine Sicherung erstellt."
+          }
+        }
+      }
+    },
+    "Too many requests – the next sync runs in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Anfragen – die nächste Synchronisierung läuft gleich."
+          }
+        }
+      }
+    },
+    "Turn off two-factor authentication": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Authentifizierung ausschalten"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
+        }
+      }
+    },
+    "Two-factor authentication": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Authentifizierung"
+          }
+        }
+      }
+    },
+    "Two-factor authentication is off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Authentifizierung ist aus"
+          }
+        }
+      }
+    },
+    "Two-factor authentication is on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Authentifizierung ist aktiv"
+          }
+        }
+      }
+    },
+    "Use a recovery code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellungscode verwenden"
+          }
+        }
+      }
+    },
+    "Use the code from the app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code aus der App verwenden"
+          }
+        }
+      }
+    },
+    "Verification code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigungscode"
+          }
+        }
+      }
+    },
+    "Waiting for your decision about the data from before you signed in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf deine Entscheidung zu den Daten von vor der Anmeldung."
+          }
+        }
+      }
+    },
+    "When signing in, SmartCode asks for a 6-digit code from your authenticator app in addition to your password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Anmelden fragt SmartCode zusätzlich zum Passwort nach einem 6-stelligen Code aus deiner Authenticator-App."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

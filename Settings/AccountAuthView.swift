@@ -3,7 +3,7 @@ import SwiftUI
 /// SmartCode account: sign in, create an account, confirm the e-mail address and reset a forgotten
 /// password. The server address is built into the app – there is no server field.
 struct SmartCodeAuthView: View {
-    enum Step: Equatable { case signIn, register, forgot, reset(email: String), verify }
+    enum Step: Equatable { case signIn, register, forgot, reset(email: String), verify, twoFactor(challenge: String) }
 
     @Environment(AppState.self) private var app
     @State private var step: Step = .signIn
@@ -19,6 +19,9 @@ struct SmartCodeAuthView: View {
     @State private var errorField: String?
     @State private var offerReset = false
     @State private var info: String?
+    @State private var staySignedIn = true
+    @State private var useRecovery = false
+    @State private var recovery = ""
     @FocusState private var focus: Field?
     /// Called after a successful sign-in with a confirmed e-mail.
     var onFinished: () -> Void = {}
@@ -43,6 +46,7 @@ struct SmartCodeAuthView: View {
                 case .forgot: forgotForm
                 case .reset(let mail): resetForm(mail)
                 case .verify: VerifyEmailView(onVerified: onFinished)
+                case .twoFactor(let challenge): twoFactorForm(challenge)
                 }
             }
         }
@@ -67,6 +71,7 @@ struct SmartCodeAuthView: View {
         case .register: return String(localized: "Create your account")
         case .forgot, .reset: return String(localized: "Reset password")
         case .verify: return String(localized: "Confirm your e-mail")
+        case .twoFactor: return String(localized: "Verification code")
         }
     }
 
@@ -78,6 +83,7 @@ struct SmartCodeAuthView: View {
         case .forgot: return String(localized: "We will send you a code to set a new password.")
         case .reset: return String(localized: "Enter the code from the e-mail and choose a new password.")
         case .verify: return String(localized: "We sent you a 6-digit code.")
+        case .twoFactor: return String(localized: "Enter the 6-digit code from your authenticator app.")
         }
     }
 
@@ -89,6 +95,10 @@ struct SmartCodeAuthView: View {
                 .focused($focus, equals: .email).submitLabel(.next).onSubmit { focus = .password }
             PasswordField(String(localized: "Password"), text: $password, visible: $showPassword, newPassword: false, isError: errorField == "password")
                 .focused($focus, equals: .password).submitLabel(.go).onSubmit(signIn)
+            Toggle(String(localized: "Stay signed in"), isOn: $staySignedIn)
+                .font(.subheadline)
+                .tint(.primary)
+                .accessibilityIdentifier("staySignedInToggle")
             messages
             if offerReset {
                 Button(String(localized: "Reset password")) { step = .forgot }
@@ -171,6 +181,39 @@ struct SmartCodeAuthView: View {
         }
     }
 
+    // MARK: Two-factor step
+
+    private func twoFactorForm(_ challenge: String) -> some View {
+        VStack(spacing: DS.Spacing.m) {
+            if useRecovery {
+                AuthField(String(localized: "Recovery code (xxxxx-xxxxx)"), text: $recovery, kind: .username, isError: false)
+            } else {
+                CodeField(code: $code)
+                    .onChange(of: code) { _, value in if value.count == 6 { completeTwoFactor(challenge) } }
+            }
+            messages
+            PrimaryButton(String(localized: "Confirm"), working: working, enabled: useRecovery ? recovery.count >= 10 : code.count == 6) {
+                completeTwoFactor(challenge)
+            }
+            Button(useRecovery ? String(localized: "Use the code from the app") : String(localized: "Use a recovery code")) {
+                useRecovery.toggle()
+                error = nil
+            }
+            .font(.subheadline)
+            Button(String(localized: "Back to sign in")) { step = .signIn }.font(.footnote)
+        }
+    }
+
+    private func completeTwoFactor(_ challenge: String) {
+        run {
+            try await sync.completeTwoFactor(challenge: challenge, code: useRecovery ? nil : code, recoveryCode: useRecovery ? recovery : nil)
+            code = ""
+            recovery = ""
+            Haptics.success()
+            onFinished()
+        }
+    }
+
     // MARK: Pieces
 
     @ViewBuilder
@@ -214,7 +257,8 @@ struct SmartCodeAuthView: View {
     private func google() {
         run {
             do {
-                try await sync.signInWithGoogle(using: webAuth)
+                let result = try await sync.signInWithGoogle(using: webAuth)
+                if case .twoFactor(let challenge) = result { code = ""; step = .twoFactor(challenge: challenge); return }
                 Haptics.success()
                 onFinished()
             } catch is CancellationError {
@@ -253,8 +297,9 @@ struct SmartCodeAuthView: View {
 
     private func signIn() {
         run {
-            try await sync.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
+            let result = try await sync.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, staySignedIn: staySignedIn)
             password = ""
+            if case .twoFactor(let challenge) = result { code = ""; step = .twoFactor(challenge: challenge); return }
             Haptics.success()
             if sync.profile?.emailVerified != false { onFinished() } else { step = .verify }
         }
@@ -287,9 +332,10 @@ struct SmartCodeAuthView: View {
         run {
             try await sync.resetPassword(email: mail, code: code, newPassword: password)
             // Sign in right away with the new password.
-            try await sync.signIn(email: mail, password: password)
+            let result = try await sync.signIn(email: mail, password: password)
             password = ""
             confirm = ""
+            if case .twoFactor(let challenge) = result { code = ""; step = .twoFactor(challenge: challenge); return }
             Haptics.success()
             onFinished()
         }
@@ -322,7 +368,7 @@ struct VerifyEmailView: View {
             }
             Text("You can also tap the link in the e-mail – the app notices it automatically.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button(String(localized: "Use a different account"), role: .destructive) { Task { await app.sync.signOut() } }
+            Button(String(localized: "Use a different account"), role: .destructive) { Task { try? await app.sync.signOut() } }
                 .font(.footnote)
         }
         // Real check against the server every 5 s while this screen is visible (no fake progress).

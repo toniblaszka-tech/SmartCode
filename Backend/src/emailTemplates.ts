@@ -120,3 +120,13 @@ export function accountDeleted(loc: Locale, to: string, name: string): MailMessa
         title: "Account deleted", intro: `Hi ${n}, your SmartCode account and all synced data were deleted from the server. Data on your devices stays there.`,
         footer: footer(loc) });
 }
+
+/** Generic security notice (2FA switched on/off, …). */
+export function securityNotice(loc: Locale, to: string, name: string, title: { de: string; en: string }, text: { de: string; en: string }): MailMessage {
+  const n = escapeHtml(name);
+  return loc === "de"
+    ? mail("security", to, `SmartCode: ${title.de}`, { title: title.de, intro: `Hallo ${n}, ${escapeHtml(text.de)}`,
+        after: "Warst du das nicht? Ändere sofort dein Passwort und melde unter Einstellungen › Konto › Geräte alle anderen Geräte ab.", footer: footer(loc) })
+    : mail("security", to, `SmartCode: ${title.en}`, { title: title.en, intro: `Hi ${n}, ${escapeHtml(text.en)}`,
+        after: "Not you? Change your password right away and sign out all other devices in Settings › Account › Devices.", footer: footer(loc) });
+}

@@ -37,15 +37,18 @@ final class AccountManager {
     private var chatGPTIndex: [ChatGPTAccountIndexEntry] = []
     var onChange: (() async -> Void)?
 
-    init(store: CredentialStore, registry: ProviderRegistry, authClient: ChatGPTAuthClient = ChatGPTAuthClient()) {
+    private let defaults: UserDefaults
+
+    init(store: CredentialStore, registry: ProviderRegistry, defaults: UserDefaults = .standard, authClient: ChatGPTAuthClient = ChatGPTAuthClient()) {
         self.store = store
+        self.defaults = defaults
         self.registry = registry
         self.authClient = authClient
     }
 
     private var activeSubject: String? {
-        get { UserDefaults.standard.string(forKey: Self.activeAccountDefaultsKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.activeAccountDefaultsKey) }
+        get { defaults.string(forKey: Self.activeAccountDefaultsKey) }
+        set { defaults.set(newValue, forKey: Self.activeAccountDefaultsKey) }
     }
 
     // MARK: Bootstrap

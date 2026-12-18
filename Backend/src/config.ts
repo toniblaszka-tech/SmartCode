@@ -19,6 +19,8 @@ const schema = z.object({
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
   /** Lifetime of access tokens; the app renews them with its refresh token. */
   ACCESS_TOKEN_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(60),
+  /** 64 hex characters; encrypts two-factor secrets. Without it a key file is created in DATA_DIR/keys. */
+  DATA_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   /** Cloud storage per account (synced projects, files, settings …). */
   SYNC_QUOTA_MB: z.coerce.number().int().min(10).max(1_000_000).default(1024),
   /** Accounts that never confirmed their e-mail are deleted after this many days. */

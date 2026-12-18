@@ -166,7 +166,7 @@ extension AgentTool {
 
 struct WorkerServerSettingsView: View {
     @Environment(AppState.self) private var app
-    @State private var url = UserDefaults.standard.string(forKey: WorkerClient.urlDefaultsKey) ?? ""
+    @State private var url = ""
     @State private var token = ""
     @State private var jobs: [WorkerClient.Job] = []
 
@@ -215,7 +215,7 @@ struct WorkerServerSettingsView: View {
         }
         .scScreen()
         .navigationTitle(String(localized: "Worker Server"))
-        .task { if worker.baseURL != nil { await worker.checkHealth(); await loadJobs() } }
+        .task { if url.isEmpty { url = worker.baseURL?.absoluteString ?? "" }; if worker.baseURL != nil { await worker.checkHealth(); await loadJobs() } }
     }
 
     private func loadJobs() async { jobs = (try? await app.worker.jobs()) ?? [] }

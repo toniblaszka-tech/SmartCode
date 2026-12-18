@@ -48,8 +48,12 @@ final class AppState {
     let accounts: AccountManager
     let worker: WorkerClient
     let sync: SyncService
-    let plugins = PluginStore()
-    let connectors = ConnectorStore()
+    let plugins: PluginStore
+    let connectors: ConnectorStore
+    /// The account space this state belongs to (see AccountSpace).
+    let space: AccountSpace
+    /// Replaces this state when the signed-in account changes.
+    @ObservationIgnored weak var host: AppHost?
 
     private(set) var models: [AIModel] = []
     private(set) var modelErrors: [ProviderID: String] = [:]
@@ -179,25 +183,35 @@ final class AppState {
 
     enum SidebarDestination: Hashable { case chats, projects, agents, work, archived, tools, settings }
 
-    init(inMemory: Bool = false) {
-        let settings = AppSettings(defaults: inMemory ? UserDefaults(suiteName: "smartcode.uitests")! : .standard)
+    init(space: AccountSpace) {
+        self.space = space
+        let settings = AppSettings(defaults: space.defaults)
         self.settings = settings
-        let credentials: CredentialStore = KeychainStore(service: inMemory ? "app.smartcode.uitests" : "app.smartcode.credentials")
+        let credentials: CredentialStore = KeychainStore(service: space.keychainService)
         self.credentials = credentials
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        let usage = UsageManager(persistURL: inMemory ? nil : support.appendingPathComponent("usage.json"))
+        try? FileManager.default.createDirectory(at: space.directory, withIntermediateDirectories: true)
+        let usage = UsageManager(persistURL: space.persistsUsage ? space.directory.appendingPathComponent("usage.json") : nil)
         let providers = ProviderRegistry()
         self.providers = providers
         self.usage = usage
         self.engine = SmartEngine(registry: providers, usage: usage)
-        self.accounts = AccountManager(store: credentials, registry: providers)
-        self.worker = WorkerClient(store: credentials)
-        self.sync = SyncService(store: credentials)
+        self.accounts = AccountManager(store: credentials, registry: providers, defaults: space.defaults)
+        self.worker = WorkerClient(store: credentials, defaults: space.defaults)
+        let sessionStore = KeychainStore(service: space.kind == .uiTests ? space.keychainService : AccountSpace.sessionKeychainService)
+        self.sync = SyncService(store: sessionStore, space: space)
+        self.plugins = PluginStore(directory: space.directory)
+        self.connectors = ConnectorStore(directory: space.directory, keychainService: space.keychainService)
         self.sync.linkedSettings = settings
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
         accounts.onChange = { [weak self] in await self?.refreshModels() }
+    }
+
+    /// Stops everything of this state before another account's state takes over.
+    func shutdown() {
+        discardAllChats()
+        sync.stop()
+        accounts.onChange = nil
     }
 
     func bootstrap() async {

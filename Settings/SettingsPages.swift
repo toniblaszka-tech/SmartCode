@@ -479,6 +479,8 @@ struct DeleteDataView: View {
         .confirmationDialog(String(localized: "Delete everything?"), isPresented: $confirm, titleVisibility: .visible) {
             Button(String(localized: "Delete everything"), role: .destructive) {
                 Task {
+                    app.sync.paused = true
+                    while app.sync.isSyncing { try? await Task.sleep(nanoseconds: 200_000_000) }
                     app.discardAllChats()
                     app.openThread(nil)
                     try? context.delete(model: StoredMessage.self)
@@ -489,7 +491,6 @@ struct DeleteDataView: View {
                     try? context.delete(model: CustomAgent.self)
                     try? context.delete(model: WorkSessionRecord.self)
                     try? context.delete(model: DeletedRecord.self)
-                    await app.sync.signOut()
                     try? context.save()
                     await app.accounts.removeAll()
                     try? await app.worker.disconnect()
@@ -498,6 +499,9 @@ struct DeleteDataView: View {
                     app.settings.reset()
                     app.openThread(nil)
                     done = true
+                    // Deleted only on this device: nothing is uploaded, and the next sign-in loads the account again.
+                    app.sync.forgetLocalSyncState()
+                    try? await app.sync.signOut(uploadFirst: false)
                 }
             }
         } message: { Text("This cannot be undone.") }

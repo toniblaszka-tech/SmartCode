@@ -8,7 +8,8 @@ import SmartCodeKit
 @Observable
 @MainActor
 final class Scene3DJobs {
-    static let shared = Scene3DJobs()
+    /// One per account space (recreated by Scene3DStore.activate).
+    static var shared = Scene3DJobs()
 
     struct Job: Codable, Identifiable, Equatable {
         var id: String { sceneID }

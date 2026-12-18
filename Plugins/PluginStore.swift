@@ -46,8 +46,7 @@ final class PluginStore {
     private(set) var enabled: Set<String> = []
     private let url: URL
 
-    init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    init(directory dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         url = dir.appendingPathComponent("plugins.json")
         load()

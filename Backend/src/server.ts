@@ -9,6 +9,7 @@ import { bearer, redact, sha256Hex, verifyToken } from "./security.js";
 import fastifyStatic from "@fastify/static";
 import type { AccountStore } from "./accounts.js";
 import type { Mailer } from "./mailer.js";
+import type { SecretBox } from "./totp.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -26,6 +27,8 @@ export interface ServerDeps {
   bus: EventBus | null;
   /** SmartCode accounts + chat sync. */
   accounts?: AccountStore;
+  /** Encryption of stored secrets (two-factor); tests use a throwaway key. */
+  secretBox?: SecretBox;
   /** Injected in tests for outgoing calls (Google). */
   fetch?: typeof fetch;
   /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
@@ -97,6 +100,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         : null,
       fetch: deps.fetch,
       quotaBytes: (deps.config.SYNC_QUOTA_MB ?? 1024) * 1024 * 1024,
+      secretBox: deps.secretBox,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
     });
   }

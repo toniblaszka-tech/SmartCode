@@ -95,6 +95,7 @@ export interface User {
   emailVerified: boolean;
   locale: string;
   avatarUpdatedAt: string | null;
+  twoFactor: boolean;
 }
 
 export interface SessionUser extends User { sessionId: string }
@@ -113,6 +114,9 @@ export type RefreshResult =
   | { kind: "reuse" }        // an old refresh token was replayed: the whole session was revoked
   | { kind: "race" }         // rotated seconds ago by a parallel request: retry with the newest token
   | { kind: "invalid" };
+
+/** PostgreSQL text cannot hold NUL characters; one such character must not block a whole sync. */
+export const noNul = (s: string) => (s.includes("\u0000") ? s.replaceAll("\u0000", "") : s);
 
 export interface AccountStats { storageBytes: number; threads: number; messages: number; projects: number; lastSyncAt: string | null }
 
@@ -157,6 +161,18 @@ export interface AccountStore {
   takeOAuthState(stateHash: string): Promise<{ verifier: string; client: string } | null>;
   createLoginCode(codeHash: string, userId: string, expires: Date): Promise<void>;
   takeLoginCode(codeHash: string): Promise<string | null>;
+  totpState(userId: string): Promise<{ secret: string | null; pending: string | null; enabled: boolean }>;
+  setTotpPending(userId: string, sealed: string | null): Promise<void>;
+  enableTotp(userId: string, sealedSecret: string, recoveryHashes: string[]): Promise<void>;
+  disableTotp(userId: string): Promise<void>;
+  /** Accepts a time step only once (replay protection). */
+  useTotpStep(userId: string, step: number): Promise<boolean>;
+  useRecoveryCode(userId: string, codeHash: string): Promise<boolean>;
+  remainingRecoveryCodes(userId: string): Promise<number>;
+  createChallenge(challengeHash: string, userId: string, deviceName: string, expires: Date): Promise<void>;
+  /** Counts an attempt; returns the user while the challenge is valid and has attempts left. */
+  peekChallenge(challengeHash: string, maxAttempts: number): Promise<{ userId: string; deviceName: string } | null>;
+  dropChallenge(challengeHash: string): Promise<void>;
   deleteUser(userId: string): Promise<void>;
   pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]): Promise<number>;
   /** Last-write-wins upsert of documents; false = storage quota exceeded (nothing written). */
@@ -260,6 +276,22 @@ const MIGRATIONS: string[] = [
      PRIMARY KEY (user_id, kind, id))`,
   `CREATE INDEX IF NOT EXISTS sync_docs_user_version ON sync_docs (user_id, version)`,
   `ALTER TABLE sync_threads ADD COLUMN IF NOT EXISTS project_id UUID`,
+  // --- Two-factor authentication ---
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret TEXT,
+     ADD COLUMN IF NOT EXISTS totp_pending TEXT,
+     ADD COLUMN IF NOT EXISTS totp_enabled_at TIMESTAMPTZ,
+     ADD COLUMN IF NOT EXISTS totp_last_step BIGINT NOT NULL DEFAULT 0`,
+  `CREATE TABLE IF NOT EXISTS recovery_codes (
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     code_hash TEXT NOT NULL,
+     used_at TIMESTAMPTZ,
+     PRIMARY KEY (user_id, code_hash))`,
+  `CREATE TABLE IF NOT EXISTS login_challenges (
+     challenge_hash TEXT PRIMARY KEY,
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     device_name TEXT NOT NULL DEFAULT '',
+     attempts INT NOT NULL DEFAULT 0,
+     expires_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS login_codes (
      code_hash TEXT PRIMARY KEY,
      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -267,13 +299,14 @@ const MIGRATIONS: string[] = [
      used_at TIMESTAMPTZ)`,
 ];
 
-const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at`;
+const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
 
 function toUser(r: Record<string, unknown>): User {
   return {
     id: r.id as string, email: r.email as string, createdAt: iso(r.created_at), username: (r.username as string) ?? "",
     emailVerified: r.email_verified_at != null, locale: (r.locale as string) ?? "de",
     avatarUpdatedAt: r.avatar_updated_at ? iso(r.avatar_updated_at) : null,
+    twoFactor: r.totp_enabled_at != null,
   };
 }
 
@@ -330,7 +363,7 @@ export class PgAccountStore implements AccountStore {
         `INSERT INTO users (email, password_hash, username, locale, email_verified_at, password_changed_at)
          VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() ELSE NULL END, now())
          ON CONFLICT (email) DO NOTHING
-         RETURNING id, email, created_at, username, email_verified_at, locale, avatar_updated_at`,
+         RETURNING id, email, created_at, username, email_verified_at, locale, avatar_updated_at, totp_enabled_at`,
         [email, passwordHash, username, opts.locale ?? "de", opts.verified ?? false]);
       return rows[0] ? { user: toUser(rows[0]) } : { conflict: "email" as const };
     } catch (e) {
@@ -594,6 +627,70 @@ export class PgAccountStore implements AccountStore {
     return { docs, cursor: next, hasMore: docs.length < rows.length || rows.length === maxDocs };
   }
 
+  async totpState(userId: string) {
+    const { rows } = await this.pool.query("SELECT totp_secret, totp_pending, totp_enabled_at FROM users WHERE id = $1", [userId]);
+    const r = rows[0] ?? {};
+    return { secret: r.totp_secret ?? null, pending: r.totp_pending ?? null, enabled: r.totp_enabled_at != null };
+  }
+
+  async setTotpPending(userId: string, sealed: string | null) {
+    await this.pool.query("UPDATE users SET totp_pending = $2 WHERE id = $1", [userId, sealed]);
+  }
+
+  async enableTotp(userId: string, sealedSecret: string, recoveryHashes: string[]) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("UPDATE users SET totp_secret = $2, totp_pending = NULL, totp_enabled_at = now() WHERE id = $1", [userId, sealedSecret]);
+      await client.query("DELETE FROM recovery_codes WHERE user_id = $1", [userId]);
+      for (const h of recoveryHashes) await client.query("INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2)", [userId, h]);
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  async disableTotp(userId: string) {
+    await this.pool.query("UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL, totp_last_step = 0 WHERE id = $1", [userId]);
+    await this.pool.query("DELETE FROM recovery_codes WHERE user_id = $1", [userId]);
+  }
+
+  async useTotpStep(userId: string, step: number) {
+    const r = await this.pool.query("UPDATE users SET totp_last_step = $2 WHERE id = $1 AND totp_last_step < $2", [userId, step]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async useRecoveryCode(userId: string, codeHash: string) {
+    const r = await this.pool.query(
+      "UPDATE recovery_codes SET used_at = now() WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL", [userId, codeHash]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async remainingRecoveryCodes(userId: string) {
+    const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL", [userId]);
+    return rows[0].n as number;
+  }
+
+  async createChallenge(challengeHash: string, userId: string, deviceName: string, expires: Date) {
+    await this.pool.query("DELETE FROM login_challenges WHERE expires_at < now()");
+    await this.pool.query("INSERT INTO login_challenges (challenge_hash, user_id, device_name, expires_at) VALUES ($1,$2,$3,$4)",
+      [challengeHash, userId, deviceName.slice(0, 100), expires]);
+  }
+
+  async peekChallenge(challengeHash: string, maxAttempts: number) {
+    const { rows } = await this.pool.query(
+      `UPDATE login_challenges SET attempts = attempts + 1
+       WHERE challenge_hash = $1 AND expires_at > now() AND attempts < $2 RETURNING user_id, device_name`, [challengeHash, maxAttempts]);
+    return rows[0] ? { userId: rows[0].user_id as string, deviceName: rows[0].device_name as string } : null;
+  }
+
+  async dropChallenge(challengeHash: string) {
+    await this.pool.query("DELETE FROM login_challenges WHERE challenge_hash = $1", [challengeHash]);
+  }
+
   async googleUser(sub: string, email: string) {
     const bySub = await this.pool.query(
       `SELECT ${USER_COLS}, u.password_hash, u.failed_logins, u.locked_until FROM users u WHERE u.google_sub = $1`, [sub]);
@@ -654,7 +751,7 @@ export class PgAccountStore implements AccountStore {
              version = nextval('sync_version_seq')
            WHERE sync_threads.user_id = EXCLUDED.user_id AND EXCLUDED.updated_at >= sync_threads.updated_at
              AND NOT sync_threads.deleted`,
-          [t.id, userId, t.title, t.pinned, t.archived, t.selection, t.createdAt, t.updatedAt, t.deleted, t.projectId ?? null]);
+          [t.id, userId, noNul(t.title), t.pinned, t.archived, noNul(t.selection), t.createdAt, t.updatedAt, t.deleted, t.projectId ?? null]);
       }
       for (const m of messages) {
         await client.query(
@@ -665,7 +762,7 @@ export class PgAccountStore implements AccountStore {
              updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted, version = nextval('sync_version_seq')
            WHERE sync_messages.user_id = EXCLUDED.user_id AND EXCLUDED.updated_at >= sync_messages.updated_at
              AND NOT sync_messages.deleted`,
-          [m.id, m.threadId, userId, m.role, m.text, m.modelName, m.provider, m.createdAt, m.updatedAt, m.deleted]);
+          [m.id, m.threadId, userId, m.role, noNul(m.text), m.modelName && noNul(m.modelName), m.provider && noNul(m.provider), m.createdAt, m.updatedAt, m.deleted]);
       }
       // Deleting a thread deletes its messages for every device.
       const deletedThreads = threads.filter((t) => t.deleted).map((t) => t.id);

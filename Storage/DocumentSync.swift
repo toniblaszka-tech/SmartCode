@@ -32,19 +32,17 @@ extension SyncService {
 
     // MARK: Hash bookkeeping (per account, on disk)
 
-    private static var hashesFile: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("smartcode-sync-docs.json")
-    }
+    private var hashesFile: URL { spaceDirectory.appendingPathComponent("smartcode-sync-docs.json") }
     func loadDocHashes() -> [String: String] {
-        (try? Data(contentsOf: Self.hashesFile)).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        (try? Data(contentsOf: hashesFile)).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
     }
     func saveDocHashes(_ h: [String: String]) {
-        try? FileManager.default.createDirectory(at: Self.hashesFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(h) { try? data.write(to: Self.hashesFile, options: .atomic) }
+        try? FileManager.default.createDirectory(at: hashesFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(h) { try? data.write(to: hashesFile, options: .atomic) }
     }
     func forgetDocSync() {
-        try? FileManager.default.removeItem(at: Self.hashesFile)
-        UserDefaults.standard.removeObject(forKey: Self.docsCursorKey)
+        try? FileManager.default.removeItem(at: hashesFile)
+        spaceDefaults.removeObject(forKey: Self.docsCursorKey)
     }
 
     private static func digest(_ s: String) -> String {
@@ -175,7 +173,7 @@ extension SyncService {
     // MARK: Pull
 
     func pullDocs(context: ModelContext) async throws {
-        var cursor = UserDefaults.standard.integer(forKey: Self.docsCursorKey)
+        var cursor = spaceDefaults.integer(forKey: Self.docsCursorKey)
         var hashes = loadDocHashes()
         var waitingFiles: [WireDoc] = []
         var more = true
@@ -187,7 +185,7 @@ extension SyncService {
             cursor = changes.cursor
             more = changes.hasMore && !changes.docs.isEmpty
             try? context.save()
-            UserDefaults.standard.set(cursor, forKey: Self.docsCursorKey)
+            spaceDefaults.set(cursor, forKey: Self.docsCursorKey)
             saveDocHashes(hashes)
         }
         // Files whose project arrived later in the same pull.
@@ -291,22 +289,23 @@ extension SyncService {
     /// Returns false if the backup failed – then nothing is synced.
     func backupBeforeFirstSync(container: ModelContainer?) -> Bool {
         let flag = "smartcode.sync.backupDone.\(email ?? "")"
-        guard !UserDefaults.standard.bool(forKey: flag) else { return true }
-        guard let store = container?.configurations.first?.url, FileManager.default.fileExists(atPath: store.path) else {
-            UserDefaults.standard.set(true, forKey: flag)   // nothing stored on this device yet
+        guard !spaceDefaults.bool(forKey: flag) else { return true }
+        guard let config = container?.configurations.first, !config.isStoredInMemoryOnly,
+              FileManager.default.fileExists(atPath: config.url.path) else {
+            spaceDefaults.set(true, forKey: flag)   // nothing stored on this device yet
             return true
         }
         let fm = FileManager.default
-        let root = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Backups", isDirectory: true)
+        let root = spaceDirectory.appendingPathComponent("Backups", isDirectory: true)
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let dir = root.appendingPathComponent("before-sync-\(stamp)", isDirectory: true)
         do {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             for suffix in ["", "-wal", "-shm"] {
-                let src = URL(fileURLWithPath: store.path + suffix)
+                let src = URL(fileURLWithPath: config.url.path + suffix)
                 if fm.fileExists(atPath: src.path) { try fm.copyItem(at: src, to: dir.appendingPathComponent(src.lastPathComponent)) }
             }
-            UserDefaults.standard.set(true, forKey: flag)
+            spaceDefaults.set(true, forKey: flag)
             // Keep the three newest backups.
             let old = ((try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []).filter { $0.lastPathComponent.hasPrefix("before-sync-") }
                 .sorted { $0.lastPathComponent > $1.lastPathComponent }.dropFirst(3)

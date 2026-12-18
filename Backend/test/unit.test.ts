@@ -114,3 +114,22 @@ describe("queue routing", () => {
     for (const t of ["sandbox.exec", "llm.complete", "research.crawl"] as const) expect(queueFor(t)).toBe(QUEUE_NAME);
   });
 });
+
+describe("two-factor codes (RFC 6238)", () => {
+  it("matches the RFC test vectors and checks ±30 s", async () => {
+    const { hotp, verifyTotp, base32Encode, base32Decode, SecretBox, otpauthUrl } = await import("../src/totp.js");
+    const secret = Buffer.from("12345678901234567890");
+    // RFC 6238 Appendix B (SHA1), last 6 digits: T=59 → 94287082, T=1111111109 → 07081804
+    expect(hotp(secret, Math.floor(59 / 30))).toBe("287082");
+    expect(hotp(secret, Math.floor(1111111109 / 30))).toBe("081804");
+    expect(verifyTotp(secret, "287082", 59_000)).toBe(1);
+    expect(verifyTotp(secret, "287082", 59_000 + 30_000)).toBe(1);     // one step later still OK
+    expect(verifyTotp(secret, "287082", 59_000 + 90_000)).toBeNull(); // too late
+    expect(base32Decode(base32Encode(secret)).equals(secret)).toBe(true);
+    const box = SecretBox.forTests();
+    const sealed = box.seal("JBSWY3DPEHPK3PXP");
+    expect(sealed).not.toContain("JBSWY3DP");
+    expect(box.open(sealed)).toBe("JBSWY3DPEHPK3PXP");
+    expect(otpauthUrl("ABC", "a@b.de")).toBe("otpauth://totp/SmartCode%3Aa%40b.de?secret=ABC&issuer=SmartCode&algorithm=SHA1&digits=6&period=30");
+  });
+});

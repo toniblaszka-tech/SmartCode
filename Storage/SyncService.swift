@@ -14,6 +14,7 @@ import SmartCodeKit
 /// - Push: records whose synced fields changed since the last sync (hash comparison) and tombstones.
 /// - Pull: changes since a server cursor; remote deletions delete locally.
 /// - Text of messages is synced; image/PDF attachments stay on the device.
+/// - The session is global; cursors, hashes and the last sync belong to the account space (AccountSpace).
 @Observable
 @MainActor
 final class SyncService {
@@ -28,9 +29,19 @@ final class SyncService {
     private(set) var serverURL: URL? = UserDefaults.standard.string(forKey: SyncService.urlKey).flatMap(URL.init(string:))
     private(set) var profile: Profile? = UserDefaults.standard.data(forKey: SyncService.profileKey).flatMap { try? JSONDecoder().decode(Profile.self, from: $0) }
     private(set) var stats: Stats?
+    private(set) var recoveryCodesLeft: Int?
+    /// Local data found at the first sign-in – the user decides whether it goes into the account.
+    var pendingImport: ImportSummary?
+    struct ImportSummary: Identifiable, Equatable { let id = UUID(); var chats: Int; var projects: Int; var other: Int }
+    /// Result of a sign-in: either signed in, or a second factor is needed.
+    enum SignInResult { case signedIn, twoFactor(challenge: String) }
     private(set) var avatar: UIImage?
     private(set) var isSyncing = false
+    /// Set while local data is being deleted on purpose (nothing is synced meanwhile).
+    var paused = false
     private(set) var lastSync: Date?
+    /// What the last sync could not do (shown in the account settings); nil when everything worked.
+    private(set) var lastSyncProblem: String?
     private(set) var serverStatus: Status?
     var lastError: String?
 
@@ -47,23 +58,58 @@ final class SyncService {
     static var builtInURL: URL? { builtInServer.flatMap(normalizedURL) }
 
     private let store: CredentialStore
+    /// Settings storage and folder of the account space (cursors, hashes, last sync).
+    let spaceDefaults: UserDefaults
+    let spaceDirectory: URL
+    private let syncEnabled: Bool
     private let session = URLSession(configuration: .ephemeral)
-    private var container: ModelContainer?
+    private(set) var container: ModelContainer?
     private var pending: Task<Void, Never>?
     private var loop: Task<Void, Never>?
     private var refreshTask: Task<Bool, Never>?
     /// Settings that follow the account (set by AppState).
     weak var linkedSettings: AppSettings?
 
-    init(store: CredentialStore) {
+    init(store: CredentialStore, space: AccountSpace) {
         self.store = store
+        spaceDefaults = space.defaults
+        spaceDirectory = space.directory
+        syncEnabled = space.syncsWithServer
         avatar = Self.cachedAvatar()
+        lastSync = space.defaults.object(forKey: Self.lastSyncKey) as? Date
     }
 
     func attach(_ container: ModelContainer) {
         self.container = container
-        startLoop()
+        Task { await applyStaySignedInPolicy(); if syncEnabled { startLoop() } }
     }
+
+    /// Ends background work (another account's state takes over).
+    func stop() {
+        loop?.cancel(); loop = nil
+        pending?.cancel(); pending = nil
+        onEvent = nil
+    }
+
+    // MARK: Session events (AppHost switches the account space)
+
+    enum SessionEvent { case changed(interactive: Bool), removeLocalData, accountDeleted }
+    var onEvent: ((SessionEvent) -> Void)?
+    private func emit(_ event: SessionEvent) {
+        let handler = onEvent
+        Task { @MainActor in handler?(event) }   // after the current call finished
+    }
+
+    /// The session stored on this device, readable before any state exists.
+    static func storedSession() -> (signedIn: Bool, accountID: String?) {
+        let d = UserDefaults.standard
+        let signedIn = d.string(forKey: emailKey) != nil && d.string(forKey: urlKey) != nil
+        let id = d.data(forKey: profileKey).flatMap { try? JSONDecoder().decode(Profile.self, from: $0) }?.id
+        return (signedIn, id)
+    }
+
+    static let lastSyncKey = "smartcode.sync.lastSync"
+    static let fullResyncKey = "smartcode.sync.fullResync"
 
     // MARK: Wire types (Backend/src/accountRoutes.ts)
 
@@ -75,12 +121,13 @@ final class SyncService {
         var createdAt: String
         var locale: String?
         var avatarUpdatedAt: String?
+        var twoFactor: Bool?
         var createdDate: Date? { AccountDates.parse(createdAt) }
     }
     struct Stats: Codable, Equatable { var storageBytes: Int; var threads: Int; var messages: Int; var projects: Int?; var lastSyncAt: String? }
     struct Me: Decodable { var id: String; var email: String; var username: String; var emailVerified: Bool; var createdAt: String
-        var locale: String?; var avatarUpdatedAt: String?; var stats: Stats?
-        var profile: Profile { Profile(id: id, email: email, username: username, emailVerified: emailVerified, createdAt: createdAt, locale: locale, avatarUpdatedAt: avatarUpdatedAt) } }
+        var locale: String?; var avatarUpdatedAt: String?; var twoFactor: Bool?; var stats: Stats?; var recoveryCodesLeft: Int?
+        var profile: Profile { Profile(id: id, email: email, username: username, emailVerified: emailVerified, createdAt: createdAt, locale: locale, avatarUpdatedAt: avatarUpdatedAt, twoFactor: twoFactor) } }
     struct AuthResponse: Decodable {
         var token: String; var refreshToken: String?; var user: Profile
         var verificationRequired: Bool?; var mailSent: Bool?
@@ -153,17 +200,72 @@ final class SyncService {
     }
 
     /// Signs in. Throws `ServerError` with the server's explanation (wrong password, locked …).
-    func signIn(email: String, password: String) async throws {
+    struct Challenge: Decodable { var twoFactorRequired: Bool?; var challenge: String? }
+
+    @discardableResult
+    func signIn(email: String, password: String, staySignedIn: Bool = true) async throws -> SignInResult {
         lastError = nil
         guard let url = base else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
         let body = ["email": email, "password": password, "deviceName": UIDevice.current.name]
-        let r: AuthResponse = try await request(url, "/v1/auth/login", method: "POST", body: body, token: nil)
-        UserDefaults.standard.set(0, forKey: Self.cursorKey)
-        forgetDocSync()
+        let data = try await raw(url, "/v1/auth/login", method: "POST", data: try JSONEncoder().encode(body), token: nil)
+        UserDefaults.standard.set(!staySignedIn, forKey: Self.ephemeralKey)
+        return try await finishSignIn(data, url: url)
+    }
+
+    /// Second step with a code from the authenticator app or a recovery code.
+    func completeTwoFactor(challenge: String, code: String?, recoveryCode: String?) async throws {
+        guard let url = base else { return }
+        var body = ["challenge": challenge]
+        if let code { body["code"] = code }
+        if let recoveryCode { body["recoveryCode"] = recoveryCode }
+        let data = try await raw(url, "/v1/auth/2fa", method: "POST", data: try JSONEncoder().encode(body), token: nil)
+        _ = try await finishSignIn(data, url: url)
+    }
+
+    private func finishSignIn(_ data: Data, url: URL) async throws -> SignInResult {
+        if let c = try? JSONDecoder().decode(Challenge.self, from: data), c.twoFactorRequired == true, let challenge = c.challenge {
+            return .twoFactor(challenge: challenge)
+        }
+        let r = try JSONDecoder().decode(AuthResponse.self, from: data)
         try await saveSession(r, url: url)
         await AuditLog.shared.record("account.signin", url.host ?? "")
         await refreshProfile()
-        await syncNow()
+        // The signed-in account's own space takes over (its data, keys and settings); it syncs right away.
+        emit(.changed(interactive: true))
+        return .signedIn
+    }
+
+    static let ephemeralKey = "smartcode.session.ephemeral"
+    private static var policyChecked = false
+
+    /// "Stay signed in" switched off: the session ends when the app starts the next time.
+    func applyStaySignedInPolicy() async {
+        // Only at app start – not when the account space is replaced right after signing in.
+        guard !Self.policyChecked else { return }
+        Self.policyChecked = true
+        guard UserDefaults.standard.bool(forKey: Self.ephemeralKey), isSignedIn else { return }
+        UserDefaults.standard.set(false, forKey: Self.ephemeralKey)
+        // Unsynced changes stay in this account's space and are uploaded at the next sign-in.
+        try? await signOut(uploadFirst: false)
+    }
+
+    // MARK: Two-factor authentication (account settings)
+
+    struct TwoFactorSetup: Decodable { var secret: String; var otpauthUrl: String }
+    func startTwoFactorSetup(password: String) async throws -> TwoFactorSetup {
+        try await authed("/v1/me/2fa/setup", method: "POST", body: ["password": password])
+    }
+    func enableTwoFactor(code: String) async throws -> [String] {
+        struct R: Decodable { var recoveryCodes: [String] }
+        let r: R = try await authed("/v1/me/2fa/enable", method: "POST", body: ["code": code])
+        await refreshProfile()
+        return r.recoveryCodes
+    }
+    func disableTwoFactor(password: String, code: String) async throws {
+        let isRecovery = code.contains("-")
+        let _: OK = try await authed("/v1/me/2fa/disable", method: "POST",
+                                     body: ["password": password, isRecovery ? "recoveryCode" : "code": code])
+        await refreshProfile()
     }
 
     func register(username: String, email: String, password: String) async throws -> AuthResponse {
@@ -173,10 +275,9 @@ final class SyncService {
         let lang = Locale.current.language.languageCode?.identifier == "en" ? "en" : "de"
         let r: AuthResponse = try await request(url, "/v1/auth/register", method: "POST",
             encodable: Body(username: username, email: email, password: password, locale: lang, deviceName: UIDevice.current.name), token: nil)
-        UserDefaults.standard.set(0, forKey: Self.cursorKey)
         try await saveSession(r, url: url)
         await AuditLog.shared.record("account.register", url.host ?? "")
-        if r.user.emailVerified { await syncNow() }
+        emit(.changed(interactive: true))
         return r
     }
 
@@ -184,7 +285,8 @@ final class SyncService {
 
     /// "Sign in with Google": Google's own page in the system sign-in sheet; the SmartCode server talks to
     /// Google and returns a one-time code that is exchanged here for a session.
-    func signInWithGoogle(using web: WebAuthSession) async throws {
+    @discardableResult
+    func signInWithGoogle(using web: WebAuthSession) async throws -> SignInResult {
         lastError = nil
         guard let url = base, var start = URLComponents(url: url.appendingPathComponent("auth/google/start"), resolvingAgainstBaseURL: false)
         else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
@@ -207,13 +309,10 @@ final class SyncService {
         guard let code = items.first(where: { $0.name == "code" })?.value else {
             throw ServerError(status: 400, message: String(localized: "Google sign-in did not work. Please try again."), canReset: false)
         }
-        let r: AuthResponse = try await request(url, "/v1/auth/google/exchange", method: "POST",
-                                                body: ["code": code, "deviceName": UIDevice.current.name], token: nil)
-        UserDefaults.standard.set(0, forKey: Self.cursorKey)
-        try await saveSession(r, url: url)
-        await AuditLog.shared.record("account.signin.google", url.host ?? "")
-        await refreshProfile()
-        await syncNow()
+        let data = try await raw(url, "/v1/auth/google/exchange", method: "POST",
+                                 data: try JSONEncoder().encode(["code": code, "deviceName": UIDevice.current.name]), token: nil)
+        UserDefaults.standard.set(false, forKey: Self.ephemeralKey)
+        return try await finishSignIn(data, url: url)
     }
 
     // MARK: E-mail verification
@@ -254,8 +353,12 @@ final class SyncService {
         guard isSignedIn else { return }
         do {
             let me: Me = try await authed("/v1/me")
+            let hadID = profile?.id != nil
             setProfile(me.profile)
+            if !hadID { emit(.changed(interactive: false)) }
             stats = me.stats
+            statsLoadedAt = Date()
+            recoveryCodesLeft = me.recoveryCodesLeft
             if let changed = me.avatarUpdatedAt, changed != UserDefaults.standard.string(forKey: "smartcode.avatar.version") { await loadAvatar(version: changed) }
             if me.avatarUpdatedAt == nil, avatar != nil { setAvatar(nil, version: nil) }
         } catch { /* offline: keep what we have */ }
@@ -348,39 +451,56 @@ final class SyncService {
         setAvatar(image, version: version)
     }
 
-    func signOut() async {
+    /// Signs out. Uploads what is still waiting first (a short attempt; offline is fine: the data stays in
+    /// this account's space on the device and is uploaded at the next sign-in).
+    /// `removeLocalData`: afterwards this account's copy is removed from the device – only allowed when the
+    /// final upload worked, so nothing that is not on the server is lost by accident.
+    func signOut(removeLocalData: Bool = false, uploadFirst: Bool = true) async throws {
+        if uploadFirst, syncEnabled, isSignedIn, profile?.emailVerified == true {
+            let finished = await withTaskGroup(of: Bool.self) { group -> Bool in
+                group.addTask { @MainActor in
+                    while self.isSyncing { try? await Task.sleep(nanoseconds: 200_000_000) }
+                    await self.syncNow()
+                    return self.lastSyncProblem == nil
+                }
+                group.addTask { try? await Task.sleep(nanoseconds: 15_000_000_000); return false }
+                let first = await group.next() ?? false
+                group.cancelAll()
+                return first
+            }
+            if removeLocalData && !finished {
+                throw ServerError(status: 0, message: String(localized: "Not everything could be uploaded, so the data stays on this iPhone. Check the connection and try again, or sign out without removing the data."), canReset: false)
+            }
+        } else if removeLocalData && syncEnabled && uploadFirst {
+            throw ServerError(status: 0, message: String(localized: "Confirm your e-mail address first – until then nothing is stored in your account."), canReset: false)
+        }
         if let url = serverURL, let token = try? await store.readString(Self.tokenKey) {
             let _: OK? = try? await request(url, "/v1/auth/logout", method: "POST", body: [String: String](), token: token)
         }
         await clearLocalSession()
         await AuditLog.shared.record("account.signout")
+        emit(removeLocalData ? .removeLocalData : .changed(interactive: true))
     }
 
+    /// Forgets the session on this device. The account's data stays in its own space (not visible to other accounts).
     private func clearLocalSession() async {
         try? await store.delete(Self.tokenKey)
         try? await store.delete(Self.refreshKey)
-        for key in [Self.urlKey, Self.emailKey, Self.cursorKey, Self.profileKey, "smartcode.avatar.version"] { UserDefaults.standard.removeObject(forKey: key) }
-        forgetDocSync()
+        for key in [Self.urlKey, Self.emailKey, Self.profileKey, Self.ephemeralKey, "smartcode.avatar.version"] { UserDefaults.standard.removeObject(forKey: key) }
         email = nil
         serverURL = nil
-        lastSync = nil
         stats = nil
+        pendingImport = nil
         setProfile(nil)
         setAvatar(nil, version: nil)
-        // Forget sync state so a later sign-in uploads everything again. Local chats stay.
-        if let context = container?.mainContext {
-            (try? context.fetch(FetchDescriptor<ChatThread>()))?.forEach { $0.syncHash = nil }
-            (try? context.fetch(FetchDescriptor<StoredMessage>()))?.forEach { $0.syncHash = nil }
-            try? context.delete(model: DeletedRecord.self)
-            try? context.save()
-        }
     }
 
-    /// Deletes the account and all synced chats on the server. Needs the password.
+    /// Deletes the account and all synced data on the server. Needs the password.
     func deleteAccount(password: String) async throws {
         let _: OK = try await authed("/v1/me", method: "DELETE", body: ["password": password])
         await AuditLog.shared.record("account.deleted")
         await clearLocalSession()
+        emit(.accountDeleted)
     }
 
     // MARK: Tokens
@@ -413,6 +533,7 @@ final class SyncService {
         return ok
     }
     private var refreshFailure: Error?
+    private var statsLoadedAt = Date.distantPast
 
     /// Authenticated request: renews an expired access token once; signs out only if the server says
     /// the session is gone (never because of a network problem).
@@ -426,6 +547,7 @@ final class SyncService {
                 if try await renewSession() { continue }
                 await clearLocalSession()
                 lastError = String(localized: "Your SmartCode session has ended. Please sign in again.")
+                emit(.changed(interactive: false))
                 throw e
             }
         }
@@ -447,7 +569,7 @@ final class SyncService {
 
     /// Debounced sync, e.g. after a reply finished.
     func scheduleSync() {
-        guard isSignedIn else { return }
+        guard isSignedIn, syncEnabled else { return }
         pending?.cancel()
         pending = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 800_000_000)
@@ -467,28 +589,90 @@ final class SyncService {
     }
 
     func syncNow() async {
-        guard isSignedIn, !isSyncing, let context = container?.mainContext else { return }
+        guard syncEnabled, !paused, isSignedIn, !isSyncing, let context = container?.mainContext else { return }
         if profile?.emailVerified == false {
             await refreshProfile()                       // picks up a confirmation made via the e-mail link
             guard profile?.emailVerified == true else { return }
         }
+        guard pendingImport == nil else {
+            lastSyncProblem = String(localized: "Waiting for your decision about the data from before you signed in.")
+            return
+        }
         guard backupBeforeFirstSync(container: container) else { return }
         isSyncing = true
         defer { isSyncing = false }
+        if spaceDefaults.bool(forKey: Self.fullResyncKey) { resetSyncState(context: context) }
         do {
             try await push(context: context)
             try await pull(context: context)
-            try await pushDocs(context: context)
-            try await pullDocs(context: context)
+            do {
+                try await pushDocs(context: context)
+                try await pullDocs(context: context)
+            } catch let e as ServerError where e.status == 404 {
+                // Server without document sync (older version): chats still sync.
+                try? context.save()
+                markSynced()
+                lastSyncProblem = String(localized: "Chats are synced. Projects, memory and settings need the server update (run deploy on the server).")
+                lastError = lastSyncProblem
+                return
+            }
             try? context.save()
-            lastSync = Date()
+            markSynced()
+            lastSyncProblem = nil
             lastError = nil
+            // Storage use and counts in the account settings follow the sync.
+            if stats == nil || Date().timeIntervalSince(statsLoadedAt) > 60 { await refreshProfile() }
         } catch let e as ServerError where e.reason == "unverified" {
             await refreshProfile()
         } catch {
+            try? context.save()
             // Offline or server briefly unreachable: keep everything, try again on the next round.
-            if isSignedIn { lastError = error.localizedDescription }
+            if isSignedIn {
+                lastSyncProblem = Self.describe(error)
+                lastError = lastSyncProblem
+            }
         }
+    }
+
+    private func markSynced() {
+        let now = Date()
+        lastSync = now
+        spaceDefaults.set(now, forKey: Self.lastSyncKey)
+    }
+
+    /// Readable reason for a failed sync.
+    static func describe(_ error: Error) -> String {
+        if let e = error as? ServerError {
+            switch e.status {
+            case 413 where e.reason == "quota": return e.message
+            case 413: return String(localized: "A sync package was too large for the server. SmartCode retries with smaller packages.")
+            case 429: return String(localized: "Too many requests – the next sync runs in a moment.")
+            case 500...599: return String(localized: "The SmartCode server had a problem (\(e.status)). The next sync retries automatically.")
+            default: return e.message
+            }
+        }
+        if case AIProviderError.offline = error { return String(localized: "No internet connection – syncs as soon as you are online.") }
+        return error.localizedDescription
+    }
+
+    /// After the local data was deleted on purpose: the next sync loads everything from the account again
+    /// (and never sends the local deletion to the server).
+    func forgetLocalSyncState() {
+        spaceDefaults.set(0, forKey: Self.cursorKey)
+        spaceDefaults.removeObject(forKey: Self.lastSyncKey)
+        forgetDocSync()
+        lastSync = nil
+    }
+
+    /// Uploads everything of this space again (used after data from before accounts was taken over).
+    private func resetSyncState(context: ModelContext) {
+        (try? context.fetch(FetchDescriptor<ChatThread>()))?.forEach { $0.syncHash = nil }
+        (try? context.fetch(FetchDescriptor<StoredMessage>()))?.forEach { $0.syncHash = nil }
+        try? context.delete(model: DeletedRecord.self)
+        try? context.save()
+        spaceDefaults.set(0, forKey: Self.cursorKey)
+        forgetDocSync()
+        spaceDefaults.removeObject(forKey: Self.fullResyncKey)
     }
 
     // MARK: Wire format (matches Backend/src/accountRoutes.ts)
@@ -527,34 +711,51 @@ final class SyncService {
         hash([m.roleRaw, m.text, m.modelName ?? "", m.providerRaw ?? ""])
     }
 
+    /// Server limits (Backend/src/accountRoutes.ts): title ≤ 500, selection ≤ 300, text ≤ 400 000 characters,
+    /// ≤ 500 threads / 2 000 messages per request. Packages stay well below the 12 MB body limit.
+    static let maxTitle = 500, maxSelection = 300, maxText = 400_000
+    static let maxBatchBytes = 3_000_000
+
+    private func wire(_ t: ChatThread, now: String, includeProject: Bool = true) -> WireThread {
+        WireThread(id: t.id.uuidString.lowercased(), title: String(Self.clean(t.title).prefix(Self.maxTitle)), pinned: t.isPinned,
+                   archived: t.isArchived, selection: String(t.selectionRaw.prefix(Self.maxSelection)),
+                   projectId: includeProject ? t.projectID?.uuidString.lowercased() : nil,
+                   createdAt: Self.iso.string(from: t.createdAt), updatedAt: now, deleted: false)
+    }
+
+    /// Text the server's database can store (no NUL characters), within the length limit.
+    static func clean(_ s: String) -> String {
+        let noNul = s.contains("\u{0}") ? s.replacingOccurrences(of: "\u{0}", with: "") : s
+        guard noNul.utf16.count > maxText else { return noNul }
+        let note = "\n\n[…]"
+        return String(noNul.utf16.prefix(maxText - note.utf16.count)).map { $0 + note } ?? String(noNul.prefix(maxText / 2)) + note
+    }
+
     private func push(context: ModelContext) async throws {
         let now = Self.iso.string(from: Date())
         let threads = (try? context.fetch(FetchDescriptor<ChatThread>())) ?? []
         var wireThreads: [WireThread] = []
         var wireMessages: [WireMessage] = []
-        var syncedThreads: [(ChatThread, String)] = []
+        var syncedThreads: [ObjectIdentifier: (ChatThread, String)] = [:]
         var syncedMessages: [(StoredMessage, String)] = []
 
         for t in threads where !t.messages.isEmpty {
             let h = Self.hash(t)
             if t.syncHash != h {
-                wireThreads.append(WireThread(id: t.id.uuidString.lowercased(), title: t.title, pinned: t.isPinned, archived: t.isArchived,
-                                              selection: t.selectionRaw, projectId: t.projectID?.uuidString.lowercased(),
-                                              createdAt: Self.iso.string(from: t.createdAt), updatedAt: now, deleted: false))
-                syncedThreads.append((t, h))
+                wireThreads.append(wire(t, now: now))
+                syncedThreads[ObjectIdentifier(t)] = (t, h)
             }
             for m in t.messages where m.isComplete && m.role != .system && m.role != .tool {
                 let mh = Self.hash(m)
                 guard m.syncHash != mh else { continue }
                 // A thread must exist on the server before its messages.
-                if t.syncHash == nil && !syncedThreads.contains(where: { $0.0 === t }) {
-                    wireThreads.append(WireThread(id: t.id.uuidString.lowercased(), title: t.title, pinned: t.isPinned, archived: t.isArchived,
-                                                  selection: t.selectionRaw, createdAt: Self.iso.string(from: t.createdAt),
-                                                  updatedAt: now, deleted: false))
-                    syncedThreads.append((t, h))
+                if t.syncHash == nil && syncedThreads[ObjectIdentifier(t)] == nil {
+                    wireThreads.append(wire(t, now: now))
+                    syncedThreads[ObjectIdentifier(t)] = (t, h)
                 }
                 wireMessages.append(WireMessage(id: m.id.uuidString.lowercased(), threadId: t.id.uuidString.lowercased(), role: m.roleRaw,
-                                                text: m.text, modelName: m.modelName, provider: m.providerRaw,
+                                                text: Self.clean(m.text), modelName: m.modelName.map { String($0.prefix(200)) },
+                                                provider: m.providerRaw.map { String($0.prefix(50)) },
                                                 createdAt: Self.iso.string(from: m.createdAt), updatedAt: now, deleted: false))
                 syncedMessages.append((m, mh))
             }
@@ -573,32 +774,44 @@ final class SyncService {
         }
         guard !wireThreads.isEmpty || !wireMessages.isEmpty else { return }
 
-        // Send in batches within the server limits; threads go first.
-        var tIndex = 0, mIndex = 0
-        while tIndex < wireThreads.count || mIndex < wireMessages.count {
-            let tBatch = Array(wireThreads[tIndex..<min(tIndex + 500, wireThreads.count)])
-            let mBatch = tIndex + 500 >= wireThreads.count ? Array(wireMessages[mIndex..<min(mIndex + 1_000, wireMessages.count)]) : []
-            struct PushBody: Encodable { var threads: [WireThread]; var messages: [WireMessage] }
-            struct PushResult: Decodable { var ok: Bool }
-            let body = try JSONEncoder().encode(PushBody(threads: tBatch, messages: mBatch))
-            let _ = try JSONDecoder().decode(PushResult.self, from: try await authedData("/v1/sync/push", method: "POST", data: body))
-            tIndex += tBatch.count
-            mIndex += mBatch.count
+        struct PushBody: Encodable { var threads: [WireThread]; var messages: [WireMessage] }
+        struct PushResult: Decodable { var ok: Bool }
+        func send(_ threads: [WireThread], _ messages: [WireMessage]) async throws {
+            let body = try JSONEncoder().encode(PushBody(threads: threads, messages: messages))
+            _ = try JSONDecoder().decode(PushResult.self, from: try await authedData("/v1/sync/push", method: "POST", data: body))
         }
-        for (t, h) in syncedThreads { t.syncHash = h }
+        // Threads first (small), then messages in packages limited by count and size.
+        for start in stride(from: 0, to: wireThreads.count, by: 500) {
+            try await send(Array(wireThreads[start..<min(start + 500, wireThreads.count)]), [])
+        }
+        var batch: [WireMessage] = []
+        var bytes = 0
+        for m in wireMessages {
+            let size = m.text.utf8.count + 400
+            if !batch.isEmpty && (bytes + size > Self.maxBatchBytes || batch.count >= 1_000) {
+                try await send([], batch)
+                batch.removeAll()
+                bytes = 0
+            }
+            batch.append(m)
+            bytes += size
+        }
+        if !batch.isEmpty { try await send([], batch) }
+
+        for (t, h) in syncedThreads.values { t.syncHash = h }
         for (m, h) in syncedMessages { m.syncHash = h }
         tombstones.forEach { context.delete($0) }
     }
 
     private func pull(context: ModelContext) async throws {
-        var cursor = UserDefaults.standard.integer(forKey: Self.cursorKey)
+        var cursor = spaceDefaults.integer(forKey: Self.cursorKey)
         var more = true
         while more {
             let changes = try JSONDecoder().decode(Changes.self, from: try await authedData("/v1/sync/changes?since=\(cursor)"))
             apply(changes, context: context)
             cursor = changes.cursor
             more = changes.hasMore
-            UserDefaults.standard.set(cursor, forKey: Self.cursorKey)
+            spaceDefaults.set(cursor, forKey: Self.cursorKey)
         }
     }
 

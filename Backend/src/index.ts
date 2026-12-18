@@ -5,6 +5,7 @@ import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
 import { PgAccountStore } from "./accounts.js";
 import { createMailer } from "./mailer.js";
+import { SecretBox } from "./totp.js";
 import { BLENDER_QUEUE_NAME, BullJobQueue, QUEUE_NAME, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
 import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
@@ -31,7 +32,8 @@ async function main() {
   if (config.ROLE === "api" || config.ROLE === "all") {
     const mailer = createMailer(config);
     console.log(mailer ? `e-mail: ${mailer.provider}` : "e-mail: not configured (verification and password reset unavailable)");
-    const app = await buildServer({ config, store, queue, bus, accounts, mailer, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
+    const secretBox = SecretBox.fromEnvOrFile(config.DATA_ENCRYPTION_KEY, config.DATA_DIR);
+    const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
     if (accounts) {
       const clean = () => accounts.cleanup(config.UNVERIFIED_DAYS)
         .then((r) => { if (r.users || r.tokens || r.sessions) console.log(`account cleanup: ${JSON.stringify(r)}`); })

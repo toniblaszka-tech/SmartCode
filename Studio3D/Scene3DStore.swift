@@ -6,7 +6,15 @@ import SmartCodeKit
 /// Folder: Application Support/Scenes3D/<scene id>/
 @MainActor
 final class Scene3DStore {
-    static let shared = Scene3DStore()
+    private(set) static var shared = Scene3DStore()
+
+    /// Points the 3D stores at the signed-in account's folder (every account has its own scenes and jobs).
+    static func activate(root: URL) {
+        guard shared.root.standardizedFileURL != root.standardizedFileURL else { return }
+        shared = Scene3DStore(root: root)
+        Scene3DJobs.shared = Scene3DJobs()
+        BlenderJobs.shared = BlenderJobs()
+    }
 
     enum Source: String, Codable { case ai, user, importFile, external, restore, blender
         var title: String {

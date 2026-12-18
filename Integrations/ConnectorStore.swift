@@ -131,15 +131,15 @@ final class ConnectorStore {
     private(set) var connectors: [Connector] = []
     var busy: Set<UUID> = []
 
-    private let keychain = KeychainStore()
+    private let keychain: KeychainStore
     private let fileURL: URL
     @ObservationIgnored private var clients: [UUID: MCPClient] = [:]
     /// Exposed tool name → (connector, tool); rebuilt for every request.
     @ObservationIgnored private var exposed: [String: (UUID, String)] = [:]
     private let signIn = ConnectorSignInCoordinator()
 
-    init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    init(directory dir: URL, keychainService: String) {
+        keychain = KeychainStore(service: keychainService)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         fileURL = dir.appendingPathComponent("connectors.json")
         if let data = try? Data(contentsOf: fileURL), let list = try? JSONDecoder().decode([Connector].self, from: data) {

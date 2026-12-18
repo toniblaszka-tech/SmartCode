@@ -33,6 +33,19 @@
         <button class="link strong" data-go="register" data-t="create">Konto erstellen</button></div>
     </section>
 
+    <!-- Two-factor step -->
+    <section data-view="twofa" hidden>
+      <h1 data-t="twofaTitle">Bestätigungscode</h1>
+      <p class="sub" data-t="twofaSub">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p>
+      <form id="twofa-form" novalidate>
+        <input id="tf-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+        <input id="tf-recovery" placeholder="Wiederherstellungscode (xxxxx-xxxxx)" hidden autocomplete="off">
+        <p class="error" hidden></p>
+        <button type="submit" class="primary" data-t="confirm">Bestätigen</button>
+      </form>
+      <div class="row center"><button class="link" id="tf-toggle" data-t="useRecovery">Wiederherstellungscode verwenden</button></div>
+    </section>
+
     <!-- Register -->
     <section data-view="register" hidden>
       <h1 data-t="createTitle">Konto erstellen</h1>

@@ -17,7 +17,10 @@ struct KeychainStore: CredentialStore {
          kSecAttrAccount: key]
     }
 
-    func read(_ key: String) async throws -> Data? {
+    func read(_ key: String) async throws -> Data? { try readNow(key) }
+
+    /// Synchronous read (Keychain calls are synchronous; used during app start).
+    func readNow(_ key: String) throws -> Data? {
         var q = query(key)
         q[kSecReturnData] = true
         q[kSecMatchLimit] = kSecMatchLimitOne
@@ -30,7 +33,9 @@ struct KeychainStore: CredentialStore {
         }
     }
 
-    func write(_ data: Data, for key: String) async throws {
+    func write(_ data: Data, for key: String) async throws { try writeNow(data, for: key) }
+
+    func writeNow(_ data: Data, for key: String) throws {
         let attrs: [CFString: Any] = [kSecValueData: data,
                                       kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         let status = SecItemUpdate(query(key) as CFDictionary, attrs as CFDictionary)
@@ -44,12 +49,16 @@ struct KeychainStore: CredentialStore {
         }
     }
 
-    func delete(_ key: String) async throws {
+    func delete(_ key: String) async throws { try deleteNow(key) }
+
+    func deleteNow(_ key: String) throws {
         let status = SecItemDelete(query(key) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
     }
 
-    func deleteAll() async throws {
+    func deleteAll() async throws { try deleteAllNow() }
+
+    func deleteAllNow() throws {
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service]
         let status = SecItemDelete(q as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
