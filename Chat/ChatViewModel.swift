@@ -309,7 +309,7 @@ final class ChatViewModel {
     func continueAnswer() {
         guard !isGenerating, let reply = interruptedReply else { return }
         errorMessage = nil
-        if reply.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if reply.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && reply.backgroundCheckpoint == nil {
             regenerate()
         } else {
             startGeneration(continuing: reply)
@@ -361,10 +361,23 @@ final class ChatViewModel {
     }
 
     func stop() {
+        userStopped = true
         resolveApproval(.deny)
         resolvePromptReview(.cancel)
         generationTask?.cancel()
+        // A server-side job would keep running (and costing): stop it as well.
+        if let reply = messages.last, reply.role == .assistant, let cp = reply.backgroundCheckpoint,
+           let modelID = reply.backgroundModelID, let model = app.usableModels.first(where: { $0.id == modelID }) {
+            reply.backgroundCheckpoint = nil
+            let engine = app.engine
+            Task { await engine.cancelBackground(model: model, responseID: cp.responseID) }
+        }
     }
+
+    /// Set by `stop()`: a cancellation the user asked for (otherwise iOS or the network ended the stream).
+    private var userStopped = false
+    /// Outcome reported to the BackgroundTaskManager when the current work ends.
+    private var currentOutcome: BackgroundTaskManager.State = .completed
 
     func resolvePromptReview(_ decision: PromptReviewDecision) {
         guard let review = promptReview else { return }
@@ -528,7 +541,10 @@ final class ChatViewModel {
         generationStartedAt = Date()
         resetActivity()
         let workID = UUID()
-        BackgroundActivity.shared.begin(workID, title: thread.displayTitle)
+        userStopped = false
+        currentOutcome = .completed
+        BackgroundTaskManager.shared.begin(workID, title: thread.displayTitle, threadID: thread.id,
+                                           kind: selection == .deepResearch ? .research : [.agent, .multiAgent, .work].contains(selection) ? .agents : .answer)
         generationTask = Task { [weak self] in
             guard let self else { return }
             defer {
@@ -536,9 +552,11 @@ final class ChatViewModel {
                 self.generationStartedAt = nil
                 self.activeModelName = nil
                 self.statusText = nil
-                BackgroundActivity.shared.end(workID)
+                BackgroundTaskManager.shared.end(workID, outcome: self.currentOutcome)
             }
             if let continuing {
+                // A server-side background job continues from its last event – no second request.
+                if continuing.backgroundCheckpoint != nil, await self.resumeBackgroundJob(thread: thread, workID: workID, reply: continuing) { return }
                 await self.runChat(thread: thread, workID: workID, reply: continuing, continuing: true)
                 return
             }
@@ -644,19 +662,28 @@ final class ChatViewModel {
                 }
                 model = m
             case .deepResearch:
-                // DeepSearch 2.0: SmartCode researches itself, so every connected model can write the answer.
-                // The strongest reasoning model is preferred (speed bias −1).
-                let cloud = app.usableModels.filter { $0.provider != .apple && $0.provider != .perplexity }
-                let candidates = cloud.isEmpty ? app.usableModels : cloud
-                guard !candidates.isEmpty else {
-                    throw AIProviderError.unsupported(String(localized: "DeepSearch needs a connected AI model to plan the research and write the answer."))
-                }
                 var prefs = app.settings.routingPreferences
                 prefs.speedBias = -1
-                let plan = try await app.engine.plan(messages: history, candidates: candidates, preferences: prefs)
-                model = plan.decision.model
-                decision = plan.decision
-                lastRoutingExplanation = String(localized: "DeepSearch: SmartCode searches and checks sources, then the model writes the answer.")
+                let searchModels = app.usableModels.filter { $0.capabilities.contains(.webSearch) }
+                if !searchModels.isEmpty {
+                    // Original Deep Research (proven before DeepSearch 2.0): a model with native web search
+                    // researches itself. Prefer a dedicated deep-research model, then the strongest reasoning model.
+                    let plan = try await app.engine.plan(messages: history, candidates: searchModels, preferences: prefs)
+                    model = searchModels.first { $0.slug.contains("deep-research") } ?? plan.decision.model
+                    decision = plan.decision
+                    lastRoutingExplanation = String(localized: "Deep Research with web search.")
+                } else {
+                    // No model with web search: SmartCode's own research engine collects the sources.
+                    let cloud = app.usableModels.filter { $0.provider != .apple && $0.provider != .perplexity }
+                    let candidates = cloud.isEmpty ? app.usableModels : cloud
+                    guard !candidates.isEmpty else {
+                        throw AIProviderError.unsupported(String(localized: "DeepSearch needs a connected AI model to plan the research and write the answer."))
+                    }
+                    let plan = try await app.engine.plan(messages: history, candidates: candidates, preferences: prefs)
+                    model = plan.decision.model
+                    decision = plan.decision
+                    lastRoutingExplanation = String(localized: "DeepSearch: SmartCode searches and checks sources, then the model writes the answer.")
+                }
             default:
                 // Only models that can read this message's attachments (images, PDFs).
                 let lastParts = history.last { $0.role == .user }?.parts ?? []
@@ -728,52 +755,61 @@ final class ChatViewModel {
         try? context.save()
 
         let deep = selection == .deepResearch && !continuing
-        var providerWebSearch = false
+        // Native web search of the answering model = the original, proven Deep Research path.
+        let nativeSearch = deep && model.capabilities.contains(.webSearch)
+        var providerWebSearch = nativeSearch
+        var supplemented = false
         if deep {
             let question = thread.sortedMessages.last(where: { $0.role == .user })?.text ?? ""
             let researchContext = history.dropLast().suffix(4).map { "\($0.role.rawValue): \($0.text.prefix(600))" }.joined(separator: "\n")
-            switch await runResearch(thread: thread, reply: reply, model: model, question: question, context: researchContext) {
-            case .evidence(let brief):
-                if let index = history.lastIndex(where: { $0.role == .user }) {
-                    let original = history[index]
-                    history[index] = ChatMessage(id: original.id, role: .user, parts: [.text(original.text + "\n\n" + brief)]
-                                                 + original.parts.filter { if case .text = $0 { return false } else { return true } },
-                                                 createdAt: original.createdAt)
-                }
-            case .unavailable(let reason):
-                // No search source at all: fall back to the model's own web search, if it has one.
-                providerWebSearch = model.capabilities.contains(.webSearch)
-                notice = reason + (providerWebSearch ? " " + String(localized: "Using the web search of \(model.provider.displayName) instead.") : "")
-                if !providerWebSearch {
+            if nativeSearch && !researchEngineAddsValue() {
+                startNativeResearchCard(reply: reply, question: question, model: model)
+            } else {
+                switch await runResearch(thread: thread, workID: workID, reply: reply, model: model, question: question, context: researchContext,
+                                         supplement: nativeSearch) {
+                case .evidence(let brief):
+                    supplemented = nativeSearch
+                    if let index = history.lastIndex(where: { $0.role == .user }) {
+                        let original = history[index]
+                        history[index] = ChatMessage(id: original.id, role: .user, parts: [.text(original.text + "\n\n" + brief)]
+                                                     + original.parts.filter { if case .text = $0 { return false } else { return true } },
+                                                     createdAt: original.createdAt)
+                    }
+                case .unavailable(let reason), .failure(let reason):
+                    if nativeSearch {
+                        // The model's own web search still works: continue with it, keep the reason visible.
+                        notice = reason
+                        startNativeResearchCard(reply: reply, question: question, model: model, note: reason)
+                    } else {
+                        // A technical problem is shown as such – never as "no information found".
+                        reply.isComplete = true
+                        reply.errorMessage = reason
+                        reply.activity = activity
+                        errorMessage = reason
+                        try? context.save()
+                        return
+                    }
+                case .stopped:
                     reply.isComplete = true
-                    reply.errorMessage = reason
+                    reply.errorMessage = String(localized: "Stopped")
+                    reply.activity = activity
                     try? context.save()
                     return
                 }
-            case .stopped:
-                reply.isComplete = true
-                reply.errorMessage = String(localized: "Stopped")
-                reply.activity = activity
-                try? context.save()
-                return
-            case .failure(let message):
-                // A technical problem is shown as such – never as "no information found".
-                reply.isComplete = true
-                reply.errorMessage = message
-                reply.activity = activity
-                errorMessage = message
-                try? context.save()
-                return
             }
-            statusText = String(localized: "Writing the answer")
+            statusText = nativeSearch ? String(localized: "Searching the web…") : String(localized: "Writing the answer")
         }
         let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
         var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
         if deep {
-            prompt += "\n\n" + (providerWebSearch
-                ? "Deep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
-                : ResearchPrompts.synthesisInstructions)
+            if providerWebSearch {
+                // Original Deep Research instruction (unchanged since before DeepSearch 2.0).
+                prompt += "\n\nDeep Research: search the web thoroughly, compare several sources, separate facts from assumptions and cite your sources inline."
+                if supplemented { prompt += "\n\n" + ResearchPrompts.supplementInstructions }
+            } else {
+                prompt += "\n\n" + ResearchPrompts.synthesisInstructions
+            }
         }
         var effort: ReasoningEffort?
         if model.capabilities.contains(.reasoning) {
@@ -784,6 +820,10 @@ final class ChatViewModel {
                                   reasoningEffort: effort,
                                   tools: tools,
                                   webSearch: providerWebSearch)
+        // Server-side background job where the provider supports it (OpenAI API): keeps running when iOS suspends
+        // SmartCode and can be resumed from the last event. Not for tool rounds (they need the app's results).
+        let background = tools.isEmpty && (app.settings.data.backgroundJobs ?? true) && (await app.engine.supportsBackground(model))
+        request.background = background
         var report = makeReport(model: model, history: history, prompt: prompt, tools: tools, webSearch: providerWebSearch)
         if let opt = thread.sortedMessages.last(where: { $0.role == .user })?.promptOptimization, opt.outcome != .skipped {
             report.promptOptimizer = opt.modelName
@@ -827,6 +867,7 @@ final class ChatViewModel {
                                                           self?.activeModelName = m.displayName
                                                           reply.modelName = m.displayName
                                                           reply.providerRaw = m.provider.rawValue
+                                                          if background { reply.backgroundModelID = m.id }
                                                       } },
                                                       onEvent: { event in
                                                           switch event {
@@ -836,8 +877,16 @@ final class ChatViewModel {
                                                               if first { await MainActor.run { [weak self] in
                                                                   self?.statusText = nil
                                                                   self?.logActivity(.update, String(localized: "Writing the answer"))
+                                                                  self?.updateNativeResearch(reply, writing: true)
                                                               } }
                                                               await turn.addText(t)
+                                                          case .checkpoint(let cp):
+                                                              await MainActor.run { [weak self] in
+                                                                  guard reply.isAlive else { return }
+                                                                  reply.backgroundCheckpoint = cp
+                                                                  BackgroundTaskManager.shared.update(workID, serverJobID: cp.responseID)
+                                                                  _ = self
+                                                              }
                                                           case .toolCall(let call):
                                                               await turn.addCall(call)
                                                           case .opaque(let provider, let json):
@@ -846,11 +895,13 @@ final class ChatViewModel {
                                                               await MainActor.run { [weak self] in
                                                                   self?.statusText = s
                                                                   self?.logActivity(.update, s)
+                                                                  if s == String(localized: "Searching the web…") { self?.updateNativeResearch(reply, searching: true) }
                                                               }
                                                           case .sources(let list):
                                                               await MainActor.run { [weak self] in
                                                                   self?.logActivity(.update, String(localized: "\(list.count) sources found"),
                                                                                     detail: list.prefix(20).map(\.url).joined(separator: "\n"))
+                                                                  self?.updateNativeResearch(reply, sources: list)
                                                               }
                                                               let md = list.prefix(20).enumerated()
                                                                   .map { "\($0.offset + 1). [\($0.element.title)](\($0.element.url))" }
@@ -917,8 +968,11 @@ final class ChatViewModel {
             try? context.save()
             app.sync.scheduleSync()
             if app.settings.data.selectionUsesAutoSpeak { SpeechSynthesizer.shared.speak(reply.text, settings: app.settings.data) }
-            AnswerNotifier.answerFinished(chatTitle: thread.displayTitle, preview: finalText, threadID: thread.id,
-                                          enabled: app.settings.data.notificationsEnabled)
+            reply.backgroundCheckpoint = nil
+            let category: AnswerNotifier.Category = deep ? .research
+                : !ProjectExport.files(in: finalText).isEmpty ? .file
+                : app.engine.classifier.classify(messages: history).dominantKind == .coding ? .coding : .answer
+            AnswerNotifier.finished(category, chatTitle: thread.displayTitle, preview: finalText, threadID: thread.id, settings: app.settings.data)
             Haptics.success()
         } catch {
             flusher.cancel()
@@ -927,19 +981,106 @@ final class ChatViewModel {
             reply.text = partial
             logActivity(.update, error.localizedDescription)
             reply.activity = activity
-            if case AIProviderError.cancelled = error {
+            if case AIProviderError.cancelled = error, userStopped || Task.isCancelled {
                 reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
+                currentOutcome = .cancelled
+            } else if case AIProviderError.cancelled = error {
+                // Cancelled by the system (app suspended), not by the user: resume later.
+                markFailed(reply, error: AIProviderError.network(String(localized: "The app was suspended")))
             } else {
                 markFailed(reply, error: error)
             }
-            if var research = reply.research, research.isRunning {
+            if var research = reply.research, research.isRunning, currentOutcome != .interrupted {
                 research.phase = .failed
                 research.finishedAt = Date()
                 research.activeAgents = []
                 reply.researchRaw = research.encoded()
             }
             try? context.save()
+        }
+    }
+
+    // MARK: Background jobs
+
+    /// Continues a provider-side background job from its last received event (same task ID, no new request,
+    /// no double billing). Returns false when it cannot be resumed (then the normal continuation is used).
+    private func resumeBackgroundJob(thread: ChatThread, workID: UUID, reply: StoredMessage) async -> Bool {
+        guard let checkpoint = reply.backgroundCheckpoint, let modelID = reply.backgroundModelID,
+              let model = app.usableModels.first(where: { $0.id == modelID }) else { return false }
+        reply.isComplete = false
+        reply.interruptedAt = nil
+        reply.errorMessage = nil
+        statusText = String(localized: "Reconnecting")
+        BackgroundTaskManager.shared.noteReconnect(workID)
+        BackgroundTaskManager.shared.update(workID, serverJobID: checkpoint.responseID)
+        logActivity(.update, String(localized: "Reconnecting to the running answer"), detail: checkpoint.responseID)
+        var request = ChatRequest(model: model, messages: [], maxOutputTokens: 1)
+        request.resumeFrom = checkpoint
+        let buffer = TextCollector()
+        await buffer.append(reply.text)
+        let flusher = Task { @MainActor [weak reply] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                let text = await buffer.text
+                guard !Task.isCancelled, let reply, reply.isAlive else { return }
+                if reply.text != text { reply.text = text; BackgroundTaskManager.shared.report(workID, amount: text.count) }
+            }
+        }
+        do {
+            _ = try await app.engine.execute(request, decision: nil, limits: app.settings.data.costLimits, projectID: thread.projectID,
+                                             kind: .chat, onEvent: { event in
+                                                 switch event {
+                                                 case .textDelta(let t):
+                                                     await buffer.append(t)
+                                                     await MainActor.run { [weak self] in self?.statusText = nil; self?.updateNativeResearch(reply, writing: true) }
+                                                 case .checkpoint(let cp):
+                                                     await MainActor.run { if reply.isAlive { reply.backgroundCheckpoint = cp } }
+                                                 case .sources(let list):
+                                                     let md = list.prefix(20).enumerated().map { "\($0.offset + 1). [\($0.element.title)](\($0.element.url))" }.joined(separator: "\n")
+                                                     await buffer.append("\n\n**" + String(localized: "Sources") + "**\n" + md)
+                                                     await MainActor.run { [weak self] in self?.updateNativeResearch(reply, sources: list) }
+                                                 default: break
+                                                 }
+                                             })
+            flusher.cancel()
+            guard reply.isAlive else { return true }
+            reply.text = await buffer.text
+            reply.isComplete = true
+            reply.backgroundCheckpoint = nil
+            if var research = reply.research, research.isRunning {
+                research.phase = .done
+                research.finishedAt = Date()
+                research.activeAgents = []
+                reply.researchRaw = research.encoded()
+            }
+            thread.updatedAt = Date()
+            try? context.save()
+            AnswerNotifier.finished(reply.research != nil ? .research : .answer, chatTitle: thread.displayTitle, preview: reply.text,
+                                    threadID: thread.id, settings: app.settings.data)
+            Haptics.success()
+            return true
+        } catch {
+            flusher.cancel()
+            guard reply.isAlive else { return true }
+            reply.text = await buffer.text
+            if case AIProviderError.cancelled = error, userStopped {
+                reply.isComplete = true
+                reply.errorMessage = String(localized: "Stopped")
+                currentOutcome = .cancelled
+                try? context.save()
+                return true
+            }
+            if (error as? AIProviderError)?.isTransient ?? false || error is CancellationError {
+                // Still offline or suspended again: the job keeps running at the provider; try again later.
+                markFailed(reply, error: error)
+                return true
+            }
+            // The job cannot be resumed (expired or unknown): fall back to a normal continuation.
+            reply.backgroundCheckpoint = nil
+            logActivity(.update, String(localized: "The running answer could not be resumed: \(error.localizedDescription)"))
+            try? context.save()
+            return false
         }
     }
 
@@ -957,11 +1098,56 @@ final class ChatViewModel {
                         cancel: { [weak self] in Task { await self?.researchControl?.cancel() } })
     }
 
-    private func runResearch(thread: ChatThread, reply: StoredMessage, model: AIModel, question: String, context contextText: String) async -> ResearchOutcome {
+    /// The own research engine only runs where it adds something to the native web search: when no model with
+    /// web search is connected, or when the user explicitly chose DeepSearch/Ultra and configured extra sources
+    /// (a search API key or a Worker Server).
+    private func researchEngineAddsValue() -> Bool {
+        let s = app.settings.data
+        let explicit = s.researchMode == .deep || s.researchMode == .ultra
+        let hasAPI = s.researchProvider != nil && ((s.researchPaidSearchApproved ?? false) || s.researchProvider == SearchProviderKind.searxng.rawValue)
+        let hasServer = (s.researchUseServer ?? true) && app.worker.supportsResearch
+        return explicit && (hasAPI || hasServer)
+    }
+
+    /// Live card for the native Deep Research path: real data only (phase, time, sources the model cited).
+    private func startNativeResearchCard(reply: StoredMessage, question: String, model: AIModel, note: String? = nil) {
+        var p = ResearchProgress(question: question, mode: .standard, maxPages: 0)
+        p.nativeSearch = true
+        p.phase = .searching
+        p.activeAgents = [.search, .synthesis]
+        p.searchProviders = [String(localized: "Web search of \(model.provider.displayName)")]
+        var status = ResearchProviderStatus(id: "native-" + model.provider.rawValue, name: p.searchProviders[0], role: .modelFallback)
+        status.state = .waiting
+        p.providerStatus = [status]
+        p.note = note
+        p.log(.search, String(localized: "Deep Research with the web search of \(model.displayName)"))
+        reply.researchRaw = p.encoded()
+        logActivity(.update, String(localized: "Deep Research with web search."))
+    }
+
+    /// Updates the native research card from real stream events.
+    func updateNativeResearch(_ reply: StoredMessage, searching: Bool? = nil, sources: [SourceRef]? = nil, writing: Bool = false) {
+        guard var p = reply.research, p.nativeSearch == true, p.isRunning else { return }
+        if searching == true { p.phase = .searching; p.queries += 1 }
+        if let sources {
+            p.used = max(p.used, sources.count)
+            if var st = p.providerStatus?.first { st.state = .ok; st.hits = max(st.hits, sources.count); p.providerStatus = [st] }
+        }
+        if writing, p.phase != .synthesizing {
+            p.phase = .synthesizing
+            p.activeAgents = [.synthesis]
+            p.log(.synthesis, String(localized: "Writing the answer"))
+        }
+        reply.researchRaw = p.encoded()
+    }
+
+    private func runResearch(thread: ChatThread, workID: UUID, reply: StoredMessage, model: AIModel, question: String, context contextText: String,
+                             supplement: Bool = false) async -> ResearchOutcome {
         let settings = app.settings.data
         let tally = ResearchUsageTally()
         let searchModel = ResearchService.searchModel(preferred: model, usable: app.usableModels)
-        let providers = await ResearchService.providers(settings: settings, credentials: app.credentials, searchModel: searchModel,
+        // As a supplement the answering model searches the web itself, so its search tool is not used twice.
+        let providers = await ResearchService.providers(settings: settings, credentials: app.credentials, searchModel: supplement ? nil : searchModel,
                                                         engine: app.engine, limits: settings.costLimits, tally: tally)
         let serverAvailable = (settings.researchUseServer ?? true) && app.worker.supportsResearch
         var mode = settings.researchMode
@@ -980,10 +1166,14 @@ final class ChatViewModel {
             limits.maxPages = min(limits.maxPages, 1_000)
             note = String(localized: "Ultra DeepSearch with more than 1,000 pages runs on a Worker Server. Without one, this research is limited to 1,000 pages on the iPhone.")
         }
+        if supplement && !useServer {
+            // Supplement only: the answer must not wait long for it.
+            limits.maxSeconds = min(limits.maxSeconds, 240)
+        }
         guard !providers.isEmpty || useServer else {
             return .unavailable(String(localized: "DeepSearch has no search source: turn on public databases or add a search API in Settings › DeepSearch."))
         }
-        if !useServer && !ResearchService.hasGeneralWebSearch(providers) {
+        if !supplement && !useServer && !ResearchService.hasGeneralWebSearch(providers) {
             note = (note.map { $0 + " " } ?? "") + String(localized: "No general web search is available (no search API and no AI model with web search), so only public databases and archives were searched.")
         }
 
@@ -1017,6 +1207,7 @@ final class ChatViewModel {
                     if extraTokens > 0 { p.tokens = (p.tokens ?? 0) + extraTokens }
                     if extraCost > 0 { p.costUSD = (p.costUSD ?? 0) + extraCost }
                     if p.note == nil { p.note = finalNote }
+                    BackgroundTaskManager.shared.research(workID, discovered: p.discovered, fetched: p.fetched)
                     reply.researchRaw = p.encoded()
                     self.statusText = p.phase.title
                 }
@@ -1075,8 +1266,9 @@ final class ChatViewModel {
         guard reply.isAlive else { return }
         reply.isComplete = true
         let transient = (error as? AIProviderError)?.isTransient ?? false
+        currentOutcome = transient ? .interrupted : .failed
         if transient {
-            // Connection lost or app suspended: resume automatically when possible.
+            // Connection lost or app suspended: resume automatically when possible (not a failure).
             reply.interruptedAt = Date()
             reply.errorMessage = nil
             if UIApplication.shared.applicationState == .active {

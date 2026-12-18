@@ -33,6 +33,19 @@ final class ScreenshotTests: XCTestCase {
             sleep(2)
             snap(app, variant, "03-chat")
 
+            // Native text selection: long-press a word in the answer → blue selection, handles, edit menu.
+            if variant == "dark" {
+                let answerText = app.textViews.element(boundBy: max(0, app.textViews.count - 1))
+                if answerText.waitForExistence(timeout: 2) {
+                    answerText.press(forDuration: 0.8)
+                    sleep(1)
+                    snap(app, variant, "03b-text-selection")
+                    print("TEXT-SELECTION copy menu: \(app.menuItems["Kopieren"].exists || app.menuItems["Copy"].exists)")
+                    app.tap()
+                    sleep(1)
+                }
+            }
+
             // Dynamic UI components and the DeepSearch card (UI-test sample chat).
             tapIfExists(app.buttons["sidebarButton"])
             sleep(1)

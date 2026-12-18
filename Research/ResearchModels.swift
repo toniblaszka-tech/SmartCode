@@ -251,6 +251,8 @@ public struct ResearchProgress: Codable, Sendable, Equatable {
     public var executedQueries: [String]?
     /// Set when the research failed for a technical reason (never shown as "nothing found").
     public var failure: String?
+    /// The answering model searched the web itself (original Deep Research); engine counters are not used.
+    public var nativeSearch: Bool?
 
     public init(question: String, mode: ResearchMode, maxPages: Int, startedAt: Date = Date()) {
         self.question = question; self.mode = mode; self.maxPages = maxPages; self.startedAt = startedAt; self.phase = .planning

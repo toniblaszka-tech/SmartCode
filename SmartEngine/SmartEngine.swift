@@ -43,6 +43,16 @@ public actor SmartEngine {
     public private(set) var router: ModelRouter
     private let registry: ProviderRegistry
 
+    /// Whether this model can run as a resumable server-side background job.
+    public func supportsBackground(_ model: AIModel) async -> Bool {
+        await registry.provider(for: model)?.supportsBackground(model) ?? false
+    }
+
+    /// Stops a provider-side background job.
+    public func cancelBackground(model: AIModel, responseID: String) async {
+        await registry.provider(for: model)?.cancelBackground(responseID: responseID)
+    }
+
     public init(registry: ProviderRegistry, usage: UsageManager, health: ProviderHealthMonitor = ProviderHealthMonitor(),
                 capabilities: CapabilityRegistry = .shared) {
         self.registry = registry

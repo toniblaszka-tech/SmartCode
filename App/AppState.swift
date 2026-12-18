@@ -112,7 +112,21 @@ final class AppState {
         for vm in chatModels.values { vm.resumeInterruptedIfNeeded() }
     }
 
+    /// After a restart: reopen chats whose answer was still running (or interrupted) in the last hours,
+    /// so server-side jobs reconnect and cut-off answers continue without the user opening each chat.
+    func restoreRunningWork(context: ModelContext) {
+        let since = Date().addingTimeInterval(-6 * 3600)
+        let descriptor = FetchDescriptor<StoredMessage>(predicate: #Predicate { $0.createdAt > since })
+        guard let recent = try? context.fetch(descriptor) else { return }
+        let pending = recent.filter { $0.role == .assistant && (!$0.isComplete || $0.interruptedAt != nil || $0.backgroundCheckpointRaw != nil) }
+        for threadID in Set(pending.compactMap { $0.thread?.id }) {
+            let vm = chatViewModel(threadID: threadID, context: context)
+            vm.resumeInterruptedIfNeeded()
+        }
+    }
+
     var isAnyChatGenerating: Bool { chatModels.values.contains { $0.isGenerating } }
+    var streamingChatCount: Int { chatModels.values.filter { $0.isGenerating }.count }
 
     /// A question from Siri / Shortcuts, sent by the next new chat.
     var pendingPrompt: String?

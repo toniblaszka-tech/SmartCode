@@ -219,3 +219,46 @@ struct ResearchRunDetailView: View {
         HStack { Text(label); Spacer(); Text(value).foregroundStyle(theme.textSecondary).multilineTextAlignment(.trailing) }
     }
 }
+
+/// Running and recent background work: task IDs, server job IDs, state, reconnects, reasons, network and backend.
+struct BackgroundDiagnosticsView: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        let manager = BackgroundTaskManager.shared
+        List {
+            SCSection {
+                row(String(localized: "Network"), NetworkMonitor.shared.isOnline ? String(localized: "online") : String(localized: "offline"))
+                row(String(localized: "Worker Server"), app.worker.isConnected ? String(localized: "connected") : String(localized: "not connected"))
+                row(String(localized: "Chats streaming now"), String(app.streamingChatCount))
+                row(String(localized: "Active background tasks"), String(manager.activeJobs.count))
+            } header: { Text(String(localized: "Connection")) }
+
+            if manager.jobs.isEmpty {
+                SCSection { Text(String(localized: "No background work yet.")).foregroundStyle(theme.textSecondary) }
+            }
+            ForEach(manager.jobs) { job in
+                SCSection {
+                    row(String(localized: "State"), job.state.title)
+                    row(String(localized: "Task ID"), job.id.uuidString.prefix(8).lowercased() + "…")
+                    if let server = job.serverJobID { row(String(localized: "Server job"), String(server.prefix(18)) + "…") }
+                    row(String(localized: "Duration"), "\(Int(job.elapsed)) s")
+                    if job.characters > 0 { row(String(localized: "Characters received"), job.characters.formatted()) }
+                    if job.discovered > 0 { row(String(localized: "Pages"), "\(job.fetched) / \(job.discovered)") }
+                    if job.reconnects > 0 { row(String(localized: "Reconnects"), String(job.reconnects)) }
+                    if let reason = job.reason { row(String(localized: "Reason"), reason) }
+                } header: {
+                    Text(job.title)
+                }
+            }
+        }
+        .scScreen()
+        .navigationTitle(String(localized: "Background tasks"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack { Text(label); Spacer(); Text(value).foregroundStyle(theme.textSecondary).multilineTextAlignment(.trailing) }
+    }
+}

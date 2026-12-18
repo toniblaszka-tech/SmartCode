@@ -16,6 +16,17 @@ public protocol AIProvider: Sendable {
 
     /// Usage information, only when officially exposed by the provider.
     func usageInfo() async -> UsageSnapshot?
+
+    /// Whether `ChatRequest.background` is supported for this model (server-side job that survives app suspension).
+    func supportsBackground(_ model: AIModel) -> Bool
+
+    /// Stops a server-side background job (when the user taps Stop).
+    func cancelBackground(responseID: String) async
+}
+
+public extension AIProvider {
+    func supportsBackground(_ model: AIModel) -> Bool { false }
+    func cancelBackground(responseID: String) async {}
 }
 
 /// Registry of configured provider instances (one per provider + access mode).

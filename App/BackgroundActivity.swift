@@ -1,58 +1,137 @@
 import Foundation
+import Observation
 import UIKit
 import BackgroundTasks
 import Network
 import UserNotifications
 
-/// Keeps answers running while the user switches to another app.
-///
-/// Three layers, best first:
-/// 1. iOS 26 continued processing task (system progress UI, runs for minutes) – only when the
-///    installed bundle ID matches a permitted identifier (sideloading may change the ID).
-/// 2. A classic background task (about 30 seconds of extra time).
-/// 3. If iOS still suspends the app, the chat resumes the answer when the app is opened again
-///    (see `ChatViewModel.resumeInterruptedIfNeeded`).
-@MainActor
-final class BackgroundActivity {
-    static let shared = BackgroundActivity()
+/// Callers from before the BackgroundTaskManager keep working.
+typealias BackgroundActivity = BackgroundTaskManager
 
-    private var active: Set<UUID> = []
-    private var progress: [UUID: Int] = [:]
+/// Central manager for running AI work (answers, DeepSearch, agents, files), independent of any view.
+///
+/// Layers, best first:
+/// 1. Server-side jobs: OpenAI background responses (API key) and Worker Server research jobs keep running when
+///    iOS suspends SmartCode; the app resumes the stream from the last received event (no new request).
+/// 2. iOS 26 continued processing task: system progress in the Dynamic Island while the app is in the background.
+///    It now reports progress continuously (also while researching or while a reasoning model thinks), shows the
+///    real phase and ends with the real outcome – "failed" only for a final failure.
+/// 3. A classic background task (about 30 seconds) on older iOS versions.
+/// 4. If iOS still suspends the app, the work is marked as interrupted – not failed – and continues on return.
+@Observable
+@MainActor
+final class BackgroundTaskManager {
+    static let shared = BackgroundTaskManager()
+
+    enum State: String, Codable {
+        case waiting, processing, researching, generating, reconnecting, completed, failed, cancelled, interrupted
+
+        var title: String {
+            switch self {
+            case .waiting: return String(localized: "Waiting")
+            case .processing: return String(localized: "Processing")
+            case .researching: return String(localized: "Researching")
+            case .generating: return String(localized: "Writing the answer")
+            case .reconnecting: return String(localized: "Reconnecting")
+            case .completed: return String(localized: "Completed")
+            case .failed: return String(localized: "Failed")
+            case .cancelled: return String(localized: "Cancelled by you")
+            case .interrupted: return String(localized: "Paused – continues when SmartCode is open")
+            }
+        }
+
+        var isFinal: Bool { [.completed, .failed, .cancelled].contains(self) }
+    }
+
+    enum Kind: String, Codable { case answer, research, agents, coding, file }
+
+    struct Job: Identifiable, Equatable {
+        let id: UUID
+        var threadID: UUID?
+        var title: String
+        var kind: Kind
+        var state: State
+        var detail: String?
+        var startedAt: Date
+        var endedAt: Date?
+        var characters = 0
+        var discovered = 0
+        var fetched = 0
+        var reconnects = 0
+        var serverJobID: String?
+        var reason: String?
+        var elapsed: TimeInterval { (endedAt ?? Date()).timeIntervalSince(startedAt) }
+    }
+
+    /// Running and recently finished jobs (diagnostics).
+    private(set) var jobs: [Job] = []
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     private var continuedTask: AnyObject?
     private var continuedSubmitted = false
+    private var heartbeat: Task<Void, Never>?
+    private var continuedUnits: Int64 = 0
 
-    /// Starts protecting one generation. Call `end` when it finishes, fails or is cancelled.
-    func begin(_ id: UUID, title: String) {
-        active.insert(id)
-        progress[id] = 0
+    var activeJobs: [Job] { jobs.filter { !$0.state.isFinal && $0.state != .interrupted } }
+    var isWorking: Bool { !activeJobs.isEmpty }
+
+    // MARK: Lifecycle of one job
+
+    /// Starts protecting one piece of work. Call `end` with the real outcome when it finishes.
+    func begin(_ id: UUID, title: String, threadID: UUID? = nil, kind: Kind = .answer) {
+        if let i = jobs.firstIndex(where: { $0.id == id }) { jobs.remove(at: i) }
+        jobs.insert(Job(id: id, threadID: threadID, title: title, kind: kind, state: .processing, startedAt: Date()), at: 0)
+        if jobs.count > 40 { jobs.removeLast(jobs.count - 40) }
         startBackgroundTaskIfNeeded()
         if #available(iOS 26.0, *) { startContinuedTaskIfPossible(title: title) }
     }
 
-    /// Reports progress (e.g. characters received) so iOS sees the work is not stuck.
-    func report(_ id: UUID, amount: Int) {
-        guard active.contains(id) else { return }
-        progress[id] = amount
-        if #available(iOS 26.0, *) { updateContinuedProgress() }
+    func update(_ id: UUID, state: State? = nil, detail: String? = nil, kind: Kind? = nil, serverJobID: String? = nil) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
+        if let state { jobs[i].state = state }
+        if let detail { jobs[i].detail = detail }
+        if let kind { jobs[i].kind = kind }
+        if let serverJobID { jobs[i].serverJobID = serverJobID }
+        if #available(iOS 26.0, *) { refreshContinued() }
     }
 
-    func end(_ id: UUID) {
-        active.remove(id)
-        progress[id] = nil
-        guard active.isEmpty else { return }
-        if #available(iOS 26.0, *) { finishContinuedTask(success: true) }
+    /// Reports streamed characters (the answer is growing).
+    func report(_ id: UUID, amount: Int) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
+        jobs[i].characters = amount
+        if jobs[i].state != .generating && amount > 0 { jobs[i].state = .generating }
+    }
+
+    func research(_ id: UUID, discovered: Int, fetched: Int) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
+        jobs[i].discovered = discovered
+        jobs[i].fetched = fetched
+        if jobs[i].state != .researching { jobs[i].state = .researching }
+    }
+
+    func noteReconnect(_ id: UUID) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
+        jobs[i].reconnects += 1
+        jobs[i].state = .reconnecting
+    }
+
+    /// Ends a job with its real outcome. Interrupted work (app suspended, connection lost) is not a failure.
+    func end(_ id: UUID, outcome: State = .completed, reason: String? = nil) {
+        if let i = jobs.firstIndex(where: { $0.id == id }) {
+            if !jobs[i].state.isFinal { jobs[i].state = outcome }
+            jobs[i].endedAt = Date()
+            if let reason { jobs[i].reason = reason }
+        }
+        guard activeJobs.isEmpty else { return }
+        if #available(iOS 26.0, *) { finishContinuedTask(success: outcome != .failed) }
         endBackgroundTask()
     }
-
-    var isWorking: Bool { !active.isEmpty }
 
     // MARK: Classic background time
 
     private func startBackgroundTaskIfNeeded() {
         guard backgroundTaskID == .invalid else { return }
-        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "SmartCode answer") { [weak self] in
-            // Time is up: iOS will suspend the app. The answer resumes when the app returns.
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "SmartCode work") { [weak self] in
+            // Time is up: iOS will suspend the app. Running work resumes when the app returns.
             Task { @MainActor in self?.endBackgroundTask() }
         }
     }
@@ -87,11 +166,10 @@ final class BackgroundActivity {
                 task.setTaskCompleted(success: false)
                 return
             }
-            Task { @MainActor in BackgroundActivity.shared.attach(task) }
+            Task { @MainActor in BackgroundTaskManager.shared.attach(task) }
         }
         guard registered else { return }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title,
-                                                       subtitle: String(localized: "Writing the answer…"))
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: State.processing.title)
         request.strategy = .fail
         do {
             try BGTaskScheduler.shared.submit(request)
@@ -104,33 +182,63 @@ final class BackgroundActivity {
     @available(iOS 26.0, *)
     private func attach(_ task: BGContinuedProcessingTask) {
         continuedSubmitted = false
-        guard !active.isEmpty else {
+        guard isWorking else {
             task.setTaskCompleted(success: true)
             return
         }
         continuedTask = task
-        task.progress.totalUnitCount = 100
+        continuedUnits = 1
+        task.progress.totalUnitCount = 1_000
         task.progress.completedUnitCount = 1
         task.expirationHandler = {
-            Task { @MainActor in BackgroundActivity.shared.continuedTask = nil }
+            // iOS takes the time back. The work is interrupted, not failed: it continues when SmartCode is open
+            // (server-side jobs keep running). The system requires completing the task here.
+            Task { @MainActor in
+                let manager = BackgroundTaskManager.shared
+                for job in manager.activeJobs { manager.update(job.id, state: .interrupted) }
+                if let t = manager.continuedTask as? BGContinuedProcessingTask { t.setTaskCompleted(success: false) }
+                manager.continuedTask = nil
+                manager.heartbeat?.cancel()
+            }
         }
-        updateContinuedProgress()
+        refreshContinued()
+        // iOS ends continued tasks whose progress stops. Research and reasoning can run for minutes without new
+        // text, so progress is reported continuously while work is really running.
+        heartbeat?.cancel()
+        heartbeat = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard let self, self.continuedTask != nil, self.isWorking else { return }
+                self.refreshContinued()
+            }
+        }
     }
 
     @available(iOS 26.0, *)
-    private func updateContinuedProgress() {
-        guard let task = continuedTask as? BGContinuedProcessingTask else { return }
-        // Answers have no known length; approach 95 % as text arrives.
-        let chars = progress.values.reduce(0, +)
-        let fraction = 1 - exp(-Double(chars) / 4_000)
-        let units = Int64(max(1, min(95, Int(fraction * 95))))
-        if units > task.progress.completedUnitCount { task.progress.completedUnitCount = units }
+    private func refreshContinued() {
+        guard let task = continuedTask as? BGContinuedProcessingTask, let job = activeJobs.first else { return }
+        // Approach 95 %: research by pages read, answers by text received, plus elapsed time; always moves forward.
+        let byText = 1 - exp(-Double(job.characters) / 4_000)
+        let byPages = job.discovered > 0 ? Double(job.fetched) / Double(max(job.discovered, 20)) : 0
+        let byTime = 1 - exp(-job.elapsed / 240)
+        let target = Int64(950 * max(byText, byPages * 0.9, byTime * 0.8))
+        continuedUnits = min(950, max(continuedUnits + 1, target))
+        task.progress.completedUnitCount = continuedUnits
+        var subtitle = job.state.title
+        if job.state == .researching, job.discovered > 0 {
+            subtitle += " · " + String(localized: "\(job.fetched) of \(job.discovered) pages")
+        }
+        let minutes = Int(job.elapsed) / 60, seconds = Int(job.elapsed) % 60
+        subtitle += String(format: " · %d:%02d", minutes, seconds)
+        if activeJobs.count > 1 { subtitle += " · " + String(localized: "\(activeJobs.count) tasks") }
+        task.updateTitle(job.title, subtitle: subtitle)
     }
 
     @available(iOS 26.0, *)
     private func finishContinuedTask(success: Bool) {
+        heartbeat?.cancel()
         guard let task = continuedTask as? BGContinuedProcessingTask else { return }
-        task.progress.completedUnitCount = 100
+        task.progress.completedUnitCount = 1_000
         task.setTaskCompleted(success: success)
         continuedTask = nil
     }
@@ -173,8 +281,44 @@ final class NetworkMonitor {
     }
 }
 
-/// Local notification when an answer finishes while SmartCode is in the background.
+/// Local notifications when work finishes while SmartCode is in the background (each kind can be turned off).
 enum AnswerNotifier {
+    enum Category: String, CaseIterable {
+        case answer, research, file, coding
+    }
+
+    @MainActor
+    static func enabled(_ category: Category, settings: SettingsData) -> Bool {
+        guard settings.notificationsEnabled else { return false }
+        return !(settings.notificationsOff ?? []).contains(category.rawValue)
+    }
+
+    @MainActor
+    static func finished(_ category: Category, chatTitle: String, preview: String, threadID: UUID, settings: SettingsData) {
+        guard enabled(category, settings: settings), UIApplication.shared.applicationState != .active else { return }
+        let title: String
+        switch category {
+        case .research: title = String(localized: "Your DeepSearch research is finished.")
+        case .file: title = String(localized: "SmartCode created your file.")
+        case .coding: title = String(localized: "Your coding task is finished.")
+        case .answer: title = chatTitle.isEmpty ? "SmartCode" : chatTitle
+        }
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let status = await center.notificationSettings().authorizationStatus
+            guard status == .authorized || status == .provisional else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.subtitle = category == .answer ? "" : chatTitle
+            content.body = String(MarkdownPlain.strip(preview).prefix(180))
+            content.sound = .default
+            content.threadIdentifier = threadID.uuidString
+            content.userInfo = ["thread": threadID.uuidString]
+            try? await center.add(UNNotificationRequest(identifier: "\(category.rawValue)-\(threadID.uuidString)", content: content, trigger: nil))
+        }
+    }
+
+    /// Kept for older call sites.
     @MainActor
     static func answerFinished(chatTitle: String, preview: String, threadID: UUID, enabled: Bool) {
         guard enabled, UIApplication.shared.applicationState != .active else { return }
@@ -186,7 +330,6 @@ enum AnswerNotifier {
             content.title = chatTitle.isEmpty ? "SmartCode" : chatTitle
             content.body = String(MarkdownPlain.strip(preview).prefix(180))
             content.sound = .default
-            content.threadIdentifier = threadID.uuidString
             content.userInfo = ["thread": threadID.uuidString]
             try? await center.add(UNNotificationRequest(identifier: "answer-\(threadID.uuidString)", content: content, trigger: nil))
         }

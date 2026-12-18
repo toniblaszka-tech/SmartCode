@@ -315,3 +315,12 @@ extension SettingsData {
         return l
     }
 }
+
+
+extension StoredMessage {
+    /// Position of the provider-side background job behind this answer (nil when none is running).
+    var backgroundCheckpoint: ResponseCheckpoint? {
+        get { backgroundCheckpointRaw.flatMap { try? JSONDecoder().decode(ResponseCheckpoint.self, from: Data($0.utf8)) } }
+        set { backgroundCheckpointRaw = newValue.flatMap { (try? JSONEncoder().encode($0)).flatMap { String(data: $0, encoding: .utf8) } } }
+    }
+}

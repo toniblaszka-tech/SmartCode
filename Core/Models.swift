@@ -313,6 +313,11 @@ public struct ChatRequest: Sendable {
     public var tools: [ToolDefinition]
     /// Deep Research: let the provider search the web and return sources.
     public var webSearch: Bool
+    /// Run as a server-side background job where the provider supports it (OpenAI Responses API with an API key).
+    /// The provider then keeps working when the app is suspended; the stream can be resumed.
+    public var background = false
+    /// Resume a background job instead of starting a new request (no second request, no double billing).
+    public var resumeFrom: ResponseCheckpoint?
 
     public init(model: AIModel,
                 messages: [ChatMessage],
@@ -350,6 +355,13 @@ public struct SourceRef: Codable, Sendable, Hashable {
     public init(title: String, url: String) { self.title = title; self.url = url }
 }
 
+/// Position in a provider-side background response: its ID and the last stream event received.
+public struct ResponseCheckpoint: Sendable, Equatable, Codable {
+    public var responseID: String
+    public var sequence: Int
+    public init(responseID: String, sequence: Int) { self.responseID = responseID; self.sequence = sequence }
+}
+
 public enum StreamEvent: Sendable, Equatable {
     case textDelta(String)
     case toolCall(ToolCall)
@@ -360,6 +372,8 @@ public enum StreamEvent: Sendable, Equatable {
     /// Provider item to echo back in a follow-up tool turn (see `ContentPart.opaque`).
     case opaque(provider: String, json: String)
     case completed(stopReason: String?)
+    /// Background job position (task ID + last event), stored so an interrupted stream can be resumed.
+    case checkpoint(ResponseCheckpoint)
 }
 
 // MARK: - Connection status and usage

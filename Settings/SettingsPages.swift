@@ -269,6 +269,16 @@ struct NotificationSettingsView: View {
     @Environment(AppState.self) private var app
     @State private var status: UNAuthorizationStatus = .notDetermined
 
+    private func categoryToggle(_ c: AnswerNotifier.Category, _ title: String) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { !(app.settings.data.notificationsOff ?? []).contains(c.rawValue) },
+            set: { on in
+                var off = Set(app.settings.data.notificationsOff ?? [])
+                if on { off.remove(c.rawValue) } else { off.insert(c.rawValue) }
+                app.settings.data.notificationsOff = off.sorted()
+            }))
+    }
+
     var body: some View {
         @Bindable var settings = app.settings
         Form {
@@ -288,6 +298,24 @@ struct NotificationSettingsView: View {
             }
             Text("SmartCode tells you when an answer or a Work task finishes while you are in another app.")
                 .font(.footnote).foregroundStyle(.secondary)
+            if settings.data.notificationsEnabled {
+                SCSection {
+                    categoryToggle(.answer, String(localized: "Answers"))
+                    categoryToggle(.research, String(localized: "DeepSearch research"))
+                    categoryToggle(.file, String(localized: "Created files"))
+                    categoryToggle(.coding, String(localized: "Coding tasks"))
+                } header: {
+                    Text(String(localized: "Notify me about"))
+                } footer: {
+                    Text(String(localized: "Tapping a notification opens the chat with the result."))
+                }
+            }
+            SCSection {
+                Toggle(String(localized: "Server-side background jobs (OpenAI API)"), isOn: Binding(
+                    get: { settings.data.backgroundJobs ?? true }, set: { settings.data.backgroundJobs = $0 }))
+            } footer: {
+                Text(String(localized: "Answers with an OpenAI API key run as background jobs at OpenAI: they continue while SmartCode is closed and the app picks them up where it left off, without a second request. Other providers keep running in the background for as long as iOS allows and continue automatically when you return."))
+            }
         }
         .scScreen()
         .navigationTitle(String(localized: "Notifications"))

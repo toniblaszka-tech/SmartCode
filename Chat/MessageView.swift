@@ -58,11 +58,13 @@ struct MessageView: View {
             VStack(alignment: .trailing, spacing: DS.Spacing.s) {
                 AttachmentStrip(parts: message.attachments)
                 if !message.text.isEmpty {
-                    Text(message.text)
-                        .textSelection(.enabled)
+                    SelectableTextView(text: NSAttributedString(string: message.text, attributes: [
+                        .font: MarkdownAttributed.font(17, serif: false), .foregroundColor: UIColor.label]), hugsContent: true)
                         .padding(.horizontal, DS.Spacing.l)
                         .padding(.vertical, DS.Spacing.m)
                         .background(theme.userBubble, in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
+                        .frame(maxWidth: 520, alignment: .trailing)
+                    userActions
                 }
                 if let opt = message.promptOptimization, opt.isWorthShowing {
                     Button { showPrompt = true } label: {
@@ -78,8 +80,12 @@ struct MessageView: View {
         .sheet(isPresented: $showPrompt) {
             if let opt = message.promptOptimization { PromptComparisonSheet(optimization: opt) }
         }
-        .contextMenu {
-            Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
+    }
+
+    /// User message actions (long-press now selects text natively).
+    private var userActions: some View {
+        Menu {
+            Button { UIPasteboard.general.string = message.text; Haptics.tap() } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
             if let opt = message.promptOptimization, opt.isWorthShowing {
                 Button { showPrompt = true } label: { Label(String(localized: "Show optimised prompt"), systemImage: "sparkles") }
                 if opt.usedOptimized {
@@ -91,7 +97,15 @@ struct MessageView: View {
             Button(action: onEdit) { Label(String(localized: "Edit"), systemImage: "pencil") }
             Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
             Button(action: onRemember) { Label(String(localized: "Remember this"), systemImage: "brain") }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme.textTertiary)
+                .frame(width: 32, height: 22)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel(String(localized: "Message actions"))
+        .accessibilityIdentifier("userMessageActions")
     }
 
     private var assistantBlock: some View {
@@ -105,7 +119,7 @@ struct MessageView: View {
             // While the answer is still empty, the chat's "AI is working…" row shows the status.
             if !message.text.isEmpty {
                 MarkdownView(text: research.map { ResearchCitations.linkify(message.text, sources: $0.sources) } ?? message.text,
-                             streaming: !message.isComplete)
+                             streaming: !message.isComplete, selectable: true)
                     .fontDesign(readingSerif ? .serif : .default)
                 if message.isComplete, let research, !research.sources.isEmpty {
                     ResearchSourcesView(progress: research)
@@ -134,23 +148,39 @@ struct MessageView: View {
             if message.interruptedAt != nil && isLast && !isGenerating {
                 interruptedRow
             }
-            if message.isComplete && isLast && !isGenerating && !message.text.isEmpty {
+            if message.isComplete && !message.text.isEmpty && !(isLast && isGenerating) {
+                // Message actions live here; long-press on the text is native text selection.
                 HStack(spacing: DS.Spacing.l) {
                     Button { UIPasteboard.general.string = message.text; Haptics.tap() } label: { Image(systemName: "doc.on.doc") }
                         .accessibilityLabel(String(localized: "Copy"))
-                    ShareLink(item: message.text) { Image(systemName: "square.and.arrow.up") }
-                        .accessibilityLabel(String(localized: "Share"))
-                    Button { SpeechSynthesizer.shared.toggle(message.text) } label: { Image(systemName: "speaker.wave.2") }
-                        .accessibilityLabel(String(localized: "Read aloud"))
                     if isLast {
                         Button(action: onRegenerate) { Image(systemName: "arrow.clockwise") }
                             .accessibilityLabel(String(localized: "Regenerate"))
                     }
-                    if message.sentInfoRaw != nil {
-                        Button { showSendReport = true } label: { Image(systemName: "hand.raised") }
-                            .accessibilityLabel(String(localized: "Sent data"))
-                            .accessibilityIdentifier("sentDataButton")
+                    Menu {
+                        Button { UIPasteboard.general.string = message.text; Haptics.tap() } label: {
+                            Label(String(localized: "Copy entire answer"), systemImage: "doc.on.doc")
+                        }
+                        ShareLink(item: message.text) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
+                        Button { SpeechSynthesizer.shared.toggle(message.text) } label: { Label(String(localized: "Read aloud"), systemImage: "speaker.wave.2") }
+                        Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
+                        if isLast { Button(action: onRegenerate) { Label(String(localized: "Regenerate"), systemImage: "arrow.clockwise") } }
+                        if message.sendReport != nil {
+                            Button { showSendReport = true } label: { Label(String(localized: "Sent data"), systemImage: "hand.raised") }
+                        }
+                        if let model = message.modelName {
+                            Section(String(localized: "Model")) {
+                                Text(model)
+                                if showRouting, let reason = message.routingReason { Text(reason) }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .frame(width: 30, height: 24)
+                            .contentShape(Rectangle())
                     }
+                    .accessibilityLabel(String(localized: "Message actions"))
+                    .accessibilityIdentifier("messageActions")
                     Spacer()
                 }
                 .font(.footnote)
@@ -165,21 +195,6 @@ struct MessageView: View {
         }
         .sheet(isPresented: $showSendReport) {
             if let report = message.sendReport { SendReportView(report: report) }
-        }
-        .contextMenu {
-            Button { UIPasteboard.general.string = message.text } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
-            ShareLink(item: message.text) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
-            Button { SpeechSynthesizer.shared.toggle(message.text) } label: { Label(String(localized: "Read aloud"), systemImage: "speaker.wave.2") }
-            Button(action: onBranch) { Label(String(localized: "Branch from here"), systemImage: "arrow.triangle.branch") }
-            if isLast { Button(action: onRegenerate) { Label(String(localized: "Regenerate"), systemImage: "arrow.clockwise") } }
-            if message.sendReport != nil {
-                Button { showSendReport = true } label: { Label(String(localized: "Sent data"), systemImage: "hand.raised") }
-            }
-            if let model = message.modelName {
-                Section(showRouting ? (message.routingReason ?? model) : model) {
-                    Text(model)
-                }
-            }
         }
     }
 }

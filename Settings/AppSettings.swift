@@ -62,6 +62,10 @@ struct SettingsData: Codable, Equatable {
     /// Thinking effort ("low" … "max"); nil = Auto (SmartCode decides). Optional for older saved settings.
     var reasoningEffortRaw: String?
     var notificationsEnabled = false
+    /// Notification kinds the user turned off ("answer", "research", "file", "coding").
+    var notificationsOff: [String]? = nil
+    /// Run OpenAI API answers as server-side background jobs (resumable). nil = on.
+    var backgroundJobs: Bool? = nil
     // Security
     var faceIDEnabled = false
     // Dynamic UI (charts, tables … in answers). nil = on.

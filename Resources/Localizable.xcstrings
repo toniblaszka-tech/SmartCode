@@ -12839,6 +12839,416 @@
           }
         }
       }
+    },
+    "Waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet"
+          }
+        }
+      }
+    },
+    "Processing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird verarbeitet"
+          }
+        }
+      }
+    },
+    "Researching": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherchiert"
+          }
+        }
+      }
+    },
+    "Reconnecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wird wiederhergestellt"
+          }
+        }
+      }
+    },
+    "Failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Cancelled by you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Benutzer abgebrochen"
+          }
+        }
+      }
+    },
+    "Paused – continues when SmartCode is open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert – läuft weiter, sobald SmartCode geöffnet ist"
+          }
+        }
+      }
+    },
+    "%lld of %lld pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld Seiten"
+          }
+        }
+      }
+    },
+    "%lld tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Aufgaben"
+          }
+        }
+      }
+    },
+    "Your DeepSearch research is finished.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine DeepSearch-Recherche ist abgeschlossen."
+          }
+        }
+      }
+    },
+    "SmartCode created your file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode hat deine Datei erstellt."
+          }
+        }
+      }
+    },
+    "Your coding task is finished.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Coding-Aufgabe wurde abgeschlossen."
+          }
+        }
+      }
+    },
+    "The app was suspended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App wurde von iOS angehalten"
+          }
+        }
+      }
+    },
+    "Reconnecting to the running answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde mit der laufenden Antwort"
+          }
+        }
+      }
+    },
+    "The running answer could not be resumed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die laufende Antwort konnte nicht fortgesetzt werden: %@"
+          }
+        }
+      }
+    },
+    "Deep Research with the web search of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Research mit der Websuche von %@"
+          }
+        }
+      }
+    },
+    "Message actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachrichtenaktionen"
+          }
+        }
+      }
+    },
+    "Copy entire answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamte Antwort kopieren"
+          }
+        }
+      }
+    },
+    "Answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten"
+          }
+        }
+      }
+    },
+    "DeepSearch research": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSearch-Recherchen"
+          }
+        }
+      }
+    },
+    "Coding tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coding-Aufgaben"
+          }
+        }
+      }
+    },
+    "Notify me about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benachrichtigen bei"
+          }
+        }
+      }
+    },
+    "Tapping a notification opens the chat with the result.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tippen auf die Benachrichtigung öffnet den Chat mit dem Ergebnis."
+          }
+        }
+      }
+    },
+    "Server-side background jobs (OpenAI API)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverseitige Hintergrund-Jobs (OpenAI API)"
+          }
+        }
+      }
+    },
+    "Answers with an OpenAI API key run as background jobs at OpenAI: they continue while SmartCode is closed and the app picks them up where it left off, without a second request. Other providers keep running in the background for as long as iOS allows and continue automatically when you return.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten über einen OpenAI-API-Schlüssel laufen als Hintergrund-Jobs bei OpenAI: Sie arbeiten weiter, während SmartCode geschlossen ist, und die App setzt genau dort fort, ohne zweite Anfrage. Andere Anbieter arbeiten im Hintergrund weiter, solange iOS es erlaubt, und setzen automatisch fort, wenn du zurückkehrst."
+          }
+        }
+      }
+    },
+    "online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online"
+          }
+        }
+      }
+    },
+    "connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verbunden"
+          }
+        }
+      }
+    },
+    "not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht verbunden"
+          }
+        }
+      }
+    },
+    "Chats streaming now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade streamende Chats"
+          }
+        }
+      }
+    },
+    "Active background tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Hintergrundaufgaben"
+          }
+        }
+      }
+    },
+    "No background work yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Hintergrundaufgaben."
+          }
+        }
+      }
+    },
+    "State": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Task ID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task-ID"
+          }
+        }
+      }
+    },
+    "Server job": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server-Job"
+          }
+        }
+      }
+    },
+    "Characters received": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfangene Zeichen"
+          }
+        }
+      }
+    },
+    "Pages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten"
+          }
+        }
+      }
+    },
+    "Reconnects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederverbindungen"
+          }
+        }
+      }
+    },
+    "Reason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund"
+          }
+        }
+      }
+    },
+    "Background tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintergrundaufgaben"
+          }
+        }
+      }
+    },
+    "Deep Research: %lld sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Research: %lld Quellen"
+          }
+        }
+      }
+    },
+    "%lld sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Quellen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

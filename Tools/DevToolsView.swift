@@ -72,6 +72,15 @@ struct DevToolsView: View {
                     }
                 }
                 .accessibilityIdentifier("researchDiagnosticsLink")
+                NavigationLink { BackgroundDiagnosticsView() } label: {
+                    HStack(spacing: DS.Spacing.m) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(theme.textSecondary)
+                            .frame(width: 26)
+                        Text(String(localized: "Background tasks")).font(DS.Typo.body)
+                    }
+                }
             } footer: {
                 Text(String(localized: "Search sources, queries, status codes, read and filtered pages of recent research. API keys never appear here."))
             }

@@ -146,13 +146,21 @@ struct ResearchCard: View {
         switch progress.phase {
         case .cancelled: return String(localized: "DeepSearch cancelled")
         case .failed: return String(localized: "DeepSearch failed")
-        default: return String(localized: "\(progress.mode.title): \(progress.used) sources")
+        default:
+            if progress.nativeSearch == true { return String(localized: "Deep Research: \(progress.used) sources") }
+            return String(localized: "\(progress.mode.title): \(progress.used) sources")
         }
     }
 
     private var subtitle: String {
         let time = Duration.seconds(progress.elapsed.rounded()).formatted(.time(pattern: .minuteSecond))
-        var parts = [time, String(localized: "\(progress.fetched) pages read")]
+        var parts = [time]
+        if progress.nativeSearch == true {
+            parts.append(progress.searchProviders.first ?? "")
+            if progress.used > 0 { parts.append(String(localized: "\(progress.used) sources")) }
+        } else {
+            parts.append(String(localized: "\(progress.fetched) pages read"))
+        }
         if live, progress.isRunning, let eta = progress.etaSeconds, eta > 5, progress.phase == .fetching {
             parts.append(String(localized: "≈ \(Duration.seconds(eta.rounded()).formatted(.time(pattern: .minuteSecond))) left"))
         }
@@ -162,6 +170,7 @@ struct ResearchCard: View {
 
     private var liveStats: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if progress.nativeSearch != true {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
                 stat(String(localized: "Discovered"), progress.discovered)
                 stat(String(localized: "Retrieved"), progress.fetched)
@@ -169,6 +178,7 @@ struct ResearchCard: View {
                 stat(String(localized: "Searches"), progress.queries)
                 stat(String(localized: "Workers"), progress.activeWorkers)
                 stat(String(localized: "Sources"), progress.used)
+            }
             }
             if !progress.activeAgents.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -261,7 +271,7 @@ struct ResearchCard: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if !progress.isRunning || !live {
+            if (!progress.isRunning || !live) && progress.nativeSearch != true {
                 Text(String(localized: "\(progress.discovered) discovered · \(progress.fetched) retrieved · \(progress.analyzed) analysed · \(progress.duplicates) duplicates · \(progress.skipped) skipped (robots.txt, type) · \(progress.failed) failed"))
                     .font(.system(size: 12)).foregroundStyle(theme.textSecondary)
             }

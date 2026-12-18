@@ -72,6 +72,10 @@ final class StoredMessage {
     var activityRaw: Data? = nil
     /// JSON `ResearchProgress`: DeepSearch progress, sources and fact check of this answer.
     var researchRaw: String? = nil
+    /// JSON `ResponseCheckpoint` of a provider-side background job (task ID + last event) while it runs.
+    var backgroundCheckpointRaw: String? = nil
+    /// Model ID of that background job.
+    var backgroundModelID: String? = nil
     var thread: ChatThread?
 
     /// Safe to read in views even while SwiftData deletes the object.

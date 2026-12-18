@@ -10,17 +10,61 @@ struct MarkdownView: View {
     /// While an answer streams: no caching of partial text and no syntax colouring (keeps the
     /// main thread free, so the app never stalls when you switch apps).
     var streaming = false
+    /// Chat messages: native iOS text selection (word, handles across paragraphs, system edit menu).
+    /// Off for exports and components (UIKit text does not render into images/PDFs).
+    var selectable = false
+    @Environment(\.readingSerif) private var readingSerif
 
     var body: some View {
+        let blocks = streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array((streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)).enumerated()), id: \.offset) { _, block in
-                view(for: block)
+            if selectable {
+                ForEach(Array(Self.segments(blocks).enumerated()), id: \.offset) { _, segment in
+                    switch segment {
+                    case .text(let group):
+                        SelectableTextView(text: MarkdownAttributed.build(group, style: attributedStyle), linkColor: UIColor(theme.accent))
+                    case .block(let block):
+                        view(for: block)
+                    }
+                }
+            } else {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                    view(for: block)
+                }
             }
         }
         .font(DS.Typo.reading)
         .lineSpacing(DS.Typo.readingLineSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .textSelection(.enabled)
+        .modifier(WholeTextSelection(enabled: !selectable))
+    }
+
+    private var attributedStyle: MarkdownAttributed.Style {
+        var st = MarkdownAttributed.Style()
+        st.serif = readingSerif
+        st.secondary = UIColor(theme.textSecondary)
+        st.tertiary = UIColor(theme.textTertiary)
+        st.codeBackground = UIColor(theme.surfaceRaised)
+        return st
+    }
+
+    enum Segment { case text([MarkdownBlock]), block(MarkdownBlock) }
+
+    /// Groups consecutive text blocks so one selection can span them.
+    static func segments(_ blocks: [MarkdownBlock]) -> [Segment] {
+        var out: [Segment] = []
+        var group: [MarkdownBlock] = []
+        for b in blocks {
+            switch b {
+            case .heading, .paragraph, .bullet, .quote, .rule:
+                group.append(b)
+            default:
+                if !group.isEmpty { out.append(.text(group)); group = [] }
+                out.append(.block(b))
+            }
+        }
+        if !group.isEmpty { out.append(.text(group)) }
+        return out
     }
 
     @ViewBuilder
@@ -72,6 +116,13 @@ struct MarkdownView: View {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         if let attr = try? AttributedString(markdown: MathFormatter.inlineMath(s), options: options) { return Text(attr) }
         return Text(s)
+    }
+}
+
+private struct WholeTextSelection: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled { content.textSelection(.enabled) } else { content }
     }
 }
 

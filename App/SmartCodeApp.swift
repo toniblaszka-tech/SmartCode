@@ -41,11 +41,18 @@ struct SmartCodeApp: App {
                     appState.sync.attach(container)
                     DemoSeed.applyIfRequested(app: appState, context: container.mainContext)
                     await appState.bootstrap()
+                    // Reconnect running server-side jobs and continue cut-off answers after a restart.
+                    if !SmartCodeApp.isUITesting {
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        appState.restoreRunningWork(context: container.mainContext)
+                    }
                 }
                 .onOpenURL { url in
                     // smartcode://oauth/complete is consumed by ASWebAuthenticationSession;
-                    // smartcode://new opens a new chat (App Shortcut / widget).
+                    // smartcode://new opens a new chat (App Shortcut / widget);
+                    // smartcode://chat/<id> opens a chat (notifications, background task UI).
                     if url.host == "new" { appState.openThread(nil) }
+                    if url.host == "chat", let id = UUID(uuidString: url.lastPathComponent) { appState.openThread(id) }
                 }
         }
         .modelContainer(container)

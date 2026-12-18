@@ -111,7 +111,12 @@ public struct OpenAIProvider: AIProvider {
                     var attempt = request
                     var lines: AsyncThrowingStream<String, Error>
                     while true {
-                        let urlRequest = try await makeResponsesRequest(attempt)
+                        let urlRequest: URLRequest
+                        if let checkpoint = attempt.resumeFrom {
+                            urlRequest = try await makeResumeRequest(checkpoint)
+                        } else {
+                            urlRequest = try await makeResponsesRequest(attempt)
+                        }
                         let (l, response) = try await transport.lines(for: urlRequest)
                         if (200..<300).contains(response.statusCode) { lines = l; break }
                         let body = await transport.collectBody(l)
@@ -124,10 +129,20 @@ public struct OpenAIProvider: AIProvider {
                     var parser = SSEParser()
                     var functionCalls: [String: (name: String, callID: String)] = [:]
                     var sources: [SourceRef] = []
+                    // Background jobs: remember the response ID and the last event so the stream can be resumed.
+                    var responseID = attempt.resumeFrom?.responseID
+                    var lastReported = attempt.resumeFrom?.sequence ?? -1
                     for try await line in lines {
                         try Task.checkCancellation()
                         guard let event = parser.consume(line), event.data != "[DONE]",
                               let json = JSON.object(event.data) else { continue }
+                        if attempt.background || attempt.resumeFrom != nil {
+                            if responseID == nil, let id = (json["response"] as? [String: Any])?["id"] as? String { responseID = id }
+                            if let id = responseID, let seq = json["sequence_number"] as? Int, seq >= lastReported + 10 || lastReported < 0 {
+                                lastReported = seq
+                                continuation.yield(.checkpoint(ResponseCheckpoint(responseID: id, sequence: seq)))
+                            }
+                        }
                         Self.collectSources(json, into: &sources, continuation: continuation)
                         if json["type"] as? String == "response.completed", !sources.isEmpty {
                             continuation.yield(.sources(sources))
@@ -225,6 +240,28 @@ public struct OpenAIProvider: AIProvider {
         }
     }
 
+    /// Resumes a background response's stream after the last received event (official Responses API).
+    func makeResumeRequest(_ checkpoint: ResponseCheckpoint) async throws -> URLRequest {
+        var c = URLComponents(url: baseURL.appendingPathComponent("responses").appendingPathComponent(checkpoint.responseID), resolvingAgainstBaseURL: false)!
+        c.queryItems = [URLQueryItem(name: "stream", value: "true"), URLQueryItem(name: "starting_after", value: String(checkpoint.sequence))]
+        var urlRequest = try await authorizedRequest(c.url!)
+        urlRequest.httpMethod = "GET"
+        urlRequest.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        return urlRequest
+    }
+
+    /// Background mode needs the official API (an API key); ChatGPT plan requests stay normal streams.
+    public func supportsBackground(_ model: AIModel) -> Bool {
+        if case .apiKey = credentials { return model.provider == .openAI && baseURL.host == "api.openai.com" }
+        return false
+    }
+
+    public func cancelBackground(responseID: String) async {
+        guard var r = try? await authorizedRequest(baseURL.appendingPathComponent("responses").appendingPathComponent(responseID).appendingPathComponent("cancel")) else { return }
+        r.httpMethod = "POST"
+        _ = try? await transport.data(for: r)
+    }
+
     func makeResponsesRequest(_ request: ChatRequest) async throws -> URLRequest {
         var urlRequest = try await authorizedRequest(baseURL.appendingPathComponent("responses"))
         urlRequest.httpMethod = "POST"
@@ -281,9 +318,11 @@ public struct OpenAIProvider: AIProvider {
             "model": request.model.slug,
             "input": input,
             "stream": true,
-            "store": false,
+            "store": request.background,
             "max_output_tokens": request.maxOutputTokens,
         ]
+        // Server-side job: keeps running when the app is suspended; stored so the stream can be resumed.
+        if request.background { body["background"] = true }
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["instructions"] = systemText }
@@ -291,7 +330,7 @@ public struct OpenAIProvider: AIProvider {
            let effort = ReasoningSupport.openAI(requested, slug: request.model.slug) {
             body["reasoning"] = ["effort": effort.rawValue]
             // Needed to continue reasoning across tool calls without server-side storage.
-            if !request.tools.isEmpty { body["include"] = ["reasoning.encrypted_content"] }
+            if !request.tools.isEmpty && !request.background { body["include"] = ["reasoning.encrypted_content"] }
         }
         var tools: [[String: Any]] = request.tools.map { tool -> [String: Any] in
             ["type": "function", "name": tool.name, "description": tool.description,
