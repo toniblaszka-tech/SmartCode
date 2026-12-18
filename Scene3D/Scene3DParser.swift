@@ -18,11 +18,15 @@ public struct Scene3DBlock: Sendable, Equatable {
 /// Realistic model from a specialised provider – only started after the user confirms the cost.
 public struct Scene3DExternalRequest: Sendable, Equatable, Codable {
     public var prompt: String
+    /// auto, blender, meshy, tripo
     public var provider: String?
     public var imageURL: String?
-    public init(prompt: String, provider: String? = nil, imageURL: String? = nil) {
-        self.prompt = prompt; self.provider = provider; self.imageURL = imageURL
+    /// Change an existing Blender scene (same id) instead of building a new one.
+    public var edit: Bool
+    public init(prompt: String, provider: String? = nil, imageURL: String? = nil, edit: Bool = false) {
+        self.prompt = prompt; self.provider = provider; self.imageURL = imageURL; self.edit = edit
     }
+    public var method: Scene3DMethod { Scene3DMethod(rawValue: (provider ?? "auto").lowercased()) ?? .auto }
 }
 
 /// One change to an existing scene (AI edits: change only what was asked for).
@@ -87,8 +91,9 @@ public enum Scene3DParser {
         var warnings: [String] = []
         if let ext = dict["generate"] as? [String: Any] ?? dict["external"] as? [String: Any] {
             guard let prompt = string(ext["prompt"]), !prompt.isEmpty else { throw ParseError(message: String(localized: "External 3D generation without a prompt")) }
-            return Scene3DBlock(id: id, title: title, content: .external(Scene3DExternalRequest(prompt: String(prompt.prefix(800)), provider: string(ext["provider"]),
-                                                                                            imageURL: string(ext["imageURL"]) ?? string(ext["image"]))),
+            return Scene3DBlock(id: id, title: title, content: .external(Scene3DExternalRequest(prompt: String(prompt.prefix(4_000)), provider: string(ext["provider"]),
+                                                                                            imageURL: string(ext["imageURL"]) ?? string(ext["image"]),
+                                                                                            edit: ext["edit"] as? Bool ?? false)),
                                 warnings: [])
         }
         if let opsRaw = dict["ops"] as? [Any] ?? dict["operations"] as? [Any] ?? dict["edits"] as? [Any] {

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased – Blender AI
+
+- New 3D method "Blender AI" next to Auto, Meshy and Tripo. A connected model (ChatGPT, Claude, Gemini … or Auto) plans the scene and writes a bpy script; the Worker Server runs it in a real headless Blender (validated, isolated, time/memory-limited), errors go back to the model (up to 3 attempts), and the GLB opens in the existing viewer and Studio.
+- Auto routing: technical, architectural and parametric models → Blender; organic and photorealistic subjects → Meshy/Tripo – only among methods that are really available.
+- Follow-up changes continue the saved .blend instead of rebuilding; every result is a scene version that can be restored.
+- Exports from Blender: original .blend, FBX, USDZ, Cycles PNG and MP4 (plus the existing GLB/glTF/OBJ/STL/USDZ exports).
+- Live progress only from real events (model output, Blender phases, render frames); server jobs continue while the app is closed, interrupted AI steps wait for "Continue" (no automatic extra cost).
+- Settings › 3D Studio › Blender AI: worker and Blender status, network isolation, controlling model, generation and render quality, time limit, cost note.
+
 ## Unreleased – Dynamic UI Engine, DeepSearch 2.0, motion
 
 - Dynamic UI: answers can contain native components (`smartui` blocks) – interactive tables (sort, filter, horizontal scroll), bar/line/pie charts with tap-to-inspect, key figures, comparisons, timelines, maps, calculators (safe formula parser, no code execution), source cards, checklists, accordions, forms (sent only on tap), progress bars, info cards, code previews. Validated schema with readable text fallback; placeholder while streaming; stored with the chat; export as CSV, Excel, JSON, Markdown, PDF and image. Toggle in Settings › Dynamic answers.

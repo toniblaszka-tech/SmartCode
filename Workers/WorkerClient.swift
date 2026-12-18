@@ -17,7 +17,22 @@ final class WorkerClient {
         var research: Bool?
         var researchMaxPages: Int?
         var researchSearchAPIs: [String]?
+        var blender: BlenderStatus?
     }
+
+    /// Blender AI worker on the server (written by the worker process).
+    struct BlenderStatus: Decodable, Equatable {
+        var available: Bool
+        var mode: String
+        var version: String?
+        var networkIsolation: Bool
+        var maxSeconds: Int
+        var checkedAt: String?
+        var error: String?
+    }
+
+    /// Whether the connected server can run Blender AI jobs.
+    var supportsBlender: Bool { isConnected && health?.queue != nil && health?.blender?.available == true }
 
     /// Whether the connected server can run DeepSearch crawls.
     var supportsResearch: Bool { isConnected && health?.queue != nil && health?.research == true }
@@ -117,6 +132,19 @@ final class WorkerClient {
         let (data, response) = try await session.data(for: r)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else { throw AIProviderError.http(status: status, message: "Worker error") }
+        return data
+    }
+
+    /// Downloads a result file of a Blender job (model.glb, model.blend, …).
+    func download(job id: String, file name: String) async throws -> Data {
+        var r = try await request("/v1/jobs/\(id)/files/\(name)")
+        r.timeoutInterval = 300
+        let (data, response) = try await session.data(for: r)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            throw AIProviderError.http(status: status, message: msg ?? "Worker error")
+        }
         return data
     }
 

@@ -32,7 +32,7 @@ struct Scene3DCardView: View {
         Group {
             switch component.block.content {
             case .external(let request):
-                Scene3DExternalCard(block: component.block, request: request)
+                Scene3DGenerateCard(block: component.block, request: request, key: key)
             default:
                 sceneCard
             }
@@ -167,116 +167,6 @@ struct ZoomDestination: ViewModifier {
     let namespace: Namespace.ID
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) { content.navigationTransition(.zoom(sourceID: id, in: namespace)) } else { content }
-    }
-}
-
-/// External generation (Meshy / Tripo): shows the cost first, starts only on tap, then the provider's real progress.
-struct Scene3DExternalCard: View {
-    @Environment(\.appTheme) private var theme
-    @Environment(AppState.self) private var app
-    let block: Scene3DBlock
-    let request: Scene3DExternalRequest
-    @State private var provider: Scene3DProviderKind = .meshy
-    @State private var starting = false
-    @State private var error: String?
-    @State private var photo: PhotosPickerItem?
-    @State private var image: UIImage?
-    @State private var studio: Scene3DCardView.StudioPresentation?
-    private var jobs: Scene3DJobs { Scene3DJobs.shared }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(block.title ?? String(localized: "Realistic 3D model"), systemImage: "cube.transparent.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                Spacer()
-            }
-            Text(request.prompt).font(.callout).foregroundStyle(theme.textSecondary).lineLimit(4)
-            if let job = jobs.job(block.id) {
-                jobView(job)
-            } else {
-                Picker(String(localized: "Service"), selection: $provider) {
-                    ForEach(Scene3DProviderKind.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Text(provider.costNote).font(.caption).foregroundStyle(theme.textSecondary)
-                if app.settings.data.scene3DPaidApproved?.contains(provider.rawValue) != true {
-                    Label(String(localized: "Allow \(provider.title) and add your key in Settings › 3D Studio."), systemImage: "lock")
-                        .font(.caption).foregroundStyle(.orange)
-                }
-                HStack {
-                    PhotosPicker(selection: $photo, matching: .images) {
-                        Label(image == nil ? String(localized: "Use a photo (image to 3D)") : String(localized: "Photo selected"), systemImage: "photo")
-                            .font(.footnote)
-                    }
-                    Spacer()
-                    Button {
-                        start()
-                    } label: {
-                        if starting { ProgressView() } else { Text(String(localized: "Generate (paid)")).fontWeight(.semibold) }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(starting || app.settings.data.scene3DPaidApproved?.contains(provider.rawValue) != true)
-                }
-            }
-            if let error { Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.red) }
-        }
-        .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .onChange(of: photo) { _, item in
-            Task { if let data = try? await item?.loadTransferable(type: Data.self) { image = UIImage(data: data) } }
-        }
-        .fullScreenCover(item: $studio) { p in Studio3DView(sceneID: p.sceneID, viewerMode: p.viewer) }
-        .task { jobs.app = app; jobs.resumeAll() }
-    }
-
-    @ViewBuilder
-    private func jobView(_ job: Scene3DJobs.Job) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            switch job.state {
-            case .pending, .running:
-                ProgressView(value: Double(job.progress), total: 100)
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(String(localized: "\(job.provider.title): \(job.rawStatus.lowercased()) · \(job.progress) % · \(Int(Date().timeIntervalSince(job.startedAt))) s"))
-                        .font(.caption.monospacedDigit()).foregroundStyle(theme.textSecondary)
-                }
-                Text(String(localized: "Runs on \(job.provider.title)'s servers and continues while SmartCode is closed."))
-                    .font(.caption2).foregroundStyle(theme.textTertiary)
-                if let e = job.error { Text(e).font(.caption2).foregroundStyle(.orange) }
-            case .succeeded:
-                if let doc = Scene3DStore.shared.latest(job.sceneID) {
-                    Scene3DViewport(model: Studio3DModel(document: doc, version: Scene3DStore.shared.latestVersion(job.sceneID), readOnly: true), editing: false)
-                        .frame(height: 260)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    HStack {
-                        Text(String(localized: "Generated by \(job.provider.title) in \(Int((job.finishedAt ?? Date()).timeIntervalSince(job.startedAt))) s"))
-                            .font(.caption).foregroundStyle(theme.textSecondary)
-                        Spacer()
-                        Button(String(localized: "Open in 3D Studio")) { studio = .init(sceneID: job.sceneID, viewer: false) }
-                            .font(.footnote.weight(.semibold))
-                    }
-                }
-            case .failed:
-                Label(job.error ?? String(localized: "Generation failed"), systemImage: "xmark.octagon").font(.footnote).foregroundStyle(.red)
-            }
-        }
-    }
-
-    private func start() {
-        starting = true
-        error = nil
-        Task {
-            defer { starting = false }
-            do {
-                jobs.app = app
-                try await jobs.start(provider: provider, prompt: request.prompt, image: image, sceneID: block.id, title: block.title ?? request.prompt,
-                                     threadID: app.selectedThreadID)
-                Haptics.success()
-            } catch {
-                self.error = error.localizedDescription
-                Haptics.warning()
-            }
-        }
     }
 }
 

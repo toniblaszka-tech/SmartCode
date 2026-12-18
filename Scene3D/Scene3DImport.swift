@@ -30,7 +30,8 @@ public enum Scene3DImporter {
         public static func from(fileExtension ext: String) -> Format? { Format(rawValue: ext.lowercased()) }
     }
 
-    public static func load(_ data: Data, format: Format, name: String, companions: [String: Data] = [:]) throws -> Result {
+    /// `normalizeUnits`: guess millimeters/centimeters for very large models (STL/OBJ from CAD). Off for files known to be in meters (Blender).
+    public static func load(_ data: Data, format: Format, name: String, companions: [String: Data] = [:], normalizeUnits shouldNormalize: Bool = true) throws -> Result {
         guard data.count <= maxFileBytes else { throw ImportError(message: String(localized: "The file is larger than 200 MB")) }
         guard !data.isEmpty else { throw ImportError(message: String(localized: "The file is empty")) }
         var result: Result
@@ -45,7 +46,7 @@ public enum Scene3DImporter {
         }
         guard triangles > 0 else { throw ImportError(message: String(localized: "The file contains no triangles")) }
         result.textures = result.textures.mapValues { Scene3DTextures.limited($0) }
-        normalizeUnits(&result)
+        if shouldNormalize { normalizeUnits(&result) }
         return result
     }
 

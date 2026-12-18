@@ -92,6 +92,11 @@ struct SettingsData: Codable, Equatable {
     var scene3DQuality: String? = nil
     /// External 3D services the user allowed to bill their own key (explicit consent per provider).
     var scene3DPaidApproved: [String]? = nil
+    /// Blender AI: model that writes the scripts (nil = Auto), quality (draft/standard/high), time limit per run.
+    var blenderModelID: String? = nil
+    var blenderQuality: String? = nil
+    var blenderRenderQuality: String? = nil
+    var blenderMaxSeconds: Int? = nil
     var researchUseServer: Bool? = nil
     var researchFollowLinks: Bool? = nil
     var researchMaxMinutes: Int? = nil

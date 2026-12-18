@@ -70,6 +70,42 @@ Planung, Faktenprüfung und die Antwort übernimmt die App mit dem Modell des Nu
 - Fortschritt: SSE-Ereignisse `research` mit echten Zählern; `POST /v1/jobs/:id/pause|resume|cancel`.
 - Grenzen: `RESEARCH_MAX_PAGES` (Standard 10000), `RESEARCH_CONCURRENCY` (16), `RESEARCH_ENABLED=false` schaltet ab.
 
+## Blender AI (`blender.run`)
+
+Eine verbundene KI (ChatGPT, Claude, Gemini …) schreibt ein `bpy`-Skript, der Worker führt es mit einem echten Blender ohne Oberfläche aus und gibt Fehler (Art, Zeile, Code) an die App zurück; die App lässt die KI bis zu 3-mal korrigieren. Ergebnis: `model.glb` (Vorschau/Studio) und `model.blend` (Original für Blender am Computer, Basis für spätere Änderungen). FBX, USDZ, OBJ, STL, Cycles-PNG und MP4 werden auf Anfrage aus der gespeicherten `.blend` erzeugt.
+
+**Ablauf je Durchlauf:** Validierung (AST-Prüfung, `blender/validator.py`) → Ausführung mit eingeschränkten Builtins (`blender/harness.py`) → Prüfung (Objekte, Dreiecke, Materialien, Animation, ungültige Transformationen) → Export → optional Rendern. Fortschritt kommt ausschließlich aus echten Ereignissen von Blender (`event: blender`).
+
+**Sicherheit**
+
+- Skripte dürfen nur `bpy, bmesh, mathutils, math, random, colorsys, itertools, functools` importieren; verboten sind u. a. `open/eval/exec/getattr`, private Attribute, Dateipfade, `bpy.app`, `bpy.utils`, `bpy.ops.wm/script/render/export_*/import_*/file/image`, Texte und Bibliotheken. Speichern/Export/Render macht nur das Harness.
+- Blender startet mit `--factory-startup --disable-autoexec` (keine Add-ons, keine Autorun-Skripte) und einer leeren Umgebung (nur PATH/HOME/TMPDIR/LANG – keine Tokens, keine Schlüssel).
+- Limits: Zeit (`BLENDER_MAX_SECONDS`, Abbruch mit SIGKILL der ganzen Prozessgruppe), Speicher (`ulimit -v`, `BLENDER_MEMORY_MB`), CPU-Zeit, Dateigröße, höchstens 3 Mio. Dreiecke, 240 Render-Frames.
+- Netzwerk: lokal per `unshare -rn` (wenn der Kernel unprivilegierte Namespaces erlaubt – der Status steht in `/health` und in der App), im Docker-Modus `--network none`, schreibgeschützt, `cap-drop ALL`, Benutzer 1000. Der Compose-Dienst `blender-worker` hängt nur am internen Netz.
+- Dateien liegen unter `DATA_DIR/blender/<job>/out`, sind nur mit Token abrufbar und werden nach `BLENDER_RETENTION_DAYS` gelöscht (die App behält ihre Kopie der `.blend`).
+
+**Server-Ressourcen (Empfehlung)**
+
+| | Minimum | Empfohlen |
+|---|---|---|
+| CPU | 2 vCPU | 4 vCPU |
+| RAM | 4 GB | 8 GB |
+| Speicher | 10 GB (Blender ≈ 1 GB + Ergebnisse) | 30 GB |
+| GPU | nicht nötig (Cycles CPU) | optional |
+
+Kleine Szenen brauchen auf 2 vCPU ca. 5–30 s, Cycles-Renderings und MP4 je nach Qualität 30 s bis mehrere Minuten. Kostenlose Tarife mit 512 MB RAM (z. B. Render Free) reichen für Blender **nicht**.
+
+**Starten**
+
+```bash
+docker compose --profile blender up -d --build        # API + Blender-Worker (Blender 4.5 LTS)
+# oder ohne Docker: BLENDER_MODE=local BLENDER_PATH=/opt/blender/blender ROLE=worker node dist/index.js
+```
+
+Variablen: `BLENDER_MODE` (disabled|local|docker), `BLENDER_PATH`, `BLENDER_IMAGE`, `BLENDER_MAX_SECONDS` (900), `BLENDER_MEMORY_MB` (8192), `BLENDER_CPUS` (2), `BLENDER_CONCURRENCY` (1), `BLENDER_RETENTION_DAYS` (14).
+
+**Kosten:** Blender ist kostenlos (GPL). Kosten entstehen nur durch KI-Aufrufe mit API-Schlüsseln (die App zeigt vor dem Start eine Schätzung für bis zu 3 Versuche; über Abos keine Zusatzkosten pro Aufruf) und durch den Server selbst.
+
 ## Hintergrund und iOS
 
 iOS beendet Apps im Hintergrund nach kurzer Zeit. Work-Aufgaben, die nach dem Schließen der App weiterlaufen

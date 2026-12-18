@@ -86,6 +86,7 @@ struct Studio3DSettingsView: View {
             } footer: {
                 Text(String(localized: "Simple and procedural models (houses, cars, data centers, cities …) are built on the iPhone for free. Lower detail saves battery on large scenes."))
             }
+            BlenderSettingsSection()
             ForEach(Scene3DProviderKind.allCases) { p in
                 SCSection {
                     if hasKey[p] == true {
@@ -128,5 +129,53 @@ struct Studio3DSettingsView: View {
             let key = try? await app.credentials.readString(p.keychainKey)
             hasKey[p] = !(key ?? "").isEmpty
         }
+    }
+}
+
+/// Blender AI settings: server status, controlling model, quality, time limit, costs.
+struct BlenderSettingsSection: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        SCSection {
+            let status = app.worker.health?.blender
+            row(String(localized: "Worker Server"), app.worker.isConnected ? (app.worker.baseURL?.host ?? String(localized: "connected")) : String(localized: "not connected"))
+            row(String(localized: "Blender"), status.map { $0.available ? "\($0.version ?? "?") · \($0.mode)" : String(localized: "unavailable") } ?? String(localized: "no Blender worker"))
+            if let status, status.available {
+                row(String(localized: "Network isolation"), status.networkIsolation ? String(localized: "on") : String(localized: "off (see server guide)"))
+                row(String(localized: "Server time limit"), "\(status.maxSeconds) s")
+            }
+            if let e = status?.error { Text(e).font(.caption).foregroundStyle(.orange) }
+            Button(String(localized: "Check again")) { Task { await app.worker.checkHealth() } }
+            Picker(String(localized: "Model that controls Blender"), selection: Binding(
+                get: { app.settings.data.blenderModelID ?? "auto" },
+                set: { app.settings.data.blenderModelID = $0 == "auto" ? nil : $0 })) {
+                Text(String(localized: "Auto")).tag("auto")
+                ForEach(BlenderJobs.shared.scriptModels, id: \.id) { m in
+                    Text("\(m.displayName) · \(m.provider.displayName)").tag(m.id)
+                }
+            }
+            Picker(String(localized: "Generation quality"), selection: Binding(
+                get: { app.settings.data.blenderQuality ?? "standard" }, set: { app.settings.data.blenderQuality = $0 })) {
+                Text(String(localized: "Draft")).tag("draft"); Text(String(localized: "Standard")).tag("standard"); Text(String(localized: "High")).tag("high")
+            }
+            Picker(String(localized: "Rendering quality"), selection: Binding(
+                get: { app.settings.data.blenderRenderQuality ?? "standard" }, set: { app.settings.data.blenderRenderQuality = $0 })) {
+                Text(String(localized: "Draft")).tag("draft"); Text(String(localized: "Standard")).tag("standard"); Text(String(localized: "High")).tag("high")
+            }
+            Stepper(value: Binding(get: { app.settings.data.blenderMaxSeconds ?? 600 }, set: { app.settings.data.blenderMaxSeconds = $0 }),
+                    in: 60...1_800, step: 60) {
+                row(String(localized: "Maximum time per run"), "\((app.settings.data.blenderMaxSeconds ?? 600) / 60) min")
+            }
+        } header: {
+            Text("Blender AI")
+        } footer: {
+            Text(String(localized: "Your connected AI (ChatGPT, Claude, Gemini …) writes a Blender script; Blender runs it headless on your Worker Server, errors go back to the AI (up to 3 attempts) and the model appears here as an editable 3D scene with its original .blend. Blender is free and open source – costs come only from AI calls with API keys (shown before every run) and from your server. No Meshy or Tripo key is needed."))
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack { Text(title); Spacer(); Text(value).foregroundStyle(theme.textSecondary).multilineTextAlignment(.trailing) }
     }
 }

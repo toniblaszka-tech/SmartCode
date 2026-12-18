@@ -8,7 +8,7 @@ import SmartCodeKit
 final class Scene3DStore {
     static let shared = Scene3DStore()
 
-    enum Source: String, Codable { case ai, user, importFile, external, restore
+    enum Source: String, Codable { case ai, user, importFile, external, restore, blender
         var title: String {
             switch self {
             case .ai: return String(localized: "AI")
@@ -16,6 +16,7 @@ final class Scene3DStore {
             case .importFile: return String(localized: "Import")
             case .external: return String(localized: "External generator")
             case .restore: return String(localized: "Restored")
+            case .blender: return "Blender AI"
             }
         }
     }
@@ -61,7 +62,7 @@ final class Scene3DStore {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
     }
 
-    private func folder(_ id: String) -> URL {
+    func folder(_ id: String) -> URL {
         root.appendingPathComponent(Scene3DStore.safe(id), isDirectory: true)
     }
 
@@ -258,6 +259,9 @@ final class Scene3DStore {
             }
             budget -= text.count
             var block = "Scene \"\(doc.id)\" (\(doc.title), version \(latestVersion(id))):\n\(text)"
+            if let info = BlenderJobs.shared.latestInfo(id) {
+                block += "\nBuilt with Blender AI (Blender \(info.blenderVersion ?? "?")). Change it in Blender with {\"type\":\"scene3d\",\"id\":\"\(id)\",\"generate\":{\"provider\":\"blender\",\"edit\":true,\"prompt\":\"…\"}}. Blender object names: \(info.objectNames.prefix(200).joined(separator: ", "))"
+            }
             if let sel = meta(id)?.selection, doc.object(sel) != nil { block += "\nSelected object in the 3D Studio: \(sel)" }
             parts.append(block)
             if budget <= 0 { break }

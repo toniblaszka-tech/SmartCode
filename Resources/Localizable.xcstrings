@@ -16259,6 +16259,846 @@
           }
         }
       }
+    },
+    "No AI model is connected that may be used for Blender scripts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist kein KI-Modell verbunden, das für Blender-Skripte verwendet werden darf."
+          }
+        }
+      }
+    },
+    "No Blender worker is connected. Set up a Worker Server with Blender (Settings › Worker Server).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Blender-Worker verbunden. Richte einen Worker-Server mit Blender ein (Einstellungen › Worker-Server)."
+          }
+        }
+      }
+    },
+    "This scene was not built with Blender AI, so there is no Blender file to continue from.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Szene wurde nicht mit Blender AI erstellt – es gibt keine Blender-Datei, an der weitergearbeitet werden kann."
+          }
+        }
+      }
+    },
+    "Analysing the request": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage wird analysiert"
+          }
+        }
+      }
+    },
+    "Model: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell: %@"
+          }
+        }
+      }
+    },
+    "Continued": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortgesetzt"
+          }
+        }
+      }
+    },
+    "Blender reported an error": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender hat einen Fehler gemeldet"
+          }
+        }
+      }
+    },
+    "line %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %lld"
+          }
+        }
+      }
+    },
+    "The script still failed after %lld attempts: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Skript ist auch nach %lld Versuchen fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Attempt %lld: the AI corrects the script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuch %lld: Die KI korrigiert das Skript"
+          }
+        }
+      }
+    },
+    "Connection interrupted – continues when you tap \"Continue\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung unterbrochen – geht weiter, wenn du auf „Fortsetzen“ tippst"
+          }
+        }
+      }
+    },
+    "The model %@ is no longer available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell %@ ist nicht mehr verfügbar."
+          }
+        }
+      }
+    },
+    "Planning the scene and writing the Blender script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szene wird geplant und Blender-Skript geschrieben"
+          }
+        }
+      }
+    },
+    "Writing the corrected script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrigiertes Skript wird geschrieben"
+          }
+        }
+      }
+    },
+    "The model answered without a Blender script.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell hat ohne Blender-Skript geantwortet."
+          }
+        }
+      }
+    },
+    "Script written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skript geschrieben"
+          }
+        }
+      }
+    },
+    "%lld lines · %lld tokens": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zeilen · %lld Tokens"
+          }
+        }
+      }
+    },
+    "Sending the script to Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skript wird an Blender gesendet"
+          }
+        }
+      }
+    },
+    "No server job": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Server-Auftrag"
+          }
+        }
+      }
+    },
+    "Blender failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender ist fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "The server job was cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server-Auftrag wurde abgebrochen"
+          }
+        }
+      }
+    },
+    "Note from Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis von Blender"
+          }
+        }
+      }
+    },
+    "Waiting for a free Blender slot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf einen freien Blender-Platz"
+          }
+        }
+      }
+    },
+    "Checking the script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skript wird geprüft"
+          }
+        }
+      }
+    },
+    "Blender runs the script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender führt das Skript aus"
+          }
+        }
+      }
+    },
+    "Checking the model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wird geprüft"
+          }
+        }
+      }
+    },
+    "Geometry created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geometrie erstellt"
+          }
+        }
+      }
+    },
+    "Materials created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Materialien erstellt"
+          }
+        }
+      }
+    },
+    "Animations checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animationen geprüft"
+          }
+        }
+      }
+    },
+    "Exporting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export läuft"
+          }
+        }
+      }
+    },
+    "Rendering": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendern"
+          }
+        }
+      }
+    },
+    "Blender finished": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender fertig"
+          }
+        }
+      }
+    },
+    "Loading the model into SmartCode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wird in SmartCode geladen"
+          }
+        }
+      }
+    },
+    "Blender edit: ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender-Änderung: "
+          }
+        }
+      }
+    },
+    "Done – version %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig – Version %lld"
+          }
+        }
+      }
+    },
+    "%lld objects · %lld triangles · %lld materials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Objekte · %lld Dreiecke · %lld Materialien"
+          }
+        }
+      }
+    },
+    "Your Blender model is ready.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Blender-Modell ist fertig."
+          }
+        }
+      }
+    },
+    "No Blender file for this scene": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Blender-Datei für diese Szene"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung"
+          }
+        }
+      }
+    },
+    "Method": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Methode"
+          }
+        }
+      }
+    },
+    "Auto picks %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto wählt %@"
+          }
+        }
+      }
+    },
+    "Blender %@ on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender %@ auf %@"
+          }
+        }
+      }
+    },
+    "No Blender worker connected (Settings › Worker Server).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Blender-Worker verbunden (Einstellungen › Worker-Server)."
+          }
+        }
+      }
+    },
+    "Quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualität"
+          }
+        }
+      }
+    },
+    "Draft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf"
+          }
+        }
+      }
+    },
+    "Run change in Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung in Blender ausführen"
+          }
+        }
+      }
+    },
+    "Create with Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Blender erstellen"
+          }
+        }
+      }
+    },
+    "AI calls with your API key: about $%.3f – $%.3f (up to 3 attempts)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Aufrufe mit deinem API-Schlüssel: ca. $%.3f – $%.3f (bis zu 3 Versuche)"
+          }
+        }
+      }
+    },
+    "AI calls through your %@ subscription (no extra cost per call)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Aufrufe über dein %@-Abo (keine Zusatzkosten pro Aufruf)"
+          }
+        }
+      }
+    },
+    "Auto chooses among the models you allowed; API models are billed per call": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto wählt aus den von dir erlaubten Modellen; API-Modelle werden pro Aufruf abgerechnet"
+          }
+        }
+      }
+    },
+    "Blender itself is free; it uses computing time on your server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender selbst ist kostenlos; es nutzt Rechenzeit auf deinem Server."
+          }
+        }
+      }
+    },
+    "Generated by %@ in %lld s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt von %@ in %lld s"
+          }
+        }
+      }
+    },
+    "attempt %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuch %lld"
+          }
+        }
+      }
+    },
+    "Interrupted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterbrochen"
+          }
+        }
+      }
+    },
+    "Hide script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skript ausblenden"
+          }
+        }
+      }
+    },
+    "Show script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skript anzeigen"
+          }
+        }
+      }
+    },
+    "%@ writes the script · %lld lines so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schreibt das Skript · bisher %lld Zeilen"
+          }
+        }
+      }
+    },
+    "%@ plans the scene …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ plant die Szene …"
+          }
+        }
+      }
+    },
+    "Sending to Blender …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird an Blender gesendet …"
+          }
+        }
+      }
+    },
+    "Loading the model into SmartCode …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wird in SmartCode geladen …"
+          }
+        }
+      }
+    },
+    "Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender"
+          }
+        }
+      }
+    },
+    "unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht verfügbar"
+          }
+        }
+      }
+    },
+    "no Blender worker": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kein Blender-Worker"
+          }
+        }
+      }
+    },
+    "Network isolation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzwerk-Isolation"
+          }
+        }
+      }
+    },
+    "on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an"
+          }
+        }
+      }
+    },
+    "off (see server guide)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aus (siehe Server-Anleitung)"
+          }
+        }
+      }
+    },
+    "Server time limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitlimit des Servers"
+          }
+        }
+      }
+    },
+    "Check again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut prüfen"
+          }
+        }
+      }
+    },
+    "Model that controls Blender": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell, das Blender steuert"
+          }
+        }
+      }
+    },
+    "Generation quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generierungsqualität"
+          }
+        }
+      }
+    },
+    "Rendering quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Render-Qualität"
+          }
+        }
+      }
+    },
+    "Maximum time per run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximale Zeit pro Durchlauf"
+          }
+        }
+      }
+    },
+    "Your connected AI (ChatGPT, Claude, Gemini …) writes a Blender script; Blender runs it headless on your Worker Server, errors go back to the AI (up to 3 attempts) and the model appears here as an editable 3D scene with its original .blend. Blender is free and open source – costs come only from AI calls with API keys (shown before every run) and from your server. No Meshy or Tripo key is needed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine verbundene KI (ChatGPT, Claude, Gemini …) schreibt ein Blender-Skript; Blender führt es ohne Oberfläche auf deinem Worker-Server aus, Fehler gehen an die KI zurück (bis zu 3 Versuche), und das Modell erscheint hier als bearbeitbare 3D-Szene samt Original-.blend. Blender ist kostenlos und Open Source – Kosten entstehen nur durch KI-Aufrufe mit API-Schlüsseln (vor jedem Durchlauf angezeigt) und durch deinen Server. Ein Meshy- oder Tripo-Schlüssel ist nicht nötig."
+          }
+        }
+      }
+    },
+    "Blender (your server)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blender (dein Server)"
+          }
+        }
+      }
+    },
+    "Original .blend for Blender desktop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original-.blend für Blender am Computer"
+          }
+        }
+      }
+    },
+    "USDZ (Blender)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USDZ (Blender)"
+          }
+        }
+      }
+    },
+    "Cycles render (PNG)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycles-Rendering (PNG)"
+          }
+        }
+      }
+    },
+    "Cycles animation (MP4)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycles-Animation (MP4)"
+          }
+        }
+      }
+    },
+    "Organic or photorealistic subject – a specialised 3D AI gives better shapes and textures.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organisches oder fotorealistisches Motiv – eine spezialisierte 3D-KI liefert bessere Formen und Texturen."
+          }
+        }
+      }
+    },
+    "Organic subject, but no Meshy/Tripo key is set up – Blender AI builds a stylised version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organisches Motiv, aber kein Meshy-/Tripo-Schlüssel eingerichtet – Blender AI baut eine stilisierte Version."
+          }
+        }
+      }
+    },
+    "Technical, architectural or parametric model – Blender AI builds exact, editable geometry.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technisches, architektonisches oder parametrisches Modell – Blender AI baut exakte, bearbeitbare Geometrie."
+          }
+        }
+      }
+    },
+    "No Blender worker connected – Meshy generates the model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Blender-Worker verbunden – Meshy erzeugt das Modell."
+          }
+        }
+      }
+    },
+    "No Blender worker connected – Tripo generates the model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Blender-Worker verbunden – Tripo erzeugt das Modell."
+          }
+        }
+      }
+    },
+    "No generator available: connect a Worker Server with Blender (Settings › Worker Server) or add a Meshy/Tripo key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Generator verfügbar: Verbinde einen Worker-Server mit Blender (Einstellungen › Worker-Server) oder hinterlege einen Meshy-/Tripo-Schlüssel."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

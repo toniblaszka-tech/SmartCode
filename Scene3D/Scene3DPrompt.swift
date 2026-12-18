@@ -29,8 +29,12 @@ extension Scene3DParser {
     {"op":"scale","id":"…","factor":2},{"op":"duplicate","id":"…","offset":[…]},{"op":"group","ids":[…],"groupId":"…"},{"op":"rename","id":"…","name":"…"},\
     {"op":"regenerate","id":"<generator group id>","params":{"floors":5}},{"op":"animate","animation":{…}},{"op":"removeAnimation","id":"…"},\
     {"op":"light","light":{…}},{"op":"environment","set":{"sky":"sunset"}},{"op":"camera","set":{…}}]}
-    Realistic organic models (people, animals, sculptures, photo-real products) cannot be built from primitives well: then offer \
-    {"type":"scene3d","id":"…","title":"…","generate":{"prompt":"English description","provider":"auto"}} – the user confirms the cost of the \
-    external 3D service (Meshy/Tripo) first. Keep JSON valid and compact; at most ~400 objects per block (use generators for big scenes).
+    Detailed or production-quality models (detailed buildings, machines, technical assemblies, exploded views, complex \
+    animations, anything the user wants as a .blend/FBX) and realistic organic models (people, animals, sculptures) go to a \
+    generator instead: {"type":"scene3d","id":"…","title":"…","generate":{"prompt":"complete English description","provider":"auto"}} \
+    (provider auto|blender|meshy|tripo; Blender AI = an AI writes and runs a Blender script on the user's server, Meshy/Tripo \
+    = paid 3D AIs). The user picks the method and the controlling model and confirms before anything runs. To CHANGE a scene \
+    that was generated this way, use the same id with "generate":{"prompt":"the change","provider":"blender","edit":true}. \
+    Keep JSON valid and compact; at most ~400 objects per block (use generators for big scenes).
     """
 }

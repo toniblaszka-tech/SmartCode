@@ -71,6 +71,8 @@ struct RootView: View {
                 app.checkStalledChats()
                 Scene3DJobs.shared.app = app
                 Scene3DJobs.shared.resumeAll()
+                BlenderJobs.shared.app = app
+                BlenderJobs.shared.resumeAll()
                 Task { await app.accounts.refreshStatuses() }
                 // Give the network a moment after waking up, then continue cut-off answers.
                 Task {

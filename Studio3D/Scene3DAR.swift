@@ -60,6 +60,26 @@ final class Scene3DExportState {
         }
     }
 
+    /// Files made by Blender on the server (original .blend, FBX, Blender USDZ, Cycles renders).
+    func exportBlender(sceneID: String, format: String, quality: String) {
+        guard busy == nil else { return }
+        busy = format == "mp4" ? .mp4 : format == "png" ? .png : .glb
+        progress = 0
+        Task {
+            defer { busy = nil }
+            do {
+                let url = try await BlenderJobs.shared.exportOnServer(sceneID: sceneID, format: format, quality: quality) { [weak self] p in
+                    Task { @MainActor in self?.progress = p }
+                }
+                shareURL = ExportFile(url: url)
+                Haptics.success()
+            } catch {
+                self.error = error.localizedDescription
+                Haptics.warning()
+            }
+        }
+    }
+
     func openAR(_ doc: Scene3DDocument) {
         guard busy == nil else { return }
         busy = .usdz
@@ -88,6 +108,16 @@ struct Scene3DExportMenu: View {
                     Button { state.export(doc, f, mode: mode) } label: { Label(f.title, systemImage: f.symbol) }
                 }
             }
+            if BlenderJobs.shared.latestInfo(doc.id) != nil {
+                Section(String(localized: "Blender (your server)")) {
+                    let quality = UserDefaultsQuality.render
+                    Button { state.exportBlender(sceneID: doc.id, format: "blend", quality: quality) } label: { Label(String(localized: "Original .blend for Blender desktop"), systemImage: "doc") }
+                    Button { state.exportBlender(sceneID: doc.id, format: "fbx", quality: quality) } label: { Label("FBX", systemImage: "cube") }
+                    Button { state.exportBlender(sceneID: doc.id, format: "usdz", quality: quality) } label: { Label(String(localized: "USDZ (Blender)"), systemImage: "arkit") }
+                    Button { state.exportBlender(sceneID: doc.id, format: "png", quality: quality) } label: { Label(String(localized: "Cycles render (PNG)"), systemImage: "photo") }
+                    Button { state.exportBlender(sceneID: doc.id, format: "mp4", quality: quality) } label: { Label(String(localized: "Cycles animation (MP4)"), systemImage: "film") }
+                }
+            }
         } label: {
             if let busy = state.busy {
                 HStack(spacing: 6) {
@@ -101,4 +131,9 @@ struct Scene3DExportMenu: View {
         .accessibilityLabel(String(localized: "Download or share"))
         .disabled(state.busy != nil)
     }
+}
+
+/// Render quality for Blender exports (Settings › 3D Studio › Blender AI).
+enum UserDefaultsQuality {
+    @MainActor static var render: String { BlenderJobs.shared.app?.settings.data.blenderRenderQuality ?? "standard" }
 }
