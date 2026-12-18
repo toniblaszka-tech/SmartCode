@@ -1,0 +1,6 @@
+                        await self.markFailed(id, error: error)
+Studio3D/Scene3DFiles.swift:230:34: error: 'sanitize' is inaccessible due to 'internal' protection level
+Studio3D/SceneKitRenderer.swift:362:24: error: 'Scene3DAnimator.Pose' initializer is inaccessible due to 'internal' protection level
+Studio3D/Studio3DLibrary.swift:90:17: error: generic parameter 'Content' could not be inferred
+Studio3D/Studio3DLibrary.swift:90:26: error: missing argument label 'content:' in call
+Studio3D/Studio3DLibrary.swift:90:29: error: cannot convert value of type 'String' to expected argument type '() -> Content'
