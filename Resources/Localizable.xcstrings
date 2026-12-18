@@ -17929,6 +17929,66 @@
           }
         }
       }
+    },
+    "or": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oder"
+          }
+        }
+      }
+    },
+    "Sign in with Google": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Google anmelden"
+          }
+        }
+      }
+    },
+    "Sign up with Google": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Google registrieren"
+          }
+        }
+      }
+    },
+    "Google sign-in was cancelled.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit Google wurde abgebrochen."
+          }
+        }
+      }
+    },
+    "Registration is currently closed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Registrierung ist derzeit geschlossen."
+          }
+        }
+      }
+    },
+    "Google sign-in did not work. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

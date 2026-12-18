@@ -52,9 +52,11 @@ struct RootView: View {
         .sheet(isPresented: $app.showSettings) {
             SettingsView()
         }
+        // Sign-in is required: the app opens only with a SmartCode account (UI tests skip it unless they ask
+        // for the login screen with -show-login).
         .fullScreenCover(isPresented: Binding(
-            get: { !app.settings.data.hasCompletedOnboarding && !app.isLocked && !SmartCodeApp.isUITestingShared },
-            set: { if !$0 { app.settings.data.hasCompletedOnboarding = true } })) {
+            get: { (!app.sync.isSignedIn || app.sync.needsVerification) && !app.isLocked && (!SmartCodeApp.isUITestingShared || SmartCodeApp.showLoginInTests) },
+            set: { _ in })) {
             WelcomeView()
         }
         // Native "tap outside to close the keyboard" for the whole window (observes taps only).

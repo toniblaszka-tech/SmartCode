@@ -1,0 +1,50 @@
+import XCTest
+
+/// The app opens with the SmartCode sign-in (no "continue without account", no server field) and talks to
+/// the real server built into the app: a wrong password shows the server's message and the reset offer.
+final class LoginTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    func testLoginScreenAtStartAndRealServerAnswer() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-show-login", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+
+        XCTAssertTrue(app.otherElements["loginScreen"].waitForExistence(timeout: 15) || app.scrollViews["loginScreen"].exists,
+                      "Sign-in screen must be shown at start")
+        XCTAssertFalse(app.buttons["continueWithoutAccount"].exists, "No way around the sign-in")
+        XCTAssertFalse(app.textFields["smartcode.example.com"].exists, "No server field")
+        attach(app, "login")
+
+        // Registration is reachable from the sign-in screen
+        let showRegister = app.buttons["showRegisterButton"]
+        XCTAssertTrue(showRegister.waitForExistence(timeout: 5))
+        showRegister.tap()
+        XCTAssertTrue(app.buttons["registerButton"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["acceptTermsToggle"].exists || app.switches["acceptTermsToggle"].exists)
+        XCTAssertTrue(app.textFields["Benutzername"].exists)
+        attach(app, "register")
+        app.buttons["Ich habe schon ein Konto"].tap()
+
+        // Real round trip to the server: unknown account → German error from the server
+        let email = app.textFields["E-Mail"]
+        XCTAssertTrue(email.waitForExistence(timeout: 5))
+        email.tap()
+        email.typeText("uitest-nobody@example.org")
+        let password = app.secureTextFields["Passwort"]
+        password.tap()
+        password.typeText("Falsches-Passwort-1")
+        app.buttons["signInButton"].tap()
+        let error = app.staticTexts["authError"]
+        XCTAssertTrue(error.waitForExistence(timeout: 20), "The server answer must be shown")
+        XCTAssertTrue(error.label.contains("E-Mail-Adresse oder das Passwort ist falsch") || error.label.contains("Zu viele"), error.label)
+        attach(app, "wrong-password")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+}

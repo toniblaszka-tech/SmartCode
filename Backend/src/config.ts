@@ -26,6 +26,11 @@ const schema = z.object({
   MAIL_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   SMTP_URL: z.string().optional(),
+  /** "Sign in with Google": OAuth client of type "Web application" (redirect URI: PUBLIC_URL/auth/google/callback). */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** URL scheme of the iOS app for returning from the Google sign-in. */
+  APP_URL_SCHEME: z.string().regex(/^[a-z][a-z0-9+.-]*$/).default("smartcode"),
   /** Public HTTPS base URL of this server, used in e-mail links (e.g. https://api.example.com). */
   PUBLIC_URL: z.string().url().optional(),
   ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),

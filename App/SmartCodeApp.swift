@@ -6,6 +6,7 @@ import AppIntents
 struct SmartCodeApp: App {
     private static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uitesting")
     static var isUITestingShared: Bool { isUITesting }
+    static var showLoginInTests: Bool { ProcessInfo.processInfo.arguments.contains("-show-login") }
     @State private var appState = AppState(inMemory: SmartCodeApp.isUITesting)
     /// Cold start only: the animation never repeats on tab switches or returning from the background.
     @State private var splashDone = SmartCodeApp.isUITesting

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First launch: sign in or create a SmartCode account, or continue without an account.
+/// App start without a signed-in account: SmartCode needs a SmartCode account (sign in or register).
 struct WelcomeView: View {
     @Environment(AppState.self) private var app
 
@@ -9,10 +9,6 @@ struct WelcomeView: View {
             VStack(spacing: DS.Spacing.xl) {
                 Spacer(minLength: 40)
                 SmartCodeAuthView(onFinished: finish)
-                Button(String(localized: "Continue without account")) { finish() }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("continueWithoutAccount")
                 Spacer(minLength: 40)
             }
             .padding(.horizontal, DS.Spacing.xl)
@@ -20,6 +16,8 @@ struct WelcomeView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .interactiveDismissDisabled()
+        .accessibilityIdentifier("loginScreen")
     }
 
     private func finish() {

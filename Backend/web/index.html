@@ -1,114 +1,144 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark light">
-  <title>SmartCode</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>SmartCode – Konto</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <!-- Login -->
-  <main id="auth" class="auth" hidden>
-    <div class="auth-card">
-      <div class="logo big"><span>&lt;/&gt;</span></div>
-      <h1>SmartCode</h1>
-      <p class="muted" id="auth-sub" data-i18n="signInSub">Melde dich an, um deine Chats zu sehen.</p>
-      <form id="auth-form" autocomplete="on">
-        <input id="username" type="text" hidden autocomplete="nickname" minlength="3" maxlength="30" data-i18n-ph="username" placeholder="Benutzername">
-        <input id="email" type="email" required autocomplete="username" data-i18n-ph="email" placeholder="E-Mail">
-        <input id="password" type="password" required minlength="10" autocomplete="current-password" data-i18n-ph="password" placeholder="Passwort (min. 10 Zeichen)">
-        <label id="terms-row" class="muted" hidden><input id="terms" type="checkbox"> <span data-i18n="terms">Ich stimme den Datenschutzhinweisen und Nutzungsbedingungen zu.</span></label>
-        <button type="submit" class="primary" id="auth-submit" data-i18n="signIn">Anmelden</button>
+  <main class="card" id="card" aria-live="polite">
+    <div class="brand"><img src="/icon.svg" alt="" width="40" height="40"><span>SmartCode</span></div>
+
+    <!-- Sign in -->
+    <section data-view="signin" hidden>
+      <h1 data-t="welcome">Willkommen zurück</h1>
+      <p class="sub" data-t="signinSub">Melde dich mit deinem SmartCode-Konto an.</p>
+      <form id="signin-form" novalidate>
+        <label for="si-email" data-t="email">E-Mail</label>
+        <input id="si-email" type="email" autocomplete="username" required>
+        <label for="si-password" data-t="password">Passwort</label>
+        <div class="pw"><input id="si-password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="si-password" aria-label="Passwort anzeigen">👁</button></div>
+        <p class="error" hidden></p>
+        <button type="button" class="link reset-offer" data-go="forgot" hidden data-t="resetOffer">Passwort zurücksetzen</button>
+        <button type="submit" class="primary" data-t="signin">Anmelden</button>
       </form>
-      <button class="link" id="auth-toggle" hidden data-i18n="createAccount">Konto erstellen</button>
-      <p class="error" id="auth-error" hidden></p>
-    </div>
-  </main>
-
-  <!-- App -->
-  <div id="app" class="app" hidden>
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-top">
-        <button class="row-btn" id="new-chat"><span class="i">＋</span> <span data-i18n="newChat">Neuer Chat</span></button>
-        <input id="search" type="search" data-i18n-ph="search" placeholder="Chats durchsuchen">
-      </div>
-      <nav id="thread-list" class="thread-list"></nav>
-      <div class="sidebar-bottom">
-        <button class="profile" id="open-settings">
-          <span class="avatar" id="avatar">S</span>
-          <span id="profile-email" class="ellipsis"></span>
-          <span class="i">⚙︎</span>
-        </button>
-      </div>
-    </aside>
-    <div class="scrim" id="scrim"></div>
-
-    <section class="main">
-      <header class="topbar">
-        <button class="icon-btn" id="toggle-sidebar" aria-label="Seitenleiste">☰</button>
-        <div class="title">SmartCode<small id="sync-state"></small></div>
-        <button class="icon-btn" id="new-chat-top" aria-label="Neuer Chat">✎</button>
-      </header>
-
-      <div id="messages" class="messages"></div>
-
-      <div id="empty" class="empty">
-        <div class="logo"><span>&lt;/&gt;</span></div>
-        <h2 id="greeting"></h2>
-        <p class="muted" id="empty-hint"></p>
-      </div>
-
-      <div class="composer-wrap">
-        <p class="error banner" id="chat-error" hidden></p>
-        <form id="composer" class="composer">
-          <textarea id="input" rows="1" data-i18n-ph="message" placeholder="Nachricht an SmartCode"></textarea>
-          <div class="composer-bar">
-            <select id="model" aria-label="Modell"></select>
-            <span class="spacer"></span>
-            <button type="submit" id="send" class="send" aria-label="Senden" disabled>
-              <svg viewBox="0 0 24 24" class="arrow"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <svg viewBox="0 0 24 24" class="stop"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>
-            </button>
-          </div>
-        </form>
-      </div>
+      <div class="google-wrap" hidden><div class="or"><span data-t="or">oder</span></div>
+        <a class="google" href="/auth/google/start?client=web"><span class="g">G</span><span data-t="google">Mit Google anmelden</span></a></div>
+      <div class="row"><button class="link" data-go="forgot" data-t="forgot">Passwort vergessen?</button>
+        <button class="link strong" data-go="register" data-t="create">Konto erstellen</button></div>
     </section>
-  </div>
 
-  <!-- Settings -->
-  <dialog id="settings">
-    <form method="dialog" class="sheet">
-      <header><h3 data-i18n="settings">Einstellungen</h3><button class="link" value="close" data-i18n="done">Fertig</button></header>
-      <section>
-        <h4 data-i18n="account">Konto</h4>
-        <p id="settings-email" class="muted"></p>
-        <button type="button" class="row-btn danger" id="logout" data-i18n="signOut">Abmelden</button>
-      </section>
-      <section>
-        <h4 data-i18n="apiKeys">API-Schlüssel (nur auf diesem PC gespeichert)</h4>
-        <p class="muted small" data-i18n="apiKeysHint">Antworten im Browser laufen über deinen eigenen API-Schlüssel und werden vom Anbieter abgerechnet. Die Schlüssel bleiben in diesem Browser und werden nie an den SmartCode-Server gesendet. Dein ChatGPT-Abo funktioniert nur in der iPhone-App.</p>
-        <label>OpenAI <input id="key-openai" type="password" autocomplete="off" placeholder="sk-…"></label>
-        <label>Anthropic <input id="key-anthropic" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
-        <button type="button" class="row-btn" id="save-keys" data-i18n="saveKeys">Schlüssel speichern & Modelle laden</button>
-        <p class="muted small" id="keys-state"></p>
-      </section>
-    </form>
-  </dialog>
+    <!-- Register -->
+    <section data-view="register" hidden>
+      <h1 data-t="createTitle">Konto erstellen</h1>
+      <p class="sub" data-t="createSub">Ein Konto für SmartCode auf iPhone und PC.</p>
+      <form id="register-form" novalidate>
+        <label for="re-username" data-t="username">Benutzername</label>
+        <input id="re-username" autocomplete="nickname" minlength="3" maxlength="30" required>
+        <label for="re-email" data-t="email">E-Mail</label>
+        <input id="re-email" type="email" autocomplete="email" required>
+        <label for="re-password" data-t="password">Passwort</label>
+        <div class="pw"><input id="re-password" type="password" autocomplete="new-password" minlength="10" required><button type="button" class="eye" data-eye="re-password" aria-label="Passwort anzeigen">👁</button></div>
+        <div class="meter" id="meter" hidden><div class="bars"><i></i><i></i><i></i><i></i></div><span></span></div>
+        <label for="re-confirm" data-t="repeat">Passwort wiederholen</label>
+        <input id="re-confirm" type="password" autocomplete="new-password" required>
+        <label class="check"><input id="re-terms" type="checkbox"> <span data-t="terms">Ich stimme den Datenschutzhinweisen und Nutzungsbedingungen zu.</span></label>
+        <p class="error" hidden></p>
+        <button type="submit" class="primary" data-t="create">Konto erstellen</button>
+      </form>
+      <div class="google-wrap" hidden><div class="or"><span data-t="or">oder</span></div>
+        <a class="google" href="/auth/google/start?client=web"><span class="g">G</span><span data-t="googleUp">Mit Google registrieren</span></a></div>
+      <div class="row center"><button class="link" data-go="signin" data-t="haveAccount">Ich habe schon ein Konto</button></div>
+    </section>
 
-  <template id="thread-menu">
-    <div class="menu">
-      <button data-act="rename" data-i18n="rename">Umbenennen</button>
-      <button data-act="pin" data-i18n="pin">Anheften</button>
-      <button data-act="archive" data-i18n="archive">Archivieren</button>
-      <button data-act="export" data-i18n="export">Exportieren</button>
-      <button data-act="delete" class="danger" data-i18n="delete">Löschen</button>
-    </div>
-  </template>
+    <!-- Verify e-mail -->
+    <section data-view="verify" hidden>
+      <h1 data-t="verifyTitle">E-Mail bestätigen</h1>
+      <p class="sub"><span data-t="verifySub">Gib den 6-stelligen Code ein, den wir an</span> <b id="verify-email"></b> <span data-t="verifySub2">geschickt haben.</span></p>
+      <form id="verify-form" novalidate>
+        <input id="ve-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="000000" required>
+        <p class="error" hidden></p>
+        <button type="submit" class="primary" data-t="confirm">Bestätigen</button>
+      </form>
+      <div class="row center"><button class="link" id="resend" data-t="resend">Neuen Code senden</button></div>
+      <p class="hint" data-t="verifyHint">Du kannst auch auf den Link in der E-Mail klicken – diese Seite merkt das automatisch.</p>
+      <div class="row center"><button class="link danger" data-action="signout" data-t="otherAccount">Anderes Konto verwenden</button></div>
+    </section>
 
-  <script src="vendor/marked.min.js"></script>
-  <script src="vendor/purify.min.js"></script>
-  <script type="module" src="app.js"></script>
+    <!-- Forgot / reset -->
+    <section data-view="forgot" hidden>
+      <h1 data-t="resetTitle">Passwort zurücksetzen</h1>
+      <p class="sub" data-t="forgotSub">Wir schicken dir einen Code, mit dem du ein neues Passwort festlegst.</p>
+      <form id="forgot-form" novalidate>
+        <label for="fo-email" data-t="email">E-Mail</label>
+        <input id="fo-email" type="email" autocomplete="username" required>
+        <p class="error" hidden></p>
+        <button type="submit" class="primary" data-t="sendCode">Code senden</button>
+      </form>
+      <div class="row center"><button class="link" data-go="signin" data-t="back">Zurück zur Anmeldung</button></div>
+    </section>
+
+    <section data-view="reset" hidden>
+      <h1 data-t="resetTitle">Passwort zurücksetzen</h1>
+      <p class="sub" data-t="resetSub">Wenn es ein Konto mit dieser Adresse gibt, ist eine E-Mail mit Code unterwegs.</p>
+      <form id="reset-form" novalidate>
+        <input id="rs-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+        <label for="rs-password" data-t="newPassword">Neues Passwort</label>
+        <div class="pw"><input id="rs-password" type="password" autocomplete="new-password" minlength="10" required><button type="button" class="eye" data-eye="rs-password" aria-label="Passwort anzeigen">👁</button></div>
+        <label for="rs-confirm" data-t="repeat">Passwort wiederholen</label>
+        <input id="rs-confirm" type="password" autocomplete="new-password" required>
+        <p class="error" hidden></p>
+        <button type="submit" class="primary" data-t="savePassword">Neues Passwort speichern</button>
+      </form>
+      <div class="row center"><button class="link" data-go="forgot" data-t="newCode">Neuen Code anfordern</button></div>
+    </section>
+
+    <!-- Account -->
+    <section data-view="account" hidden>
+      <div class="profile">
+        <label class="avatar" title="Profilbild ändern"><span id="avatar-initials"></span><img id="avatar-img" alt="" hidden>
+          <input id="avatar-file" type="file" accept="image/png,image/jpeg" hidden></label>
+        <h1 id="acc-username"></h1>
+        <p class="sub" id="acc-email"></p>
+      </div>
+      <dl class="facts">
+        <dt data-t="verification">Verifizierung</dt><dd id="acc-verified"></dd>
+        <dt data-t="memberSince">Mitglied seit</dt><dd id="acc-since"></dd>
+        <dt data-t="storage">Cloud-Speicher</dt><dd id="acc-storage"></dd>
+        <dt data-t="lastSync">Letzte Synchronisierung</dt><dd id="acc-sync"></dd>
+      </dl>
+      <h2 data-t="devices">Angemeldete Geräte</h2>
+      <ul id="sessions" class="sessions"></ul>
+      <button class="link danger" id="revoke-others" data-t="revokeOthers" hidden>Alle anderen Geräte abmelden</button>
+      <details>
+        <summary data-t="changePassword">Passwort ändern</summary>
+        <form id="password-form" novalidate>
+          <input id="pw-current" type="password" autocomplete="current-password" placeholder="Aktuelles Passwort" required>
+          <input id="pw-new" type="password" autocomplete="new-password" placeholder="Neues Passwort" minlength="10" required>
+          <p class="error" hidden></p><p class="ok" hidden></p>
+          <button type="submit" class="secondary" data-t="changePassword">Passwort ändern</button>
+        </form>
+      </details>
+      <p class="hint" data-t="appHint">Deine Chats, Projekte und Einstellungen findest du in der SmartCode-App.</p>
+      <div class="row"><button class="link" data-action="export" data-t="export">Meine Daten exportieren</button>
+        <button class="link" data-action="signout" data-t="signout">Abmelden</button></div>
+      <details class="danger-zone">
+        <summary data-t="deleteAccount">Konto löschen</summary>
+        <form id="delete-form" novalidate>
+          <p class="hint" data-t="deleteHint">Dein Konto und alle synchronisierten Daten werden vom Server gelöscht. Das lässt sich nicht rückgängig machen.</p>
+          <input id="del-password" type="password" autocomplete="current-password" placeholder="Passwort" required>
+          <p class="error" hidden></p>
+          <button type="submit" class="danger-btn" data-t="deleteForever">Konto endgültig löschen</button>
+        </form>
+      </details>
+    </section>
+
+    <section data-view="loading"><p class="sub">…</p></section>
+  </main>
 </body>
 </html>

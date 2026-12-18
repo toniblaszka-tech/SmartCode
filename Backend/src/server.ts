@@ -17,7 +17,8 @@ import { contentType, readBlenderStatus } from "./blender.js";
 
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
-    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string }
+    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
+        GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -25,6 +26,8 @@ export interface ServerDeps {
   bus: EventBus | null;
   /** SmartCode accounts + chat sync. */
   accounts?: AccountStore;
+  /** Injected in tests for outgoing calls (Google). */
+  fetch?: typeof fetch;
   /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
   mailer?: Mailer | null;
   /** Directory of the web app, served at "/". */
@@ -62,7 +65,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     reply.header("x-frame-options", "DENY");
     reply.header("content-security-policy",
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-      "img-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://api.anthropic.com; " +
+      "img-src 'self' data: blob:; connect-src 'self'; form-action 'self' https://accounts.google.com; " +
       "frame-ancestors 'none'; base-uri 'none'");
   });
 
@@ -88,6 +91,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       publicUrl: deps.config.PUBLIC_URL,
       log: (m) => app.log.warn(m),
       rateLimitFactor: deps.config.NODE_ENV === "test" ? 1000 : 1,
+      google: deps.config.GOOGLE_CLIENT_ID && deps.config.GOOGLE_CLIENT_SECRET && deps.config.PUBLIC_URL
+        ? { clientId: deps.config.GOOGLE_CLIENT_ID, clientSecret: deps.config.GOOGLE_CLIENT_SECRET,
+            publicUrl: deps.config.PUBLIC_URL, appScheme: deps.config.APP_URL_SCHEME ?? "smartcode" }
+        : null,
+      fetch: deps.fetch,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
     });
   }

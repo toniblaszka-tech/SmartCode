@@ -146,6 +146,13 @@ export interface AccountStore {
   stats(userId: string): Promise<AccountStats>;
   touchSync(userId: string): Promise<void>;
   cleanup(unverifiedDays: number): Promise<{ users: number; tokens: number; sessions: number }>;
+  /** Google: find by subject, else link by e-mail, else null. */
+  googleUser(sub: string, email: string): Promise<{ user: StoredUser; linked: "sub" | "email" } | null>;
+  linkGoogle(userId: string, sub: string, resetPassword: boolean): Promise<void>;
+  saveOAuthState(stateHash: string, verifier: string, client: string, expires: Date): Promise<void>;
+  takeOAuthState(stateHash: string): Promise<{ verifier: string; client: string } | null>;
+  createLoginCode(codeHash: string, userId: string, expires: Date): Promise<void>;
+  takeLoginCode(codeHash: string): Promise<string | null>;
   deleteUser(userId: string): Promise<void>;
   pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]): Promise<number>;
   changesSince(userId: string, cursor: number, limit: number): Promise<SyncChanges>;
@@ -226,6 +233,19 @@ const MIGRATIONS: string[] = [
      expires_at TIMESTAMPTZ NOT NULL,
      used_at TIMESTAMPTZ)`,
   `CREATE INDEX IF NOT EXISTS email_tokens_user ON email_tokens (user_id, purpose, created_at DESC)`,
+  // --- Google sign-in ---
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users (google_sub)`,
+  `CREATE TABLE IF NOT EXISTS oauth_states (
+     state_hash TEXT PRIMARY KEY,
+     verifier TEXT NOT NULL,
+     client TEXT NOT NULL,
+     expires_at TIMESTAMPTZ NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS login_codes (
+     code_hash TEXT PRIMARY KEY,
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     expires_at TIMESTAMPTZ NOT NULL,
+     used_at TIMESTAMPTZ)`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at`;
@@ -491,9 +511,51 @@ export class PgAccountStore implements AccountStore {
   async cleanup(unverifiedDays: number) {
     const s = await this.pool.query("DELETE FROM sessions WHERE COALESCE(refresh_expires_at, expires_at) < now()");
     const t = await this.pool.query("DELETE FROM email_tokens WHERE expires_at < now() - interval '1 day'");
+    await this.pool.query("DELETE FROM login_codes WHERE expires_at < now() - interval '1 day'");
+    await this.pool.query("DELETE FROM oauth_states WHERE expires_at < now()");
     const u = await this.pool.query(
       "DELETE FROM users WHERE email_verified_at IS NULL AND created_at < now() - make_interval(days => $1)", [unverifiedDays]);
     return { users: u.rowCount ?? 0, tokens: t.rowCount ?? 0, sessions: s.rowCount ?? 0 };
+  }
+
+  async googleUser(sub: string, email: string) {
+    const bySub = await this.pool.query(
+      `SELECT ${USER_COLS}, u.password_hash, u.failed_logins, u.locked_until FROM users u WHERE u.google_sub = $1`, [sub]);
+    if (bySub.rows[0]) return { user: toStored(bySub.rows[0]), linked: "sub" as const };
+    const byEmail = await this.findUserByEmail(email);
+    return byEmail ? { user: byEmail, linked: "email" as const } : null;
+  }
+
+  /** Links a Google account. An unverified account with the same e-mail may have been created by someone
+   *  else: its password and sessions are invalidated so only the mailbox owner keeps access. */
+  async linkGoogle(userId: string, sub: string, resetPassword: boolean) {
+    await this.pool.query(
+      `UPDATE users SET google_sub = $2, email_verified_at = COALESCE(email_verified_at, now()),
+         password_hash = CASE WHEN $3 THEN 'disabled' ELSE password_hash END
+       WHERE id = $1`, [userId, sub, resetPassword]);
+    if (resetPassword) await this.pool.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+  }
+
+  async saveOAuthState(stateHash: string, verifier: string, client: string, expires: Date) {
+    await this.pool.query("DELETE FROM oauth_states WHERE expires_at < now()");
+    await this.pool.query("INSERT INTO oauth_states (state_hash, verifier, client, expires_at) VALUES ($1,$2,$3,$4)",
+      [stateHash, verifier, client, expires]);
+  }
+
+  async takeOAuthState(stateHash: string) {
+    const { rows } = await this.pool.query(
+      "DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING verifier, client", [stateHash]);
+    return rows[0] ? { verifier: rows[0].verifier as string, client: rows[0].client as string } : null;
+  }
+
+  async createLoginCode(codeHash: string, userId: string, expires: Date) {
+    await this.pool.query("INSERT INTO login_codes (code_hash, user_id, expires_at) VALUES ($1,$2,$3)", [codeHash, userId, expires]);
+  }
+
+  async takeLoginCode(codeHash: string) {
+    const { rows } = await this.pool.query(
+      "UPDATE login_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id", [codeHash]);
+    return rows[0] ? (rows[0].user_id as string) : null;
   }
 
   async deleteUser(userId: string) {

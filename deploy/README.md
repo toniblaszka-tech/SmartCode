@@ -112,3 +112,19 @@ Den API-Schlüssel nur in `/etc/smartcode/.env` eintragen, niemals in die App od
 Workflow „Server“ → *Run workflow* → „deploy“ anhaken. Das läuft nur nach erfolgreichem Stack-Test und
 deiner Bestätigung in der Umgebung `production`. Benötigte Secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY`
 (eigener Deploy-Schlüssel) und `DEPLOY_KNOWN_HOSTS`.
+
+## Anmeldung mit Google (optional, kostenlos)
+
+1. https://console.cloud.google.com → neues Projekt „SmartCode“.
+2. **APIs & Dienste › OAuth-Zustimmungsbildschirm** (Google Auth Platform): App-Name „SmartCode“, Support-E-Mail,
+   Zielgruppe **Extern**, Bereiche `openid`, `email`, `profile` → veröffentlichen („In Produktion“).
+3. **Anmeldedaten › OAuth-Client-ID erstellen** → Typ **Webanwendung**,
+   autorisierte Weiterleitungs-URI: `https://api.aloune.com/auth/google/callback`.
+4. Client-ID und Client-Secret auf dem Server eintragen (das Secret wird verdeckt abgefragt):
+
+```bash
+ssh -t root@SERVER "/opt/smartcode/deploy/set-env.sh GOOGLE_CLIENT_ID <client-id> && /opt/smartcode/deploy/set-env.sh GOOGLE_CLIENT_SECRET"
+```
+
+Danach `deploy.sh`. Der Google-Button erscheint in App und Website erst, wenn beides gesetzt ist.
+Ein Google-Konto mit derselben E-Mail wie ein bestehendes SmartCode-Konto meldet in diesem Konto an.

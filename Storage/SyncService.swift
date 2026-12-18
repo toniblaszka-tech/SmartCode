@@ -1,4 +1,5 @@
 import Foundation
+import AuthenticationServices
 import CryptoKit
 import Observation
 import SwiftData
@@ -174,6 +175,42 @@ final class SyncService {
         await AuditLog.shared.record("account.register", url.host ?? "")
         if r.user.emailVerified { await syncNow() }
         return r
+    }
+
+    // MARK: Google
+
+    /// "Sign in with Google": Google's own page in the system sign-in sheet; the SmartCode server talks to
+    /// Google and returns a one-time code that is exchanged here for a session.
+    func signInWithGoogle(using web: WebAuthSession) async throws {
+        lastError = nil
+        guard let url = base, var start = URLComponents(url: url.appendingPathComponent("auth/google/start"), resolvingAgainstBaseURL: false)
+        else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
+        start.queryItems = [URLQueryItem(name: "client", value: "app")]
+        let callback: URL
+        do {
+            callback = try await web.start(url: start.url!, callbackScheme: "smartcode")
+        } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
+            throw CancellationError()
+        }
+        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if let error = items.first(where: { $0.name == "error" })?.value {
+            let message = switch error {
+            case "cancelled": String(localized: "Google sign-in was cancelled.")
+            case "registration_closed": String(localized: "Registration is currently closed.")
+            default: String(localized: "Google sign-in did not work. Please try again.")
+            }
+            throw ServerError(status: 400, message: message, canReset: false)
+        }
+        guard let code = items.first(where: { $0.name == "code" })?.value else {
+            throw ServerError(status: 400, message: String(localized: "Google sign-in did not work. Please try again."), canReset: false)
+        }
+        let r: AuthResponse = try await request(url, "/v1/auth/google/exchange", method: "POST",
+                                                body: ["code": code, "deviceName": UIDevice.current.name], token: nil)
+        UserDefaults.standard.set(0, forKey: Self.cursorKey)
+        try await saveSession(r, url: url)
+        await AuditLog.shared.record("account.signin.google", url.host ?? "")
+        await refreshProfile()
+        await syncNow()
     }
 
     // MARK: E-mail verification

@@ -8,6 +8,7 @@ import { bearer, sha256Hex } from "./security.js";
 import type { Mailer, MailMessage } from "./mailer.js";
 import * as mails from "./emailTemplates.js";
 import { authPage, resetForm, verifyForm } from "./authPages.js";
+import { registerGoogleRoutes, type GoogleConfig } from "./googleAuth.js";
 
 export type RegistrationMode = "open" | "first-user-only" | "closed";
 
@@ -25,6 +26,10 @@ export interface AccountRouteDeps {
   log?: (msg: string) => void;
   /** Multiplies the per-route rate limits (tests use a large factor; production keeps 1). */
   rateLimitFactor?: number;
+  /** "Sign in with Google" – only offered when configured. */
+  google?: GoogleConfig | null;
+  /** Injected in tests (Google token endpoint). */
+  fetch?: typeof fetch;
 }
 
 const VERIFY_MINUTES = 60 * 24;
@@ -229,8 +234,15 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     registration: await registrationState(),
     emailVerification: mailer != null,
     passwordReset: mailer != null,
-    providers: { apple: false, google: false, passkeys: false },
+    providers: { apple: false, google: deps.google != null, passkeys: false },
   }));
+
+  if (deps.google) {
+    registerGoogleRoutes(app, {
+      accounts, google: deps.google, issueSession, limit, audit: deps.audit, log, fetch: deps.fetch,
+      registrationOpen: async () => (await registrationState()) === "open",
+    });
+  }
 
   // --- Register / verify -------------------------------------------------
 

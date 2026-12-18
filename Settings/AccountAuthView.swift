@@ -100,9 +100,9 @@ struct SmartCodeAuthView: View {
             HStack {
                 Button(String(localized: "Forgot password?")) { step = .forgot }
                 Spacer()
-                if sync.serverStatus?.registration != "closed" {
-                    Button(String(localized: "Create account")) { step = .register }.fontWeight(.semibold)
-                }
+                Button(String(localized: "Create account")) { step = .register }
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier("showRegisterButton")
             }
             .font(.subheadline)
             externalProviders
@@ -134,6 +134,7 @@ struct SmartCodeAuthView: View {
             messages
             PrimaryButton(String(localized: "Create account"), working: working, enabled: registerValid, action: register)
                 .accessibilityIdentifier("registerButton")
+            externalProviders
             Button(String(localized: "I already have an account")) { step = .signIn }.font(.subheadline)
         }
     }
@@ -183,12 +184,42 @@ struct SmartCodeAuthView: View {
         }
     }
 
-    /// Apple, Google and passkeys appear only when the server really offers them.
+    /// Google appears only when the server really offers it (configured with a Google OAuth client).
     @ViewBuilder
     private var externalProviders: some View {
-        if let p = sync.serverStatus?.providers, p.apple || p.google || p.passkeys {
-            Divider().padding(.vertical, DS.Spacing.s)
-            Text("Other sign-in methods are configured on the server.").font(.footnote).foregroundStyle(.secondary)
+        if sync.serverStatus?.providers?.google == true {
+            HStack {
+                Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
+                Text("or").font(.footnote).foregroundStyle(.secondary)
+                Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
+            }
+            .padding(.vertical, DS.Spacing.xs)
+            Button(action: google) {
+                HStack(spacing: 10) {
+                    Text("G").font(.title3.bold()).foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.96))
+                    Text(step == .register ? String(localized: "Sign up with Google") : String(localized: "Sign in with Google")).fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.secondary.opacity(0.35), lineWidth: 1))
+            }
+            .foregroundStyle(.primary)
+            .disabled(working)
+            .accessibilityIdentifier("googleButton")
+        }
+    }
+
+    @State private var webAuth = WebAuthSession()
+
+    private func google() {
+        run {
+            do {
+                try await sync.signInWithGoogle(using: webAuth)
+                Haptics.success()
+                onFinished()
+            } catch is CancellationError {
+                // The user closed the Google sheet – nothing to report.
+            }
         }
     }
 
