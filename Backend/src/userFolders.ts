@@ -33,6 +33,7 @@ export class UserFolders {
 
   /** Writes all users' folders (at start-up). */
   async writeAll(userIds: string[]) {
+    await mkdir(this.root, { recursive: true });
     for (const id of userIds) await this.write(id);
   }
 

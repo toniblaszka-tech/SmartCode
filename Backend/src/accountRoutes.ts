@@ -203,6 +203,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const sessionId = await accounts.createSession(user.id, {
       accessHash: access.hash, accessExpires, refreshHash: refresh.hash, refreshExpires, label: deviceName ?? "",
     });
+    deps.userFolders?.schedule(user.id);   // new accounts get their folder right away
     if (user.emailVerified && known.length > 0 && !known.includes(deviceName ?? "")) {
       notify(mails.newDevice(mails.localeOf(user.locale), user.email, user.username, deviceName ?? "", new Date()));
     }
@@ -324,6 +325,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       return reply.code(r.reason === "locked" ? 429 : 400).send({ error: msg, reason: r.reason });
     }
     await accounts.markVerified(user.id);
+    deps.userFolders?.schedule(user.id);
     await deps.audit?.(`user:${user.id}`, "account.verified");
     notify(mails.welcome(mails.localeOf(user.locale), user.email, user.username));
     return { ok: true, user: profileOf({ ...user, emailVerified: true }) };
@@ -427,6 +429,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (problem) return { error: problem };
     await accounts.setPassword(user.id, await hashPassword(password));
     await accounts.markVerified(user.id); // the reset proved control of the mailbox
+    deps.userFolders?.schedule(user.id);
     const revoked = await accounts.deleteOtherSessions(user.id, null);
     await deps.audit?.(`user:${user.id}`, "password.reset", `revoked ${revoked} sessions`);
     notify(mails.passwordChanged(mails.localeOf(user.locale), user.email, user.username));
@@ -473,6 +476,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const r = t ? await accounts.consumeLinkToken("verify", sha256Hex(t)) : null;
     if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen Code an.", false));
     await accounts.markVerified(r.userId);
+    deps.userFolders?.schedule(r.userId);
     const u = await accounts.findUserById(r.userId);
     if (u) notify(mails.welcome(mails.localeOf(u.locale), u.email, u.username));
     await deps.audit?.(`user:${r.userId}`, "account.verified", "link");
