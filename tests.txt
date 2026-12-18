@@ -1,0 +1,43 @@
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+121 |                         await self.markFailed(id, error: error)
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: expected ',' separator
+    |                                                                                                        `- error: expected ',' separator
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: cannot find 'B3122E' in scope
+    |                                                                                                        `- error: cannot find 'B3122E' in scope
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: extra argument in call
+    |                                                                                                        `- error: extra argument in call
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: expected ',' separator
+    |                                                                                                        `- error: expected ',' separator
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: cannot find 'B3122E' in scope
+    |                                                                                                        `- error: cannot find 'B3122E' in scope
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: extra argument in call
+    |                                                                                                        `- error: extra argument in call
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: expected ',' separator
+    |                                                                                                        `- error: expected ',' separator
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: cannot find 'B3122E' in scope
+    |                                                                                                        `- error: cannot find 'B3122E' in scope
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: extra argument in call
+    |                                                                                                        `- error: extra argument in call
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: expected ',' separator
+    |                                                                                                        `- error: expected ',' separator
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: cannot find 'B3122E' in scope
+    |                                                                                                        `- error: cannot find 'B3122E' in scope
+Tests/SmartCodeKitTests/Scene3DTests.swift:116:104: error: extra argument in call
+    |                                                                                                        `- error: extra argument in call
+error: fatalError
