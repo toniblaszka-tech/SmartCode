@@ -139,7 +139,8 @@ ENV
   else info "Swap vorhanden – unverändert"; fi
 
   say "Firewall (ufw)"
-  SSH_PORT="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"; SSH_PORT="${SSH_PORT:-22}"
+  # awk reads all input (no early exit): with pipefail an early exit would kill sshd with SIGPIPE and abort the script.
+  SSH_PORT="$(sshd -T 2>/dev/null | awk '/^port /{p=$2} END{print p}' || true)"; SSH_PORT="${SSH_PORT:-22}"
   ufw allow "$SSH_PORT/tcp" comment 'SSH' >/dev/null
   ufw allow 80/tcp comment 'HTTP (Let'"'"'s Encrypt)' >/dev/null
   ufw allow 443/tcp comment 'HTTPS' >/dev/null
