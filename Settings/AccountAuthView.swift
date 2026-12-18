@@ -6,6 +6,7 @@ struct SmartCodeAuthView: View {
     enum Step: Equatable { case signIn, register, forgot, reset(email: String), verify, twoFactor(challenge: String) }
 
     @Environment(AppState.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     @State private var step: Step = .signIn
     @State private var username = ""
     @State private var email = ""
@@ -51,7 +52,15 @@ struct SmartCodeAuthView: View {
             }
         }
         .animation(.snappy(duration: 0.25), value: step)
-        .task { await sync.loadStatus() }
+        // Asks the server which sign-in methods are set up – again every 30 s and when the app comes back,
+        // so a method switched on later (or a server that was briefly unreachable) appears without a restart.
+        .task {
+            while !Task.isCancelled {
+                await sync.loadStatus()
+                try? await Task.sleep(nanoseconds: (sync.serverStatus == nil ? 5 : 30) * 1_000_000_000)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await sync.loadStatus() } } }
         .onChange(of: step) { _, _ in error = nil; errorField = nil; offerReset = false; info = nil }
     }
 
