@@ -35,6 +35,15 @@ const schema = z.object({
   RESEARCH_ENABLED: z.enum(["true", "false"]).default("true"),
   RESEARCH_MAX_PAGES: z.coerce.number().int().min(1).max(10_000).default(10_000),
   RESEARCH_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(16),
+  /** Blender AI worker: local = Blender binary on this machine, docker = image with /opt/blender/blender. */
+  BLENDER_MODE: z.enum(["disabled", "local", "docker"]).default("disabled"),
+  BLENDER_PATH: z.string().default("/opt/blender/blender"),
+  BLENDER_IMAGE: z.string().default("smartcode-blender:4.5"),
+  BLENDER_MAX_SECONDS: z.coerce.number().int().min(10).max(3600).default(900),
+  BLENDER_MEMORY_MB: z.coerce.number().int().min(512).max(65536).default(8192),
+  BLENDER_CPUS: z.string().default("2"),
+  BLENDER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(14),
+  BLENDER_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
 });
 
 export type Config = z.infer<typeof schema> & {

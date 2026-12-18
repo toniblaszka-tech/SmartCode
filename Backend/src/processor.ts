@@ -1,7 +1,8 @@
 import type { Config } from "./config.js";
 import type { JobStore } from "./store.js";
 import type { EventBus } from "./queue.js";
-import { llmCompletePayload, researchCrawlPayload, sandboxExecPayload } from "./schemas.js";
+import { blenderRunPayload, llmCompletePayload, researchCrawlPayload, sandboxExecPayload } from "./schemas.js";
+import type { BlenderRunner } from "./blender.js";
 import { runCrawl, safeFetch, type SearchProvider, type FetchResult } from "./research.js";
 import { complete, estimateCost, estimateInputTokens, type LlmKeys } from "./llm.js";
 import type { SandboxRunner } from "./sandbox.js";
@@ -16,6 +17,8 @@ export interface ProcessorDeps {
   llm?: typeof complete;
   isCancelled?: (id: string) => Promise<boolean>;
   isPaused?: (id: string) => Promise<boolean>;
+  /** Blender AI worker (job type blender.run); undefined = no Blender on this server. */
+  blender?: { runner: Pick<BlenderRunner, "run">; concurrency?: number };
   /** DeepSearch crawler (job type research.crawl); undefined = disabled on this server. */
   research?: {
     providers: SearchProvider[];
@@ -36,8 +39,17 @@ export class CancelRegistry {
   get size() { return this.controllers.size; }
 }
 
+/** Limits parallel Blender processes (CPU and memory heavy). */
+class Semaphore {
+  private queue: (() => void)[] = [];
+  constructor(private free: number) {}
+  async acquire() { if (this.free > 0) { this.free--; return; } await new Promise<void>((r) => this.queue.push(r)); }
+  release() { const next = this.queue.shift(); if (next) next(); else this.free++; }
+}
+
 export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
   deps.bus.onCancel((id) => registry.cancel(id));
+  const blenderSlots = new Semaphore(deps.blender?.concurrency ?? 1);
 
   const emit = async (id: string, kind: string, data: unknown) => {
     const e = await deps.store.addEvent(id, kind, data);
@@ -112,6 +124,31 @@ export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
         });
         if (controller.signal.aborted) throw new Error("cancelled");
         result = r;
+      } else if (job.type === "blender.run") {
+        if (!deps.blender) throw new Error("Blender is not available on this server");
+        const payload = blenderRunPayload.parse(job.payload);
+        await emit(id, "blender", { phase: "queued", detail: "Waiting for a free Blender slot" });
+        await blenderSlots.acquire();
+        let r;
+        try {
+          // Progress comes only from Blender's own phase events (no timers).
+          let lastProgress = 0;
+          r = await deps.blender.runner.run(id, payload, controller.signal, (e) => {
+            void emit(id, "blender", e);
+            if (typeof e.progress === "number" && e.progress - lastProgress >= 0.01) {
+              lastProgress = e.progress;
+              void deps.store.update(id, { progress: Math.min(0.99, e.progress) });
+            }
+          }, (line) => { pending.push(line); void flushLogs(); });
+        } finally {
+          blenderSlots.release();
+        }
+        await flushLogs(true);
+        const { log, ...summary } = r;
+        result = { ...summary, log: log.slice(-40) };
+        if (!r.ok) {
+          throw Object.assign(new Error(r.error ? `${r.error.kind}: ${r.error.message}` : "Blender failed"), { result });
+        }
       } else {
         throw new Error(`Unknown job type ${(job as { type: string }).type}`);
       }

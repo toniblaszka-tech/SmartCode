@@ -15,6 +15,7 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY web ./web
+COPY blender ./blender
 RUN mkdir -p /var/lib/smartcode && chown node:node /var/lib/smartcode
 COPY package.json ./
 USER node

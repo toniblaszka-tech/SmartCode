@@ -9,6 +9,10 @@ import { bearer, redact, sha256Hex, verifyToken } from "./security.js";
 import fastifyStatic from "@fastify/static";
 import type { AccountStore } from "./accounts.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import path from "node:path";
+import { contentType, readBlenderStatus } from "./blender.js";
 
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
@@ -22,6 +26,8 @@ export interface ServerDeps {
   accounts?: AccountStore;
   /** Directory of the web app, served at "/". */
   webDir?: string;
+  /** Data folder shared with the worker (Blender status and result files). */
+  dataDir?: string;
 }
 
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
@@ -99,6 +105,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     researchMaxPages: deps.config.RESEARCH_MAX_PAGES ?? 10_000,
     researchSearchAPIs: [deps.config.BRAVE_API_KEY ? "brave" : null, deps.config.TAVILY_API_KEY ? "tavily" : null, deps.config.SEARXNG_URL ? "searxng" : null]
       .filter(Boolean).concat(["wikipedia", "openalex"]),
+    blender: deps.dataDir ? await readBlenderStatus(deps.dataDir) : null,
     resources: {
       loadAverage: os.loadavg(),
       freeMemoryMB: Math.round(os.freemem() / 1024 / 1024),
@@ -118,6 +125,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     }
     if (body.type === "research.crawl" && deps.config.RESEARCH_ENABLED === "false") {
       return reply.code(503).send({ error: "DeepSearch is disabled on this server" });
+    }
+    if (body.type === "blender.run") {
+      const status = deps.dataDir ? await readBlenderStatus(deps.dataDir) : null;
+      if (!status?.available) return reply.code(503).send({ error: "Blender is not available on this server (no Blender worker running)" });
     }
     if (body.type === "llm.complete" && deps.config.LLM_DAILY_BUDGET_USD <= 0) {
       return reply.code(403).send({ error: "LLM jobs are disabled (LLM_DAILY_BUDGET_USD is 0)" });
@@ -168,6 +179,24 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       return { ok: true };
     });
   }
+
+  /** Result files of a Blender job (GLB, BLEND, FBX, USDZ, OBJ, STL, PNG, MP4). */
+  app.get<{ Params: { id: string; name: string } }>("/v1/jobs/:id/files/:name", async (req, reply) => {
+    const { id, name } = req.params;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[a-z0-9][a-z0-9_.-]{0,80}$/i.test(name) || name.includes("..")) return reply.code(400).send({ error: "invalid file" });
+    const job = await deps.store.get(id);
+    if (!job || job.type !== "blender.run") return reply.code(404).send({ error: "not found" });
+    if (!deps.dataDir) return reply.code(404).send({ error: "no files on this server" });
+    const dir = path.join(deps.dataDir, "blender", id, "out");
+    const file = path.join(dir, name);
+    if (!file.startsWith(dir + path.sep)) return reply.code(400).send({ error: "invalid file" });
+    const s = await stat(file).catch(() => null);
+    if (!s?.isFile()) return reply.code(404).send({ error: "file expired or not created" });
+    reply.header("content-type", contentType(name));
+    reply.header("content-length", String(s.size));
+    reply.header("content-disposition", `attachment; filename="${name}"`);
+    return reply.send(createReadStream(file));
+  });
 
   /** Server-sent events: backlog from the database, then live events via Redis. */
   app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {

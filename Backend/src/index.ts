@@ -9,6 +9,7 @@ import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
 import { SandboxRunner } from "./sandbox.js";
 import { providersFromEnv } from "./research.js";
+import { BlenderRunner } from "./blender.js";
 
 async function main() {
   const config = loadConfig();
@@ -27,7 +28,7 @@ async function main() {
   const webDir = fileURLToPath(new URL("../web", import.meta.url));
 
   if (config.ROLE === "api" || config.ROLE === "all") {
-    const app = await buildServer({ config, store, queue, bus, accounts, webDir: existsSync(webDir) ? webDir : undefined });
+    const app = await buildServer({ config, store, queue, bus, accounts, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
     await app.listen({ host: config.HOST, port: config.PORT });
     closers.push(() => app.close());
   }
@@ -39,12 +40,29 @@ async function main() {
       maxSeconds: config.SANDBOX_MAX_SECONDS,
       allowedImages: config.allowedImages,
     });
+    let blender: { runner: BlenderRunner; concurrency: number } | undefined;
+    if (config.BLENDER_MODE !== "disabled") {
+      const runner = new BlenderRunner(config.DATA_DIR, {
+        mode: config.BLENDER_MODE, blenderPath: config.BLENDER_PATH, image: config.BLENDER_IMAGE,
+        maxSeconds: config.BLENDER_MAX_SECONDS, memoryMB: config.BLENDER_MEMORY_MB, cpus: config.BLENDER_CPUS, networkIsolation: true,
+      });
+      const status = await runner.detect();
+      console.log(status.available ? `Blender ${status.version} ready (${status.mode}, network isolation: ${status.networkIsolation})` : `Blender unavailable: ${status.error}`);
+      if (status.available) {
+        blender = { runner, concurrency: config.BLENDER_CONCURRENCY };
+        const clean = () => runner.cleanup(config.BLENDER_RETENTION_DAYS).catch(() => 0);
+        void clean();
+        const t = setInterval(() => void clean(), 6 * 3600_000);
+        t.unref();
+      }
+    }
     const registry = new CancelRegistry();
     const processJob = createProcessor({
       config, store, bus, sandbox,
       llmKeys: { anthropic: config.ANTHROPIC_API_KEY, openai: config.OPENAI_API_KEY },
       isCancelled: (id) => bus.isCancelled(id),
       isPaused: (id) => bus.isPaused(id),
+      blender,
       research: config.RESEARCH_ENABLED === "true"
         ? { providers: providersFromEnv(config), concurrency: config.RESEARCH_CONCURRENCY, maxPages: config.RESEARCH_MAX_PAGES }
         : undefined,

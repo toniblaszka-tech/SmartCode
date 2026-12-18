@@ -42,16 +42,32 @@ export const researchCrawlPayload = z.object({
   searchPagesPerQuery: z.number().int().min(1).max(10).default(3),
 });
 
+/** Blender AI: run an AI-written bpy script on the server's Blender and export/render the scene. */
+export const blenderExportFormats = ["glb", "blend", "fbx", "usdz", "obj", "stl", "png", "mp4"] as const;
+export const blenderRunPayload = z.object({
+  /** bpy script (checked by validator.py before it runs). Empty = only export/render the base model. */
+  script: z.string().max(200_000).default(""),
+  /** Continue from the .blend of an earlier job on this server (edits). */
+  baseJobId: z.string().uuid().optional(),
+  /** Or send the .blend (base64, at most ~8 MB). */
+  baseBlend: z.string().max(11_200_000).optional(),
+  exports: z.array(z.enum(blenderExportFormats)).min(1).max(8).default(["glb", "blend"]),
+  quality: z.enum(["draft", "standard", "high"]).default("standard"),
+  timeoutSeconds: z.number().int().min(10).max(1_800).default(300),
+}).refine((p) => p.script.trim().length > 0 || p.baseJobId || p.baseBlend, "script or base model required");
+
 export const createJobBody = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sandbox.exec"), payload: sandboxExecPayload }),
   z.object({ type: z.literal("llm.complete"), payload: llmCompletePayload }),
   z.object({ type: z.literal("research.crawl"), payload: researchCrawlPayload }),
+  z.object({ type: z.literal("blender.run"), payload: blenderRunPayload }),
 ]);
 
 export type CreateJob = z.infer<typeof createJobBody>;
 export type SandboxExecPayload = z.infer<typeof sandboxExecPayload>;
 export type LlmCompletePayload = z.infer<typeof llmCompletePayload>;
 export type ResearchCrawlPayload = z.infer<typeof researchCrawlPayload>;
+export type BlenderRunPayload = z.infer<typeof blenderRunPayload>;
 export type JobType = CreateJob["type"];
 
 export type JobStatus = "waiting" | "active" | "completed" | "failed" | "cancelled";

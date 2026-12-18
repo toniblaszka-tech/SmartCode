@@ -7,6 +7,7 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    networks: [default, internal]
     environment:
       POSTGRES_USER: smartcode
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -19,6 +20,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    networks: [default, internal]
     command: ["redis-server", "--appendonly", "yes"]
     volumes: [redisdata:/data]
     healthcheck:
@@ -34,6 +36,9 @@ services:
       DATABASE_URL: postgresql://smartcode:${POSTGRES_PASSWORD}@postgres:5432/smartcode
       REDIS_URL: redis://redis:6379
     ports: ["127.0.0.1:8787:8787"]
+    volumes:
+      # Blender result files are written by the Blender worker and served by the API.
+      - /var/lib/smartcode:/var/lib/smartcode
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -57,6 +62,39 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # Optional: Blender AI (headless Blender 4.5 LTS). Needs ≥ 2 vCPU and 4–8 GB RAM.
+  #   docker compose --profile blender up -d
+  blender-worker:
+    profiles: ["blender"]
+    build: { context: ., dockerfile: Dockerfile.blender }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ROLE: worker
+      BLENDER_MODE: local
+      SANDBOX_RUNTIME: disabled
+      DATABASE_URL: postgresql://smartcode:${POSTGRES_PASSWORD}@postgres:5432/smartcode
+      REDIS_URL: redis://redis:6379
+      DATA_DIR: /var/lib/smartcode
+    # No internet: only the internal network with Postgres and Redis. Blender itself runs without
+    # secrets, after the script check, with time/memory/file limits (BLENDER_* settings).
+    networks: [internal]
+    mem_limit: 8g
+    cpus: 4
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    volumes:
+      # Shared with the API so it can serve the result files.
+      - /var/lib/smartcode:/var/lib/smartcode
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+networks:
+  default: {}
+  internal:
+    internal: true
 
 volumes:
   pgdata:
