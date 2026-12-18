@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { UserFolders } from "./userFolders.js";
 import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
 import { PgAccountStore } from "./accounts.js";
@@ -33,10 +35,21 @@ async function main() {
     const mailer = createMailer(config);
     console.log(mailer ? `e-mail: ${mailer.provider}` : "e-mail: not configured (verification and password reset unavailable)");
     const secretBox = SecretBox.fromEnvOrFile(config.DATA_ENCRYPTION_KEY, config.DATA_DIR);
-    const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
+    const userFolders = accounts && config.USER_FOLDERS === "true"
+      ? new UserFolders(path.join(config.DATA_DIR, "users"), accounts, 15_000, (m) => console.error(m)) : null;
+    const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, userFolders,
+      webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
+    if (userFolders && accounts) {
+      // Folders for everyone at start (also after an update), then after every change.
+      void accounts.userIds().then((ids) => userFolders.writeAll(ids))
+        .then(() => console.log(`user folders: ${path.join(config.DATA_DIR, "users")}`))
+        .catch((e) => console.error(`user folders failed: ${(e as Error).message}`));
+      closers.push(() => userFolders.flush());
+    }
     if (accounts) {
       const clean = () => accounts.cleanup(config.UNVERIFIED_DAYS)
         .then((r) => { if (r.users || r.tokens || r.sessions) console.log(`account cleanup: ${JSON.stringify(r)}`); })
+        .then(async () => { if (userFolders) await userFolders.prune(await accounts.userIds()); })
         .catch((e) => console.error(`account cleanup failed: ${(e as Error).message}`));
       void clean();
       const t = setInterval(() => void clean(), 3600_000);

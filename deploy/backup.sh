@@ -14,7 +14,7 @@ mv "$DB.part" "$DB"
 compose exec -T postgres pg_restore --list < "$DB" > /dev/null
 FILES="$BACKUP_DIR/files-$LABEL-$STAMP.tar.gz"
 if [ -d "$SMARTCODE_DATA_DIR" ]; then
-  tar -C "$SMARTCODE_DATA_DIR" --exclude='./blender/*/tmp' -czf "$FILES.part" . 2>/dev/null || true
+  tar -C "$SMARTCODE_DATA_DIR" --exclude='./blender/*/tmp' --exclude='./users' -czf "$FILES.part" . 2>/dev/null || true
   [ -s "$FILES.part" ] && mv "$FILES.part" "$FILES" || rm -f "$FILES.part"
 fi
 sha256sum "$DB" ${FILES:+$( [ -f "$FILES" ] && echo "$FILES")} > "$BACKUP_DIR/SHA256-$LABEL-$STAMP.txt"

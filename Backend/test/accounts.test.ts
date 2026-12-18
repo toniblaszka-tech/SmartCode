@@ -8,6 +8,11 @@ import { PgJobStore } from "../src/store.js";
 import { buildServer } from "../src/server.js";
 import { sha256Hex } from "../src/security.js";
 import { hotp, totpCounter, base32Decode } from "../src/totp.js";
+import { UserFolders, safeRelative } from "../src/userFolders.js";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 describe("password hashing and rules", () => {
   it("verifies the right password only", async () => {
@@ -31,7 +36,7 @@ const DB = process.env.TEST_DATABASE_URL;
 const PW = "Sicher-Passwort-7";
 
 describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)", () => {
-  async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean; googleClaims?: () => Record<string, unknown> } = {}) {
+  async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean; googleClaims?: () => Record<string, unknown>; folders?: string } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
     await pool.query("DROP TABLE IF EXISTS login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
@@ -50,11 +55,12 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const store = new PgJobStore(DB!);
     await store.migrate();
     const mailer = opts.mail === false ? null : new CaptureMailer();
+    const userFolders = opts.folders ? new UserFolders(opts.folders, accounts, 5) : null;
     const app = await buildServer({
       config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 10_000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: "test",
         REGISTRATION: opts.registration ?? "open", PUBLIC_URL: "https://api.example.org",
         ...(opts.googleClaims ? { GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "test-secret" } : {}) },
-      store, queue: null, bus: null, accounts, mailer, fetch: fakeFetch,
+      store, queue: null, bus: null, accounts, mailer, fetch: fakeFetch, userFolders,
     });
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
     const auth = (t: string) => ({ authorization: `Bearer ${t}` });
@@ -70,7 +76,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
       const r = await app.inject({ method: "POST", url: "/v1/auth/verify", headers: auth(token), payload: { code: codeOf("verify", email) } });
       expect(r.statusCode).toBe(200);
     };
-    return { app, close, pool, accounts, mailer, auth, lastMail, codeOf, linkOf, register, verify, googleRequests };
+    return { app, close, pool, accounts, mailer, auth, lastMail, codeOf, linkOf, register, verify, googleRequests, userFolders };
   }
 
   const now = () => new Date().toISOString();
@@ -483,5 +489,54 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     expect(u).toMatchObject({ emailVerified: true });
     expect(u!.username).toMatch(/^old-/);
     await pool.end();
+  });
+  it("keeps a readable folder per user on the server (no secrets, safe paths, follows renames and deletion)", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "sc-users-"));
+    const t = await setup({ folders: dir });
+    const reg = await t.register("folder@example.com", "toni");
+    await t.verify(reg.token, "folder@example.com");
+    const h = t.auth(reg.token);
+    const threadId = randomUUID(), t0 = new Date().toISOString();
+    await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: h, payload: {
+      threads: [{ id: threadId, title: "Mein: Chat/Test", pinned: false, archived: false, selection: "auto", createdAt: t0, updatedAt: t0, deleted: false }],
+      messages: [{ id: randomUUID(), threadId, role: "user", text: "Hallo Server", modelName: null, provider: null, createdAt: t0, updatedAt: t0, deleted: false }] } });
+    const pid = randomUUID();
+    const b64 = (x: string) => Buffer.from(x).toString("base64");
+    const doc = (kind: string, id: string, data: object) => ({ kind, id, data: JSON.stringify(data), updatedAt: t0, deleted: false });
+    expect((await t.app.inject({ method: "POST", url: "/v1/sync/docs/push", headers: h, payload: { docs: [
+      doc("project", pid, { name: "Spiel", summary: "Test" }),
+      doc("projectFile", randomUUID(), { projectId: pid, path: "src/main.swift", content: b64("print(1)") }),
+      doc("projectFile", randomUUID(), { projectId: pid, path: "../../../etc/evil.txt", content: b64("nope") }),
+      doc("memory", randomUUID(), { text: "Mag Blender" }),
+      doc("settings", "main", { themeID: "dark" }),
+    ] } })).statusCode).toBe(200);
+    await t.userFolders!.flush();
+
+    const root = path.join(dir, "toni");
+    const profile = JSON.parse(await readFile(path.join(root, "profil.json"), "utf8"));
+    expect(profile).toMatchObject({ benutzername: "toni", email: "folder@example.com", emailBestaetigt: true });
+    const everything = JSON.stringify(profile);
+    expect(everything).not.toMatch(/scrypt|password|token|totp/i);
+    const chats = await readdir(path.join(root, "chats"));
+    expect(chats).toHaveLength(1);
+    expect(chats[0]).not.toMatch(/[/:]/);
+    expect(await readFile(path.join(root, "chats", chats[0]!), "utf8")).toContain("Hallo Server");
+    expect(await readFile(path.join(root, "projekte", "Spiel", "dateien", "src", "main.swift"), "utf8")).toBe("print(1)");
+    expect(await readFile(path.join(root, "projekte", "Spiel", "dateien", "etc", "evil.txt"), "utf8")).toBe("nope");   // kept inside
+    expect(existsSync(path.join(dir, "..", "etc", "evil.txt"))).toBe(false);
+    expect(await readFile(path.join(root, "gedaechtnis.md"), "utf8")).toContain("Mag Blender");
+    expect(JSON.parse(await readFile(path.join(root, "einstellungen.json"), "utf8"))).toEqual({ themeID: "dark" });
+    expect(safeRelative("/../..")).toBeNull();
+
+    // Rename: the folder follows the username
+    await t.app.inject({ method: "PATCH", url: "/v1/me", headers: h, payload: { username: "toni2" } });
+    await t.userFolders!.flush();
+    expect((await readdir(dir)).filter((n) => !n.startsWith("."))).toEqual(["toni2"]);
+
+    // Delete: the folder goes with the account
+    await t.app.inject({ method: "DELETE", url: "/v1/me", headers: h, payload: { password: PW } });
+    expect((await readdir(dir)).filter((n) => !n.startsWith("."))).toEqual([]);
+    await t.close();
+    await rm(dir, { recursive: true, force: true });
   });
 });

@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import type { UserFolders } from "./userFolders.js";
 import rateLimit from "@fastify/rate-limit";
 import os from "node:os";
 import { VERSION, type Config } from "./config.js";
@@ -37,6 +38,8 @@ export interface ServerDeps {
   webDir?: string;
   /** Data folder shared with the worker (Blender status and result files). */
   dataDir?: string;
+  /** Readable per-user folders (DATA_DIR/users/<username>/), see userFolders.ts. */
+  userFolders?: UserFolders | null;
 }
 
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
@@ -101,6 +104,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       fetch: deps.fetch,
       quotaBytes: (deps.config.SYNC_QUOTA_MB ?? 1024) * 1024 * 1024,
       secretBox: deps.secretBox,
+      userFolders: deps.userFolders ?? null,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
     });
   }

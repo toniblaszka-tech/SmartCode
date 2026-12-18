@@ -124,6 +124,7 @@ export interface AccountStats { storageBytes: number; threads: number; messages:
 export interface AccountStore {
   migrate(): Promise<void>;
   userCount(): Promise<number>;
+  userIds(): Promise<string[]>;
   /** null = e-mail or username taken (see `conflict`). */
   createUser(email: string, passwordHash: string, opts?: { username?: string; locale?: string; verified?: boolean }):
     Promise<{ user: User } | { conflict: "email" | "username" }>;
@@ -349,6 +350,11 @@ export class PgAccountStore implements AccountStore {
       await client.query("SELECT pg_advisory_unlock(424243)").catch(() => {});
       client.release();
     }
+  }
+
+  async userIds() {
+    const { rows } = await this.pool.query("SELECT id FROM users ORDER BY created_at");
+    return rows.map((r) => r.id as string);
   }
 
   async userCount() {

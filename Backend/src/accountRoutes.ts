@@ -11,6 +11,7 @@ import { authPage, resetForm, verifyForm } from "./authPages.js";
 import { registerGoogleRoutes, type GoogleConfig } from "./googleAuth.js";
 import { SecretBox, newTotpSecret, otpauthUrl, recoveryCodes, verifyTotp, base32Decode } from "./totp.js";
 import { randomBytes } from "node:crypto";
+import type { UserFolders } from "./userFolders.js";
 
 export type RegistrationMode = "open" | "first-user-only" | "closed";
 
@@ -36,6 +37,8 @@ export interface AccountRouteDeps {
   quotaBytes?: number;
   /** Encrypts two-factor secrets at rest. */
   secretBox?: SecretBox;
+  /** Readable copy of each user's data in DATA_DIR/users/<username>/ (no secrets). */
+  userFolders?: UserFolders | null;
 }
 
 const VERIFY_MINUTES = 60 * 24;
@@ -518,6 +521,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       if (!(await accounts.setUsername(user.id, parsed.data.username))) return reply.code(409).send({ error: "Dieser Benutzername ist schon vergeben.", field: "username" });
     }
     if (parsed.data.locale) await accounts.setLocale(user.id, parsed.data.locale);
+    deps.userFolders?.schedule(user.id);
     const fresh = await accounts.findUserById(user.id);
     return profileOf(fresh!);
   });
@@ -529,12 +533,14 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const check = AVATAR_TYPES[type];
     if (!check || !Buffer.isBuffer(body) || !check(body)) return reply.code(400).send({ error: "Bitte ein PNG- oder JPEG-Bild bis 1 MB." });
     await accounts.setAvatar(user.id, body, type);
+    deps.userFolders?.schedule(user.id);
     return profileOf((await accounts.findUserById(user.id))!);
   });
 
   app.delete("/v1/me/avatar", async (req, reply) => {
     const user = await requireUser(req, reply); if (!user) return;
     await accounts.setAvatar(user.id, null, null);
+    deps.userFolders?.schedule(user.id);
     return { ok: true };
   });
 
@@ -635,6 +641,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!r.ok || !r.newEmail) return reply.code(400).send({ error: r.ok ? "Kein Wechsel angefordert." : r.reason === "expired" ? "Der Code ist abgelaufen." : "Der Code ist falsch." });
     if (!(await accounts.setEmail(user.id, r.newEmail))) return reply.code(409).send({ error: "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto." });
     await deps.audit?.(`user:${user.id}`, "account.email.changed");
+    deps.userFolders?.schedule(user.id);
     return profileOf((await accounts.findUserById(user.id))!);
   });
 
@@ -692,6 +699,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       return reply.code(403).send({ error: "Zum Löschen des Kontos bitte dein Passwort eingeben.", field: "password" });
     }
     await accounts.deleteUser(user.id);
+    await deps.userFolders?.remove(user.id);
     await deps.audit?.(`user:${user.id}`, "account.deleted");
     notify(mails.accountDeleted(mails.localeOf(user.locale), user.email, user.username));
     return { ok: true };
@@ -726,6 +734,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
         reason: "quota", usedBytes: r.usedBytes, quotaBytes: quota });
     }
     await accounts.touchSync(user.id);
+    deps.userFolders?.schedule(user.id);
     return { ok: true, cursor: r.cursor, usedBytes: r.usedBytes, quotaBytes: quota };
   });
 
@@ -743,6 +752,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     }
     const cursor = await accounts.pushChanges(user.id, parsed.data.threads, parsed.data.messages);
     await accounts.touchSync(user.id);
+    deps.userFolders?.schedule(user.id);
     return { ok: true, cursor };
   });
 }

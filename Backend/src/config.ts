@@ -39,6 +39,8 @@ const schema = z.object({
   PUBLIC_URL: z.string().url().optional(),
   ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),
   DATA_DIR: z.string().default("/var/lib/smartcode"),
+  /** Readable copy of every user's data in DATA_DIR/users/<username>/ (no secrets). "false" turns it off. */
+  USER_FOLDERS: z.enum(["true", "false"]).default("true"),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
   /** Queues this worker serves: "jobs", "blender" or both (default: jobs, plus blender when Blender works). */
   WORKER_QUEUES: z.string().optional(),
