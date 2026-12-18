@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
@@ -81,6 +81,18 @@ async function main() {
       closers.push(() => worker.close());
     }
     console.log(`worker queues: ${names.join(", ") || "none"}`);
+    // Heartbeat for the container health check (a worker serves no HTTP): proves the process and
+    // its Redis connection are alive. Docker marks the container unhealthy when it stops.
+    const beat = async () => {
+      try {
+        await (queue ? queue.counts() : Promise.resolve());
+        await writeFile("/tmp/worker-heartbeat", new Date().toISOString());
+      } catch { /* Redis unreachable: no heartbeat → unhealthy */ }
+    };
+    void beat();
+    const hb = setInterval(() => void beat(), 30_000);
+    hb.unref();
+    closers.push(async () => clearInterval(hb));
   }
 
   const shutdown = async (signal: string) => {

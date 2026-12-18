@@ -71,6 +71,12 @@ services:
       ROLE: worker
       SANDBOX_RUNTIME: disabled
     networks: [internal, egress]
+    healthcheck:
+      # Workers serve no HTTP: healthy = heartbeat (process + Redis alive) younger than 2 minutes.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/worker-heartbeat -mmin -2 2>/dev/null)\""]
+      interval: 30s
+      start_period: 30s
+      retries: 3
 
   # Optional Blender AI on the VPS (heavy 3D work should rather run on the Windows PC later).
   # Only takes Blender jobs, has no internet (internal network only) and hard CPU/RAM limits.
@@ -86,6 +92,12 @@ services:
       BLENDER_MODE: local
       SANDBOX_RUNTIME: disabled
     networks: [internal]
+    healthcheck:
+      # Workers serve no HTTP: healthy = heartbeat (process + Redis alive) younger than 2 minutes.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/worker-heartbeat -mmin -2 2>/dev/null)\""]
+      interval: 30s
+      start_period: 30s
+      retries: 3
     mem_limit: ${BLENDER_CONTAINER_MEMORY:-6g}
     cpus: ${BLENDER_CONTAINER_CPUS:-3}
 

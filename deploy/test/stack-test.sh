@@ -20,6 +20,13 @@ expect() { [ "$1" = "$2" ] || { printf 'STACK-TEST FAILED: %s (expected %s, got 
 "$ROOT/deploy/deploy.sh"
 ok "deploy release=$(cat "$BACKUP_DIR/release")"
 
+# The worker must become healthy through its heartbeat (it serves no HTTP).
+for _ in $(seq 1 30); do
+  st="$(docker inspect -f '{{.State.Health.Status}}' smartcode-worker-1 2>/dev/null || true)"
+  [ "$st" = healthy ] && break; sleep 3
+done
+expect "$st" healthy "worker healthy via heartbeat"
+
 # HTTPS through Caddy (internal CA for localhost – the real server gets Let's Encrypt).
 curl -fsS -k --max-time 10 https://localhost/healthz | grep '"ok":true' >/dev/null
 ok "https via caddy"
