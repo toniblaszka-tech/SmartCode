@@ -128,7 +128,7 @@ ENV
 
   say "Code"
   if [ -d "$APP_DIR/.git" ]; then info "Repository vorhanden – unverändert (Updates nur über deploy.sh)"; else
-    sudo -u "$DEPLOY_USER" git clone -q "$REPO_URL" "$APP_DIR"
+    (cd / && sudo -u "$DEPLOY_USER" git clone -q "$REPO_URL" "$APP_DIR")   # cwd must be readable by the deploy user
   fi
 
   say "Swap"
