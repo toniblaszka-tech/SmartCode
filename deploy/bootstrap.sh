@@ -142,7 +142,7 @@ ENV
   # awk reads all input (no early exit): with pipefail an early exit would kill sshd with SIGPIPE and abort the script.
   SSH_PORT="$(sshd -T 2>/dev/null | awk '/^port /{p=$2} END{print p}' || true)"; SSH_PORT="${SSH_PORT:-22}"
   ufw allow "$SSH_PORT/tcp" comment 'SSH' >/dev/null
-  ufw allow 80/tcp comment 'HTTP (Let'"'"'s Encrypt)' >/dev/null
+  ufw allow 80/tcp comment 'HTTP for Lets Encrypt' >/dev/null   # ufw rejects apostrophes in comments
   ufw allow 443/tcp comment 'HTTPS' >/dev/null
   ufw allow 443/udp comment 'HTTP/3' >/dev/null
   if grep -q inactive <<<"$(ufw status)"; then ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null; ufw --force enable >/dev/null; fi

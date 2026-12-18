@@ -38,6 +38,23 @@ jobs:
       - name: Full production stack – deploy, HTTPS, accounts, restart, backup, restore, rollback
         run: bash deploy/test/stack-test.sh
 
+  # Runs the real one-time server setup on a fresh Ubuntu machine (as on the VPS).
+  bootstrap-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: bootstrap.sh apply (twice – second run must change nothing and not fail)
+        run: |
+          sudo mkdir -p /root/.ssh && echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForCiOnly000000000000000000000 ci" | sudo tee /root/.ssh/authorized_keys >/dev/null
+          sudo env REPO_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" bash deploy/bootstrap.sh apply 2>&1 | tee /tmp/apply1.log | tail -30
+          grep "== Fertig" /tmp/apply1.log
+          sudo bash deploy/bootstrap.sh apply 2>&1 | tee /tmp/apply2.log | tail -15
+          grep "== Fertig" /tmp/apply2.log
+          sudo ufw status verbose
+          systemctl list-timers 'smartcode-*' --no-pager
+          sudo -u smartcode docker version --format '{{.Server.Version}}'
+
   # Rolls out only when started by hand with "deploy" ticked AND approved in the "production" environment.
   # Needs these repository secrets (Settings › Secrets and variables › Actions):
   #   DEPLOY_HOST, DEPLOY_SSH_KEY (private key of a dedicated deploy key), DEPLOY_KNOWN_HOSTS
