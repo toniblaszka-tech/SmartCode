@@ -74,6 +74,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(DateGroup(for: Date().addingTimeInterval(-40 * 86_400)), .older)
     }
 
+    @MainActor
     func testAutoTitle() {
         XCTAssertEqual(ChatViewModel.autoTitle(from: "Hello\nworld"), "Hello")
         XCTAssertTrue(ChatViewModel.autoTitle(from: String(repeating: "x", count: 100)).hasSuffix("…"))
