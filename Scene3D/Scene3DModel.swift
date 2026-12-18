@@ -68,7 +68,7 @@ public struct Scene3DDocument: Codable, Sendable, Equatable {
         return candidate
     }
 
-    static func sanitize(_ s: String) -> String {
+    public static func sanitize(_ s: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_/."))
         let t = String(s.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" }).prefix(60)
         return t.isEmpty ? "object" : String(t)

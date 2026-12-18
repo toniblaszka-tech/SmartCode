@@ -87,7 +87,7 @@ struct Studio3DSettingsView: View {
                 Text(String(localized: "Simple and procedural models (houses, cars, data centers, cities …) are built on the iPhone for free. Lower detail saves battery on large scenes."))
             }
             ForEach(Scene3DProviderKind.allCases) { p in
-                SCSection(p.title) {
+                SCSection {
                     if hasKey[p] == true {
                         HStack {
                             Label(String(localized: "API key saved in the Keychain"), systemImage: "key.fill")
@@ -111,6 +111,8 @@ struct Studio3DSettingsView: View {
                             app.settings.data.scene3DPaidApproved = Array(list).sorted()
                         }))
                     Link(String(localized: "Get a key from \(p.title)"), destination: p.signupURL)
+                } header: {
+                    Text(p.title)
                 } footer: {
                     Text(p.costNote + " " + String(localized: "Each generation is started only when you tap \"Generate (paid)\" in the chat."))
                 }

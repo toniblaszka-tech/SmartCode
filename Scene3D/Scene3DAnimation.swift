@@ -8,6 +8,9 @@ public enum Scene3DAnimator {
         public var position: SIMD3<Double>
         public var rotation: SIMD3<Double>
         public var scale: SIMD3<Double>
+        public init(position: SIMD3<Double>, rotation: SIMD3<Double>, scale: SIMD3<Double>) {
+            self.position = position; self.rotation = rotation; self.scale = scale
+        }
     }
 
     /// Local pose of `target` (object id or "camera") at time `t`, starting from `base`.
