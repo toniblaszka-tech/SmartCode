@@ -1,0 +1,32 @@
+# shellcheck shell=bash
+# Shared settings for the SmartCode server scripts (sourced, not executed).
+APP_DIR="${APP_DIR:-/opt/smartcode}"
+SMARTCODE_ENV_FILE="${SMARTCODE_ENV_FILE:-/etc/smartcode/.env}"
+SMARTCODE_DATA_DIR="${SMARTCODE_DATA_DIR:-/var/lib/smartcode}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/smartcode}"
+STATE_DIR="${STATE_DIR:-$BACKUP_DIR}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8787/healthz}"
+export SMARTCODE_ENV_FILE SMARTCODE_DATA_DIR
+
+env_value() { grep -E "^$1=" "$SMARTCODE_ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- ; }
+
+profiles() {
+  local p=()
+  [ -n "$(env_value API_DOMAIN)" ] && [ -n "$(env_value ACME_EMAIL)" ] && p+=(--profile https)
+  [ "$(env_value BLENDER_ON_VPS)" = "true" ] && p+=(--profile blender)
+  printf '%s\n' "${p[@]}"
+}
+
+compose() {
+  local args; mapfile -t args < <(profiles)
+  docker compose -p smartcode -f "$APP_DIR/deploy/docker-compose.prod.yml" --env-file "$SMARTCODE_ENV_FILE" "${args[@]}" "$@"
+}
+
+wait_healthy() {
+  local timeout="${1:-120}" t=0
+  until curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; do
+    t=$((t + 3)); [ "$t" -ge "$timeout" ] && return 1; sleep 3
+  done
+}
+
+log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }

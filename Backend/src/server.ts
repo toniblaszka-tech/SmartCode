@@ -16,7 +16,7 @@ import { contentType, readBlenderStatus } from "./blender.js";
 
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
-    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number }
+    & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -33,6 +33,7 @@ export interface ServerDeps {
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const app = Fastify({
     bodyLimit: 12 * 1024 * 1024,
+    ...(deps.config.TRUST_PROXY ? { trustProxy: deps.config.TRUST_PROXY.split(",").map((x) => x.trim()).filter(Boolean) } : {}),
     logger: deps.config.NODE_ENV === "test" ? false : {
       level: "info",
       redact: { paths: ["req.headers.authorization", "req.headers.cookie"], censor: "[REDACTED]" },

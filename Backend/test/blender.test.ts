@@ -224,7 +224,7 @@ const REDIS = process.env.TEST_REDIS_URL;
 describe.skipIf(!BLENDER || !DB || !REDIS)("Blender job through the Worker Server API", () => {
   it("creates a job, streams real Blender phases and serves the model files", async () => {
     const { PgJobStore } = await import("../src/store.js");
-    const { BullJobQueue, RedisEventBus, createRedis, startBullWorker } = await import("../src/queue.js");
+    const { BLENDER_QUEUE_NAME, BullJobQueue, RedisEventBus, createRedis, startBullWorker } = await import("../src/queue.js");
     const { buildServer } = await import("../src/server.js");
     const { CancelRegistry, createProcessor } = await import("../src/processor.js");
     const { createToken } = await import("../src/security.js");
@@ -257,7 +257,7 @@ describe.skipIf(!BLENDER || !DB || !REDIS)("Blender job through the Worker Serve
       isCancelled: (id) => bus.isCancelled(id), blender: { runner },
     }, new CancelRegistry());
     const workerConn = createRedis(REDIS!);
-    const worker = startBullWorker(workerConn, 1, (id) => processJob(id));
+    const worker = startBullWorker(workerConn, 1, (id) => processJob(id), BLENDER_QUEUE_NAME);
 
     const res = await fetch(`${base}/v1/jobs`, { method: "POST", headers: { ...auth, "content-type": "application/json" },
       body: JSON.stringify({ type: "blender.run", payload: { script: HOUSE, exports: ["glb", "blend"], quality: "draft" } }) });

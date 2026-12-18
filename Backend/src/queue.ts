@@ -3,6 +3,9 @@ import { Redis } from "ioredis";
 import type { JobType } from "./schemas.js";
 
 export const QUEUE_NAME = "smartcode-jobs";
+/** Blender jobs have their own queue: only workers with Blender take them (others never fail them). */
+export const BLENDER_QUEUE_NAME = "smartcode-blender";
+export const queueFor = (type: JobType) => (type === "blender.run" ? BLENDER_QUEUE_NAME : QUEUE_NAME);
 const EVENT_PREFIX = "smartcode:job:";
 const CANCEL_CHANNEL = "smartcode:cancel";
 
@@ -30,13 +33,19 @@ export interface EventBus {
 }
 
 export class BullJobQueue implements JobQueue {
-  private queue: Queue;
+  private readonly main: Queue;
+  private readonly blender: Queue;
+  private readonly queues: Queue[];
   constructor(private readonly connection: Redis) {
-    this.queue = new Queue(QUEUE_NAME, { connection });
+    this.main = new Queue(QUEUE_NAME, { connection });
+    this.blender = new Queue(BLENDER_QUEUE_NAME, { connection });
+    this.queues = [this.main, this.blender];
   }
 
+  private queue(type: JobType) { return queueFor(type) === QUEUE_NAME ? this.main : this.blender; }
+
   async add(id: string, type: JobType) {
-    await this.queue.add(type, { id }, {
+    await this.queue(type).add(type, { id }, {
       jobId: id,
       attempts: type === "llm.complete" ? 2 : 1,
       backoff: { type: "exponential", delay: 5_000 },
@@ -46,7 +55,8 @@ export class BullJobQueue implements JobQueue {
   }
 
   async removeWaiting(id: string) {
-    const job = await this.queue.getJob(id);
+    let job: Job | undefined;
+    for (const q of this.queues) { job = await q.getJob(id); if (job) break; }
     if (!job) return false;
     const state = await job.getState();
     if (state === "waiting" || state === "delayed" || state === "prioritized") {
@@ -57,11 +67,12 @@ export class BullJobQueue implements JobQueue {
   }
 
   async counts() {
-    const c = await this.queue.getJobCounts("waiting", "active", "completed", "failed");
-    return { waiting: c.waiting ?? 0, active: c.active ?? 0, completed: c.completed ?? 0, failed: c.failed ?? 0 };
+    const all = await Promise.all(this.queues.map((q) => q.getJobCounts("waiting", "active", "completed", "failed")));
+    const sum = (k: string) => all.reduce((n, c) => n + (c[k] ?? 0), 0);
+    return { waiting: sum("waiting"), active: sum("active"), completed: sum("completed"), failed: sum("failed") };
   }
 
-  async close() { await this.queue.close(); }
+  async close() { await Promise.all(this.queues.map((q) => q.close())); }
 }
 
 export class RedisEventBus implements EventBus {
@@ -125,8 +136,8 @@ export function createRedis(url: string): Redis {
 }
 
 export function startBullWorker(connection: Redis, concurrency: number,
-                                handler: (id: string, attempt: number) => Promise<void>): Worker {
-  return new Worker(QUEUE_NAME, async (job: Job<{ id: string }>) => handler(job.data.id, job.attemptsMade + 1), {
+                                handler: (id: string, attempt: number) => Promise<void>, queueName = QUEUE_NAME): Worker {
+  return new Worker(queueName, async (job: Job<{ id: string }>) => handler(job.data.id, job.attemptsMade + 1), {
     connection,
     concurrency,
     // Stalled jobs (crashed worker) are moved back to waiting automatically.

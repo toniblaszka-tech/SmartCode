@@ -106,3 +106,11 @@ describe("llm cost estimate", () => {
     expect(estimateCost("gpt-5-mini", 0, 1e6)).toBe(5);
   });
 });
+
+describe("queue routing", () => {
+  it("sends Blender jobs to their own queue so workers without Blender never take them", async () => {
+    const { queueFor, QUEUE_NAME, BLENDER_QUEUE_NAME } = await import("../src/queue.js");
+    expect(queueFor("blender.run")).toBe(BLENDER_QUEUE_NAME);
+    for (const t of ["sandbox.exec", "llm.complete", "research.crawl"] as const) expect(queueFor(t)).toBe(QUEUE_NAME);
+  });
+});

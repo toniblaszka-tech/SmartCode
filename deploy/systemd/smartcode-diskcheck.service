@@ -1,0 +1,7 @@
+[Unit]
+Description=SmartCode disk space check
+
+[Service]
+Type=oneshot
+User=@USER@
+ExecStart=@APP_DIR@/deploy/diskcheck.sh

@@ -1,0 +1,20 @@
+# Automatic HTTPS with Let's Encrypt for the SmartCode API.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# Server-sent events (job progress) are streamed without buffering.
+	reverse_proxy api:8787 {
+		flush_interval -1
+	}
+	log {
+		output stdout
+		format console
+	}
+}

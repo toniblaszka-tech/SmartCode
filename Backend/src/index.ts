@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
 import { PgAccountStore } from "./accounts.js";
-import { BullJobQueue, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
+import { BLENDER_QUEUE_NAME, BullJobQueue, QUEUE_NAME, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
 import { buildServer } from "./server.js";
 import { CancelRegistry, createProcessor } from "./processor.js";
 import { SandboxRunner } from "./sandbox.js";
@@ -67,9 +67,20 @@ async function main() {
         ? { providers: providersFromEnv(config), concurrency: config.RESEARCH_CONCURRENCY, maxPages: config.RESEARCH_MAX_PAGES }
         : undefined,
     }, registry);
-    const worker = startBullWorker(createRedis(config.REDIS_URL!), config.WORKER_CONCURRENCY, (id) => processJob(id));
-    worker.on("failed", (job, err) => console.error(`job ${job?.id} failed: ${err.message}`));
-    closers.push(() => worker.close());
+    // Which queues this worker serves: normal jobs and/or Blender (only if Blender really works here).
+    const wanted = (config.WORKER_QUEUES ?? (blender ? "jobs,blender" : "jobs")).split(",").map((x) => x.trim());
+    const names = [
+      ...(wanted.includes("jobs") ? [QUEUE_NAME] : []),
+      ...(wanted.includes("blender") && blender ? [BLENDER_QUEUE_NAME] : []),
+    ];
+    if (wanted.includes("blender") && !blender) console.error("WORKER_QUEUES includes blender, but Blender is unavailable – not taking Blender jobs");
+    for (const name of names) {
+      const concurrency = name === BLENDER_QUEUE_NAME ? config.BLENDER_CONCURRENCY : config.WORKER_CONCURRENCY;
+      const worker = startBullWorker(createRedis(config.REDIS_URL!), concurrency, (id) => processJob(id), name);
+      worker.on("failed", (job, err) => console.error(`job ${job?.id} failed: ${err.message}`));
+      closers.push(() => worker.close());
+    }
+    console.log(`worker queues: ${names.join(", ") || "none"}`);
   }
 
   const shutdown = async (signal: string) => {

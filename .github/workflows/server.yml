@@ -1,0 +1,64 @@
+name: Server (stack test + deployment)
+
+on:
+  push:
+    branches: [main]
+    paths: ["Backend/**", "deploy/**", ".github/workflows/server.yml"]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Nach erfolgreichem Test auf den Server ausrollen (production)"
+        type: boolean
+        default: false
+      ref:
+        description: "Git-Commit oder Tag (leer = dieser Commit)"
+        required: false
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stack-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Shellcheck
+        run: |
+          pip install -q shellcheck-py
+          shellcheck -x -S warning deploy/*.sh deploy/test/*.sh
+      - name: Compose file is valid
+        run: |
+          printf 'POSTGRES_PASSWORD=x\nAPI_DOMAIN=example.org\nACME_EMAIL=a@example.org\n' > /tmp/check.env
+          SMARTCODE_ENV_FILE=/tmp/check.env docker compose -f deploy/docker-compose.prod.yml --env-file /tmp/check.env --profile https --profile blender config -q
+      - name: bootstrap.sh check (read-only) on a fresh Ubuntu
+        run: sudo bash deploy/bootstrap.sh check
+      - name: Full production stack – deploy, HTTPS, accounts, restart, backup, restore, rollback
+        run: bash deploy/test/stack-test.sh
+
+  # Rolls out only when started by hand with "deploy" ticked AND approved in the "production" environment.
+  # Needs these repository secrets (Settings › Secrets and variables › Actions):
+  #   DEPLOY_HOST, DEPLOY_SSH_KEY (private key of a dedicated deploy key), DEPLOY_KNOWN_HOSTS
+  deploy:
+    needs: stack-test
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - name: Deploy over SSH
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REF: ${{ inputs.ref || github.sha }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] && [ -n "$KNOWN" ] || { echo "Deploy-Secrets fehlen"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "smartcode@$HOST" \
+            "cd /opt/smartcode && git fetch -q origin && git checkout -q --detach '$REF' && ./deploy/deploy.sh '$REF'"
+          rm -f ~/.ssh/deploy

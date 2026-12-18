@@ -6,6 +6,8 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("production"),
   ROLE: z.enum(["api", "worker", "all"]).default("all"),
   HOST: z.string().default("0.0.0.0"),
+  /** Behind a reverse proxy (Caddy): trust X-Forwarded-For from these addresses/CIDRs so rate limits see real clients. */
+  TRUST_PROXY: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   DATABASE_URL: z.string().url(),
   /** Optional: without Redis the server runs accounts + sync + web app only (no job queue). */
@@ -18,6 +20,8 @@ const schema = z.object({
   ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),
   DATA_DIR: z.string().default("/var/lib/smartcode"),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
+  /** Queues this worker serves: "jobs", "blender" or both (default: jobs, plus blender when Blender works). */
+  WORKER_QUEUES: z.string().optional(),
   SANDBOX_RUNTIME: z.enum(["docker", "disabled"]).default("docker"),
   SANDBOX_ALLOWED_IMAGES: z.string().default("node:22-alpine,python:3.12-alpine,alpine:3.20"),
   SANDBOX_MEMORY: z.string().default("1g"),

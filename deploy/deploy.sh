@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# SmartCode – update with automatic rollback. Run as the deploy user:
+#   deploy.sh [git-ref]     default: origin/main
+# Steps: database backup → fetch code → build → start → health check → keep or roll back.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"; . "$HERE/lib.sh"
+REF="${1:-origin/main}"
+cd "$APP_DIR"
+mkdir -p "$STATE_DIR"
+PREV="$(cat "$STATE_DIR/release" 2>/dev/null || true)"
+PREV_COMMIT="$(cat "$STATE_DIR/release-commit" 2>/dev/null || git rev-parse HEAD)"
+
+if [ -n "$PREV" ] && grep -qx postgres <<<"$(compose ps --status running --services 2>/dev/null)"; then
+  log "Sicherung vor dem Update"
+  "$HERE/backup.sh" pre-deploy
+fi
+
+if [ "${SKIP_FETCH:-0}" != 1 ]; then
+  log "Code holen: $REF"
+  git fetch -q --tags origin
+  git checkout -q --detach "$REF"
+fi
+REL="$(git rev-parse --short=12 HEAD)"
+export RELEASE="$REL"
+
+log "Baue Release $REL"
+compose build --pull
+
+log "Starte Release $REL"
+compose up -d --remove-orphans
+if HEALTH_URL="${DEPLOY_HEALTH_URL:-$HEALTH_URL}" wait_healthy "${HEALTH_TIMEOUT:-120}"; then
+  echo "$REL" > "$STATE_DIR/release"
+  git rev-parse HEAD > "$STATE_DIR/release-commit"
+  [ -n "$PREV" ] && [ "$PREV" != "$REL" ] && echo "$PREV" > "$STATE_DIR/release-previous"
+  log "Release $REL läuft und ist gesund"
+  # Keep the last three backend images for rollbacks.
+  docker images smartcode-backend --format '{{.Tag}}' | grep -vx latest | tail -n +4 | while read -r tag; do
+    [ "$tag" = "$REL" ] || [ "$tag" = "$PREV" ] || docker rmi "smartcode-backend:$tag" >/dev/null 2>&1 || true
+  done
+  exit 0
+fi
+
+log "FEHLER: Release $REL wurde nicht gesund"
+compose logs --tail 60 api worker 2>&1 | sed 's/^/   /' || true
+if [ -n "$PREV" ]; then
+  log "Rollback auf $PREV"
+  git checkout -q --detach "$PREV_COMMIT" || true
+  RELEASE="$PREV" compose up -d --no-build --remove-orphans
+  if wait_healthy 120; then log "Rollback erfolgreich – $PREV läuft wieder"; else log "Rollback NICHT gesund – bitte prüfen"; fi
+fi
+exit 1
