@@ -120,7 +120,6 @@ LLM_DAILY_BUDGET_USD=0
 RESEARCH_ENABLED=true
 # Erst nach DNS-Freigabe setzen, dann: deploy.sh (startet Caddy mit HTTPS)
 API_DOMAIN=
-ACME_EMAIL=
 PUBLIC_URL=
 # E-Mail (Bestätigung, Passwort-Reset): none | resend | brevo | smtp
 MAIL_PROVIDER=none

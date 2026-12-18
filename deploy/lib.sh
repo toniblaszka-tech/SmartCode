@@ -12,7 +12,7 @@ env_value() { grep -E "^$1=" "$SMARTCODE_ENV_FILE" 2>/dev/null | tail -1 | cut -
 
 profiles() {
   local p=()
-  [ -n "$(env_value API_DOMAIN)" ] && [ -n "$(env_value ACME_EMAIL)" ] && p+=(--profile https)
+  [ -n "$(env_value API_DOMAIN)" ] && p+=(--profile https)
   [ "$(env_value BLENDER_ON_VPS)" = "true" ] && p+=(--profile blender)
   [ "${#p[@]}" -gt 0 ] && printf '%s\n' "${p[@]}"
   return 0

@@ -76,7 +76,7 @@ Beim Anbieter der Domain diese DNS-Einträge anlegen:
 
 ```
 API_DOMAIN=api.aloune.com
-ACME_EMAIL=deine@adresse.de
+
 ```
 
 Caddy holt das Zertifikat dann automatisch und erneuert es selbst.

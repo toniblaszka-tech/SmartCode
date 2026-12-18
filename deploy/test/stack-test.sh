@@ -10,7 +10,6 @@ cat > "$SMARTCODE_ENV_FILE" <<ENV
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 REGISTRATION=first-user-only
 API_DOMAIN=localhost
-ACME_EMAIL=ci@example.org
 ENV
 . "$ROOT/deploy/lib.sh"
 api() { curl -fsS --max-time 10 -H 'content-type: application/json' "$@"; }

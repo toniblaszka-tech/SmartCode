@@ -1,7 +1,5 @@
 # Automatic HTTPS with Let's Encrypt for the SmartCode API.
-{
-	email {$ACME_EMAIL}
-}
+# No contact e-mail needed: Let's Encrypt no longer sends expiry mails, and Caddy renews by itself.
 
 {$API_DOMAIN} {
 	encode zstd gzip
