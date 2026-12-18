@@ -72,7 +72,7 @@ final class Scene3DTests: XCTestCase {
     // MARK: Parsing
 
     func testParsesSceneWithAliasesNestedChildrenAndGenerator() throws {
-        let doc = try scene(#"""
+        let doc = try scene(##"""
         {"type":"scene3d","id":"demo","title":"Demo","objects":[
           {"id":"table","type":"group","position":[0,0,0],"children":[
             {"id":"top","shape":"cube","dimensions":[2,0.1,1],"pos":[0,0.75,0],"material":{"baseColor":"#8B5A2B","roughness":0.6}},
@@ -80,7 +80,7 @@ final class Scene3DTests: XCTestCase {
           {"id":"home","type":"house","floors":3,"position":[10,0,0]},
           {"id":"bad","type":"dragon"}],
          "animations":[{"target":"top","type":"spin","period":3}]}
-        """#)
+        """##)
         XCTAssertEqual(doc.object("top")?.parent, "table")
         XCTAssertEqual(doc.object("top")?.type, .box)
         XCTAssertEqual(doc.object("top")?.color, "#8B5A2B")
@@ -94,16 +94,16 @@ final class Scene3DTests: XCTestCase {
     }
 
     func testDynamicUIRecognisesScene3D() {
-        let parsed = UIParser.parse(#"{"type":"scene3d","id":"x","objects":[{"type":"sphere","size":[1]}]}"#)
+        let parsed = UIParser.parse(##"{"type":"scene3d","id":"x","objects":[{"type":"sphere","size":[1]}]}"##)
         guard case .component(.scene3d(let c))? = parsed.first else { return XCTFail("\(parsed)") }
         XCTAssertEqual(c.block.id, "x")
         XCTAssertTrue(DynamicUI.instructionsWith3D.contains("\"ops\""))
-        let invalid = UIParser.parse(#"{"type":"scene3d","objects":[]}"#)
+        let invalid = UIParser.parse(##"{"type":"scene3d","objects":[]}"##)
         guard case .invalid? = invalid.first else { return XCTFail("an empty scene must not render") }
     }
 
     func testInvalidNumbersAreClamped() throws {
-        let doc = try scene(#"{"type":"scene3d","objects":[{"id":"a","type":"box","position":[1e30,0,0],"size":[1e9,1,1],"color":"nonsense"}]}"#)
+        let doc = try scene(##"{"type":"scene3d","objects":[{"id":"a","type":"box","position":[1e30,0,0],"size":[1e9,1,1],"color":"nonsense"}]}"##)
         let a = try XCTUnwrap(doc.object("a"))
         XCTAssertLessThanOrEqual(a.position![0], 100_000)
         XCTAssertNil(a.color)
@@ -113,8 +113,8 @@ final class Scene3DTests: XCTestCase {
     // MARK: Editing
 
     func testEditsChangeOnlyWhatWasAsked() throws {
-        let doc = try scene(#"{"type":"scene3d","id":"s","objects":[{"id":"car","type":"car","color":"#B3122E"},{"id":"box","type":"box"}]}"#)
-        let block = try parse(#"""
+        let doc = try scene(##"{"type":"scene3d","id":"s","objects":[{"id":"car","type":"car","color":"#B3122E"},{"id":"box","type":"box"}]}"##)
+        let block = try parse(##"""
         {"type":"scene3d","base":"s","ops":[
           {"op":"update","id":"car/body","set":{"color":"#111111"}},
           {"op":"scale","id":"box","factor":2},
@@ -122,7 +122,7 @@ final class Scene3DTests: XCTestCase {
           {"op":"remove","id":"car/headlight-left"},
           {"op":"update","id":"ghost","set":{"color":"#FFFFFF"}},
           {"op":"animate","animation":{"target":"car/wheel-1","type":"spin","axis":[0,0,-1],"period":1}}]}
-        """#)
+        """##)
         guard case .edit(let base, let ops) = block.content else { return XCTFail() }
         XCTAssertEqual(base, "s")
         let r = Scene3DEditor.apply(ops, to: doc)
@@ -138,7 +138,7 @@ final class Scene3DTests: XCTestCase {
     }
 
     func testRegenerateAddsFloorsKeepingPosition() throws {
-        let doc = try scene(#"{"type":"scene3d","id":"s","objects":[{"id":"h","type":"house","floors":2,"position":[5,0,1]}]}"#)
+        let doc = try scene(##"{"type":"scene3d","id":"s","objects":[{"id":"h","type":"house","floors":2,"position":[5,0,1]}]}"##)
         let r = Scene3DEditor.apply([.regenerate(id: "h", params: ["floors": .number(5)])], to: doc)
         XCTAssertNotNil(r.document.object("h/floor-5"))
         XCTAssertEqual(r.document.object("h")?.position, [5, 0, 1])
@@ -177,14 +177,14 @@ final class Scene3DTests: XCTestCase {
     // MARK: Export / import round trips
 
     func sample() throws -> Scene3DDocument {
-        try scene(#"""
+        try scene(##"""
         {"type":"scene3d","id":"rt","objects":[
           {"id":"g","type":"group","position":[1,0,0],"rotation":[0,30,0]},
           {"id":"a","type":"box","parent":"g","size":[1,2,3],"color":"#FF0000","metallic":0.5,"roughness":0.3},
           {"id":"b","type":"sphere","size":[0.5],"position":[0,2,0],"color":"#00FF00","opacity":0.5,"pattern":"checker"},
           {"id":"c","type":"cylinder","size":[0.3,1],"position":[-2,0,0],"emission":"#FFFF00","emissionStrength":3}],
          "animations":[{"target":"c","type":"spin","period":2},{"target":"b","property":"position","keyframes":[{"time":0,"value":[0,2,0]},{"time":1,"value":[0,3,0]}]}]}
-        """#)
+        """##)
     }
 
     func testGLBRoundTripKeepsGeometryMaterialsAndAnimations() throws {
@@ -255,7 +255,7 @@ final class Scene3DTests: XCTestCase {
     }
 
     func testOpsParserReportsUnknownOps() throws {
-        let b = try parse(#"{"type":"scene3d","base":"s","ops":[{"op":"explode","id":"x"},{"op":"move","id":"a","by":[1,0,0]}]}"#)
+        let b = try parse(##"{"type":"scene3d","base":"s","ops":[{"op":"explode","id":"x"},{"op":"move","id":"a","by":[1,0,0]}]}"##)
         guard case .edit(_, let ops) = b.content else { return XCTFail() }
         XCTAssertEqual(ops.count, 1)
         XCTAssertEqual(b.warnings.count, 1)
