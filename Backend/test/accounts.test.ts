@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { hashPassword, verifyPassword, PgAccountStore, createRefreshToken, createSessionToken } from "../src/accounts.js";
+import { hashPassword, verifyPassword, PgAccountStore, createRefreshToken, createSessionToken, MIGRATIONS } from "../src/accounts.js";
+import { createHash } from "node:crypto";
 import { passwordProblem } from "../src/accountRoutes.js";
 import { CaptureMailer } from "../src/mailer.js";
 import { PgJobStore } from "../src/store.js";
@@ -538,5 +539,23 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     expect((await readdir(dir)).filter((n) => !n.startsWith("."))).toEqual([]);
     await t.close();
     await rm(dir, { recursive: true, force: true });
+  });
+  it("migrations already applied on a server never change position (update from the deployed database)", async () => {
+    // The first 21 migrations ran on the production server in exactly this order; new ones are only appended.
+    const norm = MIGRATIONS.slice(0, 21).map((x) => x.replace(/\s+/g, " ").trim());
+    expect(createHash("sha256").update(JSON.stringify(norm)).digest("hex")).toBe("f2e1cab39b4047ac097b37cef15593c917627a9917da7d91eeec82fef641bd80");
+    // A database at that state (versions 1..21) updates cleanly.
+    const pool = new pg.Pool({ connectionString: DB! });
+    await pool.query("DROP TABLE IF EXISTS login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
+    await pool.query("CREATE TABLE schema_migrations (version INT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+    for (const [i, m] of MIGRATIONS.slice(0, 21).entries()) {
+      await pool.query(m);
+      await pool.query("INSERT INTO schema_migrations (version) VALUES ($1)", [i + 1]);
+    }
+    await new PgAccountStore(pool).migrate();
+    const tables = (await pool.query("SELECT table_name FROM information_schema.tables WHERE table_name IN ('sync_docs','recovery_codes','login_challenges')")).rows.map((r) => r.table_name).sort();
+    expect(tables).toEqual(["login_challenges", "recovery_codes", "sync_docs"]);
+    await pool.end();
   });
 });

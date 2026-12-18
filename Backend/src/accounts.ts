@@ -183,7 +183,7 @@ export interface AccountStore {
 }
 
 /** Versioned migrations: each runs exactly once (table schema_migrations). Never edit an applied one. */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
      email TEXT NOT NULL UNIQUE,
@@ -265,6 +265,12 @@ const MIGRATIONS: string[] = [
      verifier TEXT NOT NULL,
      client TEXT NOT NULL,
      expires_at TIMESTAMPTZ NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS login_codes (
+     code_hash TEXT PRIMARY KEY,
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     expires_at TIMESTAMPTZ NOT NULL,
+     used_at TIMESTAMPTZ)`,
+  // Applied on the server in this order (cc03009). Only ever append below – an inserted migration shifts the numbers.
   `CREATE TABLE IF NOT EXISTS sync_docs (
      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
      kind TEXT NOT NULL,
@@ -293,11 +299,7 @@ const MIGRATIONS: string[] = [
      device_name TEXT NOT NULL DEFAULT '',
      attempts INT NOT NULL DEFAULT 0,
      expires_at TIMESTAMPTZ NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS login_codes (
-     code_hash TEXT PRIMARY KEY,
-     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-     expires_at TIMESTAMPTZ NOT NULL,
-     used_at TIMESTAMPTZ)`,
+
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;

@@ -25,9 +25,12 @@ compose() {
   docker compose -p smartcode -f "$APP_DIR/deploy/docker-compose.prod.yml" --env-file "$SMARTCODE_ENV_FILE" "${args[@]}" "$@"
 }
 
+# Healthy = three answers in a row, 3 s apart (a container in a restart loop can answer once by chance).
 wait_healthy() {
-  local timeout="${1:-120}" t=0
-  until curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; do
+  local timeout="${1:-120}" t=0 ok=0
+  while [ "$ok" -lt 3 ]; do
+    if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then ok=$((ok + 1)); else ok=0; fi
+    [ "$ok" -ge 3 ] && break
     t=$((t + 3)); [ "$t" -ge "$timeout" ] && return 1; sleep 3
   done
 }
