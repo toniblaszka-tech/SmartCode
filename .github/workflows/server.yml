@@ -33,6 +33,10 @@ jobs:
         run: |
           printf 'POSTGRES_PASSWORD=x\nAPI_DOMAIN=example.org\nACME_EMAIL=a@example.org\n' > /tmp/check.env
           SMARTCODE_ENV_FILE=/tmp/check.env docker compose -f deploy/docker-compose.prod.yml --env-file /tmp/check.env --profile https --profile blender config -q
+          # Before the domain is set up (the state right after bootstrap): only the backend, no Caddy.
+          printf 'POSTGRES_PASSWORD=x\nAPI_DOMAIN=\nACME_EMAIL=\n' > /tmp/nodomain.env
+          APP_DIR="$PWD" SMARTCODE_ENV_FILE=/tmp/nodomain.env bash -c '. deploy/lib.sh; compose config --services' | tee /tmp/services
+          ! grep -x caddy /tmp/services
       - name: bootstrap.sh check (read-only) on a fresh Ubuntu
         run: sudo bash deploy/bootstrap.sh check
       - name: Full production stack – deploy, HTTPS, accounts, restart, backup, restore, rollback

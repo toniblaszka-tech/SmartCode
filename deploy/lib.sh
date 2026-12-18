@@ -14,11 +14,14 @@ profiles() {
   local p=()
   [ -n "$(env_value API_DOMAIN)" ] && [ -n "$(env_value ACME_EMAIL)" ] && p+=(--profile https)
   [ "$(env_value BLENDER_ON_VPS)" = "true" ] && p+=(--profile blender)
-  printf '%s\n' "${p[@]}"
+  [ "${#p[@]}" -gt 0 ] && printf '%s\n' "${p[@]}"
+  return 0
 }
 
 compose() {
-  local args; mapfile -t args < <(profiles)
+  local args=() line
+  # Only non-empty lines: an empty argument would become `docker compose ""` (unknown command).
+  while IFS= read -r line; do [ -n "$line" ] && args+=("$line"); done < <(profiles)
   docker compose -p smartcode -f "$APP_DIR/deploy/docker-compose.prod.yml" --env-file "$SMARTCODE_ENV_FILE" "${args[@]}" "$@"
 }
 

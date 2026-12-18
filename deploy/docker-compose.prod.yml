@@ -97,8 +97,8 @@ services:
     networks: [edge]
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
-      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
-      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+      API_DOMAIN: ${API_DOMAIN:-}   # caddy only starts when set (see lib.sh profiles)
+      ACME_EMAIL: ${ACME_EMAIL:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
