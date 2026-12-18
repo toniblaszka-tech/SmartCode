@@ -8,7 +8,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var drawerOpen = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    @State private var keyboardVisible = false
+    /// Central keyboard state (tab bar visibility follows the real keyboard frame).
+    private var keyboard: KeyboardState { KeyboardState.shared }
 
     var body: some View {
         @Bindable var app = app
@@ -32,13 +33,14 @@ struct RootView: View {
                     // the UIKit-backed NavigationStack) – so it can never cover the composer.
                     VStack(spacing: 0) {
                         DetailRouter(toggleSidebar: { withAnimation(DS.Motion.spring) { drawerOpen.toggle() } })
-                        if !keyboardVisible {
+                        // Hidden only while the keyboard really covers the screen; it comes back with the
+                        // keyboard's own animation as soon as the keyboard closes (tap outside, scroll, send).
+                        if !keyboard.isVisible {
                             BottomTabBar(selection: Binding(get: { app.sidebarDestination },
                                                             set: { app.sidebarDestination = $0 }))
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
-                    .motion(.resize, value: keyboardVisible)
                 }
             }
 
@@ -55,8 +57,8 @@ struct RootView: View {
             set: { if !$0 { app.settings.data.hasCompletedOnboarding = true } })) {
             WelcomeView()
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+        // Native "tap outside to close the keyboard" for the whole window (observes taps only).
+        .background(KeyboardDismissInstaller().frame(width: 0, height: 0))
         .onChange(of: IntentInbox.shared.pending, initial: true) { _, action in
             guard let action else { return }
             IntentInbox.shared.pending = nil

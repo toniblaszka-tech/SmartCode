@@ -78,6 +78,7 @@ struct ChatView: View {
                     .padding(.bottom, DS.Spacing.s)
             }
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
+                .keyboardComposerArea()
         }
         }
         .motion(.page, value: vm.messages.isEmpty)
