@@ -13379,6 +13379,2886 @@
           }
         }
       }
+    },
+    "%lld animations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Animationen"
+          }
+        }
+      }
+    },
+    "%@ answered with error %lld.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ antwortete mit Fehler %lld."
+          }
+        }
+      }
+    },
+    "%lld changes by the AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Änderungen durch die KI"
+          }
+        }
+      }
+    },
+    "%@ files cannot be read on this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Dateien können auf diesem iPhone nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "%@ finished without a GLB file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde ohne GLB-Datei abgeschlossen"
+          }
+        }
+      }
+    },
+    "%@ is larger than 200 MB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist größer als 200 MB"
+          }
+        }
+      }
+    },
+    "%lld objects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Objekte"
+          }
+        }
+      }
+    },
+    "%lld triangles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dreiecke"
+          }
+        }
+      }
+    },
+    "%lld versions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Versionen"
+          }
+        }
+      }
+    },
+    "%@ sent an unexpected answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat eine unerwartete Antwort gesendet."
+          }
+        }
+      }
+    },
+    "%@: not enough credits on your account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: nicht genügend Credits auf deinem Konto."
+          }
+        }
+      }
+    },
+    "%@: the API key is invalid or missing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Der API-Schlüssel ist ungültig oder fehlt."
+          }
+        }
+      }
+    },
+    "%@: too many requests – please try again shortly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: zu viele Anfragen – bitte gleich erneut versuchen."
+          }
+        }
+      }
+    },
+    "(copy)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(Kopie)"
+          }
+        }
+      }
+    },
+    "3D Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D Studio"
+          }
+        }
+      }
+    },
+    "3D edit \"%@\" without object id skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Änderung „%@“ ohne Objekt-ID übersprungen"
+          }
+        }
+      }
+    },
+    "3D edit \"add\" without valid objects skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Änderung „add“ ohne gültige Objekte übersprungen"
+          }
+        }
+      }
+    },
+    "3D edit \"group\" without objects skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Änderung „group“ ohne Objekte übersprungen"
+          }
+        }
+      }
+    },
+    "3D edit \"rename\" without name skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Änderung „rename“ ohne Namen übersprungen"
+          }
+        }
+      }
+    },
+    "3D model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Modell"
+          }
+        }
+      }
+    },
+    "3D view of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Ansicht von %@"
+          }
+        }
+      }
+    },
+    "A part with unsupported geometry (points or lines) was skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Teil mit nicht unterstützter Geometrie (Punkte oder Linien) wurde übersprungen"
+          }
+        }
+      }
+    },
+    "Allow %@ and add your key in Settings › 3D Studio.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube %@ und hinterlege deinen Schlüssel unter Einstellungen › 3D Studio."
+          }
+        }
+      }
+    },
+    "Allow paid generations with %@ in Settings › 3D Studio first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube zuerst kostenpflichtige Generierungen mit %@ unter Einstellungen › 3D Studio."
+          }
+        }
+      }
+    },
+    "Animation \"%@\" needs at least two keyframes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation „%@“ braucht mindestens zwei Keyframes"
+          }
+        }
+      }
+    },
+    "Animation without target skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation ohne Ziel übersprungen"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinten"
+          }
+        }
+      }
+    },
+    "Back wall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückwand"
+          }
+        }
+      }
+    },
+    "Billed by Meshy in credits per task from your Meshy account (Meshy's documentation shows about 30 credits for a textured model as an example).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrechnung durch Meshy in Credits pro Auftrag über dein Meshy-Konto (die Meshy-Dokumentation nennt als Beispiel etwa 30 Credits für ein texturiertes Modell)."
+          }
+        }
+      }
+    },
+    "Billed by Tripo in credits per task from your Tripo account, according to Tripo's price list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrechnung durch Tripo in Credits pro Auftrag über dein Tripo-Konto, laut Tripo-Preisliste."
+          }
+        }
+      }
+    },
+    "Blade": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lüfterblatt"
+          }
+        }
+      }
+    },
+    "Block %lld-%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block %lld-%lld"
+          }
+        }
+      }
+    },
+    "Blocks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blöcke"
+          }
+        }
+      }
+    },
+    "Body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karosserie"
+          }
+        }
+      }
+    },
+    "Box": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quader"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helligkeit"
+          }
+        }
+      }
+    },
+    "Building": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebäude"
+          }
+        }
+      }
+    },
+    "Building (%lld floors)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebäude (%lld Stockwerke)"
+          }
+        }
+      }
+    },
+    "Buildings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebäude"
+          }
+        }
+      }
+    },
+    "CPU cooler": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU-Kühler"
+          }
+        }
+      }
+    },
+    "Cabinet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrank"
+          }
+        }
+      }
+    },
+    "Cable tray": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabeltrasse"
+          }
+        }
+      }
+    },
+    "Cabling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkabelung"
+          }
+        }
+      }
+    },
+    "Capsule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapsel"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        }
+      }
+    },
+    "Case fan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehäuselüfter"
+          }
+        }
+      }
+    },
+    "Chimney": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schornstein"
+          }
+        }
+      }
+    },
+    "City": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stadt"
+          }
+        }
+      }
+    },
+    "Cone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kegel"
+          }
+        }
+      }
+    },
+    "Connection problem (%lld) – the provider keeps working, retrying …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungsproblem (%lld) – der Anbieter arbeitet weiter, neuer Versuch …"
+          }
+        }
+      }
+    },
+    "Cooler fan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kühlerlüfter"
+          }
+        }
+      }
+    },
+    "Cooling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kühlung"
+          }
+        }
+      }
+    },
+    "Cooling unit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klimagerät"
+          }
+        }
+      }
+    },
+    "Create, import, edit and export 3D models and animations.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Modelle und Animationen erstellen, importieren, bearbeiten und exportieren."
+          }
+        }
+      }
+    },
+    "Created in the chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Chat erstellt"
+          }
+        }
+      }
+    },
+    "Crown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baumkrone"
+          }
+        }
+      }
+    },
+    "Cylinder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zylinder"
+          }
+        }
+      }
+    },
+    "Data center": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechenzentrum"
+          }
+        }
+      }
+    },
+    "Default parameters – ask the AI, e.g. \"add three floors\".": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardparameter – frag die KI, z. B. „Füge drei Stockwerke hinzu“."
+          }
+        }
+      }
+    },
+    "Detail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailgrad"
+          }
+        }
+      }
+    },
+    "Detail of curved shapes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detailgrad runder Formen"
+          }
+        }
+      }
+    },
+    "Dimensions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmessungen"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richtung"
+          }
+        }
+      }
+    },
+    "Download or share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladen oder teilen"
+          }
+        }
+      }
+    },
+    "Drag to rotate, pinch to zoom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehen zum Drehen, Pinch zum Zoomen"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplizieren"
+          }
+        }
+      }
+    },
+    "Each generation is started only when you tap \"Generate (paid)\" in the chat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Generierung startet erst, wenn du im Chat auf „Generieren (kostenpflichtig)“ tippst."
+          }
+        }
+      }
+    },
+    "Earth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erde"
+          }
+        }
+      }
+    },
+    "Edited in the 3D Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im 3D Studio bearbeitet"
+          }
+        }
+      }
+    },
+    "Environment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umgebung"
+          }
+        }
+      }
+    },
+    "Export failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "External 3D generation without a prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Externe 3D-Generierung ohne Beschreibung"
+          }
+        }
+      }
+    },
+    "External generation has to be started first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die externe Generierung muss zuerst gestartet werden"
+          }
+        }
+      }
+    },
+    "External generator": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Externer Generator"
+          }
+        }
+      }
+    },
+    "Extrusion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extrusion"
+          }
+        }
+      }
+    },
+    "Fan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lüfter"
+          }
+        }
+      }
+    },
+    "Fan housing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lüftergehäuse"
+          }
+        }
+      }
+    },
+    "Fans": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lüfter"
+          }
+        }
+      }
+    },
+    "Floor %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stockwerk %lld"
+          }
+        }
+      }
+    },
+    "Floors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stockwerke"
+          }
+        }
+      }
+    },
+    "Foundation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundament"
+          }
+        }
+      }
+    },
+    "Frame selection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl einpassen"
+          }
+        }
+      }
+    },
+    "Front": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorne"
+          }
+        }
+      }
+    },
+    "Front door": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haustür"
+          }
+        }
+      }
+    },
+    "Front wall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorderwand"
+          }
+        }
+      }
+    },
+    "Full screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollbild"
+          }
+        }
+      }
+    },
+    "GLB – Blender, Unity, Unreal, web": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GLB – Blender, Unity, Unreal, Web"
+          }
+        }
+      }
+    },
+    "GPU fan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU-Lüfter"
+          }
+        }
+      }
+    },
+    "Gable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giebel"
+          }
+        }
+      }
+    },
+    "Gaming PC": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaming-PC"
+          }
+        }
+      }
+    },
+    "Garage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garage"
+          }
+        }
+      }
+    },
+    "Garage door": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garagentor"
+          }
+        }
+      }
+    },
+    "Garden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garten"
+          }
+        }
+      }
+    },
+    "Generate (paid)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generieren (kostenpflichtig)"
+          }
+        }
+      }
+    },
+    "Generation failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generierung fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Generations may use my key (paid)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generierungen dürfen meinen Schlüssel nutzen (kostenpflichtig)"
+          }
+        }
+      }
+    },
+    "Generator: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generator: %@"
+          }
+        }
+      }
+    },
+    "Glass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glas"
+          }
+        }
+      }
+    },
+    "Glow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuchten"
+          }
+        }
+      }
+    },
+    "Glow color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuchtfarbe"
+          }
+        }
+      }
+    },
+    "Glow strength": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuchtstärke"
+          }
+        }
+      }
+    },
+    "Graphics card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafikkarte"
+          }
+        }
+      }
+    },
+    "Ground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boden"
+          }
+        }
+      }
+    },
+    "Group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppe"
+          }
+        }
+      }
+    },
+    "Headlight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheinwerfer"
+          }
+        }
+      }
+    },
+    "Height": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausblenden"
+          }
+        }
+      }
+    },
+    "House": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haus"
+          }
+        }
+      }
+    },
+    "Image (JPEG)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild (JPEG)"
+          }
+        }
+      }
+    },
+    "Image (PNG)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild (PNG)"
+          }
+        }
+      }
+    },
+    "Import 3D file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-Datei importieren"
+          }
+        }
+      }
+    },
+    "Import GLB, glTF, OBJ (+MTL, textures), STL, USDZ, USD or PLY. FBX is not supported on iOS; BLEND needs Blender on a server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importiere GLB, glTF, OBJ (+MTL, Texturen), STL, USDZ, USD oder PLY. FBX wird unter iOS nicht unterstützt; BLEND braucht Blender auf einem Server."
+          }
+        }
+      }
+    },
+    "Intensity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensität"
+          }
+        }
+      }
+    },
+    "Invalid values for \"%@\" – edit skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige Werte für „%@“ – Änderung übersprungen"
+          }
+        }
+      }
+    },
+    "Jupiter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jupiter"
+          }
+        }
+      }
+    },
+    "Keyframes store the current position, rotation and scale at the current time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyframes speichern Position, Drehung und Größe zum aktuellen Zeitpunkt."
+          }
+        }
+      }
+    },
+    "LEDs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LEDs"
+          }
+        }
+      }
+    },
+    "Large dimensions: treated as centimeters and scaled to meters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Große Abmessungen: als Zentimeter behandelt und in Meter umgerechnet"
+          }
+        }
+      }
+    },
+    "Lathe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehkörper"
+          }
+        }
+      }
+    },
+    "Lawn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rasen"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        }
+      }
+    },
+    "Left wall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linke Wand"
+          }
+        }
+      }
+    },
+    "Lights": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichter"
+          }
+        }
+      }
+    },
+    "Mainboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mainboard"
+          }
+        }
+      }
+    },
+    "Mars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mars"
+          }
+        }
+      }
+    },
+    "Material": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        }
+      }
+    },
+    "Material preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Materialvorschau"
+          }
+        }
+      }
+    },
+    "Mercury": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merkur"
+          }
+        }
+      }
+    },
+    "Mesh": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesh"
+          }
+        }
+      }
+    },
+    "Metallic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metallisch"
+          }
+        }
+      }
+    },
+    "Models (procedural, free)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle (prozedural, kostenlos)"
+          }
+        }
+      }
+    },
+    "Moon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mond"
+          }
+        }
+      }
+    },
+    "Move": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben"
+          }
+        }
+      }
+    },
+    "Neptune": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neptun"
+          }
+        }
+      }
+    },
+    "New empty scene": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue leere Szene"
+          }
+        }
+      }
+    },
+    "New scene": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Szene"
+          }
+        }
+      }
+    },
+    "No 3D model among the selected files (GLB, glTF, OBJ, STL, USDZ, USD, PLY)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein 3D-Modell unter den gewählten Dateien (GLB, glTF, OBJ, STL, USDZ, USD, PLY)"
+          }
+        }
+      }
+    },
+    "No GPU available for rendering": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine GPU zum Rendern verfügbar"
+          }
+        }
+      }
+    },
+    "No change could be applied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Änderung konnte angewendet werden"
+          }
+        }
+      }
+    },
+    "No lights – add one in \"Add\".": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Lichter – füge eines unter „Hinzufügen“ hinzu."
+          }
+        }
+      }
+    },
+    "No scenes yet. Ask the AI in a chat, e.g. \"Create a modern family house\".": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Szenen. Frag die KI in einem Chat, z. B. „Erstelle ein modernes Einfamilienhaus“."
+          }
+        }
+      }
+    },
+    "Not a valid OBJ file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine gültige OBJ-Datei"
+          }
+        }
+      }
+    },
+    "Not a valid STL file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine gültige STL-Datei"
+          }
+        }
+      }
+    },
+    "Not a valid glTF file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine gültige glTF-Datei"
+          }
+        }
+      }
+    },
+    "Nothing to group": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zum Gruppieren"
+          }
+        }
+      }
+    },
+    "OBJ + MTL (zip)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBJ + MTL (ZIP)"
+          }
+        }
+      }
+    },
+    "Object \"%@\" does not exist – edit skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt „%@“ existiert nicht – Änderung übersprungen"
+          }
+        }
+      }
+    },
+    "Objects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekte"
+          }
+        }
+      }
+    },
+    "Only the first %lld objects are shown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die ersten %lld Objekte werden angezeigt"
+          }
+        }
+      }
+    },
+    "Opacity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deckkraft"
+          }
+        }
+      }
+    },
+    "Open in 3D Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im 3D Studio öffnen"
+          }
+        }
+      }
+    },
+    "Orbit of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umlaufbahn von %@"
+          }
+        }
+      }
+    },
+    "Orbit path": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umlaufbahn"
+          }
+        }
+      }
+    },
+    "Orbits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umlaufbahnen"
+          }
+        }
+      }
+    },
+    "Orthographic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orthografisch"
+          }
+        }
+      }
+    },
+    "Park": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Park"
+          }
+        }
+      }
+    },
+    "Pause animation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation pausieren"
+          }
+        }
+      }
+    },
+    "Perspective": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspektive"
+          }
+        }
+      }
+    },
+    "Photo selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto ausgewählt"
+          }
+        }
+      }
+    },
+    "Plane": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ebene"
+          }
+        }
+      }
+    },
+    "Planets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeten"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen"
+          }
+        }
+      }
+    },
+    "Play animation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation abspielen"
+          }
+        }
+      }
+    },
+    "Point light": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punktlicht"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position"
+          }
+        }
+      }
+    },
+    "Power": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stromversorgung"
+          }
+        }
+      }
+    },
+    "Power supply": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netzteil"
+          }
+        }
+      }
+    },
+    "Properties": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenschaften"
+          }
+        }
+      }
+    },
+    "Pyramid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyramide"
+          }
+        }
+      }
+    },
+    "Rack %lld-%lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rack %lld-%lld"
+          }
+        }
+      }
+    },
+    "Rack row %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rack-Reihe %lld"
+          }
+        }
+      }
+    },
+    "Racks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racks"
+          }
+        }
+      }
+    },
+    "Raised floor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelboden"
+          }
+        }
+      }
+    },
+    "Realistic 3D model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Realistisches 3D-Modell"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholen"
+          }
+        }
+      }
+    },
+    "Render": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendering"
+          }
+        }
+      }
+    },
+    "Rendered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerendert"
+          }
+        }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederhergestellt"
+          }
+        }
+      }
+    },
+    "Restoring creates a new version – nothing is overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen erzeugt eine neue Version – nichts wird überschrieben."
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts"
+          }
+        }
+      }
+    },
+    "Right wall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechte Wand"
+          }
+        }
+      }
+    },
+    "Rim": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Felge"
+          }
+        }
+      }
+    },
+    "Rings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ringe"
+          }
+        }
+      }
+    },
+    "Roof": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dach"
+          }
+        }
+      }
+    },
+    "Rotate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehen"
+          }
+        }
+      }
+    },
+    "Rotation loop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endlos-Drehung"
+          }
+        }
+      }
+    },
+    "Rotation °": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehung °"
+          }
+        }
+      }
+    },
+    "Rotor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotor"
+          }
+        }
+      }
+    },
+    "Roughness": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rauheit"
+          }
+        }
+      }
+    },
+    "Runs on %@'s servers and continues while SmartCode is closed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft auf den Servern von %@ und geht weiter, während SmartCode geschlossen ist."
+          }
+        }
+      }
+    },
+    "STL has no colors; a neutral material was applied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STL hat keine Farben; ein neutrales Material wurde verwendet"
+          }
+        }
+      }
+    },
+    "STL – 3D printer (mm)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STL – 3D-Drucker (mm)"
+          }
+        }
+      }
+    },
+    "Saturn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saturn"
+          }
+        }
+      }
+    },
+    "Save version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version speichern"
+          }
+        }
+      }
+    },
+    "Saved manually": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuell gespeichert"
+          }
+        }
+      }
+    },
+    "Scale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skalieren"
+          }
+        }
+      }
+    },
+    "Scenes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szenen"
+          }
+        }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Select an object to animate it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Objekt aus, um es zu animieren."
+          }
+        }
+      }
+    },
+    "Select several": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere auswählen"
+          }
+        }
+      }
+    },
+    "Service": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dienst"
+          }
+        }
+      }
+    },
+    "Set keyframe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyframe setzen"
+          }
+        }
+      }
+    },
+    "Shading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "Shading: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung: %@"
+          }
+        }
+      }
+    },
+    "Shadow on the ground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schatten auf dem Boden"
+          }
+        }
+      }
+    },
+    "Shadows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schatten"
+          }
+        }
+      }
+    },
+    "Shapes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formen"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einblenden"
+          }
+        }
+      }
+    },
+    "Side window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seitenfenster"
+          }
+        }
+      }
+    },
+    "Sidewalk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehweg"
+          }
+        }
+      }
+    },
+    "Simple and procedural models (houses, cars, data centers, cities …) are built on the iPhone for free. Lower detail saves battery on large scenes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfache und prozedurale Modelle (Häuser, Autos, Rechenzentren, Städte …) entstehen kostenlos auf dem iPhone. Weniger Details sparen bei großen Szenen Akku."
+          }
+        }
+      }
+    },
+    "Skeleton animation (rigging) is not supported; the model is shown in its rest pose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skelettanimation (Rigging) wird nicht unterstützt; das Modell wird in Grundhaltung gezeigt"
+          }
+        }
+      }
+    },
+    "Slab": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschossdecke"
+          }
+        }
+      }
+    },
+    "SmartCode is not ready yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ist noch nicht bereit"
+          }
+        }
+      }
+    },
+    "Snap to grid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Raster einrasten"
+          }
+        }
+      }
+    },
+    "Solar system": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnensystem"
+          }
+        }
+      }
+    },
+    "Solid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solide"
+          }
+        }
+      }
+    },
+    "Sphere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kugel"
+          }
+        }
+      }
+    },
+    "Spin around X": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um X drehen"
+          }
+        }
+      }
+    },
+    "Spin around Y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um Y drehen"
+          }
+        }
+      }
+    },
+    "Spin around Z": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um Z drehen"
+          }
+        }
+      }
+    },
+    "Spoke": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speiche"
+          }
+        }
+      }
+    },
+    "Spot light": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlicht"
+          }
+        }
+      }
+    },
+    "Status LED": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status-LED"
+          }
+        }
+      }
+    },
+    "Streets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen"
+          }
+        }
+      }
+    },
+    "Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio"
+          }
+        }
+      }
+    },
+    "Sun": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonne"
+          }
+        }
+      }
+    },
+    "Tail light": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rücklicht"
+          }
+        }
+      }
+    },
+    "Tap an object in the view or in the object list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf ein Objekt in der Ansicht oder in der Objektliste."
+          }
+        }
+      }
+    },
+    "Tempered glass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitsglas"
+          }
+        }
+      }
+    },
+    "Texture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textur"
+          }
+        }
+      }
+    },
+    "Texture %@ was not included and is missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textur %@ war nicht dabei und fehlt"
+          }
+        }
+      }
+    },
+    "Texture scale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texturgröße"
+          }
+        }
+      }
+    },
+    "Textures from USD files are not applied yet; base colors are used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texturen aus USD-Dateien werden noch nicht übernommen; Grundfarben werden verwendet"
+          }
+        }
+      }
+    },
+    "The 3D edit contains no valid change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die 3D-Änderung enthält keine gültige Änderung"
+          }
+        }
+      }
+    },
+    "The 3D scene contains no objects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die 3D-Szene enthält keine Objekte"
+          }
+        }
+      }
+    },
+    "The GLB file is damaged": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GLB-Datei ist beschädigt"
+          }
+        }
+      }
+    },
+    "The STL file contains invalid numbers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die STL-Datei enthält ungültige Zahlen"
+          }
+        }
+      }
+    },
+    "The file contains no readable triangle meshes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei enthält keine lesbaren Dreiecksnetze"
+          }
+        }
+      }
+    },
+    "The file contains no triangles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei enthält keine Dreiecke"
+          }
+        }
+      }
+    },
+    "The file is empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist leer"
+          }
+        }
+      }
+    },
+    "The file is larger than 200 MB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist größer als 200 MB"
+          }
+        }
+      }
+    },
+    "The glTF file refers to the external file %@, which was not included. Use GLB instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die glTF-Datei verweist auf die externe Datei %@, die nicht dabei war. Verwende stattdessen GLB."
+          }
+        }
+      }
+    },
+    "The image could not be encoded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bild konnte nicht erzeugt werden"
+          }
+        }
+      }
+    },
+    "The material file (.mtl) was not included – default colors are used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Materialdatei (.mtl) war nicht dabei – Standardfarben werden verwendet"
+          }
+        }
+      }
+    },
+    "The model has %lld triangles – the limit on the iPhone is %lld.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell hat %lld Dreiecke – die Grenze auf dem iPhone liegt bei %lld."
+          }
+        }
+      }
+    },
+    "The scene \"%@\" this change refers to is not on this iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Szene „%@“, auf die sich diese Änderung bezieht, ist nicht auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "The video could not be created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Video konnte nicht erstellt werden"
+          }
+        }
+      }
+    },
+    "Timeline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline"
+          }
+        }
+      }
+    },
+    "Tire": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reifen"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oben"
+          }
+        }
+      }
+    },
+    "Torus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torus"
+          }
+        }
+      }
+    },
+    "Transform": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformation"
+          }
+        }
+      }
+    },
+    "Tree": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baum"
+          }
+        }
+      }
+    },
+    "Trunk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stamm"
+          }
+        }
+      }
+    },
+    "Tube": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohr"
+          }
+        }
+      }
+    },
+    "USD (text)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USD (Text)"
+          }
+        }
+      }
+    },
+    "USDZ could not be written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USDZ konnte nicht geschrieben werden"
+          }
+        }
+      }
+    },
+    "USDZ – iPhone, AR, Keynote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USDZ – iPhone, AR, Keynote"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Unknown 3D edit \"%@\" skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannte 3D-Änderung „%@“ übersprungen"
+          }
+        }
+      }
+    },
+    "Unknown 3D object type \"%@\" skipped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter 3D-Objekttyp „%@“ übersprungen"
+          }
+        }
+      }
+    },
+    "Uranus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uranus"
+          }
+        }
+      }
+    },
+    "Use a photo (image to 3D)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto verwenden (Bild zu 3D)"
+          }
+        }
+      }
+    },
+    "Venus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venus"
+          }
+        }
+      }
+    },
+    "Versions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versionen"
+          }
+        }
+      }
+    },
+    "Very large dimensions: treated as millimeters and scaled to meters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr große Abmessungen: als Millimeter behandelt und in Meter umgerechnet"
+          }
+        }
+      }
+    },
+    "Video (MP4)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video (MP4)"
+          }
+        }
+      }
+    },
+    "View in AR": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In AR ansehen"
+          }
+        }
+      }
+    },
+    "Wall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wand"
+          }
+        }
+      }
+    },
+    "Wheel %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rad %lld"
+          }
+        }
+      }
+    },
+    "Wheels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Räder"
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster"
+          }
+        }
+      }
+    },
+    "Window sill": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fensterbank"
+          }
+        }
+      }
+    },
+    "Windows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster"
+          }
+        }
+      }
+    },
+    "Windshield": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windschutzscheibe"
+          }
+        }
+      }
+    },
+    "Wireframe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drahtgitter"
+          }
+        }
+      }
+    },
+    "Your 3D model is ready.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein 3D-Modell ist fertig."
+          }
+        }
+      }
+    },
+    "\"%@\" was not made by a generator – parameters cannot be changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ stammt nicht von einem Generator – Parameter können nicht geändert werden"
+          }
+        }
+      }
+    },
+    "built on the iPhone in %lld ms, no external service": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem iPhone in %lld ms erstellt, kein externer Dienst"
+          }
+        }
+      }
+    },
+    "edited": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bearbeitet"
+          }
+        }
+      }
+    },
+    "glTF (text)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "glTF (Text)"
+          }
+        }
+      }
+    },
+    "keyframes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyframes"
+          }
+        }
+      }
+    },
+    "loop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endlos"
+          }
+        }
+      }
+    },
+    "newer version %lld in the Studio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neuere Version %lld im Studio"
+          }
+        }
+      }
+    },
+    "the request was rejected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "die Anfrage wurde abgelehnt"
+          }
+        }
+      }
+    },
+    "Version %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        }
+      }
+    },
+    "Your 3D model is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein 3D-Modell ist fertig"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
