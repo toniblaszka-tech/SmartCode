@@ -76,6 +76,8 @@ enum DemoSeed {
         }
         seedDynamicUI(context: context)
         try? context.save()
+        // UI tests of a chat with messages (keyboard, selection) open the first sample chat directly.
+        if args.contains("-open-demo-chat"), let t = first { app.selectedThreadID = t.id }
     }
 
     /// UI-test sample: an answer with native components and a finished DeepSearch card (test data only,
