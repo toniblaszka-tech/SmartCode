@@ -5,10 +5,11 @@ import SwiftData
 import UIKit
 import SmartCodeKit
 
-/// SmartCode account + chat sync with the SmartCode server (Backend/), so the same chats
-/// appear on the iPhone and in the web app on a PC.
+/// SmartCode account + chat sync with the SmartCode server (Backend/).
 ///
-/// - Session token in the Keychain, server URL and e-mail in UserDefaults.
+/// - The server address is built into the app (Info.plist `SmartCodeServerURL`) – users never type it.
+/// - Short-lived access token + rotating refresh token, both in the Keychain. Expired access tokens are
+///   renewed automatically; network problems never sign the user out.
 /// - Push: records whose synced fields changed since the last sync (hash comparison) and tombstones.
 /// - Pull: changes since a server cursor; remote deletions delete locally.
 /// - Text of messages is synced; image/PDF attachments stay on the device.
@@ -16,45 +17,91 @@ import SmartCodeKit
 @MainActor
 final class SyncService {
     static let tokenKey = "smartcode.session"
+    static let refreshKey = "smartcode.refresh"
     private static let urlKey = "smartcode.sync.url"
     private static let emailKey = "smartcode.sync.email"
     private static let cursorKey = "smartcode.sync.cursor"
+    private static let profileKey = "smartcode.account.profile"
 
     private(set) var email: String? = UserDefaults.standard.string(forKey: SyncService.emailKey)
     private(set) var serverURL: URL? = UserDefaults.standard.string(forKey: SyncService.urlKey).flatMap(URL.init(string:))
+    private(set) var profile: Profile? = UserDefaults.standard.data(forKey: SyncService.profileKey).flatMap { try? JSONDecoder().decode(Profile.self, from: $0) }
+    private(set) var stats: Stats?
+    private(set) var avatar: UIImage?
     private(set) var isSyncing = false
     private(set) var lastSync: Date?
+    private(set) var serverStatus: Status?
     var lastError: String?
 
     var isSignedIn: Bool { email != nil && serverURL != nil }
+    /// Signed in but the e-mail address is not confirmed yet (sync waits until it is).
+    var needsVerification: Bool { isSignedIn && profile?.emailVerified == false }
 
-    /// Server built into the app (Info.plist `SmartCodeServerURL`), so users only enter e-mail + password.
+    /// Server built into the app, so users only enter e-mail + password.
     static var builtInServer: String? {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "SmartCodeServerURL") as? String,
               !raw.trimmingCharacters(in: .whitespaces).isEmpty, !raw.hasPrefix("$(") else { return nil }
         return raw
     }
+    static var builtInURL: URL? { builtInServer.flatMap(normalizedURL) }
 
     private let store: CredentialStore
     private let session = URLSession(configuration: .ephemeral)
     private var container: ModelContainer?
     private var pending: Task<Void, Never>?
     private var loop: Task<Void, Never>?
+    private var refreshTask: Task<Bool, Never>?
 
-    init(store: CredentialStore) { self.store = store }
+    init(store: CredentialStore) {
+        self.store = store
+        avatar = Self.cachedAvatar()
+    }
 
     func attach(_ container: ModelContainer) {
         self.container = container
         startLoop()
     }
 
-    // MARK: Account
+    // MARK: Wire types (Backend/src/accountRoutes.ts)
 
-    struct AuthResponse: Decodable { var token: String; var user: User }
-    struct User: Decodable { var id: String; var email: String }
-    struct Status: Decodable { var registration: String }
+    struct Profile: Codable, Equatable {
+        var id: String
+        var email: String
+        var username: String
+        var emailVerified: Bool
+        var createdAt: String
+        var locale: String?
+        var avatarUpdatedAt: String?
+        var createdDate: Date? { AccountDates.parse(createdAt) }
+    }
+    struct Stats: Codable, Equatable { var storageBytes: Int; var threads: Int; var messages: Int; var lastSyncAt: String? }
+    struct Me: Decodable { var id: String; var email: String; var username: String; var emailVerified: Bool; var createdAt: String
+        var locale: String?; var avatarUpdatedAt: String?; var stats: Stats?
+        var profile: Profile { Profile(id: id, email: email, username: username, emailVerified: emailVerified, createdAt: createdAt, locale: locale, avatarUpdatedAt: avatarUpdatedAt) } }
+    struct AuthResponse: Decodable {
+        var token: String; var refreshToken: String?; var user: Profile
+        var verificationRequired: Bool?; var mailSent: Bool?
+    }
+    struct Status: Decodable, Equatable {
+        struct Providers: Decodable, Equatable { var apple: Bool; var google: Bool; var passkeys: Bool }
+        var registration: String
+        var emailVerification: Bool?
+        var passwordReset: Bool?
+        var providers: Providers?
+    }
+    struct DeviceSession: Decodable, Identifiable, Equatable {
+        var id: String; var label: String; var createdAt: String; var lastUsedAt: String; var current: Bool
+        var lastUsed: Date? { AccountDates.parse(lastUsedAt) }
+    }
+    struct OK: Decodable { var ok: Bool? }
 
-    /// Normalises and validates the server address (HTTPS required in release builds).
+    /// An error the server explained (shown as is), with the field it concerns.
+    struct ServerError: LocalizedError {
+        var status: Int; var message: String; var field: String?; var reason: String?; var retryAfter: Int?; var canReset: Bool
+        var errorDescription: String? { message }
+    }
+
+    /// Normalises and validates a server address (HTTPS required in release builds).
     static func normalizedURL(_ raw: String) -> URL? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         while s.hasSuffix("/") { s.removeLast() }
@@ -67,72 +114,293 @@ final class SyncService {
         #endif
     }
 
+    private var base: URL? { serverURL ?? Self.builtInURL }
+
+    // MARK: Status
+
+    @discardableResult
+    func loadStatus() async -> Status? {
+        guard let url = base else { return nil }
+        if let s: Status = try? await request(url, "/v1/auth/status", token: nil) { serverStatus = s }
+        return serverStatus
+    }
+
     func registrationOpen(at raw: String) async -> Bool {
         guard let url = Self.normalizedURL(raw) else { return false }
         let status: Status? = try? await request(url, "/v1/auth/status", token: nil)
         return status?.registration == "open"
     }
 
-    func signIn(server raw: String, email: String, password: String, register: Bool) async -> Bool {
+    // MARK: Sign in / register
+
+    private func saveSession(_ r: AuthResponse, url: URL) async throws {
+        try await store.writeString(r.token, for: Self.tokenKey)
+        if let refresh = r.refreshToken { try await store.writeString(refresh, for: Self.refreshKey) }
+        UserDefaults.standard.set(url.absoluteString, forKey: Self.urlKey)
+        UserDefaults.standard.set(r.user.email, forKey: Self.emailKey)
+        serverURL = url
+        email = r.user.email
+        setProfile(r.user)
+    }
+
+    private func setProfile(_ p: Profile?) {
+        profile = p
+        if let p, let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: Self.profileKey) }
+        else { UserDefaults.standard.removeObject(forKey: Self.profileKey) }
+    }
+
+    /// Signs in. Throws `ServerError` with the server's explanation (wrong password, locked …).
+    func signIn(email: String, password: String) async throws {
         lastError = nil
-        let raw = raw.trimmingCharacters(in: .whitespaces).isEmpty ? (Self.builtInServer ?? "") : raw
-        guard let url = Self.normalizedURL(raw) else {
-            lastError = String(localized: "Please enter a valid HTTPS server address.")
-            return false
-        }
+        guard let url = base else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
+        let body = ["email": email, "password": password, "deviceName": UIDevice.current.name]
+        let r: AuthResponse = try await request(url, "/v1/auth/login", method: "POST", body: body, token: nil)
+        UserDefaults.standard.set(0, forKey: Self.cursorKey)
+        try await saveSession(r, url: url)
+        await AuditLog.shared.record("account.signin", url.host ?? "")
+        await refreshProfile()
+        await syncNow()
+    }
+
+    func register(username: String, email: String, password: String) async throws -> AuthResponse {
+        lastError = nil
+        guard let url = base else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
+        struct Body: Encodable { var username: String; var email: String; var password: String; var acceptTerms = true; var locale: String; var deviceName: String }
+        let lang = Locale.current.language.languageCode?.identifier == "en" ? "en" : "de"
+        let r: AuthResponse = try await request(url, "/v1/auth/register", method: "POST",
+            encodable: Body(username: username, email: email, password: password, locale: lang, deviceName: UIDevice.current.name), token: nil)
+        UserDefaults.standard.set(0, forKey: Self.cursorKey)
+        try await saveSession(r, url: url)
+        await AuditLog.shared.record("account.register", url.host ?? "")
+        if r.user.emailVerified { await syncNow() }
+        return r
+    }
+
+    // MARK: E-mail verification
+
+    func verify(code: String) async throws {
+        struct R: Decodable { var ok: Bool; var user: Profile? }
+        let r: R = try await authed("/v1/auth/verify", method: "POST", body: ["code": code])
+        if let u = r.user { setProfile(u) }
+        await refreshProfile()
+        await syncNow()
+    }
+
+    /// Returns seconds until a new code may be requested.
+    func resendVerification() async throws -> Int {
+        struct R: Decodable { var ok: Bool; var retryAfter: Int?; var alreadyVerified: Bool? }
+        let r: R = try await authed("/v1/auth/verify/resend", method: "POST", body: [String: String]())
+        if r.alreadyVerified == true { await refreshProfile() }
+        return r.retryAfter ?? 60
+    }
+
+    // MARK: Forgot password (no sign-in needed)
+
+    func requestPasswordReset(email: String) async throws {
+        guard let url = base else { return }
+        let _: OK = try await request(url, "/v1/auth/password/forgot", method: "POST", body: ["email": email], token: nil)
+    }
+
+    func resetPassword(email: String, code: String, newPassword: String) async throws {
+        guard let url = base else { return }
+        let _: OK = try await request(url, "/v1/auth/password/reset", method: "POST",
+                                      body: ["email": email, "code": code, "password": newPassword], token: nil)
+    }
+
+    // MARK: Profile & account management
+
+    /// Loads profile and statistics; keeps the cached profile on network errors.
+    func refreshProfile() async {
+        guard isSignedIn else { return }
         do {
-            let body = ["email": email, "password": password, "deviceName": UIDevice.current.name]
-            let response: AuthResponse = try await request(url, register ? "/v1/auth/register" : "/v1/auth/login",
-                                                           method: "POST", body: body, token: nil)
-            try await store.writeString(response.token, for: Self.tokenKey)
-            UserDefaults.standard.set(url.absoluteString, forKey: Self.urlKey)
-            UserDefaults.standard.set(response.user.email, forKey: Self.emailKey)
-            UserDefaults.standard.set(0, forKey: Self.cursorKey)
-            serverURL = url
-            self.email = response.user.email
-            await AuditLog.shared.record("sync.signin", url.host ?? "")
-            await syncNow()
-            return true
-        } catch {
-            lastError = error.localizedDescription
-            return false
+            let me: Me = try await authed("/v1/me")
+            setProfile(me.profile)
+            stats = me.stats
+            if let changed = me.avatarUpdatedAt, changed != UserDefaults.standard.string(forKey: "smartcode.avatar.version") { await loadAvatar(version: changed) }
+            if me.avatarUpdatedAt == nil, avatar != nil { setAvatar(nil, version: nil) }
+        } catch { /* offline: keep what we have */ }
+    }
+
+    func updateUsername(_ name: String) async throws {
+        let p: Profile = try await authed("/v1/me", method: "PATCH", body: ["username": name])
+        setProfile(p)
+    }
+
+    func uploadAvatar(_ image: UIImage) async throws {
+        // Square crop, 512 px, JPEG – always well below the 1 MB server limit.
+        let side = min(image.size.width, image.size.height)
+        let crop = CGRect(x: (image.size.width - side) / 2, y: (image.size.height - side) / 2, width: side, height: side)
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 512, height: 512))
+        let square = renderer.image { _ in image.draw(in: CGRect(x: -crop.minX * 512 / side, y: -crop.minY * 512 / side,
+                                                                width: image.size.width * 512 / side, height: image.size.height * 512 / side)) }
+        guard let jpeg = square.jpegData(compressionQuality: 0.85) else { throw ServerError(status: 0, message: String(localized: "The image could not be read."), canReset: false) }
+        let p: Profile = try await authed("/v1/me/avatar", method: "PUT", data: jpeg, contentType: "image/jpeg")
+        setProfile(p)
+        setAvatar(square, version: p.avatarUpdatedAt)
+    }
+
+    func removeAvatar() async throws {
+        let _: OK = try await authed("/v1/me/avatar", method: "DELETE")
+        setAvatar(nil, version: nil)
+        await refreshProfile()
+    }
+
+    func changePassword(current: String, new: String) async throws -> Int {
+        struct R: Decodable { var ok: Bool; var revokedSessions: Int? }
+        let r: R = try await authed("/v1/me/password", method: "POST", body: ["currentPassword": current, "newPassword": new])
+        return r.revokedSessions ?? 0
+    }
+
+    func requestEmailChange(to newEmail: String, password: String) async throws {
+        let _: OK = try await authed("/v1/me/email", method: "POST", body: ["email": newEmail, "password": password])
+    }
+
+    func confirmEmailChange(code: String) async throws {
+        let p: Profile = try await authed("/v1/me/email/confirm", method: "POST", body: ["code": code])
+        UserDefaults.standard.set(p.email, forKey: Self.emailKey)
+        email = p.email
+        setProfile(p)
+    }
+
+    func sessions() async throws -> [DeviceSession] {
+        struct R: Decodable { var sessions: [DeviceSession] }
+        let r: R = try await authed("/v1/me/sessions")
+        return r.sessions
+    }
+
+    func revokeSession(_ id: String) async throws {
+        let _: OK = try await authed("/v1/me/sessions/\(id)", method: "DELETE")
+    }
+
+    func revokeOtherSessions() async throws -> Int {
+        struct R: Decodable { var ok: Bool; var revoked: Int }
+        let r: R = try await authed("/v1/me/sessions/revoke-others", method: "POST", body: [String: String]())
+        return r.revoked
+    }
+
+    /// Downloads all account data as JSON into a temporary file for sharing.
+    func exportData() async throws -> URL {
+        let data: Data = try await authedData("/v1/me/export")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("SmartCode-Export.json")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    private static var avatarFile: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("smartcode-avatar.jpg")
+    }
+    private static func cachedAvatar() -> UIImage? { (try? Data(contentsOf: avatarFile)).flatMap(UIImage.init(data:)) }
+
+    private func setAvatar(_ image: UIImage?, version: String?) {
+        avatar = image
+        if let image, let data = image.jpegData(compressionQuality: 0.9) {
+            try? FileManager.default.createDirectory(at: Self.avatarFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: Self.avatarFile, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: Self.avatarFile)
         }
+        UserDefaults.standard.set(version, forKey: "smartcode.avatar.version")
+    }
+
+    private func loadAvatar(version: String) async {
+        guard let data: Data = try? await authedData("/v1/me/avatar"), let image = UIImage(data: data) else { return }
+        setAvatar(image, version: version)
     }
 
     func signOut() async {
         if let url = serverURL, let token = try? await store.readString(Self.tokenKey) {
-            struct OK: Decodable { var ok: Bool }
             let _: OK? = try? await request(url, "/v1/auth/logout", method: "POST", body: [String: String](), token: token)
         }
+        await clearLocalSession()
+        await AuditLog.shared.record("account.signout")
+    }
+
+    private func clearLocalSession() async {
         try? await store.delete(Self.tokenKey)
-        for key in [Self.urlKey, Self.emailKey, Self.cursorKey] { UserDefaults.standard.removeObject(forKey: key) }
+        try? await store.delete(Self.refreshKey)
+        for key in [Self.urlKey, Self.emailKey, Self.cursorKey, Self.profileKey, "smartcode.avatar.version"] { UserDefaults.standard.removeObject(forKey: key) }
         email = nil
         serverURL = nil
         lastSync = nil
-        // Forget sync state so a later sign-in uploads everything again.
+        stats = nil
+        setProfile(nil)
+        setAvatar(nil, version: nil)
+        // Forget sync state so a later sign-in uploads everything again. Local chats stay.
         if let context = container?.mainContext {
             (try? context.fetch(FetchDescriptor<ChatThread>()))?.forEach { $0.syncHash = nil }
             (try? context.fetch(FetchDescriptor<StoredMessage>()))?.forEach { $0.syncHash = nil }
             try? context.delete(model: DeletedRecord.self)
             try? context.save()
         }
-        await AuditLog.shared.record("sync.signout")
     }
 
-    /// Deletes the account and all synced chats on the server (App Store requirement).
-    func deleteAccount() async -> Bool {
-        guard let url = serverURL, let token = try? await store.readString(Self.tokenKey) else { return false }
-        do {
-            struct OK: Decodable { var ok: Bool }
-            let _: OK = try await request(url, "/v1/me", method: "DELETE", data: nil, token: token)
-            await AuditLog.shared.record("sync.account.deleted")
-            await signOut()
-            return true
-        } catch {
-            lastError = error.localizedDescription
-            return false
-        }
+    /// Deletes the account and all synced chats on the server. Needs the password.
+    func deleteAccount(password: String) async throws {
+        let _: OK = try await authed("/v1/me", method: "DELETE", body: ["password": password])
+        await AuditLog.shared.record("account.deleted")
+        await clearLocalSession()
     }
+
+    // MARK: Tokens
+
+    /// Renews the access token with the refresh token (one refresh at a time).
+    /// Returns false only when the server rejected the session – not on network errors.
+    private func renewSession() async throws -> Bool {
+        if let running = refreshTask { return await running.value }
+        guard let url = serverURL, let refresh = try? await store.readString(Self.refreshKey) else { return false }
+        let task = Task<Bool, Never> { @MainActor in
+            do {
+                let r: AuthResponse = try await self.request(url, "/v1/auth/refresh", method: "POST", body: ["refreshToken": refresh], token: nil)
+                try await self.store.writeString(r.token, for: Self.tokenKey)
+                if let next = r.refreshToken { try await self.store.writeString(next, for: Self.refreshKey) }
+                self.setProfile(r.user)
+                return true
+            } catch let e as ServerError where e.status == 409 {
+                return true   // a parallel refresh won; the newest token is already stored
+            } catch let e as ServerError where e.status == 401 {
+                return false
+            } catch {
+                self.refreshFailure = error
+                return true   // network problem: keep the session, try again later
+            }
+        }
+        refreshTask = task
+        let ok = await task.value
+        refreshTask = nil
+        if let failure = refreshFailure { refreshFailure = nil; throw failure }
+        return ok
+    }
+    private var refreshFailure: Error?
+
+    /// Authenticated request: renews an expired access token once; signs out only if the server says
+    /// the session is gone (never because of a network problem).
+    private func authedData(_ path: String, method: String = "GET", data: Data? = nil, contentType: String = "application/json") async throws -> Data {
+        guard let url = serverURL else { throw ServerError(status: 401, message: String(localized: "Please sign in."), canReset: false) }
+        for attempt in 0..<2 {
+            let token = try? await store.readString(Self.tokenKey)
+            do {
+                return try await raw(url, path, method: method, data: data, token: token, contentType: contentType)
+            } catch let e as ServerError where e.status == 401 && attempt == 0 {
+                if try await renewSession() { continue }
+                await clearLocalSession()
+                lastError = String(localized: "Your SmartCode session has ended. Please sign in again.")
+                throw e
+            }
+        }
+        throw ServerError(status: 401, message: String(localized: "Please sign in."), canReset: false)
+    }
+
+    private func authed<T: Decodable>(_ path: String, method: String = "GET", body: [String: String]? = nil) async throws -> T {
+        let data = try authedBody(body)
+        return try JSONDecoder().decode(T.self, from: try await authedData(path, method: method, data: data))
+    }
+
+    private func authed<T: Decodable>(_ path: String, method: String, data: Data, contentType: String) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await authedData(path, method: method, data: data, contentType: contentType))
+    }
+
+    private func authedBody(_ body: [String: String]?) throws -> Data? { try body.map { try JSONEncoder().encode($0) } }
 
     // MARK: Sync
 
@@ -158,21 +426,24 @@ final class SyncService {
     }
 
     func syncNow() async {
-        guard isSignedIn, !isSyncing, let url = serverURL, let context = container?.mainContext else { return }
-        guard let token = try? await store.readString(Self.tokenKey) else { return }
+        guard isSignedIn, !isSyncing, let context = container?.mainContext else { return }
+        if profile?.emailVerified == false {
+            await refreshProfile()                       // picks up a confirmation made via the e-mail link
+            guard profile?.emailVerified == true else { return }
+        }
         isSyncing = true
         defer { isSyncing = false }
         do {
-            try await push(url: url, token: token, context: context)
-            try await pull(url: url, token: token, context: context)
+            try await push(context: context)
+            try await pull(context: context)
             try? context.save()
             lastSync = Date()
             lastError = nil
-        } catch AIProviderError.http(let status, _) where status == 401 {
-            lastError = String(localized: "Your SmartCode session has expired. Please sign in again.")
-            await signOut()
+        } catch let e as ServerError where e.reason == "unverified" {
+            await refreshProfile()
         } catch {
-            lastError = error.localizedDescription
+            // Offline or server briefly unreachable: keep everything, try again on the next round.
+            if isSignedIn { lastError = error.localizedDescription }
         }
     }
 
@@ -194,7 +465,7 @@ final class SyncService {
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
     }()
-    private static func date(_ s: String) -> Date? {
+    static func date(_ s: String) -> Date? {
         iso.date(from: s) ?? ISO8601DateFormatter().date(from: s)
     }
 
@@ -211,7 +482,7 @@ final class SyncService {
         hash([m.roleRaw, m.text, m.modelName ?? "", m.providerRaw ?? ""])
     }
 
-    private func push(url: URL, token: String, context: ModelContext) async throws {
+    private func push(context: ModelContext) async throws {
         let now = Self.iso.string(from: Date())
         let threads = (try? context.fetch(FetchDescriptor<ChatThread>())) ?? []
         var wireThreads: [WireThread] = []
@@ -264,8 +535,8 @@ final class SyncService {
             let mBatch = tIndex + 500 >= wireThreads.count ? Array(wireMessages[mIndex..<min(mIndex + 1_000, wireMessages.count)]) : []
             struct PushBody: Encodable { var threads: [WireThread]; var messages: [WireMessage] }
             struct PushResult: Decodable { var ok: Bool }
-            let _: PushResult = try await request(url, "/v1/sync/push", method: "POST",
-                                                  encodable: PushBody(threads: tBatch, messages: mBatch), token: token)
+            let body = try JSONEncoder().encode(PushBody(threads: tBatch, messages: mBatch))
+            let _ = try JSONDecoder().decode(PushResult.self, from: try await authedData("/v1/sync/push", method: "POST", data: body))
             tIndex += tBatch.count
             mIndex += mBatch.count
         }
@@ -274,11 +545,11 @@ final class SyncService {
         tombstones.forEach { context.delete($0) }
     }
 
-    private func pull(url: URL, token: String, context: ModelContext) async throws {
+    private func pull(context: ModelContext) async throws {
         var cursor = UserDefaults.standard.integer(forKey: Self.cursorKey)
         var more = true
         while more {
-            let changes: Changes = try await request(url, "/v1/sync/changes?since=\(cursor)", token: token)
+            let changes = try JSONDecoder().decode(Changes.self, from: try await authedData("/v1/sync/changes?since=\(cursor)"))
             apply(changes, context: context)
             cursor = changes.cursor
             more = changes.hasMore
@@ -358,11 +629,15 @@ final class SyncService {
     }
 
     private func request<T: Decodable>(_ base: URL, _ path: String, method: String, data: Data?, token: String?) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await raw(base, path, method: method, data: data, token: token))
+    }
+
+    private func raw(_ base: URL, _ path: String, method: String, data: Data?, token: String?, contentType: String = "application/json") async throws -> Data {
         guard let url = URL(string: base.absoluteString + path) else { throw AIProviderError.invalidResponse("url") }
         var r = URLRequest(url: url)
         r.httpMethod = method
         r.timeoutInterval = 30
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if data != nil { r.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         r.httpBody = data
         let (responseData, response): (Data, URLResponse)
@@ -373,9 +648,21 @@ final class SyncService {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let message = (try? JSONSerialization.jsonObject(with: responseData) as? [String: Any])?["error"] as? String
-            throw AIProviderError.http(status: status, message: message ?? HTTPURLResponse.localizedString(forStatusCode: status))
+            let json = (try? JSONSerialization.jsonObject(with: responseData)) as? [String: Any]
+            throw ServerError(status: status,
+                              message: json?["error"] as? String ?? HTTPURLResponse.localizedString(forStatusCode: status),
+                              field: json?["field"] as? String, reason: json?["reason"] as? String,
+                              retryAfter: json?["retryAfter"] as? Int, canReset: json?["canReset"] as? Bool ?? false)
         }
-        return try JSONDecoder().decode(T.self, from: responseData)
+        return responseData
+    }
+}
+
+/// ISO-8601 parsing for server timestamps (usable outside the main actor).
+enum AccountDates {
+    static func parse(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
     }
 }

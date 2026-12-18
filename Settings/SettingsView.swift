@@ -14,19 +14,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 SCSection {
-                    NavigationLink { SmartCodeAccountView() } label: {
-                        HStack(spacing: DS.Spacing.m) {
-                            let name = app.settings.data.profileName
-                            Circle().fill(Color.primary).frame(width: 44, height: 44)
-                                .overlay(Text(String((app.sync.email ?? name).prefix(1)).uppercased().ifEmpty("S"))
-                                    .font(.headline).foregroundStyle(Color(uiColor: .systemBackground)))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(name.isEmpty ? (app.sync.email ?? String(localized: "SmartCode Account")) : name).font(.headline)
-                                Text(app.sync.isSignedIn ? String(localized: "Synced") : String(localized: "Not signed in"))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                    NavigationLink { SmartCodeAccountView() } label: { AccountHeaderRow() }
                 }
                 SCSection {
                     row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }
