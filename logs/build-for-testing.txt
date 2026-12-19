@@ -1,0 +1,2 @@
+                        await self.markFailed(id, error: error)
+** TEST BUILD SUCCEEDED **

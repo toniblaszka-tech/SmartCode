@@ -1,0 +1,75 @@
+Test Case '-[SmartCodeUITests.KeyboardChatTests testDismissInAChatWithMessages]' started.
+2026-12-18 23:57:52.532 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+Test Case '-[SmartCodeUITests.KeyboardChatTests testDismissInAChatWithMessages]' passed (151.198 seconds).
+Test Case '-[SmartCodeUITests.KeyboardChatTests testTextSelectionStillWorksWithTheDismissGesture]' started.
+2026-12-19 00:00:20.701 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+UITests/KeyboardChatTests.swift:82: -[SmartCodeUITests.KeyboardChatTests testTextSelectionStillWorksWithTheDismissGesture] : Test skipped - answer text view not found
+Test Case '-[SmartCodeUITests.KeyboardChatTests testTextSelectionStillWorksWithTheDismissGesture]' skipped (29.284 seconds).
+Test Suite 'KeyboardChatTests' passed at 2026-12-19 00:00:41.601.
+	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 180.482 (180.489) seconds
+Test Case '-[SmartCodeUITests.KeyboardNavigationTests testTapOnComposerAreaKeepsKeyboardOpen]' started.
+2026-12-19 00:00:42.736 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+Test Case '-[SmartCodeUITests.KeyboardNavigationTests testTapOnComposerAreaKeepsKeyboardOpen]' passed (24.102 seconds).
+Test Case '-[SmartCodeUITests.KeyboardNavigationTests testTapOutsideClosesKeyboardAndRestoresTabBar]' started.
+2026-12-19 00:01:07.837 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+Test Case '-[SmartCodeUITests.KeyboardNavigationTests testTapOutsideClosesKeyboardAndRestoresTabBar]' passed (96.789 seconds).
+Test Suite 'KeyboardNavigationTests' passed at 2026-12-19 00:02:42.496.
+Test Case '-[SmartCodeUITests.LoginTests testLoginScreenAtStartAndRealServerAnswer]' started.
+2026-12-19 00:02:44.173 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+Test Case '-[SmartCodeUITests.LoginTests testLoginScreenAtStartAndRealServerAnswer]' passed (48.913 seconds).
+Test Suite 'LoginTests' passed at 2026-12-19 00:03:31.413.
+Test Case '-[SmartCodeUITests.ScreenshotTests testCaptureAllScreens]' started.
+2026-12-19 00:03:32.909 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-19 00:04:59.768 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-19 00:06:42.114 xcodebuild[47808:127969] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+Test Case '-[SmartCodeUITests.ScreenshotTests testCaptureAllScreens]' passed (232.929 seconds).
+Test Suite 'ScreenshotTests' passed at 2026-12-19 00:07:24.346.
+Test Suite 'SmartCodeUITests.xctest' passed at 2026-12-19 00:07:24.347.
+	 Executed 6 tests, with 1 test skipped and 0 failures (0 unexpected) in 583.215 (583.236) seconds
+Test Suite 'Selected tests' passed at 2026-12-19 00:07:24.349.
+	 Executed 6 tests, with 1 test skipped and 0 failures (0 unexpected) in 583.215 (583.254) seconds
+2026-12-19 00:07:26.979 xcodebuild[47808:127969] [MT] IDETestOperationsObserverDebug: 770.826 elapsed -- Testing started completed.
+Testing started
+Exported 3 attachments for: KeyboardChatTests/testDismissInAChatWithMessages():
+File: A450F4D7-90D1-446F-8073-2265F474A1AD.png, suggested name: "keyboard-chat-4-after-tabs_0_0C9C03C3-6853-4D07-8E59-CA3C40C9B8E9.png"
+File: 949A69BF-088D-4C9C-852A-3755151E2B9E.png, suggested name: "keyboard-chat-1-closed_0_CBDB5D01-5603-4793-8688-A74F67F0BDB1.png"
+File: F56ACBEF-F5E4-4EF6-A2BC-513209761621.png, suggested name: "keyboard-chat-1-open_0_26EB86C8-962F-45D2-BDDF-27F51C7F1CD8.png"
+
+Skipped export for KeyboardChatTests/testTextSelectionStillWorksWithTheDismissGesture(): no matching attachments
+
+Skipped export for KeyboardNavigationTests/testTapOnComposerAreaKeepsKeyboardOpen(): no matching attachments
+
+Skipped export for KeyboardNavigationTests/testTapOutsideClosesKeyboardAndRestoresTabBar(): no matching attachments
+
+Exported 3 attachments for: LoginTests/testLoginScreenAtStartAndRealServerAnswer():
+File: BBCE1EFD-D5C6-4EF6-A3F5-990B20020E10.png, suggested name: "wrong-password_0_E01BA571-4569-4569-9133-25CF5B82CB14.png"
+File: B5241CFE-5C21-4362-AB1B-E9C3245BF3B5.png, suggested name: "register_0_CB8719AA-21BC-43AD-888F-7CE8BC221BA5.png"
+File: C64B9A43-90C7-40C8-8611-E4167C437807.png, suggested name: "login_0_7F39A182-E3D5-4939-9548-33A87B0B84AB.png"
+
+Exported 23 attachments for: ScreenshotTests/testCaptureAllScreens():
+File: C9301637-F3FD-44F6-96CA-4527A1CC3B01.png, suggested name: "iPhone17e-midnight-09-settings_0_CE7BDF7E-D617-499A-9003-9A54A7F1866A.png"
+File: B4FB91E5-AE32-4555-ACDE-5298AB87F655.png, suggested name: "iPhone17e-midnight-08-tools_0_2C651CE4-704B-4E46-A148-92B75F409B98.png"
+File: DB585C91-E410-454B-801B-643C7892BD56.png, suggested name: "iPhone17e-midnight-07-agents_0_2AE38B32-172B-4D90-A291-5457D0DD1936.png"
+File: 39E86DFE-2F53-487F-A44C-FF362920E341.png, suggested name: "iPhone17e-midnight-06-projects_0_0D5B600A-7F71-4312-AFD7-2F03B6B71AA2.png"
+File: D7E73C12-8128-4338-9471-7FED0E495E29.png, suggested name: "iPhone17e-midnight-03-chat_0_FBF7A136-EAA8-4135-9DFE-A1CF31EE635C.png"
+File: 139C3C6B-7C61-45AB-A5AB-49AC6E99F288.png, suggested name: "iPhone17e-midnight-02-sidebar_0_E225FCA6-9D97-4954-9FCE-1A909FC52287.png"
+File: AE5B510F-F017-4B88-87C9-0CCEE7602846.png, suggested name: "iPhone17e-midnight-01-chat-new_0_133ABD48-7EE5-4A68-B335-84A34047A8F7.png"
+File: CB4296B8-BFD7-4DE2-9DCF-2136EB038853.png, suggested name: "iPhone17e-light-09-settings_0_94ABE5B1-D6BB-423B-89C9-E3A27CEF2064.png"
+File: 61CFBE87-200E-4CC0-8241-86F627839BEE.png, suggested name: "iPhone17e-light-08-tools_0_FF8FA7FE-7801-4D28-9A78-E59AA428327A.png"
+File: BA1BA862-FBCF-4D8A-A29E-EC5177D0002E.png, suggested name: "iPhone17e-light-07-agents_0_010277FF-4695-421F-BF80-F21E664A769E.png"
+File: 10D03EB0-2B7D-488D-AC1A-493A0FB063A3.png, suggested name: "iPhone17e-light-06-projects_0_C2575CBB-4890-48B5-AC5F-24338EAD5EB6.png"
+File: 6C516118-AE62-4F7E-BDDB-B656383F4C4F.png, suggested name: "iPhone17e-light-03-chat_0_4A3D4ADD-9ABA-4122-9B7B-DEE6487A976F.png"
+File: 3C5C8590-3CC7-4617-A78F-B024574239D5.png, suggested name: "iPhone17e-light-02-sidebar_0_C506C686-CE07-4C57-9F0A-0F2A04DF6CCD.png"
+File: 1D195F63-79FB-4114-93C6-8A0BEB591BB3.png, suggested name: "iPhone17e-light-01-chat-new_0_A8EABE25-B4B6-4426-85C4-68BE501D8854.png"
+File: B2F20CB6-9033-4963-BABC-2BB449A27341.png, suggested name: "iPhone17e-dark-09-settings_0_6D83F261-2E18-45FA-B423-AD9D04937816.png"
+File: A912C256-9E4E-4CFE-BF9E-B74E64B4E699.png, suggested name: "iPhone17e-dark-08-tools_0_20F1B41D-3495-4E73-BE50-1011C541D469.png"
+File: 3EFE1D87-30EA-47D5-AB01-37D1038DED25.png, suggested name: "iPhone17e-dark-07-agents_0_A087691D-9B90-442A-8975-61F1309EB89F.png"
+File: 38B3DCFF-A356-4BC7-8A7F-5614FF07F58C.png, suggested name: "iPhone17e-dark-06-projects_0_61C4679F-4265-4F0C-9A3C-6790DC0C160C.png"
+File: 19CDAEFD-AA2D-4078-A721-B3289B731C06.png, suggested name: "iPhone17e-dark-05-model-picker_0_94AF7F77-87D1-4CC8-BD08-01D7F4ADC52A.png"
+File: 6312493C-51CD-4778-8D07-AEFDC725405D.png, suggested name: "iPhone17e-dark-04-keyboard_0_E5FCC85B-D1E5-4550-AA5E-8BA09DABCD7C.png"
+File: 1BC81B59-C519-48AD-83B0-911367DAC527.png, suggested name: "iPhone17e-dark-03-chat_0_D43D67BE-E08B-44F8-805A-A3F277356779.png"
+File: A3004E57-C35D-40E2-A188-3614D4158E2F.png, suggested name: "iPhone17e-dark-02-sidebar_0_D19FA06C-7F43-443E-827D-5CF246A07AE6.png"
+File: 3E4138CA-4E8E-4C08-AD74-0FF1E5156B5C.png, suggested name: "iPhone17e-dark-01-chat-new_0_249D3E7A-4957-4A9E-B77C-04358A4AB514.png"
+
+Generated manifest file with attachment details: /Users/runner/work/SmartCode/SmartCode/att-iPhone-17e/manifest.json
+exported 29 attachments

@@ -1,0 +1,12 @@
+com.apple.CoreSimulator.SimRuntime.iOS-26-4: iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone 17, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad Air 13-inch (M4), iPad Air 11-inch (M4), iPad (A16)
+com.apple.CoreSimulator.SimRuntime.tvOS-26-5: Apple TV 4K (3rd generation), Apple TV 4K (3rd generation) (at 1080p), Apple TV
+com.apple.CoreSimulator.SimRuntime.xrOS-26-5: Apple Vision Pro
+com.apple.CoreSimulator.SimRuntime.watchOS-26-4: Apple Watch Series 11 (46mm), Apple Watch Series 11 (42mm), Apple Watch Ultra 3 (49mm), Apple Watch SE 3 (44mm), Apple Watch SE 3 (40mm)
+com.apple.CoreSimulator.SimRuntime.iOS-26-5: iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone 17, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad Air 13-inch (M4), iPad Air 11-inch (M4), iPad (A16)
+com.apple.CoreSimulator.SimRuntime.watchOS-26-2: Apple Watch Series 11 (46mm), Apple Watch Series 11 (42mm), Apple Watch Ultra 3 (49mm), Apple Watch SE 3 (44mm), Apple Watch SE 3 (40mm)
+com.apple.CoreSimulator.SimRuntime.xrOS-26-2: Apple Vision Pro
+com.apple.CoreSimulator.SimRuntime.tvOS-26-2: Apple TV 4K (3rd generation), Apple TV 4K (3rd generation) (at 1080p), Apple TV
+com.apple.CoreSimulator.SimRuntime.watchOS-26-5: Apple Watch Series 11 (46mm), Apple Watch Series 11 (42mm), Apple Watch Ultra 3 (49mm), Apple Watch SE 3 (44mm), Apple Watch SE 3 (40mm)
+com.apple.CoreSimulator.SimRuntime.iOS-26-2: iPhone 17 Pro, iPhone 17 Pro Max, iPhone Air, iPhone 17, iPhone 16e, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3)
+com.apple.CoreSimulator.SimRuntime.tvOS-26-4: Apple TV 4K (3rd generation), Apple TV 4K (3rd generation) (at 1080p), Apple TV
+com.apple.CoreSimulator.SimRuntime.xrOS-26-4: Apple Vision Pro
