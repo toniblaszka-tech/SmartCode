@@ -168,52 +168,20 @@ All-in-One-Assistent. Weitere Anforderungen:
 - Tests: `testContextFitKeepsEarlierUserRequests`, `testEarlierRequestsNoteRespectsLimit`,
   `testRecognisesQuestionsNeedingCurrentInformation`, `MemorySelectorTests`.
 
-### Aktueller Fehler (gefunden am 2026-12-20)
-- **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages` schlägt seit `4d44563` fehl** (Konto-Datenräume).
-  Vorher, bei `dbd8fa2`, lief er durch. In den Screenshots öffnen sich weder die Seitenleiste noch der Beispielchat,
-  obwohl die Testdaten vorhanden sind (Projekt „Shop“ sichtbar). Der Workflow wertet UI-Tests nicht als Fehler,
-  deshalb blieb die CI grün.
-  Erste Maßnahmen (Commit nach 7425ddb):
-  - Der Beispielchat öffnet vor dem Laden der Modelle.
-  - Jeder UI-Test-Start löscht den Test-Datenraum (Einstellungen, Entwürfe, Keychain), wie früher der
-    In-Memory-Zustand.
-  - Diagnose-Ausgaben (`SCREENSHOT-DEBUG`) in ScreenshotTests und KeyboardChatTests.
-  Nächster Schritt: Log `logs/test-*.txt` im Branch `ci-screens` auswerten.
-  Danach prüfen, ob die Seitenleiste auch in der echten App betroffen ist (bisher keine Meldung vom Nutzer).
-
-## 4b. Phase 6a – Universeller Datei-Upload, Teil 1: Gerät (in Arbeit)
-- **Picker:** Jede Datei und jeder Ordner ist auswählbar (`[.item, .folder]`, vorher nur PDF/Text).
-  Mehrfachauswahl wie bisher. Drag & Drop von Dateien auf das Eingabefeld.
-- **Bis 200 MB pro Datei** (vorher 25 MB).
-  - PDFs gehen unverändert mit, Bilder als JPEG.
-  - Text jeder Endung bis 400 KB geht inline (`.cs`, `.tsx`, `.toml`, `.gradle` …).
-  - Alles andere wird statisch analysiert (`FileInspector`), ohne Ausführung.
-- **`FileInspector` (SmartCodeKit, Core/FileInspector.swift):**
-  - ZIP-Familie: Struktur, Projekttyp, Textinhalte mit Manifesten zuerst. Warnung bei Path Traversal und
-    ZIP-Bomb-Verdacht.
-  - IPA: Info.plist, Rechte, Frameworks, Extensions, Profil, Entitlements.
-  - APK/AAB: DEX, ABIs, Flutter/React Native/Unity, Signatur.
-  - JAR: Manifest, plugin.yml, Mods.
-  - DOCX/XLSX/PPTX: Text, Tabellen, Folien.
-  - PE (EXE/DLL/MSI): Architektur, GUI/Konsole, .NET, importierte DLLs, Versionsinfo, Installer- und
-    Toolchain-Erkennung (NSIS, Inno, PyInstaller, Go, Rust, Electron, UPX, Qt, Tauri), Overlay, Signatur.
-  - ELF, Mach-O, gzip/tar.gz, tar, ar/DEB, RAR/7z/DMG/OLE (Typ).
-  - 3D: GLB, FBX, BLEND, STL. Medien: Typ.
-  - Unbekannte Formate: Magic Bytes und lesbare Strings. Bei allem: SHA-256.
-- `ZipReader.list` liest nur das Inhaltsverzeichnis. `ZipReader.extract` packt einzelne Einträge aus, mit Größen-
-  und Verhältnisgrenze.
-- Die Analyse läuft im Hintergrund-Thread. Der Anhang zeigt „Wird analysiert …“, danach Größe und erkannten Typ.
-  Senden wartet, bis alles analysiert ist.
-- **OpenAI:** Textanhänge gehen jetzt als `input_text` statt `input_file`, wie bei Claude und kompatiblen
-  Anbietern. `input_file` akzeptiert nur bestimmte Typen.
-- Tests: `FileInspectorTests` mit 15 Tests (ZIP, Traversal, Listing ohne Entpacken, IPA, APK, DOCX, XLSX, PE, ELF,
-  gzip, GLB, Unbekannt, Budget, Baum, Ordner) und `AppLogicTests.testAttachmentValidation`.
-- **Noch offen in Phase 6:**
-  - Teil 2 Server: Originaldateien in Teilen hochladen (fortsetzbar, Quote pro Nutzer) und dort mit
-    Werkzeugen analysieren (RAR/7z/DMG entpacken, APK-Manifest dekodieren).
-  - Datei-Explorer für hochgeladene Projekte (Bearbeiten, Archive erstellen, Versionen).
-  - Teilen aus anderen Apps (Share Extension, neues Target).
-  - Speicherverwaltung.
+### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
+- **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
+  Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste
+  aus früheren Testläufen (Entwürfe) blieben erhalten.
+  Behoben in `ee9ee72`: Der Chat öffnet sofort, und jeder Start nutzt einen sauberen Test-Datenraum.
+  **Ergebnis `887189a`:** grün auf dem iPhone 17 Pro Max.
+  Auf dem iPhone 17e scheitern Fokus-Tipps („Neither element nor any descendant has keyboard focus“) auch im
+  Login-Test, der zuvor lief. Das spricht für eine Simulator-Störung.
+- **Seitenleiste in den Screenshot-Tests:** Der Knopf ist antippbar (Diagnose: exists/hittable = true), aber der
+  erste Tipp öffnet die Leiste manchmal nicht. Ein zweiter Tipp öffnet sie verzögert.
+  Ob die echte App betroffen ist, ist offen. Der Nutzer wurde gebeten, es auf dem iPhone zu prüfen.
+  Der Test wartet jetzt auf die offene Leiste und versucht es einmal erneut (Log-Zeile `SCREENSHOT-DEBUG sidebar …`).
+- Hinweis zur CI: Der Schritt „Build for testing“ meldet auch bei Kompilierfehlern Erfolg.
+  Immer `logs/build-for-testing.txt` im Branch `ci-screens` prüfen.
 
 ### Sicherheitsbefund (2026-12-20) – Blender-Worker auf dem VPS
 Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
@@ -256,5 +224,6 @@ Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
 - Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
-CI für Phase 2b prüfen und die UI-Test-Diagnose auswerten (Abschnitt „Aktueller Fehler“). Danach Phase 6: universeller Datei-Upload, beginnend mit dem Entfernen der Typbeschränkung
+Antwort des Nutzers abwarten: (a) Seitenleiste auf dem Gerät ok? (b) Blender auf dem VPS aktiv?
+(c) Freigabe für den Sandbox-Runner (Code Interpreter). Ohne Freigabe weiter mit Phase 6: universeller Datei-Upload, beginnend mit dem Entfernen der Typbeschränkung
 im Document Picker und dem Upload beliebiger Dateien in den Chat.
