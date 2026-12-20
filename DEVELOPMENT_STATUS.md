@@ -77,6 +77,69 @@ All-in-One-Assistent. Weitere Anforderungen:
 12. Automatisierungen/Konnektoren
 13. Performance und abschließende Tests
 
+### Auftrag E – „Unified Intelligence Engine & Persistent Server Execution“ (20.12., 23:30)
+- Modelloption **„SmartCode“** als Standard. Sie orchestriert alle verbundenen Modelle, Agenten und Werkzeuge;
+  einzelne Modelle bleiben wählbar.
+- Modi Instant, Auto, Thinking, Pro, Max (Orchestrierungsprofile, keine erfundenen Modelle).
+- Multi-Model-Zusammenarbeit über einen gemeinsamen strukturierten Aufgabenkontext. Rollen nach Fähigkeiten,
+  Kosten und Verfügbarkeit, nicht fest an Anbieter gebunden.
+- Agenten: Orchestrator, Research, Coding, Reasoning, Math, Vision, Document, Data, Creative, Blender, Security,
+  Verification, Build, UI. Nur bei Bedarf, nie für einfache Fragen.
+- Echte Werkzeugaufrufe, nie behauptete Ergebnisse. Quality Engine (Prüfung nur bei komplexen Aufgaben).
+- Kostenlimits pro Anfrage und Monat, maximale Agentenzahl, Tokens und Wiederholungen. Nur die Vault-Schlüssel
+  des eigenen Kontos.
+- **Alle KI-Anfragen serverseitig** als persistente Jobs:
+  - Job-ID, Checkpoints, Heartbeats, Zeitlimits.
+  - Schutz vor doppelter Ausführung und doppelten Kosten, Abbrechen, Wiederaufnahme nach Neustart.
+  - Läuft weiter bei geschlossener App, gesperrtem oder ausgeschaltetem iPhone und Netzabbruch.
+  - Wiederverbindung beim Öffnen. Wird eine Anfrage nicht angenommen, zeigt die App das klar an.
+- Live Activity und Dynamic Island mit echten Phasen und APNs-Updates; das orange Fehlersymbol beim Verlassen
+  der App beheben.
+- Push bei Fertigstellung (abschaltbar), öffnet den Chat.
+- Activity Center (aktiv, wartend, fertig, fehlgeschlagen; Modelle, Agenten, Zeit, Kosten, Dateien, Quellen;
+  öffnen, abbrechen, neu starten).
+- Aufklappbare Fortschrittsansicht nur aus echten Serverereignissen.
+- Tests mit echten Serverprotokollen (App geschlossen, Neustart, mehrere Chats, Push, Kostenlimits, Kontotrennung).
+
+### Auftrag F – „Server Connect“: KI-Systemadministrator (20.12., 23:30)
+- Eigene Server verbinden (SSH-Key bevorzugt, eingeschränkte Benutzer), Zugangsdaten im Secure Vault.
+- Automatische Erkennung (OS, CPU, RAM, Platten, Dienste, Docker, Datenbanken, Webserver, Firewall, SSL, Updates).
+- Infrastructure Agent mit Chat-Steuerung. Bei mehreren passenden Servern fragt er nach.
+- Freigabestufen lesen, ändern, kritisch. Für kritische Aktionen zusätzlich Face ID.
+- Bestätigungskarten (Generative UI) mit Befehlen, Risiken und Rückgängig. Die Prüfung der Freigabe passiert
+  serverseitig; die KI kann sich nie selbst freigeben.
+- SSH-Terminal, Dashboard mit Live-Daten, SFTP-Dateimanager, Deployment generierter Webseiten.
+- Persistente Serverjobs mit Pause bei nötiger Zusatzfreigabe (Push). Begrenzte automatische Fehlerbehebung.
+- Sicherheit:
+  - Host-Key-Prüfung, Protokolle, zeitlich begrenzte Freigaben.
+  - Schutz vor Prompt-Injection aus Logs und Dateien.
+  - Worker-Netzisolation, Backups vor kritischen Änderungen, Schutz vor Aussperrung.
+  - Keine Zugangsdaten an KI-Modelle; die Modelle erzeugen nur strukturierte Tool-Aufrufe.
+  - Der SmartCode-Produktionsserver bekommt besonders eingeschränkte Rechte.
+
+### Punkt 37 – Live-Aktivität in der Chat-Seitenleiste (20.12., 23:30)
+- Pro Chat eine kleine Statusanimation aus echten Job-Ereignissen: verarbeitet, Recherche, mehrere Modelle,
+  Datei, Server, Freigabe nötig (orange), ungelesen (Punkt), Fehler (rot, mit Details).
+- Mehrere Chats parallel. Der Status bleibt nach einem App-Neustart erhalten.
+- Antippen zeigt Details (Schritt, Zeit, Modelle, Agenten, Freigaben, Abbrechen).
+- Filter aktiv, fertig, ungelesen. Reduce Motion beachten, nichts animiert endlos bei Fehlern.
+
+**Umsetzungsplan (Reihenfolge laut Auftrag E):**
+1. Persistente Ausführung: Job-Typ `chat.run` im Worker.
+   - Anbieter: OpenAI, Anthropic und OpenAI-kompatible (Gemini, Groq, DeepSeek, OpenRouter, Mistral, xAI) mit den
+     Vault-Schlüsseln des Kontos.
+   - Text-Checkpoints in `job_events`, Endergebnis am Job.
+   - Pro Konto und serverweit begrenzte Parallelität; SSRF-Prüfung eigener Base-URLs; Kosten pro Job.
+   - Kein automatischer Neustart nach einem Absturz mitten in der Generierung (keine doppelten Kosten); die App
+     bietet „Fortsetzen“ an.
+   - App: Senden über den Server, SSE-Stream, Wiederverbindung beim Öffnen, Status in der Seitenleiste (Punkt 37).
+   - Grenze: ChatGPT-Abo-Anmeldungen (OAuth auf dem Gerät) können nicht auf dem Server laufen. Diese Chats bleiben
+     auf dem Gerät, mit dem vorhandenen OpenAI-Hintergrundmodus.
+2. Danach SmartCode-Engine (Modi, Multi-Model, Agenten, Prüfung) auf derselben Job-Basis.
+3. Danach Server Connect (eigener, netzgetrennter SSH-Worker; Freigaben serverseitig).
+4. APNs-Push und Live-Activity-Updates brauchen einen Apple-Push-Schlüssel, also einen kostenpflichtigen
+   Apple-Developer-Account. Mit SideStore/AltStore gibt es keine Push-Berechtigung. Ehrlich mitteilen.
+
 ### Dauerhafte Regeln (Auszug)
 - Keine simulierten Funktionen, Fortschritte, Platzhalter oder vorgetäuschten Erfolge. Nichts als fertig melden,
   was nicht implementiert **und** getestet ist.
