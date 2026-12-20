@@ -180,6 +180,7 @@ final class AppState {
             chatSessionID = UUID()
             sidebarDestination = .chats
         }
+        BackgroundTaskManager.shared.markRead(id)
     }
     var sidebarDestination: SidebarDestination = .chats
 
@@ -214,6 +215,12 @@ final class AppState {
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
         accounts.onChange = { [weak self] in await self?.refreshModels() }
+        // An answer that finishes in the chat on screen is already read (no "unread" dot).
+        BackgroundTaskManager.shared.isVisible = { [weak self] id in
+            guard let self else { return false }
+            return self.selectedThreadID == id && self.sidebarDestination == .chats
+                && UIApplication.shared.applicationState == .active
+        }
     }
 
     /// Stops everything of this state before another account's state takes over.

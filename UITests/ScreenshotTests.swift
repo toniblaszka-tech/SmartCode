@@ -170,6 +170,42 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Sidebar: live status next to chats (working, research, unread, failed) and the swipe actions of a row,
+    /// in every theme – the actions were white on white in neutral themes.
+    func testCaptureSidebarActivityAndSwipeActions() {
+        for (variant, args) in [("dark", ["-force-dark"]), ("light", ["-force-light"]), ("midnight", ["-force-dark", "-theme", "midnight"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-seed-demo", "-seed-activity", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            sleep(2)
+            tapIfExists(app.buttons["sidebarButton"])
+            sleep(1)
+            if !waitForOpenSidebar(app) {
+                tapIfExists(app.buttons["sidebarButton"])
+                _ = waitForOpenSidebar(app, timeout: 6)
+            }
+            snap(app, variant, "14-sidebar-activity")
+            // The status is the row's accessibility value (German UI).
+            for (chat, expected) in [("API-Fehler 401 beheben", "Wird bearbeitet"), ("Python-Skript für CSV", "Recherchiert"),
+                                     ("Website für Bäckerei", "Neue Antwort"), ("Regex für E-Mail", "Fehlgeschlagen"),
+                                     ("Datenbank-Schema planen", "")] {
+                let row = app.buttons[chat]
+                let value = row.waitForExistence(timeout: 3) ? (row.value as? String ?? "") : "<missing>"
+                print("SCREENSHOT-DEBUG \(variant) status \(chat)=\(value)")
+                XCTAssertEqual(value, expected, "\(variant): \(chat)")
+            }
+            let row = app.buttons["Regex für E-Mail"]
+            if row.waitForExistence(timeout: 3) {
+                row.swipeLeft()
+                sleep(1)
+                snap(app, variant, "15-sidebar-swipe")
+                let delete = app.buttons["Löschen"]
+                print("SCREENSHOT-DEBUG \(variant) swipe delete exists=\(delete.exists)")
+            }
+            app.terminate()
+        }
+    }
+
     /// The drawer is open when a chat row is on screen and tappable.
     private func waitForOpenSidebar(_ app: XCUIApplication, timeout: TimeInterval = 4) -> Bool {
         let cell = app.buttons["Login-Screen in SwiftUI"]

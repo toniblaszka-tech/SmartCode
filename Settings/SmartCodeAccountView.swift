@@ -362,6 +362,7 @@ struct DevicesView: View {
                     .swipeActions {
                         if !s.current {
                             Button(String(localized: "Sign out"), role: .destructive) { Task { await revoke(s) } }
+                                .tint(.red)
                         }
                     }
                 }

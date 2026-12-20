@@ -448,6 +448,7 @@ final class ChatViewModel {
     func resolvePromptReview(_ decision: PromptReviewDecision) {
         guard let review = promptReview else { return }
         promptReview = nil
+        syncApprovalMark()
         review.continuation.resume(returning: decision)
     }
 
@@ -494,6 +495,7 @@ final class ChatViewModel {
         if result.usedOptimized && settings.promptConfirm == true {
             let decision = await withCheckedContinuation { (c: CheckedContinuation<PromptReviewDecision, Never>) in
                 promptReview = PromptReviewRequest(optimization: result, continuation: c)
+                syncApprovalMark()
             }
             switch decision {
             case .optimized(let edited):
@@ -516,6 +518,7 @@ final class ChatViewModel {
 
     func resolveApproval(_ decision: ToolApprovalDecision) {
         toolApproval = nil
+        syncApprovalMark()
         approvalContinuation?.resume(returning: decision)
         approvalContinuation = nil
     }
@@ -528,6 +531,7 @@ final class ChatViewModel {
             toolApproval = ToolApprovalRequest(connectorName: tool.connectorName, connectorIcon: tool.connectorIcon,
                                                toolName: tool.tool.displayName, toolDescription: tool.tool.description,
                                                argumentsPreview: String(pretty.prefix(4_000)), destructive: tool.tool.destructive)
+            syncApprovalMark()
             Haptics.warning()
         }
     }
@@ -571,6 +575,7 @@ final class ChatViewModel {
         thread?.consentedProviders.insert(request.model.provider)
         try? context.save()
         providerSwitchRequest = nil
+        syncApprovalMark()
         if messages.last?.role == .assistant { regenerate() } else { startGeneration() }
     }
 
@@ -586,6 +591,11 @@ final class ChatViewModel {
         context.insert(MemoryItem(text: safe))
         try? context.save()
         Haptics.success()
+    }
+
+    /// Orange mark in the sidebar while this chat waits for the user's decision.
+    private func syncApprovalMark() {
+        BackgroundTaskManager.shared.setNeedsApproval(thread?.id, toolApproval != nil || providerSwitchRequest != nil || promptReview != nil)
     }
 
     // MARK: Generation
@@ -826,6 +836,7 @@ final class ChatViewModel {
         let usedProviders = Set(thread.sortedMessages.compactMap(\.provider))
         if !usedProviders.isEmpty, !usedProviders.contains(model.provider), !thread.consentedProviders.contains(model.provider) {
             providerSwitchRequest = ProviderSwitchRequest(model: model, previous: usedProviders)
+            syncApprovalMark()
             if let existing { existing.isComplete = true; existing.interruptedAt = Date(); try? context.save() }
             return
         }

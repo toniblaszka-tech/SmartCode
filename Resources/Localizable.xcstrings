@@ -19109,6 +19109,36 @@
           }
         }
       }
+    },
+    "Working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird bearbeitet"
+          }
+        }
+      }
+    },
+    "Needs your approval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf deine Freigabe"
+          }
+        }
+      }
+    },
+    "New answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Antwort"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

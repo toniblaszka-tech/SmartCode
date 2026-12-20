@@ -79,6 +79,84 @@ final class BackgroundTaskManager {
     private var heartbeat: Task<Void, Never>?
     private var continuedUnits: Int64 = 0
 
+    // MARK: Per-chat status for the sidebar
+
+    /// What the sidebar shows next to a chat. Changes only when a state changes (never per streamed character),
+    /// so the chat list isn't redrawn while answers stream.
+    enum ChatActivity: String, Codable, Equatable {
+        /// Waiting, or interrupted by iOS (continues on return – not a failure).
+        case queued
+        case working
+        case research
+        /// The chat waits for the user (tool permission, provider switch, prompt review).
+        case approval
+        /// A finished answer the user hasn't opened yet.
+        case unread
+        case failed
+    }
+
+    private(set) var chatActivity: [UUID: ChatActivity] = [:]
+    /// Whether a chat is on screen right now (set by AppState): an answer finished there is already read.
+    @ObservationIgnored var isVisible: ((UUID) -> Bool)?
+    @ObservationIgnored private var approvals = Set<UUID>()
+    @ObservationIgnored private var readAt: [UUID: Date] = [:]
+    private static let finishedKey = "smartcode.chatActivity.finished"
+
+    /// The chat was opened: its finished/failed mark goes away.
+    func markRead(_ threadID: UUID?) {
+        guard let threadID else { return }
+        readAt[threadID] = Date()
+        syncActivity(threadID)
+    }
+
+    /// A chat waits for / no longer waits for the user's decision.
+    func setNeedsApproval(_ threadID: UUID?, _ needed: Bool) {
+        guard let threadID else { return }
+        if needed { approvals.insert(threadID) } else { approvals.remove(threadID) }
+        syncActivity(threadID)
+    }
+
+    private func syncActivity(_ threadID: UUID?) {
+        guard let threadID else { return }
+        var next: ChatActivity?
+        if approvals.contains(threadID) {
+            next = .approval
+        } else if let job = jobs.first(where: { $0.threadID == threadID }) {   // newest first
+            let seen = (readAt[threadID] ?? .distantPast) >= (job.endedAt ?? .distantFuture)
+            switch job.state {
+            case .waiting, .interrupted: next = .queued
+            case .researching: next = .research
+            case .processing, .generating, .reconnecting: next = .working
+            case .completed: next = seen ? nil : .unread
+            case .failed: next = seen ? nil : .failed
+            case .cancelled: next = nil
+            }
+        } else if (readAt[threadID] ?? .distantPast) > .distantPast {
+            next = nil
+        } else {
+            next = chatActivity[threadID].flatMap { [.unread, .failed].contains($0) ? $0 : nil }
+        }
+        guard chatActivity[threadID] != next else { return }
+        chatActivity[threadID] = next
+        saveFinished()
+    }
+
+    /// Unread and failed marks survive an app restart (running states come back from the real work).
+    private func saveFinished() {
+        let finished = chatActivity.filter { $0.value == .unread || $0.value == .failed }
+            .reduce(into: [String: String]()) { $0[$1.key.uuidString] = $1.value.rawValue }
+        UserDefaults.standard.set(finished, forKey: Self.finishedKey)
+    }
+
+    private func loadFinished() {
+        let raw = UserDefaults.standard.dictionary(forKey: Self.finishedKey) as? [String: String] ?? [:]
+        for (key, value) in raw {
+            if let id = UUID(uuidString: key), let a = ChatActivity(rawValue: value) { chatActivity[id] = a }
+        }
+    }
+
+    init() { loadFinished() }
+
     var activeJobs: [Job] { jobs.filter { !$0.state.isFinal && $0.state != .interrupted } }
     var isWorking: Bool { !activeJobs.isEmpty }
 
@@ -91,6 +169,7 @@ final class BackgroundTaskManager {
         job.clock = clock
         jobs.insert(job, at: 0)
         if jobs.count > 40 { jobs.removeLast(jobs.count - 40) }
+        syncActivity(threadID)
         startBackgroundTaskIfNeeded()
         if #available(iOS 26.0, *) { startContinuedTaskIfPossible(title: title) }
     }
@@ -101,6 +180,7 @@ final class BackgroundTaskManager {
         if let detail { jobs[i].detail = detail }
         if let kind { jobs[i].kind = kind }
         if let serverJobID { jobs[i].serverJobID = serverJobID }
+        if state != nil { syncActivity(jobs[i].threadID) }
         if #available(iOS 26.0, *) { refreshContinued() }
     }
 
@@ -108,20 +188,21 @@ final class BackgroundTaskManager {
     func report(_ id: UUID, amount: Int) {
         guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[i].characters = amount
-        if jobs[i].state != .generating && amount > 0 { jobs[i].state = .generating }
+        if jobs[i].state != .generating && amount > 0 { jobs[i].state = .generating; syncActivity(jobs[i].threadID) }
     }
 
     func research(_ id: UUID, discovered: Int, fetched: Int) {
         guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[i].discovered = discovered
         jobs[i].fetched = fetched
-        if jobs[i].state != .researching { jobs[i].state = .researching }
+        if jobs[i].state != .researching { jobs[i].state = .researching; syncActivity(jobs[i].threadID) }
     }
 
     func noteReconnect(_ id: UUID) {
         guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[i].reconnects += 1
         jobs[i].state = .reconnecting
+        syncActivity(jobs[i].threadID)
     }
 
     /// Ends a job with its real outcome. Interrupted work (app suspended, connection lost) is not a failure.
@@ -130,6 +211,9 @@ final class BackgroundTaskManager {
             if !jobs[i].state.isFinal { jobs[i].state = outcome }
             jobs[i].endedAt = Date()
             if let reason { jobs[i].reason = reason }
+            // Finished while the user looks at this chat: nothing to mark as unread.
+            if let t = jobs[i].threadID, isVisible?(t) == true { readAt[t] = Date() }
+            syncActivity(jobs[i].threadID)
         }
         guard activeJobs.isEmpty else { return }
         if #available(iOS 26.0, *) { finishContinuedTask(success: outcome != .failed) }

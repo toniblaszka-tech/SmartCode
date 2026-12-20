@@ -223,6 +223,7 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(ChatActivityBadge.label(BackgroundTaskManager.shared.chatActivity[t.id]))
         .listRowBackground(rowBackground(selected))
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 20))
@@ -251,6 +252,7 @@ struct SidebarView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                ChatActivityBadge(threadID: t.id)
                 if t.isPinned { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(theme.textTertiary) }
             }
             .contentShape(Rectangle())
@@ -261,8 +263,13 @@ struct SidebarView: View {
         .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 20))
         .contextMenu { menu(for: t) }
         .swipeActions(edge: .trailing) {
+            // Own colours: the app-wide tint is white/black in neutral themes, which made the actions invisible.
             Button(role: .destructive) { deleting = t } label: { Label(String(localized: "Delete"), systemImage: "trash") }
-            Button { t.isArchived.toggle(); try? context.save() } label: { Label(String(localized: "Archive"), systemImage: "archivebox") }
+                .tint(.red)
+            Button { t.isArchived.toggle(); try? context.save() } label: {
+                Label(t.isArchived ? String(localized: "Unarchive") : String(localized: "Archive"), systemImage: "archivebox")
+            }
+            .tint(.indigo)
         }
         .swipeActions(edge: .leading) {
             Button { t.isPinned.toggle(); try? context.save() } label: { Label(String(localized: "Pin"), systemImage: "pin") }.tint(.orange)
@@ -307,3 +314,56 @@ enum DateGroup: CaseIterable {
         }
     }
 }
+
+/// Small live status next to a chat title: comes only from the real work of that chat (BackgroundTaskManager –
+/// answers, DeepSearch, agents, server-side jobs resumed after a restart), never from a timer.
+/// Its own view, so a status change redraws only this badge, not the chat list.
+struct ChatActivityBadge: View {
+    let threadID: UUID
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        let state = BackgroundTaskManager.shared.chatActivity[threadID]
+        ZStack {
+            switch state {
+            case .queued:
+                Image(systemName: "clock").font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.textTertiary)
+            case .working:
+                if reduceMotion {
+                    Image(systemName: "ellipsis").font(.system(size: 12, weight: .bold)).foregroundStyle(theme.textSecondary)
+                } else {
+                    ProgressView().controlSize(.mini).tint(theme.textSecondary)
+                }
+            case .research:
+                Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.textSecondary)
+                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+            case .approval:
+                Image(systemName: "exclamationmark.circle.fill").font(.system(size: 13)).foregroundStyle(.orange)
+            case .unread:
+                Circle().fill(Color.blue).frame(width: 8, height: 8)
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11)).foregroundStyle(.red)
+            case nil:
+                EmptyView()
+            }
+        }
+        .frame(width: state == nil ? 0 : 16, height: 16)
+        .transition(.opacity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: state)
+        .accessibilityHidden(true)   // read out as the row's value (see threadRow)
+    }
+
+    static func label(_ state: BackgroundTaskManager.ChatActivity?) -> String {
+        switch state {
+        case .queued: return String(localized: "Waiting")
+        case .working: return String(localized: "Working")
+        case .research: return String(localized: "Researching")
+        case .approval: return String(localized: "Needs your approval")
+        case .unread: return String(localized: "New answer")
+        case .failed: return String(localized: "Failed")
+        case nil: return ""
+        }
+    }
+}
+

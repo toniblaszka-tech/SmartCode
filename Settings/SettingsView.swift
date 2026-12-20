@@ -270,6 +270,7 @@ struct ConnectedAccountsView: View {
                     else { await manager.removeAPIKey(for: a.provider) }
                 }
             }
+            .tint(.red)
         }
         if a.status == .expired, a.mode == .subscription {
             Button(String(localized: "Sign in again")) {

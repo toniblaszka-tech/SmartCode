@@ -349,6 +349,44 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
 - **Test:** `test/jobIsolation.test.ts` (zwei Konten, alle Aktionen, Worker-Token, anonym). Backend: 94 bestanden.
 - **Wartet auf Deploy** zusammen mit dem Secure Vault.
 
+## 4f. Bugfix Seitenleiste: weiße Kacheln und fehlende Aktivitätsanzeige (Auftrag G, 21.12.)
+- **Weiße „Kacheln“ beim Wischen (Screenshot des Nutzers):** Das waren keine Kacheln, sondern die Wisch-Aktionen
+  einer Chat-Zeile (Löschen, Archivieren).
+  - Ursache: Die App setzt global `.tint(theme.controlTint)`, in neutralen Themes `.primary`, also Weiß im
+    Dunkel- und Schwarz im Hellmodus. „Archivieren“ hatte keine eigene Farbe, unter iOS 26 übernimmt sogar das
+    destruktive „Löschen“ den Tint. Weißes Symbol auf weißer Kapsel.
+  - Fix: Alle 6 Wisch-Aktionen der App haben feste Farben.
+    - Seitenleiste: Löschen rot, Archivieren indigo, Anheften orange.
+    - Agenten-Jobs: Abbrechen orange.
+    - Anbieter, Konten, Geräte: Entfernen/Abmelden rot.
+    - Modell-Favorit: gelb (war schon gesetzt).
+  - Archivieren heißt bei archivierten Chats jetzt „Wiederherstellen“.
+- **Aktivitätsanzeige:** Sie war bisher nur geplant, nicht gebaut (ehrlich korrigiert).
+  - Neu: `BackgroundTaskManager.chatActivity`, ein Status pro Chat aus den echten Arbeitszuständen
+    (Antwort, DeepSearch, Agenten und nach einem Neustart wiederaufgenommene Server-Jobs).
+  - Zustände: wartet/unterbrochen (Uhr), arbeitet (nativer Mini-Ladekreis), Recherche (pulsierende Lupe),
+    Freigabe nötig (orange, aus Tool-Freigabe, Anbieterwechsel oder Prompt-Prüfung), ungelesen (blauer Punkt),
+    fehlgeschlagen (rot).
+  - Abgebrochen und inaktiv zeigen nichts. Eine Verbindungsunterbrechung gilt nicht als Fehler
+    (`reconnecting` und `interrupted`).
+  - Aktualisiert nur bei Zustandswechseln, nicht pro gestreamtem Zeichen. Die Anzeige ist eine eigene View; der
+    Titel verschiebt sich nicht.
+  - Reduce Motion: statische Symbole statt Animation.
+  - „Ungelesen“ und „fehlgeschlagen“ bleiben über einen App-Neustart erhalten. Öffnen des Chats setzt sie zurück.
+    Eine Antwort, die fertig wird, während der Chat offen ist, gilt als gelesen.
+  - Sichtbar unter „Zuletzt verwendet“ und in der vollständigen Liste.
+  - Der Status ist auch der Bedienungshilfen-Wert der Zeile (VoiceOver und UI-Test).
+- **Test:** `ScreenshotTests.testCaptureSidebarActivityAndSwipeActions` in den Themes dark, light und midnight.
+  - Prüft den Status von fünf Beispielchats.
+  - Wischt eine Zeile und macht Screenshots `14-sidebar-activity` und `15-sidebar-swipe` (Branch `ci-screens`).
+  - Testdaten nur mit `-seed-activity`.
+- **Grenzen:**
+  - Der Status kommt aus der Arbeit, die die App kennt. Eine rein serverseitige Chat-Ausführung (`chat.run`,
+    Auftrag E) gibt es noch nicht.
+  - Nach vollständigem Schließen kommen nur die Aufgaben zurück, die schon heute auf dem Server weiterlaufen:
+    OpenAI-Hintergrundantworten und DeepSearch-Server-Jobs.
+  - Filter der Seitenleiste (aktiv, fertig, ungelesen) und Detailansicht beim Antippen des Status sind noch offen.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste

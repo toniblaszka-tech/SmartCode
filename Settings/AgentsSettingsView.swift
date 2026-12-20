@@ -207,6 +207,7 @@ struct WorkerServerSettingsView: View {
                         .swipeActions {
                             if j.status == "active" || j.status == "waiting" {
                                 Button(String(localized: "Cancel")) { Task { try? await worker.cancel(j.id); await loadJobs() } }
+                                    .tint(.orange)
                             }
                         }
                     }

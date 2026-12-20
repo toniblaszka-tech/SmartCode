@@ -46,6 +46,7 @@ struct ProvidersView: View {
                         Button(String(localized: "Remove"), role: .destructive) {
                             Task { await manager.removeChatGPT(subject: String(a.id.dropFirst("chatgpt:".count))) }
                         }
+                        .tint(.red)
                     }
                 }
                 Button {

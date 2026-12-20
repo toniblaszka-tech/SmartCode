@@ -34,11 +34,26 @@ enum DemoSeed {
         let titles = ["Login-Screen in SwiftUI", "API-Fehler 401 beheben", "Python-Skript für CSV", "Website für Bäckerei",
                       "Regex für E-Mail", "Datenbank-Schema planen", "Unit-Tests schreiben", "Git-Konflikt lösen", "Dark Mode einbauen"]
         var first: ChatThread?
+        var seeded: [ChatThread] = []
         for (i, title) in titles.enumerated() {
             let t = ChatThread(title: title)
             t.updatedAt = Date().addingTimeInterval(TimeInterval(-i * 3_600))
             context.insert(t)
             if i == 0 { first = t }
+            seeded.append(t)
+        }
+        // UI tests of the sidebar status (test data only): real BackgroundTaskManager states for four sample chats.
+        if args.contains("-seed-activity"), seeded.count >= 5 {
+            let tasks = BackgroundTaskManager.shared
+            let working = UUID(), research = UUID(), done = UUID(), failed = UUID()
+            tasks.begin(working, title: seeded[1].title, threadID: seeded[1].id)
+            tasks.report(working, amount: 120)
+            tasks.begin(research, title: seeded[2].title, threadID: seeded[2].id, kind: .research)
+            tasks.research(research, discovered: 12, fetched: 3)
+            tasks.begin(done, title: seeded[3].title, threadID: seeded[3].id)
+            tasks.end(done, outcome: .completed)
+            tasks.begin(failed, title: seeded[4].title, threadID: seeded[4].id)
+            tasks.end(failed, outcome: .failed, reason: "Testfehler")
         }
         if let t = first {
             let user = StoredMessage(role: .user, text: "Bau mir einen Login-Screen in SwiftUI mit E-Mail und Passwort.")
