@@ -167,7 +167,8 @@ enum DemoSeed {
         \(fence)smartui
         {"type":"quiz","title":"Quiz (Testdaten)","questions":[{"question":"Wie viel ist 2 + 2?","options":["3","4","5"],"answer":1,"explanation":"2 + 2 = 4."}]}
         \(fence)
-\(fence)smartui
+
+        \(fence)smartui
         {"type":"writing","kind":"email","title":"E-Mail (Testdaten)","to":"team@example.com","subject":"Testbetreff","text":"Hallo Team,\\n\\ndies ist ein Testtext.\\n\\nViele Grüße"}
         \(fence)
 
@@ -178,8 +179,7 @@ enum DemoSeed {
         \(fence)smartui
         {"type":"file","name":"Budget Test.xlsx","format":"xlsx","sheets":[{"name":"Monate","columns":["Monat","Betrag"],"rows":[["Jan",100],["Feb",250]]}]}
         \(fence)
-
-                """, modelName: "Claude", provider: .anthropic)
+        """, modelName: "Claude", provider: .anthropic)
         answer.isComplete = true
         answer.thread = t
         context.insert(answer)
