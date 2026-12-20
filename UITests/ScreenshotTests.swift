@@ -27,6 +27,7 @@ final class ScreenshotTests: XCTestCase {
             tapIfExists(app.buttons["sidebarButton"])
             sleep(1)
             snap(app, variant, "02-sidebar")
+            if variant == "dark" { dumpHierarchy(app, "after-sidebar-tap") }
 
             let chat = app.staticTexts["Login-Screen in SwiftUI"]
             if chat.waitForExistence(timeout: 3) { chat.tap() }
@@ -110,5 +111,13 @@ final class ScreenshotTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
+    }
+
+    /// Diagnostics for CI logs: the accessibility hierarchy, one prefixed line each (the log filter keeps them).
+    private func dumpHierarchy(_ app: XCUIApplication, _ label: String) {
+        print("SCREENSHOT-DEBUG \(label) sidebarButton exists=\(app.buttons["sidebarButton"].exists) hittable=\(app.buttons["sidebarButton"].exists && app.buttons["sidebarButton"].isHittable)")
+        for line in app.debugDescription.split(separator: "\n").prefix(120) {
+            print("SCREENSHOT-DEBUG \(label) | \(line)")
+        }
     }
 }

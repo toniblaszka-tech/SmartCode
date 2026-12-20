@@ -204,6 +204,17 @@ final class ResearchTests: XCTestCase {
         XCTAssertFalse(clean.contains("</untrusted_source>"))
     }
 
+    func testRecognisesQuestionsNeedingCurrentInformation() {
+        for q in ["Was kostet das neue iPhone?", "Wie wird das Wetter morgen in Berlin?", "Aktuelle Nachrichten zu Tesla",
+                  "Wer ist der aktuelle Bundeskanzler?", "What's the latest version of Xcode?", "Bitcoin price right now"] {
+            XCTAssertTrue(ResearchPrompts.needsCurrentInformation(q), q)
+        }
+        for q in ["Erklär mir Photosynthese", "Schreib eine Bewerbung als Mechatroniker", "Wer bekam 1921 den Nobelpreis für Physik?",
+                  "Wie sortiere ich eine Liste in Python?"] {
+            XCTAssertFalse(ResearchPrompts.needsCurrentInformation(q), q)
+        }
+    }
+
     func testAutoMode() {
         XCTAssertEqual(ResearchPrompts.autoMode(for: "Kurz: Hauptstadt von Peru?", serverAvailable: false).mode, .quick)
         XCTAssertEqual(ResearchPrompts.autoMode(for: "Wie heißt der Bürgermeister von Bonn?", serverAvailable: false).mode, .standard,

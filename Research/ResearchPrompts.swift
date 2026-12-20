@@ -24,6 +24,18 @@ public enum ResearchPrompts {
         return t
     }
 
+    /// Whether a question asks for information that changes over time (news, prices, weather, results …),
+    /// i.e. an answer from training data alone could be out of date.
+    public static func needsCurrentInformation(_ question: String) -> Bool {
+        if topics(for: question).news { return true }
+        let q = " " + question.lowercased() + " "
+        let words = [" preis", "kostet", "kosten aktuell", " price", "wetter", "weather", "aktie", "aktienkurs", "stock price",
+                     "börse", "wechselkurs", "exchange rate", "spielstand", "ergebnis vom", "score", "öffnungszeiten",
+                     "opening hours", "neueste version", "latest version", "release date", "erscheint", "wer ist der aktuelle",
+                     "who is the current", "wer ist der ceo", "who is the ceo", "momentan", "derzeit", "zurzeit", "right now"]
+        return words.contains { q.contains($0) }
+    }
+
     /// Picks a research depth from the question. When the user turned DeepSearch on, Auto never goes below
     /// Standard unless they asked for something short. Ultra only with a Worker Server.
     public static func autoMode(for question: String, serverAvailable: Bool) -> (mode: ResearchMode, reason: String) {

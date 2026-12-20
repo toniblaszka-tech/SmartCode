@@ -188,6 +188,12 @@ final class AppHost {
             AccountSpace.migrateSessionTokens()
             AccountSpace.migrateLegacyOwnership()
         }
+        if uiTesting {
+            // Every UI-test launch starts clean, like the in-memory state before account spaces
+            // (no drafts, settings or sign-ins left over from the previous test).
+            UserDefaults().removePersistentDomain(forName: "smartcode.uitests")
+            try? KeychainStore(service: "app.smartcode.uitests").deleteAllNow()
+        }
         let space = uiTesting ? AccountSpace.uiTests : Self.desiredSpace()
         let built = Self.build(space)
         self.space = space
@@ -231,8 +237,10 @@ final class AppHost {
         }
         appState.sync.attach(container)
         DemoSeed.applyIfRequested(app: appState, context: container.mainContext)
-        await appState.bootstrap()
+        // UI tests: open the sample chat right away – loading the models can take a while and must not
+        // switch the chat underneath a running test.
         DemoSeed.openRequestedChat(app: appState)
+        await appState.bootstrap()
         // Reconnect running server-side jobs and continue cut-off answers after a restart.
         if !pinned && space.syncsWithServer {
             try? await Task.sleep(nanoseconds: 1_500_000_000)

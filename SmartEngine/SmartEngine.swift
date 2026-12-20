@@ -96,6 +96,8 @@ public actor SmartEngine {
     /// `onEvent` receives text deltas and model switches.
     /// Waits between quiet retries after transient network errors.
     public static let transientRetryDelays: [Double] = [0.8, 2, 4.5]
+    /// Context window assumed for models without a known one.
+    public static let defaultContextWindow = 64_000
 
     public func execute(_ base: ChatRequest,
                         decision: RoutingDecision?,
@@ -113,8 +115,14 @@ public actor SmartEngine {
             tried.insert(model.id)
             var request = base
             request.model = model
-            if let ctx = model.contextWindow {
-                request.messages = contextManager.fit(base.messages, budget: max(2_000, ctx - base.maxOutputTokens - 2_000))
+            // Unknown models (no family rule) get a conservative window instead of no limit, so a long chat
+            // is shortened with a note rather than failing with a context-length error.
+            do {
+                let ctx = model.contextWindow ?? Self.defaultContextWindow
+                // The system prompt (instructions, project files, memory) shares the window with the history.
+                let systemTokens = (base.systemPrompt?.count ?? 0) / 4
+                request.messages = contextManager.fit(base.messages,
+                                                      budget: max(2_000, ctx - base.maxOutputTokens - systemTokens - 2_000))
             }
 
             // Budget check (API usage only).

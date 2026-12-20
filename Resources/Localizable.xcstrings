@@ -18419,6 +18419,36 @@
           }
         }
       }
+    },
+    "Automatic web search is off (Settings › Research) – this answer uses the model's knowledge only and may be out of date.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die automatische Websuche ist aus (Einstellungen › Recherche) – diese Antwort beruht nur auf dem Wissen des Modells und kann veraltet sein."
+          }
+        }
+      }
+    },
+    "%@ can't search the web – for current information pick a model with web search or use DeepSearch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann nicht im Web suchen – für aktuelle Informationen ein Modell mit Websuche wählen oder DeepSearch verwenden."
+          }
+        }
+      }
+    },
+    "Web search for API models is off because every search costs extra at the provider. You can turn it on in Settings › Research.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Websuche für API-Modelle ist aus, weil jede Suche beim Anbieter extra kostet. Du kannst sie in Einstellungen › Recherche einschalten."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

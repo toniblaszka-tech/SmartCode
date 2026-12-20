@@ -149,15 +149,44 @@ All-in-One-Assistent. Weitere Anforderungen:
   `PromptEngineTests.testModelGetsOriginalWordsFirst`, angepasster Auto-Modus-Test.
 
 ### Tests dieser Phase
-- Swift kompiliert nur in der macOS-CI. Ergebnis siehe Abschnitt 6.
+- Commit `7425ddb`: iOS-CI grün. Release-Build und alle 165 SmartCodeKit-Tests bestanden (0 Fehler), darunter die
+  neuen Tests. Die Live-Recherche-Tests fanden echte Quellen über Wikipedia, OpenAlex und Internet Archive.
+  IPA `build-78` heruntergeladen und geprüft: gültiges Bundle `app.smartcode.ios`.
+- **Nicht auf dem Gerät getestet:** die Wirkung auf echte Antworten (in der CI gibt es keine Anbieter-Schlüssel).
+
+### Phase 2b – Kontext, Websuche-Hinweis, Gedächtnis (Commit nach 7425ddb)
+- **Kontext:** `ContextManager.fit` lässt alte Nachrichten nicht mehr spurlos weg. Eine kostenlose Notiz listet die
+  früheren Anfragen des Nutzers: die erste immer, dann die neuesten, gekürzt, innerhalb von etwa 10 % des Budgets.
+  Das Budget zieht jetzt den Systemprompt ab, denn Projektdateien konnten das Fenster sprengen.
+  Modelle ohne bekanntes Fenster nehmen 64.000 Tokens an, statt ungekürzt zu senden.
+- **Websuche:** Wenn eine Frage aktuelle Informationen braucht (`ResearchPrompts.needsCurrentInformation`), die
+  Antwort aber nicht suchen kann, erscheint einmal pro Sitzung ein Hinweis mit dem Grund.
+  Mögliche Gründe: Auto-Suche aus, das Modell kann nicht suchen, oder API-Suche ist aus Kostengründen nicht freigegeben.
+  Vorher antwortete das Modell kommentarlos aus altem Wissen.
+- **Gedächtnis:** Große Gedächtnisse werden auf etwa 6.000 Zeichen begrenzt. Bevorzugt werden passende, dann neuere
+  Einträge (`MemorySelector`). Kleine Gedächtnisse gehen vollständig mit.
+- Tests: `testContextFitKeepsEarlierUserRequests`, `testEarlierRequestsNoteRespectsLimit`,
+  `testRecognisesQuestionsNeedingCurrentInformation`, `MemorySelectorTests`.
+
+### Aktueller Fehler (gefunden am 2026-12-20)
+- **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages` schlägt seit `4d44563` fehl** (Konto-Datenräume).
+  Vorher, bei `dbd8fa2`, lief er durch. In den Screenshots öffnen sich weder die Seitenleiste noch der Beispielchat,
+  obwohl die Testdaten vorhanden sind (Projekt „Shop“ sichtbar). Der Workflow wertet UI-Tests nicht als Fehler,
+  deshalb blieb die CI grün.
+  Erste Maßnahmen (Commit nach 7425ddb):
+  - Der Beispielchat öffnet vor dem Laden der Modelle.
+  - Jeder UI-Test-Start löscht den Test-Datenraum (Einstellungen, Entwürfe, Keychain), wie früher der
+    In-Memory-Zustand.
+  - Diagnose-Ausgaben (`SCREENSHOT-DEBUG`) in ScreenshotTests und KeyboardChatTests.
+  Nächster Schritt: Log `logs/test-*.txt` im Branch `ci-screens` auswerten.
+  Danach prüfen, ob die Seitenleiste auch in der echten App betroffen ist (bisher keine Meldung vom Nutzer).
 
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
-1. **Kontext:** Ältere Nachrichten werden beim Kürzen nur weggelassen.
-   Geplant ist eine Zusammenfassung über ein günstiges Modell desselben Anbieters, gespeichert pro Chat
-   (`ContextManager.fit(summary:)` ist dafür vorbereitet).
-2. **Websuche:** Sie ist bei API-Modellen standardmäßig aus (Kostenschutz). In der App sichtbarer machen, dass und
-   warum. Prüfen, ob Modelle ohne native Suche (kompatible Anbieter) die SearXNG/Server-Suche nutzen können.
-3. **Gedächtnis:** Aktuell kommen alle Einträge in jede Anfrage. Relevanzauswahl, Vorschläge mit Zustimmung, Sync.
+1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
+   (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
+2. **Websuche:** Modelle ohne native Suche (kompatible Anbieter) könnten die Server-Suche (SearXNG auf dem VPS,
+   kostenlos) als Werkzeug bekommen. Prüfen, ob SearXNG auf dem VPS läuft.
+3. **Gedächtnis:** Vorschläge „Soll ich mir das merken?“ mit Zustimmung (heute nur manuell über „Merken“).
 4. **Universeller Upload:** Typbeschränkungen im Picker entfernen, Ordner, Upload in Teilen zum VPS mit Quote,
    statische Analyse (ZIP/IPA/APK/PE) serverseitig ohne Ausführung.
 5. **Code Interpreter:** auf `sandbox.exec` aufbauen. Ein Python-Image mit numpy/pandas/matplotlib/pillow/openpyxl/
@@ -167,8 +196,11 @@ All-in-One-Assistent. Weitere Anforderungen:
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
-- iOS: Commit `6a8f07f` → Release `build-77`, `SmartCode.ipa` (7,3 MB), erstellt am 2026-12-18 um 23:22 UTC.
-- Server-CI `6a8f07f`: neu gestartet, weil der erste Lauf an einer Runner-Störung scheiterte.
+- iOS: Commit `7425ddb` → Release `build-78`
+  (https://github.com/toniblaszka-tech/SmartCode/releases/download/build-78/SmartCode.ipa, 7,3 MB),
+  erstellt am 2026-12-20 um 15:25 UTC. Download geprüft.
+- Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
-CI-Ergebnis der Phase-1/2-Änderungen prüfen, dann die Kontext-Zusammenfassung (Abschnitt 5, Punkt 1) umsetzen.
+CI für Phase 2b prüfen und die UI-Test-Diagnose auswerten (Abschnitt „Aktueller Fehler“). Danach Phase 6: universeller Datei-Upload, beginnend mit dem Entfernen der Typbeschränkung
+im Document Picker und dem Upload beliebiger Dateien in den Chat.

@@ -162,6 +162,8 @@ final class ChatViewModel {
     var projectImportRequested = false
     /// Short confirmation shown above the composer (e.g. after importing files).
     var notice: String?
+    /// Web-search hints already shown in this session (each reason once, no nagging).
+    @ObservationIgnored private var shownSearchHints = Set<String>()
     /// Files of the project that were sent with the last request.
     var lastProjectContext: ProjectContextBuilder.Result?
 
@@ -683,7 +685,10 @@ final class ChatViewModel {
             }
         }
         if app.settings.data.memoryEnabled, let items = try? context.fetch(FetchDescriptor<MemoryItem>()), !items.isEmpty {
-            parts.append("Things the user asked you to remember:\n" + items.map { "- \($0.text)" }.joined(separator: "\n"))
+            let all = items.sorted { $0.createdAt < $1.createdAt }.map { MemorySelector.Item(text: $0.text, date: $0.createdAt) }
+            let chosen = MemorySelector.select(all, query: lastUser)
+            parts.append("Things the user asked you to remember (apply them where relevant; don't mention them otherwise):\n"
+                         + chosen.map { "- \($0.text)" }.joined(separator: "\n"))
         }
         return parts.joined(separator: "\n\n")
     }
@@ -871,6 +876,14 @@ final class ChatViewModel {
         // (tool choice "auto"). Separate from DeepSearch – no engine, no workers.
         let autoSearch = !deep && !continuing && autoWebSearchAllowed(for: model)
         if autoSearch { providerWebSearch = true }
+        if !deep, !continuing, !autoSearch, notice == nil,
+           ResearchPrompts.needsCurrentInformation(thread.sortedMessages.last(where: { $0.role == .user })?.text ?? ""),
+           let hint = webSearchHint(for: model), !shownSearchHints.contains(hint) {
+            // The question asks for current information but this answer cannot search: say so instead of letting
+            // the model answer from (possibly outdated) training data without a word.
+            shownSearchHints.insert(hint)
+            notice = hint
+        }
         let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
             ? app.connectors.toolDefinitions() : []
         var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
@@ -1213,6 +1226,21 @@ final class ChatViewModel {
 
     /// Whether the normal chat may offer the model its provider's native web search.
     /// API keys need explicit consent (each search is billed); Perplexity searches anyway.
+    /// Why this answer cannot use web search (nil when it could).
+    private func webSearchHint(for model: AIModel) -> String? {
+        let s = app.settings.data
+        if !(s.autoWebSearch ?? true) {
+            return String(localized: "Automatic web search is off (Settings › Research) – this answer uses the model's knowledge only and may be out of date.")
+        }
+        if !model.capabilities.contains(.webSearch) || model.provider == .perplexity {
+            return String(localized: "\(model.displayName) can't search the web – for current information pick a model with web search or use DeepSearch.")
+        }
+        if model.accessMode == .api && !(s.autoWebSearchAPI ?? false) {
+            return String(localized: "Web search for API models is off because every search costs extra at the provider. You can turn it on in Settings › Research.")
+        }
+        return nil
+    }
+
     private func autoWebSearchAllowed(for model: AIModel) -> Bool {
         let s = app.settings.data
         guard s.autoWebSearch ?? true, model.capabilities.contains(.webSearch), model.provider != .perplexity else { return false }

@@ -104,6 +104,34 @@ final class CostAndContextTests: XCTestCase {
         XCTAssertEqual(fitted.last?.id, msgs.last?.id)
     }
 
+    func testContextFitKeepsEarlierUserRequests() {
+        var msgs: [ChatMessage] = [ChatMessage(role: .user, text: "Build a habit tracker in SwiftUI. It must work offline and support dark mode.")]
+        for i in 0..<120 {
+            msgs.append(ChatMessage(role: .assistant, text: String(repeating: "answer \(i) ", count: 60)))
+            msgs.append(ChatMessage(role: .user, text: "change number \(i)"))
+        }
+        let fitted = ContextManager().fit(msgs, budget: 6_000)
+        let note = fitted.first { $0.role == .system }?.text ?? ""
+        XCTAssertTrue(note.contains("must work offline and support dark mode"), note)
+        XCTAssertTrue(note.contains("oldest first"))
+        XCTAssertLessThanOrEqual(ContextManager.estimateTokens(fitted), 6_000)
+        XCTAssertEqual(fitted.last?.id, msgs.last?.id)
+        XCTAssertEqual(fitted.dropFirst().first?.role, .user)
+        // A given summary replaces the generated note.
+        let summarised = ContextManager().fit(msgs, budget: 6_000, summary: "habit tracker, offline, dark mode")
+        XCTAssertEqual(summarised.first?.text, "Summary of earlier conversation: habit tracker, offline, dark mode")
+    }
+
+    func testEarlierRequestsNoteRespectsLimit() {
+        let omitted = (0..<50).map { ChatMessage(role: .user, text: "request \($0) " + String(repeating: "y", count: 900)) }
+        let note = ContextManager.earlierRequestsNote(omitted, maxCharacters: 2_000)
+        XCTAssertLessThanOrEqual(note.count, 2_000)
+        XCTAssertTrue(note.contains("request 0 "))
+        XCTAssertTrue(note.contains("request 49 "))
+        XCTAssertEqual(ContextManager.earlierRequestsNote([ChatMessage(role: .assistant, text: "x")], maxCharacters: 500),
+                       "Earlier messages were omitted to fit the context window.")
+    }
+
     func testUsageManagerCooldownAndSuccess() async {
         let u = UsageManager()
         await u.markLimitReached(modelID: "m", until: Date().addingTimeInterval(60))
@@ -120,5 +148,24 @@ final class CostAndContextTests: XCTestCase {
         await h.recordFailure(.openAI)
         let score = await h.score(.openAI)
         XCTAssertEqual(score, 0)
+    }
+}
+
+final class MemorySelectorTests: XCTestCase {
+    func testSmallMemoryIsSentWhole() {
+        let items = [MemorySelector.Item(text: "Prefers Swift", date: Date(timeIntervalSince1970: 1)),
+                     MemorySelector.Item(text: "Lives in Berlin", date: Date(timeIntervalSince1970: 2))]
+        XCTAssertEqual(MemorySelector.select(items, query: "anything"), items)
+    }
+
+    func testLargeMemoryPrefersRelevantItemsWithinBudget() {
+        var items = (0..<200).map { MemorySelector.Item(text: "Unrelated note number \($0) " + String(repeating: "z", count: 80),
+                                                        date: Date(timeIntervalSince1970: Double($0))) }
+        items.insert(MemorySelector.Item(text: "Uses a Contabo server for the backend", date: Date(timeIntervalSince1970: 0)), at: 0)
+        let chosen = MemorySelector.select(items, query: "Wie richte ich meinen Contabo Server ein?", maxCharacters: 2_000)
+        XCTAssertTrue(chosen.contains { $0.text.contains("Contabo") })
+        XCTAssertLessThanOrEqual(chosen.reduce(0) { $0 + $1.text.count + 3 }, 2_000)
+        // Original order is kept.
+        XCTAssertEqual(chosen.first?.text, "Uses a Contabo server for the backend")
     }
 }
