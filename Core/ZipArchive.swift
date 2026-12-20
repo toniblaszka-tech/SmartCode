@@ -194,6 +194,94 @@ public enum ZipReader {
         return stripCommonRoot(entries)
     }
 
+    /// One entry of the central directory – read without decompressing anything.
+    public struct Listing: Sendable, Equatable {
+        public var path: String
+        public var size: Int
+        public var compressedSize: Int
+        public var method: Int
+        public var crc: UInt32
+        public var localOffset: Int
+        public var encrypted: Bool
+        public var isDirectory: Bool { path.hasSuffix("/") }
+    }
+
+    /// Lists all entries (names and sizes) from the central directory. Nothing is decompressed, so this is safe
+    /// for ZIP bombs. Paths are reported as stored (not sanitised) – use `FileExtractor.sanitize` before writing.
+    public static func list(_ data: Data, maxEntries: Int = 200_000) throws -> [Listing] {
+        try data.withUnsafeBytes { raw -> [Listing] in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            let n = bytes.count
+            guard n >= 22 else { throw ReadError.notAZip }
+            func u16(_ o: Int) throws -> Int {
+                guard o >= 0, o + 2 <= n else { throw ReadError.corrupt("offset") }
+                return Int(bytes[o]) | Int(bytes[o + 1]) << 8
+            }
+            func u32(_ o: Int) throws -> Int {
+                guard o >= 0, o + 4 <= n else { throw ReadError.corrupt("offset") }
+                return Int(bytes[o]) | Int(bytes[o + 1]) << 8 | Int(bytes[o + 2]) << 16 | Int(bytes[o + 3]) << 24
+            }
+            var eocd = -1
+            var i = n - 22
+            let stop = max(0, n - 22 - 65_535)
+            while i >= stop {
+                if bytes[i] == 0x50, bytes[i + 1] == 0x4b, bytes[i + 2] == 0x05, bytes[i + 3] == 0x06 { eocd = i; break }
+                i -= 1
+            }
+            guard eocd >= 0 else { throw ReadError.notAZip }
+            let count = try u16(eocd + 10)
+            let cdOffset = try u32(eocd + 16)
+            if count == 0xFFFF || cdOffset == 0xFFFF_FFFF { throw ReadError.unsupported("ZIP64") }
+            guard count <= maxEntries else { throw ReadError.tooLarge }
+            var result: [Listing] = []
+            result.reserveCapacity(count)
+            var p = cdOffset
+            for _ in 0..<count {
+                guard try u32(p) == 0x02014b50 else { throw ReadError.corrupt("central directory") }
+                let flags = try u16(p + 8)
+                let method = try u16(p + 10)
+                let crc = UInt32(try u32(p + 16))
+                let compSize = try u32(p + 20)
+                let size = try u32(p + 24)
+                let nameLen = try u16(p + 28), extraLen = try u16(p + 30), commentLen = try u16(p + 32)
+                let localOffset = try u32(p + 42)
+                guard p + 46 + nameLen <= n else { throw ReadError.corrupt("name") }
+                let name = String(decoding: bytes[(p + 46)..<(p + 46 + nameLen)], as: UTF8.self)
+                    .replacingOccurrences(of: "\\", with: "/")
+                result.append(Listing(path: name, size: size, compressedSize: compSize, method: method, crc: crc,
+                                      localOffset: localOffset, encrypted: flags & 1 != 0))
+                p += 46 + nameLen + extraLen + commentLen
+            }
+            return result
+        }
+    }
+
+    /// Decompresses one listed entry, refusing entries above `maxBytes` and suspicious compression ratios.
+    public static func extract(_ data: Data, _ entry: Listing, maxBytes: Int = 8 * 1024 * 1024) throws -> Data {
+        guard !entry.encrypted else { throw ReadError.unsupported(String(localized: "password protection")) }
+        guard entry.size <= maxBytes else { throw ReadError.tooLarge }
+        // ZIP-bomb guard: more than 1:400 is not plausible for real files.
+        if entry.size > 1_000_000, entry.compressedSize > 0, entry.size / entry.compressedSize > 400 { throw ReadError.tooLarge }
+        let base = data.startIndex
+        let o = entry.localOffset
+        guard o >= 0, o + 30 <= data.count else { throw ReadError.corrupt("local header") }
+        let header = data.subdata(in: (base + o)..<(base + o + 30))
+        guard header.prefix(4) == Data([0x50, 0x4b, 0x03, 0x04]) else { throw ReadError.corrupt("local header") }
+        let nameLen = Int(header[26]) | Int(header[27]) << 8
+        let extraLen = Int(header[28]) | Int(header[29]) << 8
+        let start = o + 30 + nameLen + extraLen
+        guard start >= 0, start + entry.compressedSize <= data.count else { throw ReadError.corrupt("data") }
+        let payload = data.subdata(in: (base + start)..<(base + start + entry.compressedSize))
+        let content: Data
+        switch entry.method {
+        case 0: content = payload
+        case 8: content = try inflate(payload, size: entry.size)
+        default: throw ReadError.unsupported("method \(entry.method)")
+        }
+        guard content.count == entry.size, ZipArchive.crc32(content) == entry.crc else { throw ReadError.corrupt(entry.path) }
+        return content
+    }
+
     static func inflate(_ data: Data, size: Int) throws -> Data {
         if size == 0 { return Data() }
         var out = Data(count: size)

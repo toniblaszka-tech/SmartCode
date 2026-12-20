@@ -181,6 +181,40 @@ All-in-One-Assistent. Weitere Anforderungen:
   Nächster Schritt: Log `logs/test-*.txt` im Branch `ci-screens` auswerten.
   Danach prüfen, ob die Seitenleiste auch in der echten App betroffen ist (bisher keine Meldung vom Nutzer).
 
+## 4b. Phase 6a – Universeller Datei-Upload, Teil 1: Gerät (in Arbeit)
+- **Picker:** Jede Datei und jeder Ordner ist auswählbar (`[.item, .folder]`, vorher nur PDF/Text).
+  Mehrfachauswahl wie bisher. Drag & Drop von Dateien auf das Eingabefeld.
+- **Bis 200 MB pro Datei** (vorher 25 MB).
+  - PDFs gehen unverändert mit, Bilder als JPEG.
+  - Text jeder Endung bis 400 KB geht inline (`.cs`, `.tsx`, `.toml`, `.gradle` …).
+  - Alles andere wird statisch analysiert (`FileInspector`), ohne Ausführung.
+- **`FileInspector` (SmartCodeKit, Core/FileInspector.swift):**
+  - ZIP-Familie: Struktur, Projekttyp, Textinhalte mit Manifesten zuerst. Warnung bei Path Traversal und
+    ZIP-Bomb-Verdacht.
+  - IPA: Info.plist, Rechte, Frameworks, Extensions, Profil, Entitlements.
+  - APK/AAB: DEX, ABIs, Flutter/React Native/Unity, Signatur.
+  - JAR: Manifest, plugin.yml, Mods.
+  - DOCX/XLSX/PPTX: Text, Tabellen, Folien.
+  - PE (EXE/DLL/MSI): Architektur, GUI/Konsole, .NET, importierte DLLs, Versionsinfo, Installer- und
+    Toolchain-Erkennung (NSIS, Inno, PyInstaller, Go, Rust, Electron, UPX, Qt, Tauri), Overlay, Signatur.
+  - ELF, Mach-O, gzip/tar.gz, tar, ar/DEB, RAR/7z/DMG/OLE (Typ).
+  - 3D: GLB, FBX, BLEND, STL. Medien: Typ.
+  - Unbekannte Formate: Magic Bytes und lesbare Strings. Bei allem: SHA-256.
+- `ZipReader.list` liest nur das Inhaltsverzeichnis. `ZipReader.extract` packt einzelne Einträge aus, mit Größen-
+  und Verhältnisgrenze.
+- Die Analyse läuft im Hintergrund-Thread. Der Anhang zeigt „Wird analysiert …“, danach Größe und erkannten Typ.
+  Senden wartet, bis alles analysiert ist.
+- **OpenAI:** Textanhänge gehen jetzt als `input_text` statt `input_file`, wie bei Claude und kompatiblen
+  Anbietern. `input_file` akzeptiert nur bestimmte Typen.
+- Tests: `FileInspectorTests` mit 15 Tests (ZIP, Traversal, Listing ohne Entpacken, IPA, APK, DOCX, XLSX, PE, ELF,
+  gzip, GLB, Unbekannt, Budget, Baum, Ordner) und `AppLogicTests.testAttachmentValidation`.
+- **Noch offen in Phase 6:**
+  - Teil 2 Server: Originaldateien in Teilen hochladen (fortsetzbar, Quote pro Nutzer) und dort mit
+    Werkzeugen analysieren (RAR/7z/DMG entpacken, APK-Manifest dekodieren).
+  - Datei-Explorer für hochgeladene Projekte (Bearbeiten, Archive erstellen, Versionen).
+  - Teilen aus anderen Apps (Share Extension, neues Target).
+  - Speicherverwaltung.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.

@@ -26,8 +26,7 @@ final class KeyboardChatTests: XCTestCase {
     }
 
     private func openKeyboard(_ text: String) throws {
-        print("SCREENSHOT-DEBUG keyboard-chat composer exists=\(composer.exists) hittable=\(composer.exists && composer.isHittable) textViews=\(app.textViews.count)")
-        for line in app.debugDescription.split(separator: "\n").prefix(80) { print("SCREENSHOT-DEBUG keyboard-chat | \(line)") }
+        print("SCREENSHOT-DEBUG keyboard-chat composer exists=\(composer.exists) hittable=\(composer.exists && composer.isHittable) textViews=\(app.textViews.count) sampleAnswer=\(app.staticTexts["Login-Screen in SwiftUI"].exists)")
         composer.tap()
         composer.typeText(text)
         guard app.keyboards.firstMatch.waitForExistence(timeout: 4) else {

@@ -61,9 +61,21 @@ struct ComposerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            if !vm.pendingAttachments.isEmpty {
+            if !vm.pendingAttachments.isEmpty || !vm.analysingFiles.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
+                        ForEach(Array(vm.analysingFiles.enumerated()), id: \.offset) { _, name in
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.mini)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(name).lineLimit(1)
+                                    Text(String(localized: "Analysing…")).foregroundStyle(.secondary)
+                                }
+                            }
+                            .font(.caption)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Color.secondary.opacity(0.12), in: Capsule())
+                        }
                         ForEach(vm.pendingAttachments) { a in
                             HStack(spacing: 6) {
                                 if case .image(let data, _) = a.part, let ui = UIImage(data: data) {
@@ -73,9 +85,15 @@ struct ComposerView: View {
                                         .frame(width: 30, height: 30)
                                         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                                 } else {
-                                    Image(systemName: a.name.lowercased().hasSuffix(".pdf") ? "doc.richtext" : "doc")
+                                    Image(systemName: a.symbol ?? (a.name.lowercased().hasSuffix(".pdf") ? "doc.richtext" : "doc"))
                                 }
-                                Text(a.name).lineLimit(1)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(a.name).lineLimit(1)
+                                    if let detail = a.detail {
+                                        Text(detail).lineLimit(1).foregroundStyle(.secondary)
+                                    }
+                                }
+                                .frame(maxWidth: 220, alignment: .leading)
                                 Button { vm.pendingAttachments.removeAll { $0.id == a.id } } label: { Image(systemName: "xmark.circle.fill") }
                                     .accessibilityLabel(String(localized: "Remove attachment"))
                             }
@@ -275,6 +293,12 @@ struct ComposerView: View {
         .padding(.top, 2)
         .padding(.bottom, 6)
         .motion(.resize, value: vm.pendingAttachments.count)
+        // Drag and drop (iPad, iPhone with Files open side by side): any file or folder.
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            files.forEach(vm.addFile(url:))
+            return !files.isEmpty
+        }
         .frame(maxWidth: DS.maxReadableWidth + 40)
         .frame(maxWidth: .infinity)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 5, matching: .images)
@@ -296,7 +320,7 @@ struct ComposerView: View {
             showFileImporter = true
         }
         .fileImporter(isPresented: $showFileImporter,
-                      allowedContentTypes: importsIntoProject ? [.zip, .item] : [.pdf, .plainText, .sourceCode, .json, .commaSeparatedText, .text],
+                      allowedContentTypes: importsIntoProject ? [.zip, .item] : [.item, .folder],
                       allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             if importsIntoProject { vm.importProjectFiles(urls) } else { urls.forEach(vm.addFile(url:)) }

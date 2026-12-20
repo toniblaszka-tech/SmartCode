@@ -34,7 +34,12 @@ final class ChatViewModel {
         let id = UUID()
         let name: String
         let part: ContentPart
+        /// "2.4 MB · Windows executable (PE32+, x64, GUI)" – shown under the name before sending.
+        var detail: String? = nil
+        var symbol: String? = nil
     }
+    /// Files that are still being read or analysed (sending waits for them).
+    var analysingFiles: [String] = []
 
     struct ToolApprovalRequest: Identifiable {
         let id = UUID()
@@ -199,7 +204,8 @@ final class ChatViewModel {
     }
 
     var canSend: Bool {
-        !isGenerating && (!input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !pendingAttachments.isEmpty)
+        !isGenerating && analysingFiles.isEmpty
+            && (!input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !pendingAttachments.isEmpty)
     }
 
     func setSelection(_ s: ModelSelection) {
@@ -216,15 +222,57 @@ final class ChatViewModel {
         catch { errorMessage = error.localizedDescription }
     }
 
+    /// Adds any file or folder. Reading and the static analysis run off the main thread; nothing is executed.
     func addFile(url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let data = try Data(contentsOf: url)
-            pendingAttachments.append(.init(name: url.lastPathComponent, part: try AttachmentValidator.validateFile(name: url.lastPathComponent, data: data)))
-        } catch {
-            errorMessage = error.localizedDescription
+        let name = url.lastPathComponent
+        analysingFiles.append(name)
+        Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) { () -> Result<AttachmentValidator.Prepared, Error> in
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    if url.hasDirectoryPath || (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                        return .success(AttachmentValidator.prepareFolder(name: name, files: try Self.readFolder(url)))
+                    }
+                    let data = try Data(contentsOf: url, options: .mappedIfSafe)
+                    return .success(try AttachmentValidator.prepare(name: name, data: data))
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+            guard let self else { return }
+            if let index = self.analysingFiles.firstIndex(of: name) { self.analysingFiles.remove(at: index) }
+            switch result {
+            case .success(let prepared):
+                self.pendingAttachments.append(.init(name: name, part: prepared.part, detail: prepared.detail, symbol: prepared.symbol))
+            case .failure(let error):
+                self.errorMessage = error.localizedDescription
+            }
         }
+    }
+
+    /// The files of a picked folder (build output, dependencies and hidden system files skipped; limited size).
+    nonisolated static func readFolder(_ root: URL, maxFiles: Int = 5_000, maxBytes: Int = 50 * 1024 * 1024) throws -> [ZipArchive.Entry] {
+        let fm = FileManager.default
+        guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+                                         options: [.skipsPackageDescendants]) else { return [] }
+        var entries: [ZipArchive.Entry] = []
+        var total = 0
+        let base = root.standardizedFileURL.path
+        for case let file as URL in walker {
+            let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            guard values?.isRegularFile == true else { continue }
+            var relative = String(file.standardizedFileURL.path.dropFirst(base.count))
+            while relative.hasPrefix("/") { relative.removeFirst() }
+            guard !relative.isEmpty, !ZipReader.isIgnored(relative) else { continue }
+            let size = values?.fileSize ?? 0
+            guard size <= 8 * 1024 * 1024, total + size <= maxBytes else { continue }
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { continue }
+            entries.append(ZipArchive.Entry(path: relative, data: data))
+            total += size
+            if entries.count >= maxFiles { break }
+        }
+        return entries
     }
 
     // MARK: Sending

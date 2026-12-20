@@ -18449,6 +18449,26 @@
           }
         }
       }
+    },
+    "Analysing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird analysiert …"
+          }
+        }
+      }
+    },
+    "%@ is larger than 200 MB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist größer als 200 MB."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

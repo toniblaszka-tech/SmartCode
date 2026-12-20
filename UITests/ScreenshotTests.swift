@@ -113,11 +113,21 @@ final class ScreenshotTests: XCTestCase {
         try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
     }
 
-    /// Diagnostics for CI logs: the accessibility hierarchy, one prefixed line each (the log filter keeps them).
+    /// Diagnostics for CI logs (a few lines only – the CI keeps just the end of the log).
     private func dumpHierarchy(_ app: XCUIApplication, _ label: String) {
-        print("SCREENSHOT-DEBUG \(label) sidebarButton exists=\(app.buttons["sidebarButton"].exists) hittable=\(app.buttons["sidebarButton"].exists && app.buttons["sidebarButton"].isHittable)")
-        for line in app.debugDescription.split(separator: "\n").prefix(120) {
-            print("SCREENSHOT-DEBUG \(label) | \(line)")
+        let button = app.buttons["sidebarButton"]
+        let cell = app.buttons["Login-Screen in SwiftUI"]
+        print("SCREENSHOT-DEBUG \(label) button exists=\(button.exists) hittable=\(button.exists && button.isHittable) frame=\(button.exists ? "\(button.frame)" : "-")")
+        print("SCREENSHOT-DEBUG \(label) sidebar cell exists=\(cell.exists) frame=\(cell.exists ? "\(cell.frame)" : "-") hittable=\(cell.exists && cell.isHittable)")
+        print("SCREENSHOT-DEBUG \(label) windows=\(app.windows.count) sheets=\(app.sheets.count) alerts=\(app.alerts.count)")
+        if button.exists, label == "after-sidebar-tap" {
+            // Second attempt with a coordinate tap: tells apart "tap not delivered" and "state reset".
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+            print("SCREENSHOT-DEBUG after-coordinate-tap sidebar cell frame=\(cell.exists ? "\(cell.frame)" : "-") hittable=\(cell.exists && cell.isHittable)")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            sleep(1)
         }
+    }
     }
 }

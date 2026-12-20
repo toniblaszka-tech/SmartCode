@@ -297,6 +297,11 @@ public struct OpenAIProvider: AIProvider {
                     content.append(["type": isAssistant ? "output_text" : "input_text", "text": t])
                 case .image(let data, let mime) where !isAssistant:
                     content.append(["type": "input_image", "image_url": "data:\(mime);base64,\(data.base64EncodedString())"])
+                case .file(let name, let data, let mime) where !isAssistant && mime == "text/plain":
+                    // Text (source code, analysis reports) inline – input_file only accepts certain file types.
+                    if let text = String(data: data, encoding: .utf8) {
+                        content.append(["type": "input_text", "text": "File \(name):\n\(text)"])
+                    }
                 case .file(let name, let data, let mime) where !isAssistant:
                     content.append(["type": "input_file", "filename": name, "file_data": "data:\(mime);base64,\(data.base64EncodedString())"])
                 default:

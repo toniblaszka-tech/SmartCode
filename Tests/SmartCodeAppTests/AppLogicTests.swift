@@ -53,7 +53,15 @@ final class SecurityTests: XCTestCase {
     }
 
     func testAttachmentValidation() throws {
-        XCTAssertThrowsError(try AttachmentValidator.validateFile(name: "a.exe", data: Data([0, 1])))
+        // Any file can be attached now: unreadable formats become a static analysis report (never executed).
+        let exe = try AttachmentValidator.prepare(name: "a.exe", data: Data([0, 1]))
+        if case .file(_, let data, let mime) = exe.part {
+            XCTAssertEqual(mime, "text/plain")
+            XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("NOT executed"))
+        } else { XCTFail() }
+        let cs = try AttachmentValidator.prepare(name: "Program.cs", data: Data("class P {}".utf8))
+        if case .file(_, let data, _) = cs.part { XCTAssertEqual(String(decoding: data, as: UTF8.self), "class P {}") } else { XCTFail() }
+        XCTAssertEqual(cs.symbol, "chevron.left.forwardslash.chevron.right")
         XCTAssertThrowsError(try AttachmentValidator.validateFile(name: "fake.pdf", data: Data("hello".utf8)))
         let part = try AttachmentValidator.validateFile(name: "a.swift", data: Data("let a = 1".utf8))
         if case .file(_, _, let mime) = part { XCTAssertEqual(mime, "text/plain") } else { XCTFail() }
