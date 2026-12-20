@@ -129,5 +129,4 @@ final class ScreenshotTests: XCTestCase {
             sleep(1)
         }
     }
-    }
 }

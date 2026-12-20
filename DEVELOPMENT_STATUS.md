@@ -215,6 +215,17 @@ All-in-One-Assistent. Weitere Anforderungen:
   - Teilen aus anderen Apps (Share Extension, neues Target).
   - Speicherverwaltung.
 
+### Sicherheitsbefund (2026-12-20) – Blender-Worker auf dem VPS
+Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
+- Der Container `blender-worker` erbt `env_file: /etc/smartcode/.env` mit allen Server-Geheimnissen.
+- Er hat das Datenverzeichnis aller Benutzer gemountet (`/var/lib/smartcode`) und Zugang zum internen Netz
+  mit Postgres und Redis.
+- KI-generierte bpy-Skripte laufen im selben Container unter derselben UID. `blenderEnv` leert zwar die
+  Umgebung, aber `/proc/1/environ` des Worker-Prozesses bleibt lesbar. `unshare -rn` scheitert unter dem
+  Standard-seccomp von Docker vermutlich, dann gibt es keine Netztrennung.
+- **Status:** gemeldet, noch nicht behoben. Behebung zusammen mit dem Code Interpreter: eigener Sandbox-Runner,
+  der nur Code und Dateien bekommt (siehe Abschnitt 5).
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
@@ -223,16 +234,25 @@ All-in-One-Assistent. Weitere Anforderungen:
 3. **Gedächtnis:** Vorschläge „Soll ich mir das merken?“ mit Zustimmung (heute nur manuell über „Merken“).
 4. **Universeller Upload:** Typbeschränkungen im Picker entfernen, Ordner, Upload in Teilen zum VPS mit Quote,
    statische Analyse (ZIP/IPA/APK/PE) serverseitig ohne Ausführung.
-5. **Code Interpreter:** auf `sandbox.exec` aufbauen. Ein Python-Image mit numpy/pandas/matplotlib/pillow/openpyxl/
-   python-docx/python-pptx/reportlab, ohne Netzwerk, mit Limits; erzeugte Dateien als Dateikarten.
+5. **Code Interpreter:** `sandbox.exec` ist in der Produktion bewusst aus. Die Container haben keinen Docker-Socket,
+   und das ist richtig so.
+   Vorschlag (wartet auf Freigabe, da kritische Serveränderung):
+   - Eigener **Sandbox-Runner** als systemd-Dienst auf dem Host, außerhalb von Compose. Er holt Jobs aus einer
+     eigenen Redis-Queue und kennt nur das Redis-Passwort.
+   - Jeder Job läuft in einem Wegwerf-Container: `--network none`, read-only, `cap-drop ALL`, eigene UID,
+     Limits für CPU, RAM, PIDs und Zeit, leeres env, nur ein eigenes Arbeitsverzeichnis.
+   - Image `smartcode-python` mit numpy, pandas, matplotlib, pillow, openpyxl, python-docx, python-pptx und
+     reportlab. Ergebnisdateien gehen als Dateikarten in den Chat.
+   - Blender sollte über denselben Runner laufen.
 6. **EXE-Builds:** über GitHub Actions `windows-latest` im Repo des Nutzers
    (öffentliche Repos kostenlos, private zählen auf das Kontingent). Go/Rust-Cross-Compile auf dem VPS.
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
-- iOS: Commit `7425ddb` → Release `build-78`
-  (https://github.com/toniblaszka-tech/SmartCode/releases/download/build-78/SmartCode.ipa, 7,3 MB),
-  erstellt am 2026-12-20 um 15:25 UTC. Download geprüft.
+- iOS: Commit `773a83f` → Release `build-80`
+  (https://github.com/toniblaszka-tech/SmartCode/releases/download/build-80/SmartCode.ipa, 7,5 MB).
+  185/185 Kit-Tests bestanden, IPA heruntergeladen und geprüft.
+  Davor: `ee9ee72` → `build-79` (170 Tests), `7425ddb` → `build-78` (165 Tests).
 - Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
