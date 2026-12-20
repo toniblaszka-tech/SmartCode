@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+.env
+out
+export/.intermediate
+export/*.mp4
+public/audio/soundtrack.wav
