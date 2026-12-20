@@ -50,6 +50,8 @@ final class AppState {
     let sync: SyncService
     let plugins: PluginStore
     let connectors: ConnectorStore
+    /// The account's API keys on the server (Secure Vault).
+    let vault: VaultSync
     /// The account space this state belongs to (see AccountSpace).
     let space: AccountSpace
     /// Replaces this state when the signed-in account changes.
@@ -187,7 +189,9 @@ final class AppState {
         self.space = space
         let settings = AppSettings(defaults: space.defaults)
         self.settings = settings
-        let credentials: CredentialStore = KeychainStore(service: space.keychainService)
+        // The Keychain of this account space; changes of API keys are reported to the Secure Vault.
+        let vaulted = VaultedCredentialStore(inner: KeychainStore(service: space.keychainService))
+        let credentials: CredentialStore = vaulted
         self.credentials = credentials
         try? FileManager.default.createDirectory(at: space.directory, withIntermediateDirectories: true)
         let usage = UsageManager(persistURL: space.persistsUsage ? space.directory.appendingPathComponent("usage.json") : nil)
@@ -198,9 +202,14 @@ final class AppState {
         self.accounts = AccountManager(store: credentials, registry: providers, defaults: space.defaults)
         self.worker = WorkerClient(store: credentials, defaults: space.defaults)
         let sessionStore = KeychainStore(service: space.kind == .uiTests ? space.keychainService : AccountSpace.sessionKeychainService)
-        self.sync = SyncService(store: sessionStore, space: space)
+        let sync = SyncService(store: sessionStore, space: space)
+        self.sync = sync
         self.plugins = PluginStore(directory: space.directory)
-        self.connectors = ConnectorStore(directory: space.directory, keychainService: space.keychainService)
+        let connectors = ConnectorStore(directory: space.directory, keychainService: space.keychainService)
+        self.connectors = connectors
+        self.vault = VaultSync(store: vaulted, sync: sync, defaults: space.defaults,
+                               connectorIDs: { [weak connectors] in connectors?.connectors.map(\.id) ?? [] })
+        connectors.onTokenChange = { [weak vaulted] name, data in vaulted?.notify(name, data) }
         self.sync.linkedSettings = settings
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
@@ -209,6 +218,8 @@ final class AppState {
 
     /// Stops everything of this state before another account's state takes over.
     func shutdown() {
+        (credentials as? VaultedCredentialStore)?.onChange = nil
+        connectors.onTokenChange = nil
         discardAllChats()
         sync.stop()
         accounts.onChange = nil

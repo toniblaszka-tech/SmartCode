@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import SmartCodeKit
 
 struct RootView: View {
     @Environment(\.appTheme) private var theme
@@ -67,6 +68,14 @@ struct RootView: View {
                              set: { _ in })) { summary in
             ImportDecisionView(summary: summary)
         }
+        // Secure Vault: keys that exist only on this device – upload them to the account?
+        .alert(String(localized: "Save your API keys with your account?"),
+               isPresented: Binding(get: { !app.vault.pendingImport.isEmpty && !SmartCodeApp.isUITestingShared }, set: { _ in })) {
+            Button(String(localized: "Sync with my account")) { Task { await app.vault.acceptImport() } }
+            Button(String(localized: "Only on this device"), role: .cancel) { app.vault.keepLocalOnly() }
+        } message: {
+            Text(String(localized: "\(app.vault.pendingImport.count) keys are stored only on this iPhone (\(app.vault.pendingImport.map(VaultNames.label).joined(separator: ", "))). With your account they are stored AES-256 encrypted on your SmartCode server and come back automatically after a new install or on another device. Keys already in your account are not overwritten."))
+        }
         // Native "tap outside to close the keyboard" for the whole window (observes taps only).
         .background(KeyboardDismissInstaller().frame(width: 0, height: 0))
         .onChange(of: IntentInbox.shared.pending, initial: true) { _, action in
@@ -84,6 +93,7 @@ struct RootView: View {
                 BlenderJobs.shared.app = app
                 BlenderJobs.shared.resumeAll()
                 Task { await app.accounts.refreshStatuses() }
+                Task { await app.vault.restoreIfStale() }
                 // Give the network a moment after waking up, then continue cut-off answers.
                 Task {
                     try? await Task.sleep(nanoseconds: 800_000_000)

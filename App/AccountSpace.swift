@@ -241,6 +241,14 @@ final class AppHost {
         // switch the chat underneath a running test.
         DemoSeed.openRequestedChat(app: appState)
         await appState.bootstrap()
+        // Secure Vault: the account's API keys come back on a new install / device, then the providers reload.
+        if space.syncsWithServer && !pinned {
+            appState.vault.onRestored = { [weak appState] in
+                await appState?.accounts.bootstrap()
+                await appState?.refreshModels()
+            }
+            Task { await appState.vault.restore() }
+        }
         // Reconnect running server-side jobs and continue cut-off answers after a restart.
         if !pinned && space.syncsWithServer {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -278,7 +286,12 @@ final class AppHost {
         }
         let desired = Self.desiredSpace()
         guard desired != space else { return }
+        let leaving = state.vault
+        let signedOut = desired.kind == .signedOut && space.syncsWithServer
         switchTo(desired, unlock: unlock)
+        // Signed out: the account's synced keys leave this device (restored at the next sign-in) – only when
+        // everything is uploaded, otherwise they stay.
+        if signedOut { Task { _ = await leaving.purgeLocalCopiesForSignOut() } }
     }
 
     private func switchTo(_ next: AccountSpace, unlock: Bool) {

@@ -180,7 +180,18 @@ export interface AccountStore {
   pushDocs(userId: string, docs: SyncDoc[], quotaBytes: number): Promise<{ ok: boolean; cursor: number; usedBytes: number }>;
   docsSince(userId: string, cursor: number, maxDocs: number, maxBytes: number): Promise<SyncDocChanges>;
   changesSince(userId: string, cursor: number, limit: number): Promise<SyncChanges>;
+  // --- Secure Vault (sealed values only; the store never sees plaintext) ---
+  vaultList(userId: string): Promise<VaultRow[]>;
+  /** Insert or replace; `onlyIfMissing` keeps an existing entry (import without overwriting). */
+  vaultPut(userId: string, name: string, sealed: string, masked: string, onlyIfMissing?: boolean): Promise<{ written: boolean; updatedAt: Date }>;
+  vaultDelete(userId: string, name: string): Promise<boolean>;
+  vaultCount(userId: string): Promise<number>;
+  /** All entries not sealed with `keyId` (rotation), in batches. */
+  vaultStale(keyId: string, limit: number): Promise<{ userId: string; name: string; sealed: string }[]>;
+  vaultReseal(userId: string, name: string, sealed: string): Promise<void>;
 }
+
+export interface VaultRow { name: string; sealed: string; masked: string; updatedAt: Date }
 
 /** Versioned migrations: each runs exactly once (table schema_migrations). Never edit an applied one. */
 export const MIGRATIONS: string[] = [
@@ -299,7 +310,17 @@ export const MIGRATIONS: string[] = [
      device_name TEXT NOT NULL DEFAULT '',
      attempts INT NOT NULL DEFAULT 0,
      expires_at TIMESTAMPTZ NOT NULL)`,
-
+  // --- Secure Vault: users' API keys, AES-256-GCM sealed by the API (key outside the database) ---
+  `CREATE TABLE IF NOT EXISTS vault_secrets (
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     sealed TEXT NOT NULL,
+     key_id TEXT NOT NULL,
+     masked TEXT NOT NULL DEFAULT '',
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     PRIMARY KEY (user_id, name))`,
+  `CREATE INDEX IF NOT EXISTS vault_secrets_key ON vault_secrets (key_id)`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -739,7 +760,46 @@ export class PgAccountStore implements AccountStore {
     return rows[0] ? (rows[0].user_id as string) : null;
   }
 
+  async vaultList(userId: string): Promise<VaultRow[]> {
+    const { rows } = await this.pool.query(
+      "SELECT name, sealed, masked, updated_at FROM vault_secrets WHERE user_id = $1 ORDER BY name", [userId]);
+    return rows.map((r) => ({ name: r.name as string, sealed: r.sealed as string, masked: r.masked as string, updatedAt: r.updated_at as Date }));
+  }
+
+  async vaultPut(userId: string, name: string, sealed: string, masked: string, onlyIfMissing = false) {
+    const keyId = sealed.split(".")[1] ?? "";
+    const { rows } = await this.pool.query(
+      `INSERT INTO vault_secrets (user_id, name, sealed, key_id, masked) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (user_id, name) DO ${onlyIfMissing ? "NOTHING" : "UPDATE SET sealed = EXCLUDED.sealed, key_id = EXCLUDED.key_id, masked = EXCLUDED.masked, updated_at = now()"}
+       RETURNING updated_at`, [userId, name, sealed, keyId, masked]);
+    if (rows[0]) return { written: true, updatedAt: rows[0].updated_at as Date };
+    const existing = await this.pool.query("SELECT updated_at FROM vault_secrets WHERE user_id = $1 AND name = $2", [userId, name]);
+    return { written: false, updatedAt: (existing.rows[0]?.updated_at as Date) ?? new Date() };
+  }
+
+  async vaultDelete(userId: string, name: string) {
+    const r = await this.pool.query("DELETE FROM vault_secrets WHERE user_id = $1 AND name = $2", [userId, name]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async vaultCount(userId: string) {
+    const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM vault_secrets WHERE user_id = $1", [userId]);
+    return rows[0].n as number;
+  }
+
+  async vaultStale(keyId: string, limit: number) {
+    const { rows } = await this.pool.query(
+      "SELECT user_id, name, sealed FROM vault_secrets WHERE key_id <> $1 LIMIT $2", [keyId, limit]);
+    return rows.map((r) => ({ userId: r.user_id as string, name: r.name as string, sealed: r.sealed as string }));
+  }
+
+  async vaultReseal(userId: string, name: string, sealed: string) {
+    await this.pool.query("UPDATE vault_secrets SET sealed = $3, key_id = $4 WHERE user_id = $1 AND name = $2",
+      [userId, name, sealed, sealed.split(".")[1] ?? ""]);
+  }
+
   async deleteUser(userId: string) {
+    await this.pool.query("DELETE FROM vault_secrets WHERE user_id = $1", [userId]);
     await this.pool.query("DELETE FROM sync_messages WHERE user_id = $1", [userId]);
     await this.pool.query("DELETE FROM sync_threads WHERE user_id = $1", [userId]);
     await this.pool.query("DELETE FROM users WHERE id = $1", [userId]);

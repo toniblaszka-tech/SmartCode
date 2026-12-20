@@ -218,6 +218,60 @@ erweitert, kein paralleles System.
   - Sync der Bearbeitungen über das Backend (heute nur lokal).
   - Versionsvergleich bei Schreibblöcken.
 
+## 4d. Secure API Vault & Konto-Synchronisierung (Auftrag D, 2026-12-20)
+Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
+- **Backend:**
+  - Neue Dateien `src/vault.ts` und `src/vaultRoutes.ts`.
+  - Migration 28/29 `vault_secrets` (nur angehängt). Löschen mit dem Konto per Cascade plus `deleteUser`.
+  - Verschlüsselung AES-256-GCM, zufälliger IV, AAD = `smartcode-vault:<userId>:<name>`. Ein Wert lässt sich
+    deshalb weder in ein anderes Konto noch in einen anderen Eintrag verschieben.
+  - Schlüsselbund mit Key-IDs: `VAULT_KEYS` oder `DATA_DIR/keys/vault.json` (0600), getrennt von der Datenbank
+    und vom 2FA-Schlüssel.
+  - Rotation: `npm run vault:rotate`, schreibt alle Einträge neu mit dem neuen Schlüssel.
+  - `deploy/backup.sh` schließt `keys/vault.json` aus. Die DB-Dumps enthalten nur Chiffretext.
+    **Der Tresor-Schlüssel muss getrennt gesichert werden.** Ohne ihn sind die gespeicherten Schlüssel nach einer
+    Wiederherstellung unlesbar; die App meldet das, und der Nutzer gibt sie neu ein.
+  - Endpunkte:
+    - `GET /v1/vault`: nur maskiert.
+    - `GET /v1/vault/secrets`: Wiederherstellung, `no-store`, Audit „vault.restore“.
+    - `PUT` und `DELETE /v1/vault/items/:name`.
+    - `POST /v1/vault/import`: überschreibt nie.
+  - Zugriff nur mit bestätigtem Konto, Ratenlimits, höchstens 200 Einträge.
+  - Freigabeliste der Namen: `*.api.key`, `*.base.url`, `research.search.*`, `scene3d.*.apikey`,
+    `connector.<uuid>.token`. Nie dabei: ChatGPT-Abo-OAuth, Connector-OAuth, SmartCode-Session.
+  - Base-URLs nur http(s) ohne Zugangsdaten. Server-seitiger Aufruf eigener Endpunkte gibt es noch nicht; vorher
+    kommt eine SSRF-Prüfung (DNS, private Netze).
+  - Werte erscheinen nie in Logs, Audit-Details oder Fehlermeldungen.
+- **App:**
+  - `VaultedCredentialStore` (Keychain-Hülle) meldet Änderungen synchronisierbarer Einträge an `VaultSync`.
+    Connector-Tokens laufen über `ConnectorStore.onTokenChange`.
+  - Anmeldung, App-Start und Rückkehr in die App (höchstens alle 10 Min.): Schlüssel wiederherstellen, dann
+    Anbieter und Modelle neu laden.
+  - Eine lokale Änderung, die noch nicht hochgeladen ist, gewinnt. Ersetzte lokale Werte bleiben als
+    `<name>.local-backup` erhalten.
+  - Erste Anmeldung mit nur lokalen Schlüsseln: Rückfrage „Mit Konto synchronisieren“ oder „Nur auf diesem Gerät“.
+  - Abmelden: Die synchronisierten Schlüssel werden vom Gerät entfernt, aber nur, wenn alles hochgeladen ist.
+  - Einstellungen › SmartCode-Konto › „API-Schlüssel (Secure Vault)“:
+    - Schalter, Liste mit maskierten Schlüsseln.
+    - Einzeln oder alle aus dem Konto entfernen, Jetzt wiederherstellen, Fehleranzeige.
+  - Einstellungs-Sync ergänzt: eigene Modell-IDs, Recherche-Anbieter und -Optionen, Auto-Websuche, Blender-Modell.
+    Zustimmungen zu kostenpflichtigen APIs bleiben bewusst pro Gerät.
+- **Tests:**
+  - Backend: `test/vault.test.ts` mit 9 Tests, alle grün.
+    - Abgedeckt: Bindung an Konto und Eintrag, Manipulation, Dateirechte 0600, Rotation mit Neuverschlüsselung,
+      Schlüsselbund aus der Umgebung, Freigabeliste, Maskierung, Speichern, Liste, Wiederherstellen, Ändern,
+      Löschen, Trennung der Konten (auch kopierte Zeile unlesbar), 401/403, Import ohne Überschreiben,
+      Löschen mit dem Konto.
+    - Gesamte Backend-Suite: 93 bestanden, 1 übersprungen.
+  - Kit: `VaultNamesTests` (gleiche Freigabeliste wie der Server).
+- **Noch offen:**
+  - Deploy auf den VPS (wartet auf Freigabe).
+  - Test mit zwei echten Geräten.
+  - Mehrere Schlüssel pro Anbieter.
+  - Nutzung und Kosten pro Anbieter in der Anbieterliste.
+  - Server-seitige Ausführung mit Tresor-Schlüsseln (mit SSRF-Schutz).
+  - Sync der Connector-Liste (heute nur ihre Tokens).
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste

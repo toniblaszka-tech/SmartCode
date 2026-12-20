@@ -180,7 +180,11 @@ final class ConnectorStore {
         return c
     }
 
+    /// Static connector tokens changed (→ Secure Vault). OAuth sessions are never reported.
+    @ObservationIgnored var onTokenChange: ((String, Data?) -> Void)?
+
     func remove(_ id: UUID) {
+        onTokenChange?(Self.tokenKey(id), nil)
         connectors.removeAll { $0.id == id }
         clients[id] = nil
         save()
@@ -202,6 +206,7 @@ final class ConnectorStore {
     func saveToken(_ token: String, for id: UUID) async {
         let t = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty { try? await keychain.delete(Self.tokenKey(id)) } else { try? await keychain.writeString(t, for: Self.tokenKey(id)) }
+        onTokenChange?(Self.tokenKey(id), t.isEmpty ? nil : Data(t.utf8))
         update(id) { c in if c.auth == .none, !t.isEmpty { c.auth = .token } }
         clients[id] = nil
         await refresh(id)
@@ -259,6 +264,7 @@ final class ConnectorStore {
     func signOut(_ id: UUID) async {
         try? await keychain.delete(Self.oauthKey(id))
         try? await keychain.delete(Self.tokenKey(id))
+        onTokenChange?(Self.tokenKey(id), nil)
         clients[id] = nil
         update(id) { $0.lastSync = nil; $0.tools = []; $0.lastError = nil }
     }

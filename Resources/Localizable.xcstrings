@@ -18909,6 +18909,206 @@
           }
         }
       }
+    },
+    "Sync API keys with my account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel mit meinem Konto synchronisieren"
+          }
+        }
+      }
+    },
+    "No keys stored in your account yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Schlüssel in deinem Konto gespeichert."
+          }
+        }
+      }
+    },
+    "Remove from account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus dem Konto entfernen"
+          }
+        }
+      }
+    },
+    "Restore keys now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel jetzt wiederherstellen"
+          }
+        }
+      }
+    },
+    "Remove all keys from my account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Schlüssel aus meinem Konto entfernen"
+          }
+        }
+      }
+    },
+    "API keys (Secure Vault)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel (Secure Vault)"
+          }
+        }
+      }
+    },
+    "Your API keys, base URLs and search/3D keys are stored AES-256 encrypted on your SmartCode server, for this account only, and come back automatically after a new install or on another device. Only masked keys are shown here. Off = keys stay only on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine API-Schlüssel, Base-URLs und Such-/3D-Schlüssel werden AES-256-verschlüsselt auf deinem SmartCode-Server gespeichert, nur für dieses Konto, und kommen nach einer Neuinstallation oder auf einem anderen Gerät automatisch zurück. Hier werden nur maskierte Schlüssel angezeigt. Aus = Schlüssel bleiben nur auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "Remove all keys from my account?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Schlüssel aus meinem Konto entfernen?"
+          }
+        }
+      }
+    },
+    "The keys stay on this iPhone. Syncing is switched off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Schlüssel bleiben auf diesem iPhone. Die Synchronisierung wird ausgeschaltet."
+          }
+        }
+      }
+    },
+    "Save your API keys with your account?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel mit deinem Konto speichern?"
+          }
+        }
+      }
+    },
+    "Sync with my account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit meinem Konto synchronisieren"
+          }
+        }
+      }
+    },
+    "Only on this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf diesem Gerät"
+          }
+        }
+      }
+    },
+    "%lld keys are stored only on this iPhone (%@). With your account they are stored AES-256 encrypted on your SmartCode server and come back automatically after a new install or on another device. Keys already in your account are not overwritten.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Schlüssel sind nur auf diesem iPhone gespeichert (%@). Mit deinem Konto werden sie AES-256-verschlüsselt auf deinem SmartCode-Server gespeichert und kommen nach einer Neuinstallation oder auf einem anderen Gerät automatisch zurück. Schlüssel, die schon in deinem Konto sind, werden nicht überschrieben."
+          }
+        }
+      }
+    },
+    "Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now. API keys: see Secure Vault below. Subscription sign-ins (ChatGPT) stay on this iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats, Projekte mit ihren Dateien, Gedächtnis, Agenten und deine persönlichen Einstellungen werden mit deinem Konto gespeichert. Bild- und PDF-Anhänge sowie Dateien über 3 MB bleiben vorerst auf diesem Gerät. API-Schlüssel: siehe Secure Vault unten. Abo-Anmeldungen (ChatGPT) bleiben auf diesem iPhone."
+          }
+        }
+      }
+    },
+    "%lld saved keys could not be decrypted on the server. Please enter them again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gespeicherte Schlüssel konnten auf dem Server nicht entschlüsselt werden. Bitte gib sie erneut ein."
+          }
+        }
+      }
+    },
+    "Your server doesn't offer the key vault yet (server update needed).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server bietet den Schlüssel-Tresor noch nicht an (Server-Update nötig)."
+          }
+        }
+      }
+    },
+    "%@ – API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – API-Schlüssel"
+          }
+        }
+      }
+    },
+    "%@ – Base URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – Base-URL"
+          }
+        }
+      }
+    },
+    "%@ – 3D": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – 3D"
+          }
+        }
+      }
+    },
+    "Connector token": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnektor-Token"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

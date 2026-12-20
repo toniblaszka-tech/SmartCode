@@ -13,7 +13,8 @@
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "token:create": "node dist/cli/createToken.js"
+    "token:create": "node dist/cli/createToken.js",
+    "vault:rotate": "node dist/cli/vaultRotate.js"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10.3.0",

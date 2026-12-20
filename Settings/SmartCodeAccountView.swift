@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import SmartCodeKit
 
 /// Profile picture, or the initials of the username when there is none.
 struct AccountAvatar: View {
@@ -169,8 +170,10 @@ struct AccountManagementView: View {
                 Button(String(localized: "Sync now")) { Task { await sync.syncNow() } }.disabled(sync.isSyncing)
                 if let problem = sync.lastSyncProblem ?? sync.lastError { Text(problem).font(.footnote).foregroundStyle(.orange) }
             } header: { Text("Sync") } footer: {
-                Text("Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now. AI provider keys and sign-ins belong to this account but stay on this iPhone.")
+                Text("Chats, projects with their files, memory, agents and your personal settings are stored with your account. Image and PDF attachments and files over 3 MB stay on this device for now. API keys: see Secure Vault below. Subscription sign-ins (ChatGPT) stay on this iPhone.")
             }
+
+            VaultSection(vault: app.vault)
 
             if let legacy {
                 SCSection {
@@ -436,3 +439,56 @@ struct DeleteAccountView: View {
         .presentationDetents([.medium, .large])
     }
 }
+
+/// The account's API keys on the server (SmartCode Secure Vault).
+private struct VaultSection: View {
+    let vault: VaultSync
+    @State private var confirmRemoveAll = false
+
+    var body: some View {
+        SCSection {
+            Toggle(isOn: Binding(get: { vault.enabled != false }, set: { on in Task { await vault.setEnabled(on) } })) {
+                Label(String(localized: "Sync API keys with my account"), systemImage: "key.icloud")
+            }
+            .accessibilityIdentifier("vaultToggle")
+            if vault.enabled != false {
+                if vault.items.isEmpty && !vault.isWorking {
+                    Text(String(localized: "No keys stored in your account yet.")).font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(vault.items) { item in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(VaultNames.label(item.name))
+                            Text(item.masked).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button { Task { await vault.removeFromAccount(item.name) } } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.red)
+                            .accessibilityLabel(String(localized: "Remove from account"))
+                    }
+                }
+                LabeledContent(String(localized: "Last sync")) {
+                    if vault.isWorking { ProgressView() }
+                    else { Text(vault.lastSync.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "—") }
+                }
+                Button(String(localized: "Restore keys now")) { Task { await vault.restore() } }.disabled(vault.isWorking)
+                if !vault.items.isEmpty {
+                    Button(String(localized: "Remove all keys from my account"), role: .destructive) { confirmRemoveAll = true }
+                }
+            }
+            if let error = vault.lastError { Text(error).font(.footnote).foregroundStyle(.orange) }
+        } header: {
+            Text(String(localized: "API keys (Secure Vault)"))
+        } footer: {
+            Text(String(localized: "Your API keys, base URLs and search/3D keys are stored AES-256 encrypted on your SmartCode server, for this account only, and come back automatically after a new install or on another device. Only masked keys are shown here. Off = keys stay only on this device."))
+        }
+        .task { try? await vault.reloadList() }
+        .confirmationDialog(String(localized: "Remove all keys from my account?"), isPresented: $confirmRemoveAll, titleVisibility: .visible) {
+            Button(String(localized: "Remove from account"), role: .destructive) { Task { await vault.removeAllFromAccount() } }
+        } message: {
+            Text(String(localized: "The keys stay on this iPhone. Syncing is switched off."))
+        }
+    }
+}
+

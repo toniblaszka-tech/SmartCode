@@ -24,6 +24,9 @@ extension SyncService {
         "preferSubscription", "speedBias", "maxParallelAgents", "maxAgentTasks", "costLimits", "reasoningEffortRaw",
         "dynamicUIEnabled", "researchModeRaw", "completedTutorials", "scene3DQuality", "blenderQuality", "blenderRenderQuality",
         "blenderMaxSeconds",
+        // Own model IDs and research choices (the keys themselves are in the Secure Vault; paid-usage consents stay per device).
+        "customModelIDs", "researchProvider", "researchSearXNGURL", "researchPublicDatabases", "researchArchives",
+        "researchModelSearch", "autoWebSearch", "blenderModelID",
     ]
 
     /// Largest single project file that is synced (bigger ones stay on the device for now).

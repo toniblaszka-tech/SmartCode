@@ -11,6 +11,8 @@ import fastifyStatic from "@fastify/static";
 import type { AccountStore } from "./accounts.js";
 import type { Mailer } from "./mailer.js";
 import type { SecretBox } from "./totp.js";
+import type { VaultCipher } from "./vault.js";
+import { registerVaultRoutes } from "./vaultRoutes.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -30,6 +32,8 @@ export interface ServerDeps {
   accounts?: AccountStore;
   /** Encryption of stored secrets (two-factor); tests use a throwaway key. */
   secretBox?: SecretBox;
+  /** Secure Vault (users' API keys). Without it the vault routes are not offered. */
+  vault?: VaultCipher;
   /** Injected in tests for outgoing calls (Google). */
   fetch?: typeof fetch;
   /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
@@ -76,7 +80,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   });
 
   // Account/sync routes authenticate with user sessions themselves.
-  const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/");
+  const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/")
+    || url.startsWith("/v1/vault");
 
   app.addHook("onRequest", async (req, reply) => {
     if (!req.url.startsWith("/v1/")) return;
@@ -107,6 +112,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       userFolders: deps.userFolders ?? null,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
     });
+    if (deps.vault) {
+      registerVaultRoutes(app, {
+        accounts: deps.accounts, cipher: deps.vault,
+        audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
+        rateLimitFactor: deps.config.NODE_ENV === "test" ? 1000 : 1,
+      });
+    }
   }
 
   if (deps.webDir) {
