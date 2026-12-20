@@ -161,6 +161,17 @@ enum DemoSeed {
         Hier sind die Testinhalte.
 
         \(fence)smartui
+        {"type":"calculator","title":"Sparplan (Testdaten)","inputs":[{"id":"monthly","label":"Monatlich","value":100,"min":0,"max":1000,"step":10,"unit":"€"},{"id":"rate","label":"Rendite","value":6,"min":0,"max":12,"step":0.5,"unit":"%"},{"id":"years","label":"Jahre","value":20,"min":1,"max":40,"step":1}],"outputs":[{"id":"r","label":"Monatszins","formula":"rate/100/12","decimals":5},{"label":"Endwert","formula":"monthly*((1+r)^(years*12)-1)/r","unit":"€","decimals":0}],"chart":{"variable":"year","from":"0","to":"years","step":1,"style":"area","xLabel":"Jahr","unit":"€","series":[{"name":"Depot","formula":"monthly*((1+r)^(year*12)-1)/r"},{"name":"Eingezahlt","formula":"monthly*12*year"}]}}
+        \(fence)
+
+        \(fence)smartui
+        {"type":"quiz","title":"Quiz (Testdaten)","questions":[{"question":"Wie viel ist 2 + 2?","options":["3","4","5"],"answer":1,"explanation":"2 + 2 = 4."}]}
+        \(fence)
+\(fence)smartui
+        {"type":"writing","kind":"email","title":"E-Mail (Testdaten)","to":"team@example.com","subject":"Testbetreff","text":"Hallo Team,\\n\\ndies ist ein Testtext.\\n\\nViele Grüße"}
+        \(fence)
+
+        \(fence)smartui
         {"type":"file","name":"Lebenslauf Test.pdf","format":"pdf","content":"# Max Muster\\n\\n## Erfahrung\\n- iOS-Entwicklung\\n- **SwiftUI**"}
         \(fence)
 
@@ -168,18 +179,7 @@ enum DemoSeed {
         {"type":"file","name":"Budget Test.xlsx","format":"xlsx","sheets":[{"name":"Monate","columns":["Monat","Betrag"],"rows":[["Jan",100],["Feb",250]]}]}
         \(fence)
 
-        \(fence)smartui
-        {"type":"writing","kind":"email","title":"E-Mail (Testdaten)","to":"team@example.com","subject":"Testbetreff","text":"Hallo Team,\\n\\ndies ist ein Testtext.\\n\\nViele Grüße"}
-        \(fence)
-
-        \(fence)smartui
-        {"type":"calculator","title":"Sparplan (Testdaten)","inputs":[{"id":"monthly","label":"Monatlich","value":100,"min":0,"max":1000,"step":10,"unit":"€"},{"id":"rate","label":"Rendite","value":6,"min":0,"max":12,"step":0.5,"unit":"%"},{"id":"years","label":"Jahre","value":20,"min":1,"max":40,"step":1}],"outputs":[{"id":"r","label":"Monatszins","formula":"rate/100/12","decimals":5},{"label":"Endwert","formula":"monthly*((1+r)^(years*12)-1)/r","unit":"€","decimals":0}],"chart":{"variable":"year","from":"0","to":"years","step":1,"style":"area","xLabel":"Jahr","unit":"€","series":[{"name":"Depot","formula":"monthly*((1+r)^(year*12)-1)/r"},{"name":"Eingezahlt","formula":"monthly*12*year"}]}}
-        \(fence)
-
-        \(fence)smartui
-        {"type":"quiz","title":"Quiz (Testdaten)","questions":[{"question":"Wie viel ist 2 + 2?","options":["3","4","5"],"answer":1,"explanation":"2 + 2 = 4."}]}
-        \(fence)
-        """, modelName: "Claude", provider: .anthropic)
+                """, modelName: "Claude", provider: .anthropic)
         answer.isComplete = true
         answer.thread = t
         context.insert(answer)

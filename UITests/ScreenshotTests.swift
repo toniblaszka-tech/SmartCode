@@ -149,27 +149,25 @@ final class ScreenshotTests: XCTestCase {
     /// The generative components, opened directly (no sidebar needed): file cards, writing block,
     /// live calculator chart, quiz.
     func testCaptureGenerativeComponents() {
-        let app = XCUIApplication()
-        app.launchArguments += ["-uitesting", "-seed-demo", "-open-generative-chat", "-force-dark", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launch()
-        sleep(3)
-        snap(app, "dark", "13-generative-1")
-        print("SCREENSHOT-DEBUG generative fileCards=\(app.descendants(matching: .any).matching(identifier: "fileCard").count) writing=\(app.descendants(matching: .any).matching(identifier: "writingBlock").count) chart=\(app.descendants(matching: .any).matching(identifier: "calculatorChart").count) \(diagnostics(app))")
-        for n in 2...4 {
-            app.swipeDown(velocity: .slow)
-            sleep(1)
-            snap(app, "dark", "13-generative-\(n)")
-        }
-        // Light mode too (theme compatibility).
-        app.terminate()
+        // Light first (no scrolling), then dark with scrolling up through the answer.
         let light = XCUIApplication()
         light.launchArguments += ["-uitesting", "-seed-demo", "-open-generative-chat", "-force-light", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         light.launch()
         sleep(3)
         snap(light, "light", "13-generative-1")
-        light.swipeDown(velocity: .slow)
-        sleep(1)
-        snap(light, "light", "13-generative-2")
+        light.terminate()
+
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-seed-demo", "-open-generative-chat", "-force-dark", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        sleep(3)
+        snap(app, "dark", "13-generative-1")
+        for n in 2...3 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+            sleep(1)
+            snap(app, "dark", "13-generative-\(n)")
+        }
     }
 
     /// The drawer is open when a chat row is on screen and tappable.
