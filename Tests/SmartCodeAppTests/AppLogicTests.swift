@@ -96,3 +96,20 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(Array(data.prefix(2)), [0x50, 0x4B]) // "PK"
     }
 }
+
+final class BasePromptTests: XCTestCase {
+    func testBasePromptHasTodaysDateAndAnswerRules() {
+        var parts = DateComponents()
+        parts.year = 2026; parts.month = 12; parts.day = 20; parts.hour = 16; parts.minute = 5
+        parts.timeZone = TimeZone(identifier: "Europe/Berlin")
+        let date = Calendar(identifier: .gregorian).date(from: parts)!
+        let prompt = ChatViewModel.basePrompt(now: date, timeZone: TimeZone(identifier: "Europe/Berlin")!,
+                                              locale: Locale(identifier: "de_DE"))
+        XCTAssertTrue(prompt.contains("Sunday, 20 December 2026, 16:05"), prompt)
+        XCTAssertTrue(prompt.contains("Europe/Berlin"))
+        XCTAssertTrue(prompt.contains("region DE"))
+        XCTAssertTrue(prompt.contains("language of the user's latest message"))
+        // Compact: the general part must not crowd out the conversation.
+        XCTAssertLessThan(prompt.count, 2_600)
+    }
+}

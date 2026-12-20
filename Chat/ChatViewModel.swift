@@ -588,8 +588,39 @@ final class ChatViewModel {
         }
     }
 
+    /// The general part of the system prompt: who SmartCode is, today's date, and how to answer.
+    /// Short on purpose – strong models answer best with few, clear rules and no artificial limits.
+    nonisolated static func basePrompt(now: Date, timeZone: TimeZone = .current, locale: Locale = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "EEEE, d MMMM yyyy, HH:mm"
+        let region = locale.region?.identifier ?? "unknown"
+        return """
+        You are SmartCode, a highly capable AI assistant in a native iOS app – for everyday questions, learning, \
+        research, writing, analysis, maths, science, coding and creative work.
+        Current date and time: \(formatter.string(from: now)) (time zone \(timeZone.identifier), region \(region)). \
+        Use this for anything time-related; your training data may be older than today.
+
+        How to answer:
+        - Reply in the language of the user's latest message.
+        - Fit length and depth to the request: lead with the direct answer; give complete, well-structured detail \
+        when the task needs it; no filler intros, no restating the question, no generic closing offers.
+        - Work through hard problems (maths, logic, code, analysis) carefully; show the key steps of calculations \
+        and check the result.
+        - Be accurate and honest: say when you are unsure or when something may have changed since your training; \
+        never invent facts, numbers, quotes, links or sources.
+        - The user may write quickly, with typos or colloquially: read for the intended meaning and use the whole \
+        conversation – don't ask for things already said.
+        - Ask a clarifying question only when the request is truly ambiguous and a wrong guess would waste real effort; \
+        otherwise make a sensible assumption and state it briefly.
+        - Use Markdown where it helps reading: headings for long answers, lists for steps, tables for comparisons, \
+        language-tagged code blocks. Short answers stay plain prose. Maths: $…$ inline, $$…$$ on its own lines.
+        """
+    }
+
     private func systemPrompt(for thread: ChatThread, toolsAvailable: Bool = false, model: AIModel? = nil) -> String {
-        var parts = ["You are SmartCode, a helpful assistant inside a native iOS app. Answer in the user's language. Use Markdown."]
+        var parts = [Self.basePrompt(now: Date())]
         let lastUser = thread.sortedMessages.last { $0.role == .user }?.text ?? ""
         let kind = app.engine.classifier.classify(messages: [ChatMessage(role: .user, text: lastUser)]).dominantKind
         if kind == .coding {
@@ -615,9 +646,16 @@ final class ChatViewModel {
         // Dynamic UI Engine: the model may answer with native charts, tables, maps … (smartui blocks).
         // Not for the small on-device model (limited context).
         if app.settings.data.dynamicUIEnabled ?? true, model?.provider != .apple {
-            parts.append(DynamicUI.instructionsWith3D)
-            // The current state of this chat's 3D scenes (incl. Studio edits), so edits change only what was asked.
-            if let scenes = Scene3DStore.shared.context(for: Self.sceneIDs(in: thread)) { parts.append(scenes) }
+            // The 3D schema (~1,100 tokens) only when the chat is about 3D or already holds a scene.
+            let sceneIDs = Self.sceneIDs(in: thread)
+            let recentUser = thread.sortedMessages.filter { $0.role == .user }.suffix(3).map(\.text).joined(separator: "\n")
+            if !sceneIDs.isEmpty || DynamicUI.mentions3D(recentUser) {
+                parts.append(DynamicUI.instructionsWith3D)
+                // The current state of this chat's 3D scenes (incl. Studio edits), so edits change only what was asked.
+                if let scenes = Scene3DStore.shared.context(for: sceneIDs) { parts.append(scenes) }
+            } else {
+                parts.append(DynamicUI.instructionsWithout3D)
+            }
         }
         if let pluginText = app.plugins.instructions(for: lastUser) { parts.append(pluginText) }
         let instructions = app.settings.data.personalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -747,8 +785,13 @@ final class ChatViewModel {
                 return
             }
             if prepared.sent != userMessage.text, let index = history.lastIndex(where: { $0.id == userMessage.id }) {
+                // Reviewed by the user (prompt confirmation on): send exactly what they approved.
+                // Otherwise the model gets the user's own words first and the optimised reading as orientation.
+                let text = app.settings.data.promptConfirm == true || prepared.outcome != .optimized
+                    ? prepared.sent
+                    : PromptEngine.messageForModel(original: userMessage.text, optimized: prepared.sent)
                 history[index] = ChatMessage(id: userMessage.id, role: .user,
-                                             parts: [.text(prepared.sent)] + userMessage.attachments,
+                                             parts: [.text(text)] + userMessage.attachments,
                                              createdAt: userMessage.createdAt)
             }
             statusText = String(localized: "AI is processing your request…")

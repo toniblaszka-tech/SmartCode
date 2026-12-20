@@ -135,4 +135,17 @@ final class DynamicUITests: XCTestCase {
             XCTAssertTrue(DynamicUI.instructions.contains("\"\(t)\""), t)
         }
     }
+
+    func testThreeDSchemaOnlyWhenRelevant() {
+        XCTAssertFalse(DynamicUI.instructionsWithout3D.contains("scene3d"))
+        XCTAssertTrue(DynamicUI.instructionsWithout3D.contains("\"barChart\""))
+        XCTAssertTrue(DynamicUI.instructionsWith3D.contains("scene3d"))
+        XCTAssertLessThan(DynamicUI.instructionsWithout3D.count, DynamicUI.instructionsWith3D.count / 2)
+        for t in ["Bau mir ein 3D-Haus", "mach den Würfel rot", "Exportiere das als GLB", "Blender Szene mit Licht"] {
+            XCTAssertTrue(DynamicUI.mentions3D(t), t)
+        }
+        for t in ["Hallo", "Was ist die Hauptstadt von Frankreich?", "Schreib mir eine Bewerbung", "Erklär mir Photosynthese"] {
+            XCTAssertFalse(DynamicUI.mentions3D(t), t)
+        }
+    }
 }

@@ -133,13 +133,20 @@ public enum PromptEngine {
         let words = text.split { $0.isWhitespace }.count
         let lines = text.split(separator: "\n").count
         let complexHits = complexityWords.filter { t.contains($0) }.count
+        // Auto optimises only long, complex tasks. Strong models read short messages, typos and references
+        // ("mach das auch …") correctly with the conversation – an extra rewrite there only costs time and can
+        // shift the meaning. FAST and SMART stay available when the user picks them.
         if text.count > 350 || lines >= 4 || (complexHits >= 3 && words >= 12) { return .advanced }
-        let hasHistory = !context.history.isEmpty
-        if context.projectName != nil || !context.attachmentNames.isEmpty
-            || (hasHistory && references.contains { t.contains($0) }) {
-            return .smart
-        }
-        return .fast
+        return nil
+    }
+
+    /// What the answering model receives when an optimisation was used: the user's own words first (they win),
+    /// then the structured reading as orientation. The original intent can never get lost this way.
+    public static func messageForModel(original: String, optimized: String) -> String {
+        let o = optimized.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !o.isEmpty, o != original.trimmingCharacters(in: .whitespacesAndNewlines) else { return original }
+        return original + "\n\n---\n[SmartCode Prompt Intelligence – structured reading of the request above, for orientation. "
+            + "If anything differs, the user's own words above take precedence.]\n" + o
     }
 
     // MARK: Protection of code and exact values

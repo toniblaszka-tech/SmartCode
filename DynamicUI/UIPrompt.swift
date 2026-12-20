@@ -35,9 +35,26 @@ extension DynamicUI {
     {"type":"form","fields":[{"id":"city","label":"City","kind":"text|number|choice|toggle|date","options":["…"]}],\
     "submitLabel":"Send","template":"Plan a trip to {city}"} (the user's answers are sent as a new message only when they tap submit)
     {"type":"code","language":"swift","title":"File.swift","code":"…"}
-    {"type":"scene3d",…} interactive 3D models and scenes – see the 3D section.
-    """
+    """ + "\n" + scene3DLine
 
-    /// Dynamic UI plus the 3D section (what the chat sends when Dynamic UI is on).
+    private static let scene3DLine = #"{"type":"scene3d",…} interactive 3D models and scenes – see the 3D section."#
+
+    /// Dynamic UI without any 3D part: sent when the conversation has nothing to do with 3D, so ~1,100 tokens of
+    /// 3D schema don't distract the model from ordinary questions.
+    public static var instructionsWithout3D: String {
+        instructions.replacingOccurrences(of: "\n" + scene3DLine, with: "")
+    }
+
+    /// Dynamic UI plus the 3D section (sent when the conversation is about 3D or already contains a 3D scene).
     public static var instructionsWith3D: String { instructions + "\n\n" + Scene3DParser.instructions }
+
+    /// Whether a message is about 3D (models, scenes, Blender, 3D file formats, animation of objects).
+    public static func mentions3D(_ text: String) -> Bool {
+        let t = " " + text.lowercased() + " "
+        let words = ["3d", "3-d", "blender", ".blend", "fbx", "glb", "gltf", "usdz", " stl", " mesh", "szene", "scene",
+                     "animier", "animat", "render", "modellier", "modelier", "modeling", "modelling", "sculpt", "studio",
+                     "würfel", "kugel", "zylinder", "cube", "sphere", "cylinder", "geometrie", "geometry", "low poly", "lowpoly",
+                     "polygon", "rechenzentrum", "datacenter", "data center", "sonnensystem", "solar system", "gaming-pc", "gaming pc"]
+        return words.contains { t.contains($0) }
+    }
 }

@@ -56,13 +56,24 @@ final class PromptEngineTests: XCTestCase {
     }
 
     func testAutoPicksModeByComplexityAndContext() {
-        XCTAssertEqual(PromptEngine.resolve(.auto, text: "wie sortier ich ne liste in python", context: PromptContext()), .fast)
+        // Auto leaves short messages to the answering model (no extra round trip, no rewrite).
+        XCTAssertNil(PromptEngine.resolve(.auto, text: "wie sortier ich ne liste in python", context: PromptContext()))
         let withHistory = PromptContext(history: [.init(isUser: true, text: "Bau mir einen Login in SwiftUI")])
-        XCTAssertEqual(PromptEngine.resolve(.auto, text: "mach das auch mit face id", context: withHistory), .smart)
+        XCTAssertNil(PromptEngine.resolve(.auto, text: "mach das auch mit face id", context: withHistory))
+        XCTAssertEqual(PromptEngine.resolve(.smart, text: "mach das auch mit face id", context: withHistory), .smart)
         let long = String(repeating: "Die App braucht Login, Datenbank, API und Tests für jedes Feature. ", count: 8)
         XCTAssertEqual(PromptEngine.resolve(.auto, text: long, context: PromptContext()), .advanced)
         XCTAssertNil(PromptEngine.resolve(.off, text: long, context: PromptContext()))
         XCTAssertEqual(PromptEngine.resolve(.fast, text: long, context: PromptContext()), .fast)
+    }
+
+    func testModelGetsOriginalWordsFirst() {
+        let original = "bau mir ne app mit login und so"
+        let sent = PromptEngine.messageForModel(original: original, optimized: "Goal: an app with sign-in")
+        XCTAssertTrue(sent.hasPrefix(original))
+        XCTAssertTrue(sent.contains("Goal: an app with sign-in"))
+        XCTAssertEqual(PromptEngine.messageForModel(original: original, optimized: original), original)
+        XCTAssertEqual(PromptEngine.messageForModel(original: original, optimized: "  "), original)
     }
 
     // MARK: Protection and validation
