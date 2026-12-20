@@ -201,6 +201,15 @@ erweitert, kein paralleles System.
     HTML-Escaping, Quiz, ETF-Sparplan mit Live-Diagramm, Flächendiagramm.
   - Die DOCX/XLSX-Dateien werden zusätzlich als `LIVE-FILE` ins CI-Log geschrieben und außerhalb mit
     python-docx/openpyxl geöffnet.
+- **Verifiziert (040ac59, build-84):**
+  - 195/195 Kit-Tests bestanden.
+  - Die erzeugte DOCX öffnet in python-docx: Überschriften als „Heading 1/2“, Listen, Tabelle.
+  - LibreOffice rendert sie korrekt.
+  - Die XLSX mit zwei Blättern öffnet in openpyxl, Zahlen sind Zahlen.
+  - IPA build-84 heruntergeladen und geprüft.
+- **Noch nicht verifiziert:**
+  - Das Aussehen der Karten im Simulator (`ScreenshotTests.testCaptureGenerativeComponents`, ab bde9a0f+).
+  - Die PDF-Erzeugung auf dem Gerät (UIKit, nur in der App).
 - **Noch offen aus Auftrag C:**
   - Artifacts (sandboxed WebView mit Versionen).
   - Produktkarten mit recherchierten Bildern und Preisen.
@@ -221,6 +230,10 @@ erweitert, kein paralleles System.
   erste Tipp öffnet die Leiste manchmal nicht. Ein zweiter Tipp öffnet sie verzögert.
   Ob die echte App betroffen ist, ist offen. Der Nutzer wurde gebeten, es auf dem iPhone zu prüfen.
   Der Test wartet jetzt auf die offene Leiste und versucht es einmal erneut (Log-Zeile `SCREENSHOT-DEBUG sidebar …`).
+  Ergebnis `bde9a0f`: Auch nach zwei Tipps und 4 s ist die Leiste zu. Später ist sie offen, der Titel-Knopf liegt
+  dann außerhalb des Bildschirms. Die Zustandsänderung wird also stark verzögert sichtbar.
+  Neu: `UITestDiagnostics` (nur bei -uitesting) misst die Haupt-Thread-Verzögerung und RootView-Neuaufbauten pro
+  Sekunde. Der Test schreibt beides ins Log („SCREENSHOT-DEBUG before/after sidebar tap“).
 - Hinweis zur CI: Der Schritt „Build for testing“ meldet auch bei Kompilierfehlern Erfolg.
   Immer `logs/build-for-testing.txt` im Branch `ci-screens` prüfen.
 

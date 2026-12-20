@@ -24,8 +24,10 @@ final class ScreenshotTests: XCTestCase {
             sleep(2)
             snap(app, variant, "01-chat-new")
 
+            print("SCREENSHOT-DEBUG before sidebar tap: \(diagnostics(app))")
             tapIfExists(app.buttons["sidebarButton"])
             sleep(1)
+            print("SCREENSHOT-DEBUG after sidebar tap: \(diagnostics(app))")
             if !waitForOpenSidebar(app) {
                 // Seen in CI since the account spaces: the first tap is sometimes not taken – one retry.
                 print("SCREENSHOT-DEBUG sidebar closed after first tap – retrying once")
@@ -137,6 +139,37 @@ final class ScreenshotTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(device)-\(variant)-\(name).png"))
+    }
+
+    private func diagnostics(_ app: XCUIApplication) -> String {
+        let label = app.staticTexts["uiDiagnostics"]
+        return label.exists ? label.label : "no diagnostics label"
+    }
+
+    /// The generative components, opened directly (no sidebar needed): file cards, writing block,
+    /// live calculator chart, quiz.
+    func testCaptureGenerativeComponents() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-seed-demo", "-open-generative-chat", "-force-dark", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        sleep(3)
+        snap(app, "dark", "13-generative-1")
+        print("SCREENSHOT-DEBUG generative fileCards=\(app.descendants(matching: .any).matching(identifier: "fileCard").count) writing=\(app.descendants(matching: .any).matching(identifier: "writingBlock").count) chart=\(app.descendants(matching: .any).matching(identifier: "calculatorChart").count) \(diagnostics(app))")
+        for n in 2...4 {
+            app.swipeDown(velocity: .slow)
+            sleep(1)
+            snap(app, "dark", "13-generative-\(n)")
+        }
+        // Light mode too (theme compatibility).
+        app.terminate()
+        let light = XCUIApplication()
+        light.launchArguments += ["-uitesting", "-seed-demo", "-open-generative-chat", "-force-light", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        light.launch()
+        sleep(3)
+        snap(light, "light", "13-generative-1")
+        light.swipeDown(velocity: .slow)
+        sleep(1)
+        snap(light, "light", "13-generative-2")
     }
 
     /// The drawer is open when a chat row is on screen and tappable.

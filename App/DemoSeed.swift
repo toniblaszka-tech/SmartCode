@@ -84,8 +84,9 @@ enum DemoSeed {
             context.insert(answer)
         }
         seedDynamicUI(context: context)
-        seedGenerativeUI(context: context)
+        let generative = seedGenerativeUI(context: context)
         try? context.save()
+        if args.contains("-open-generative-chat") { demoChatID = generative }
         // UI tests of a chat with messages (keyboard, selection) open the first sample chat directly.
         if args.contains("-open-demo-chat"), let t = first { demoChatID = t.id }
     }
@@ -147,7 +148,8 @@ enum DemoSeed {
     /// UI-test sample of the generative components (file card, writing block, live calculator chart, quiz).
     /// Fictional test data only.
     @MainActor
-    private static func seedGenerativeUI(context: ModelContext) {
+    @discardableResult
+    private static func seedGenerativeUI(context: ModelContext) -> UUID {
         let t = ChatThread(title: "UI-Test: Generative")
         t.updatedAt = Date().addingTimeInterval(120)
         context.insert(t)
@@ -181,5 +183,6 @@ enum DemoSeed {
         answer.isComplete = true
         answer.thread = t
         context.insert(answer)
+        return t.id
     }
 }

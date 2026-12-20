@@ -13,7 +13,8 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var app = app
-        ZStack {
+        if SmartCodeApp.isUITestingShared { UITestDiagnostics.rootRenders += 1 }
+        return ZStack {
             if sizeClass == .regular {
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     SidebarView { drawerOpen = false }
@@ -47,6 +48,9 @@ struct RootView: View {
             if app.isLocked {
                 LockView()
                     .transition(.opacity)
+            }
+            if SmartCodeApp.isUITestingShared {
+                UITestDiagnosticsLabel().frame(width: 1, height: 1).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
         .sheet(isPresented: $app.showSettings) {
