@@ -15,7 +15,7 @@ final class GenerativeUITests: XCTestCase {
     // MARK: File
 
     func testFileComponentIsValidatedAndNamedSafely() {
-        guard case .file(let f)? = single(#"{"type":"file","name":"../../Lebens/lauf.pdf","format":"pdf","content":"# Max\n\n- Swift"}"#) else { return XCTFail() }
+        guard case .file(let f)? = single(##"{"type":"file","name":"../../Lebens/lauf.pdf","format":"pdf","content":"# Max\n\n- Swift"}"##) else { return XCTFail() }
         XCTAssertEqual(f.format, .pdf)
         XCTAssertFalse(f.name.contains("/"))
         XCTAssertTrue(f.name.hasSuffix(".pdf"))
