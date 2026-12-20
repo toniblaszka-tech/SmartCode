@@ -223,7 +223,6 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(ChatActivityBadge.label(BackgroundTaskManager.shared.chatActivity[t.id]))
         .listRowBackground(rowBackground(selected))
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 20))
@@ -258,6 +257,7 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(ChatActivityBadge.label(BackgroundTaskManager.shared.chatActivity[t.id]))
         .listRowBackground(rowBackground(selected))
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 20))
