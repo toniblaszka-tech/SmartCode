@@ -65,7 +65,7 @@ public enum UIParser {
 
     struct ValidationError: Error { let message: String }
 
-    private static func fail(_ message: String) -> ValidationError { ValidationError(message: message) }
+    static func fail(_ message: String) -> ValidationError { ValidationError(message: message) }
 
     // MARK: Component dispatch
 
@@ -87,8 +87,16 @@ public enum UIParser {
             if let raw = o.string("orientation")?.lowercased(), let v = UIBarChart.Orientation(rawValue: raw) { orientation = v }
             let data = try points(o.array("data") ?? o.array("bars") ?? o.array("values"), max: 200)
             return .barChart(UIBarChart(header: header, orientation: orientation, unit: o.string("unit"), data: data))
-        case "linechart", "line", "areachart":
-            return .lineChart(try lineChart(o, header))
+        case "linechart", "line", "areachart", "area":
+            var chart = try lineChart(o, header)
+            chart.area = type == "areachart" || type == "area" || o.string("style")?.lowercased() == "area"
+            return .lineChart(chart)
+        case "file", "download", "attachment", "generatedfile":
+            return .file(try file(o, header))
+        case "writing", "writingblock", "email", "mail", "draft", "letter", "editor":
+            return .writing(try writing(o, header, type: type))
+        case "quiz", "flashcards", "flashcard", "cards", "learningcards":
+            return .quiz(try quiz(o, header, type: type))
         case "piechart", "pie", "donut", "donutchart":
             let data = try points(o.array("data") ?? o.array("slices"), max: Limits.slices)
             guard data.allSatisfy({ $0.value >= 0 }) else { throw fail(String(localized: "Pie chart values must not be negative")) }
@@ -304,7 +312,8 @@ public enum UIParser {
                                  decimals: max(0, min(8, out.int("decimals") ?? 2))))
         }
         guard !outputs.isEmpty else { throw fail(String(localized: "Calculator without results")) }
-        return UICalculator(header: header, inputs: Array(inputs), outputs: outputs)
+        let chart = try calculatorChart(o, known: known)
+        return UICalculator(header: header, inputs: Array(inputs), outputs: outputs, chart: chart)
     }
 
     static func sources(_ o: Obj, _ header: UIHeader) throws -> UISources {

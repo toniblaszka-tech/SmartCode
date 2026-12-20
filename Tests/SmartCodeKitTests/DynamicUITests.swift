@@ -140,7 +140,7 @@ final class DynamicUITests: XCTestCase {
         XCTAssertFalse(DynamicUI.instructionsWithout3D.contains("scene3d"))
         XCTAssertTrue(DynamicUI.instructionsWithout3D.contains("\"barChart\""))
         XCTAssertTrue(DynamicUI.instructionsWith3D.contains("scene3d"))
-        XCTAssertLessThan(DynamicUI.instructionsWithout3D.count, DynamicUI.instructionsWith3D.count / 2)
+        XCTAssertLessThan(DynamicUI.instructionsWithout3D.count + 3_000, DynamicUI.instructionsWith3D.count)
         for t in ["Bau mir ein 3D-Haus", "mach den Würfel rot", "Exportiere das als GLB", "Blender Szene mit Licht"] {
             XCTAssertTrue(DynamicUI.mentions3D(t), t)
         }

@@ -124,6 +124,10 @@ struct DynamicComponentView: View {
             .smoothAppear()
         case .scene3d(let s):
             Scene3DCardView(component: s, raw: raw).smoothAppear()
+        case .file(let f):
+            FileCardView(file: f, raw: raw)
+        case .writing(let w):
+            WritingBlockView(writing: w, raw: raw)
         default:
             ComponentCard(component: component, raw: raw)
         }
@@ -188,6 +192,9 @@ struct DynamicComponentBody: View {
         case .text(let md): MarkdownView(text: md)
         case .code(let c): CodeBlockView(language: c.language, code: c.code)
         case .scene3d(let s): Scene3DStaticImage(block: s.block, raw: "")
+        case .file(let f): Label(f.name, systemImage: GeneratedFileMaker.symbol(f.format))
+        case .writing(let w): Text(w.text).font(.system(size: 15))
+        case .quiz(let q): QuizComponentView(quiz: q)
         }
     }
 }
@@ -417,6 +424,12 @@ struct LineChartComponentView: View {
             }
             Chart {
                 ForEach(points) { p in
+                    if chart.area {
+                        AreaMark(x: .value(chart.xLabel ?? "x", p.x), y: .value(chart.yLabel ?? "y", p.y), stacking: .unstacked)
+                            .foregroundStyle(by: .value("Series", p.series))
+                            .interpolationMethod(.monotone)
+                            .opacity(0.22)
+                    }
                     LineMark(x: .value(chart.xLabel ?? "x", p.x), y: .value(chart.yLabel ?? "y", p.y))
                         .foregroundStyle(by: .value("Series", p.series))
                         .interpolationMethod(.monotone)
@@ -435,7 +448,7 @@ struct LineChartComponentView: View {
             }
             .chartForegroundStyleScale(domain: names, range: Array(theme.chartPalette.prefix(max(1, names.count))))
             .chartLegend(multi ? .visible : .hidden)
-            .chartYScale(domain: .automatic(includesZero: false))
+            .chartYScale(domain: .automatic(includesZero: chart.area))
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: min(6, max(2, xs.count)))) { value in
                     AxisGridLine().foregroundStyle(theme.hairline)
@@ -759,6 +772,9 @@ struct CalculatorComponentView: View {
                         .motion(.quick, value: results[i])
                     if let unit = output.unit { Text(unit).font(.system(size: 14)).foregroundStyle(theme.textSecondary) }
                 }
+            }
+            if let chart = calculator.chart {
+                CalculatorChartView(chart: chart, values: calculator.variables(current))
             }
         }
     }

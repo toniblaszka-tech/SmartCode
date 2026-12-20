@@ -12,6 +12,10 @@ extension DynamicUI {
     events in order → timeline; places/regional data → map; formulas the user may vary → calculator; researched answers → \
     sourceCard; step lists to tick off → checklist; long optional details → accordion; structured facts about one thing \
     (document, person, object) → infoCard; data sets → table. Combine several only if each adds value. Text stays around them.
+    - A FILE the user asked for (CV, letter, report, invoice, worksheet, table to download) → file with the COMPLETE content; \
+    SmartCode builds the real file on the device. A text to send or reuse (e-mail, application, message, post, prompt) → \
+    writing (only the text itself inside). Practice/learning → quiz. Savings plans, loans, growth over time → calculator \
+    with "chart" (updates live when sliders move). Never invent download links, file sizes, prices, ratings or sources.
     - NEVER invent, estimate or pad numbers to fill a chart. Use only data from the conversation, files, tool or search results. \
     If data is missing, say so in text instead of drawing a chart. Name the source/time in "footnote".
     - Valid JSON only (double quotes, no comments, no trailing commas). Keep labels short. Numbers as numbers.
@@ -35,6 +39,15 @@ extension DynamicUI {
     {"type":"form","fields":[{"id":"city","label":"City","kind":"text|number|choice|toggle|date","options":["…"]}],\
     "submitLabel":"Send","template":"Plan a trip to {city}"} (the user's answers are sent as a new message only when they tap submit)
     {"type":"code","language":"swift","title":"File.swift","code":"…"}
+    {"type":"areaChart",…same fields as lineChart} (filled area, e.g. growth of a deposit)
+    {"type":"file","name":"Lebenslauf.pdf","format":"pdf|docx|xlsx|csv|md|txt|html|json|svg","content":"Markdown for pdf/docx \
+    (# headings, lists, **bold**, | tables |), raw text otherwise","sheets":[{"name":"Data","columns":["A","B"],"rows":[["x",1]]}]} \
+    (xlsx/csv need sheets)
+    {"type":"writing","kind":"email|letter|application|message|post|prompt|document","title":"…","to":"…","subject":"…","text":"…"}
+    {"type":"quiz","questions":[{"question":"…","options":["…","…","…"],"answer":0,"explanation":"…"}]} or \
+    {"type":"quiz","cards":[{"front":"…","back":"…"}]} (flashcards)
+    calculator "chart" (optional): {"variable":"year","from":"0","to":"years","step":1,"style":"line|area|bar","xLabel":"Year",\
+    "unit":"€","series":[{"name":"Deposit","formula":"monthly*12*year"}]} (formulas may use inputs, output ids and the variable)
     """ + "\n" + scene3DLine
 
     private static let scene3DLine = #"{"type":"scene3d",…} interactive 3D models and scenes – see the 3D section."#

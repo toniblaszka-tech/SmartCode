@@ -15,6 +15,7 @@ public enum DynamicUI {
     public static let typeNames: [String] = [
         "text", "table", "barChart", "lineChart", "pieChart", "statisticCard", "comparison", "timeline",
         "map", "calculator", "sourceCard", "checklist", "accordion", "form", "progress", "infoCard", "code", "scene3d",
+        "areaChart", "file", "writing", "quiz",
     ]
 }
 
@@ -73,6 +74,8 @@ public struct UILineChart: Sendable, Equatable {
     public var xLabel: String?
     public var yLabel: String?
     public var series: [UILineSeries]
+    /// Filled area under the lines (areaChart).
+    public var area: Bool = false
     /// Union of x labels in first-seen order (shared categorical axis).
     public var xValues: [String] {
         var seen = Set<String>(); var out: [String] = []
@@ -155,6 +158,15 @@ public struct UICalculator: Sendable, Equatable {
     public var header: UIHeader
     public var inputs: [Input]
     public var outputs: [Output]
+    /// Optional chart recomputed from the inputs (savings plans, loans, growth …).
+    public var chart: UICalculatorChart? = nil
+
+    /// Current values of inputs plus results of outputs with an id (for the chart formulas).
+    public func variables(_ values: [String: Double]) -> [String: Double] {
+        var vars = values
+        for (o, r) in zip(outputs, evaluate(values)) { if let id = o.id, let r { vars[id] = r } }
+        return vars
+    }
 
     /// Evaluates all outputs in order; later outputs may use earlier output ids.
     public func evaluate(_ values: [String: Double]) -> [Double?] {
@@ -271,6 +283,9 @@ public enum UIComponent: Sendable, Equatable {
     case infoCard(UIInfoCard)
     case code(UICode)
     case scene3d(UIScene3D)
+    case file(UIFile)
+    case writing(UIWriting)
+    case quiz(UIQuiz)
 
     public var typeName: String {
         switch self {
@@ -292,6 +307,9 @@ public enum UIComponent: Sendable, Equatable {
         case .infoCard: return "infoCard"
         case .code: return "code"
         case .scene3d: return "scene3d"
+        case .file: return "file"
+        case .writing: return "writing"
+        case .quiz: return "quiz"
         }
     }
 
@@ -315,6 +333,9 @@ public enum UIComponent: Sendable, Equatable {
         case .infoCard(let c): return c.header
         case .code(let c): return c.header
         case .scene3d(let c): return c.header
+        case .file(let c): return c.header
+        case .writing(let c): return c.header
+        case .quiz(let c): return c.header
         }
     }
 }

@@ -168,6 +168,47 @@ All-in-One-Assistent. Weitere Anforderungen:
 - Tests: `testContextFitKeepsEarlierUserRequests`, `testEarlierRequestsNoteRespectsLimit`,
   `testRecognisesQuestionsNeedingCurrentInformation`, `MemorySelectorTests`.
 
+## 4c. Generative UI Engine – Teil 1 (Auftrag C, 2026-12-20, Commit nach 76df8ff)
+Auftrag C: „Generative UI & Interactive Response Engine“, Punkte 14–31. Das vorhandene smartui-Protokoll wird
+erweitert, kein paralleles System.
+- **Bereits vorhanden (vorher geprüft):**
+  - 18 Komponenten: table, bar/line/pie, statisticCard, comparison, timeline, map, calculator, sourceCard,
+    checklist, accordion, form, progress, infoCard, code, scene3d.
+  - Strikte Validierung, Text-Fallback, Speicherung im Chat (Rohdaten), Export als CSV/XLSX/PNG/PDF/MD/JSON.
+  - Sichere Formeln (`UIFormula`, nur Arithmetik).
+- **Neu:**
+  - `file`: Die KI liefert den Inhalt, die App erzeugt die echte Datei auf dem Gerät.
+    - PDF über UIMarkupTextPrintFormatter, A4 mit Seitenumbruch.
+    - DOCX als eigenes OOXML mit Überschriften, Listen, Tabellen und fett/kursiv.
+    - XLSX mit mehreren Blättern.
+    - CSV, MD, TXT, HTML (Markdown escaped), JSON (validiert), SVG.
+    - Dateikarte zeigt Symbol und Farbe je Format, echten Namen und echte Größe.
+    - Funktionen: Speichern in Dateien, Vorschau per QuickLook (auch beim Antippen), Teilen, Bearbeiten
+      (Textformate) mit „Original wiederherstellen“.
+    - Bearbeitungen bleiben pro Konto-Datenraum gespeichert.
+  - `writing` (E-Mail, Brief, Bewerbung, Nachricht, Post, Prompt, Dokument):
+    - Bearbeitbarer Editor, Kopieren, Mail-App (mailto), als TXT/Word/PDF teilen.
+    - „Überarbeiten“ (kürzer, förmlicher, freundlicher, Rechtschreibung, Englisch) sendet eine Chat-Nachricht.
+    - Bearbeitung gespeichert, Original wiederherstellbar.
+  - `quiz`: Multiple Choice mit Auswertung, Erklärung und Ergebnis. Alternativ Lernkarten zum Umdrehen.
+  - Rechner mit `chart`: Datenreihen als Formeln der Eingaben und einer x-Variable, live neu berechnet beim
+    Verschieben der Regler, ohne KI-Anfrage. Höchstens 400 Punkte. Stile line, area, bar.
+  - `areaChart` (lineChart mit Fläche).
+  - Systemprompt: Regeln, wann file, writing, quiz und Rechner-Diagramm zu nutzen sind. Nie erfundene Links,
+    Größen, Preise, Bewertungen oder Quellen.
+- **Tests:** `GenerativeUITests` mit 10 Tests.
+  - Abgedeckt: Validierung, sichere Namen, DOCX/XLSX als wohlgeformtes XML und per `FileInspector` zurückgelesen,
+    HTML-Escaping, Quiz, ETF-Sparplan mit Live-Diagramm, Flächendiagramm.
+  - Die DOCX/XLSX-Dateien werden zusätzlich als `LIVE-FILE` ins CI-Log geschrieben und außerhalb mit
+    python-docx/openpyxl geöffnet.
+- **Noch offen aus Auftrag C:**
+  - Artifacts (sandboxed WebView mit Versionen).
+  - Produktkarten mit recherchierten Bildern und Preisen.
+  - Bildergalerie, Tabs, Layout-Container (row/column/grid).
+  - Code-Blöcke mit Zeilennummern und Vollbild.
+  - Sync der Bearbeitungen über das Backend (heute nur lokal).
+  - Versionsvergleich bei Schreibblöcken.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste

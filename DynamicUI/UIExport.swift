@@ -33,7 +33,14 @@ public enum UIExport {
         case .checklist(let c): return Tabular(header: ["item", "done"], rows: c.items.map { [$0.text, $0.checked ? "yes" : "no"] })
         case .progress(let p): return Tabular(header: ["label", "percent"], rows: p.items.map { [$0.label, num(($0.fraction * 1000).rounded() / 10)] })
         case .infoCard(let i): return Tabular(header: ["field", "value"], rows: i.fields.map { [$0.label, $0.value] })
-        case .text, .calculator, .accordion, .form, .code, .scene3d: return nil
+        case .file(let f):
+            guard let sheet = f.sheets.first else { return nil }
+            return Tabular(header: sheet.columns, rows: sheet.rows)
+        case .quiz(let q):
+            if q.isFlashcards { return Tabular(header: ["front", "back"], rows: q.cards.map { [$0.front, $0.back] }) }
+            return Tabular(header: ["question", "answer", "explanation"],
+                           rows: q.questions.map { [$0.question, $0.options[$0.answer], $0.explanation ?? ""] })
+        case .text, .calculator, .accordion, .form, .code, .scene3d, .writing: return nil
         }
     }
 
@@ -131,6 +138,17 @@ public enum UIExport {
                 "\(i + 1). [\(src.title)](\(src.url.absoluteString))" + [src.publisher, src.published].compactMap { $0 }.map { " – \($0)" }.joined()
             }.joined(separator: "\n"))
         case .checklist(let c): out.append(c.items.map { "- [\($0.checked ? "x" : " ")] \($0.text)" }.joined(separator: "\n"))
+        case .writing(let w):
+            if let subject = w.subject { out.append("**\(String(localized: "Subject")):** \(subject)") }
+            out.append(w.text)
+        case .file(let f):
+            out.append("📄 \(f.name)")
+            if !f.content.isEmpty { out.append(f.content) }
+            for sheet in f.sheets { out.append(markdownTable(.init(header: sheet.columns, rows: sheet.rows))) }
+        case .quiz(let q) where !q.isFlashcards:
+            out.append(q.questions.enumerated().map { i, question in
+                "\(i + 1). \(question.question)\n" + question.options.enumerated().map { j, o in "   - \(j == question.answer ? "**\(o)** ✓" : o)" }.joined(separator: "\n")
+            }.joined(separator: "\n"))
         default:
             if let t = tabular(c) { out.append(markdownTable(t)) }
         }

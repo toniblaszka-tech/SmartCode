@@ -18469,6 +18469,446 @@
           }
         }
       }
+    },
+    "Calculator chart without series": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner-Diagramm ohne Datenreihen"
+          }
+        }
+      }
+    },
+    "Creating file…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei wird erstellt …"
+          }
+        }
+      }
+    },
+    "Edited": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitet"
+          }
+        }
+      }
+    },
+    "File content is too large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiinhalt ist zu groß"
+          }
+        }
+      }
+    },
+    "File without content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei ohne Inhalt"
+          }
+        }
+      }
+    },
+    "Fix spelling and grammar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtschreibung und Grammatik korrigieren"
+          }
+        }
+      }
+    },
+    "Flashcards need a front and a back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernkarten brauchen eine Vorder- und eine Rückseite"
+          }
+        }
+      }
+    },
+    "Friendlier": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freundlicher"
+          }
+        }
+      }
+    },
+    "Letter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brief"
+          }
+        }
+      }
+    },
+    "Mail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail"
+          }
+        }
+      }
+    },
+    "More formal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förmlicher"
+          }
+        }
+      }
+    },
+    "Next question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Frage"
+          }
+        }
+      }
+    },
+    "No chart for these values.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Werte gibt es kein Diagramm."
+          }
+        }
+      }
+    },
+    "Please rewrite this text %@ and return it again as a writing block:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte überarbeite diesen Text (%@) und gib ihn wieder als Schreibblock aus:"
+          }
+        }
+      }
+    },
+    "Post": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beitrag"
+          }
+        }
+      }
+    },
+    "Prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt"
+          }
+        }
+      }
+    },
+    "Question %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage %lld von %lld"
+          }
+        }
+      }
+    },
+    "Quiz answer must point to one of the options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Quiz-Antwort muss auf eine der Optionen zeigen"
+          }
+        }
+      }
+    },
+    "Quiz question without text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quizfrage ohne Text"
+          }
+        }
+      }
+    },
+    "Quiz questions need at least two options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quizfragen brauchen mindestens zwei Optionen"
+          }
+        }
+      }
+    },
+    "Quiz without questions or cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiz ohne Fragen oder Karten"
+          }
+        }
+      }
+    },
+    "Restore original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original wiederherstellen"
+          }
+        }
+      }
+    },
+    "Revise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überarbeiten"
+          }
+        }
+      }
+    },
+    "Share text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text teilen"
+          }
+        }
+      }
+    },
+    "Shorter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kürzer"
+          }
+        }
+      }
+    },
+    "Show result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis anzeigen"
+          }
+        }
+      }
+    },
+    "Spreadsheet files need sheets with rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellendateien brauchen Blätter mit Zeilen"
+          }
+        }
+      }
+    },
+    "Start again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu starten"
+          }
+        }
+      }
+    },
+    "Subject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betreff"
+          }
+        }
+      }
+    },
+    "Tap to turn the card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen, um die Karte umzudrehen"
+          }
+        }
+      }
+    },
+    "Text file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textdatei"
+          }
+        }
+      }
+    },
+    "The JSON file content is not valid JSON": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt der JSON-Datei ist kein gültiges JSON"
+          }
+        }
+      }
+    },
+    "The PDF could not be created.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das PDF konnte nicht erstellt werden."
+          }
+        }
+      }
+    },
+    "The chart step must be positive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Schrittweite des Diagramms muss positiv sein"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An"
+          }
+        }
+      }
+    },
+    "Translate to English": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ins Englische übersetzen"
+          }
+        }
+      }
+    },
+    "Writing block without text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibblock ohne Text"
+          }
+        }
+      }
+    },
+    "correct answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "richtige Antworten"
+          }
+        }
+      }
+    },
+    "Unsupported file format: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht unterstütztes Dateiformat: %@"
+          }
+        }
+      }
+    },
+    "shorter and more concise": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kürzer und prägnanter"
+          }
+        }
+      }
+    },
+    "more formal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förmlicher"
+          }
+        }
+      }
+    },
+    "friendlier and warmer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "freundlicher und wärmer"
+          }
+        }
+      }
+    },
+    "with spelling and grammar corrected, otherwise unchanged": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur Rechtschreibung und Grammatik korrigiert, sonst unverändert"
+          }
+        }
+      }
+    },
+    "translated into English": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ins Englische übersetzt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
