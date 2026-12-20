@@ -67,6 +67,27 @@ final class ScreenshotTests: XCTestCase {
                 }
             }
 
+            // Generative components (file cards, writing block, live calculator chart, quiz).
+            if variant == "dark" {
+                tapIfExists(app.buttons["sidebarButton"])
+                sleep(1)
+                let genChat = app.staticTexts["UI-Test: Generative"]
+                if !genChat.waitForExistence(timeout: 3) || !genChat.isHittable {
+                    tapIfExists(app.buttons["sidebarButton"]); sleep(1)
+                }
+                if genChat.waitForExistence(timeout: 3) {
+                    genChat.tap()
+                    sleep(3)
+                    snap(app, variant, "13-generative-1")
+                    print("SCREENSHOT-DEBUG fileCards=\(app.otherElements.matching(identifier: "fileCard").count + app.buttons.matching(identifier: "fileCard").count) writing=\(app.otherElements["writingBlock"].exists)")
+                    for n in 2...4 {
+                        app.swipeDown(velocity: .slow)
+                        sleep(1)
+                        snap(app, variant, "13-generative-\(n)")
+                    }
+                }
+            }
+
             if variant == "dark" {
                 let field = app.textFields["composerField"].exists ? app.textFields["composerField"] : app.textViews["composerField"]
                 if field.waitForExistence(timeout: 2) {
