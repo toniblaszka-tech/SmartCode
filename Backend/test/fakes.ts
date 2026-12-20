@@ -11,15 +11,17 @@ export class MemoryStore implements JobStore {
   llmCosts = 0;
   private seq = 0;
   async migrate() {}
-  async create(type: JobType, payload: unknown) {
+  async create(type: JobType, payload: unknown, owner: string | null = null) {
     const now = new Date().toISOString();
-    const row: JobRow = { id: randomUUID(), type, status: "waiting", progress: 0, error: null, result: null, payload, createdAt: now, updatedAt: now };
+    const row: JobRow = { id: randomUUID(), type, status: "waiting", progress: 0, error: null, result: null, payload, owner, createdAt: now, updatedAt: now };
     this.jobs.set(row.id, row);
-    const { payload: _p, ...rec } = row;
+    const { payload: _p, owner: _o, ...rec } = row;
     return rec;
   }
   async get(id: string) { return this.jobs.get(id) ?? null; }
-  async list() { return [...this.jobs.values()].map(({ payload: _p, ...r }) => r as JobRecord); }
+  async list(_limit = 50, owner?: string) {
+    return [...this.jobs.values()].filter((j) => !owner || j.owner === owner).map(({ payload: _p, owner: _o, ...r }) => r as JobRecord);
+  }
   async update(id: string, patch: Partial<JobRecord>) { const j = this.jobs.get(id); if (j) Object.assign(j, patch); }
   async addEvent(id: string, kind: string, data: unknown) {
     const e = { id: ++this.seq, kind, data, at: new Date().toISOString() };

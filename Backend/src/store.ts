@@ -3,14 +3,16 @@ import type { JobRecord, JobStatus, JobType } from "./schemas.js";
 import { redact } from "./security.js";
 
 export interface JobEvent { id: number; kind: string; data: unknown; at: string }
-export interface JobRow extends JobRecord { payload: unknown }
+/** `owner`: "user:<id>" for jobs of a SmartCode account; null for jobs created with a worker token (server owner). */
+export interface JobRow extends JobRecord { payload: unknown; owner?: string | null }
 
 /** Persistence port (PostgreSQL in production; tests use a fake). */
 export interface JobStore {
   migrate(): Promise<void>;
-  create(type: JobType, payload: unknown): Promise<JobRecord>;
+  create(type: JobType, payload: unknown, owner?: string | null): Promise<JobRecord>;
   get(id: string): Promise<JobRow | null>;
-  list(limit: number): Promise<JobRecord[]>;
+  /** `owner` set: only that owner's jobs (SmartCode accounts never see other accounts' jobs). */
+  list(limit: number, owner?: string): Promise<JobRecord[]>;
   update(id: string, patch: Partial<Pick<JobRecord, "status" | "progress" | "error" | "result">>): Promise<void>;
   addEvent(id: string, kind: string, data: unknown): Promise<JobEvent>;
   events(id: string, afterId?: number): Promise<JobEvent[]>;
@@ -50,6 +52,9 @@ const MIGRATIONS = [
      job_id UUID REFERENCES jobs(id) ON DELETE SET NULL,
      usd NUMERIC(12,6) NOT NULL,
      at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  // Jobs belong to a SmartCode account ("user:<id>") or to the server owner (worker token, NULL).
+  `ALTER TABLE jobs ADD COLUMN IF NOT EXISTS owner TEXT`,
+  `CREATE INDEX IF NOT EXISTS jobs_owner_idx ON jobs (owner, created_at DESC)`,
 ];
 
 function toRecord(r: any): JobRow {
@@ -61,6 +66,7 @@ function toRecord(r: any): JobRow {
     error: r.error,
     result: r.result,
     payload: r.payload,
+    owner: r.owner ?? null,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
   };
@@ -83,9 +89,9 @@ export class PgJobStore implements JobStore {
     }
   }
 
-  async create(type: JobType, payload: unknown) {
-    const { rows } = await this.pool.query("INSERT INTO jobs (type, payload) VALUES ($1, $2) RETURNING *", [type, payload]);
-    const { payload: _p, ...rec } = toRecord(rows[0]);
+  async create(type: JobType, payload: unknown, owner: string | null = null) {
+    const { rows } = await this.pool.query("INSERT INTO jobs (type, payload, owner) VALUES ($1, $2, $3) RETURNING *", [type, payload, owner]);
+    const { payload: _p, owner: _o, ...rec } = toRecord(rows[0]);
     return rec;
   }
 
@@ -95,11 +101,15 @@ export class PgJobStore implements JobStore {
     return rows[0] ? toRecord(rows[0]) : null;
   }
 
-  async list(limit: number) {
-    const { rows } = await this.pool.query(
-      "SELECT id, type, status, progress, error, result, created_at, updated_at, NULL AS payload FROM jobs ORDER BY created_at DESC LIMIT $1",
-      [Math.min(Math.max(limit, 1), 200)]);
-    return rows.map((r) => { const { payload: _p, ...rec } = toRecord(r); return rec; });
+  async list(limit: number, owner?: string) {
+    const n = Math.min(Math.max(limit, 1), 200);
+    const { rows } = owner
+      ? await this.pool.query(
+        "SELECT id, type, status, progress, error, result, created_at, updated_at, NULL AS payload FROM jobs WHERE owner = $2 ORDER BY created_at DESC LIMIT $1",
+        [n, owner])
+      : await this.pool.query(
+        "SELECT id, type, status, progress, error, result, created_at, updated_at, NULL AS payload FROM jobs ORDER BY created_at DESC LIMIT $1", [n]);
+    return rows.map((r) => { const { payload: _p, owner: _o, ...rec } = toRecord(r); return rec; });
   }
 
   async update(id: string, patch: Partial<Pick<JobRecord, "status" | "progress" | "error" | "result">>) {

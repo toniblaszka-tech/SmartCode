@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { UserFolders } from "./userFolders.js";
 import rateLimit from "@fastify/rate-limit";
 import os from "node:os";
@@ -132,6 +132,28 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   const actor = (auth: string | undefined) => `token:${sha256Hex(bearer(auth) ?? "").slice(0, 8)}`;
 
+  /**
+   * Who is asking: the server owner (worker token, sees every job) or a SmartCode account, which only ever
+   * sees and controls its own jobs (owner "user:<id>").
+   */
+  type Access = { admin: boolean; owner: string | null; actor: string };
+  const accessOf = async (req: FastifyRequest): Promise<Access | null> => {
+    if (verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) {
+      return { admin: true, owner: null, actor: actor(req.headers.authorization) };
+    }
+    const u = deps.accounts ? await sessionUser(req, deps.accounts) : null;
+    return u?.emailVerified ? { admin: false, owner: `user:${u.id}`, actor: `user:${u.id}` } : null;
+  };
+  /** The job, if this caller may see it – otherwise null (answered as 404, never revealing other accounts' jobs). */
+  const ownJob = async (req: FastifyRequest, id: string) => {
+    const access = await accessOf(req);
+    if (!access) return null;
+    const job = await deps.store.get(id);
+    if (!job) return null;
+    if (!access.admin && job.owner !== access.owner) return null;
+    return { job, access };
+  };
+
   app.get("/v1/health", async () => ({
     status: "ok",
     version: VERSION,
@@ -171,29 +193,34 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (body.type === "llm.complete" && deps.config.LLM_DAILY_BUDGET_USD <= 0) {
       return reply.code(403).send({ error: "LLM jobs are disabled (LLM_DAILY_BUDGET_USD is 0)" });
     }
-    const job = await deps.store.create(body.type, body.payload);
+    const access = await accessOf(req);
+    if (!access) return reply.code(401).send({ error: "unauthorized" });
+    const job = await deps.store.create(body.type, body.payload, access.owner);
     await deps.store.addEvent(job.id, "status", { status: "waiting" });
     await queue.add(job.id, body.type);
-    await deps.store.audit(actor(req.headers.authorization), "job.create", `${body.type} ${job.id}`);
+    await deps.store.audit(access.actor, "job.create", `${body.type} ${job.id}`);
     return reply.code(201).send(job);
   });
 
-  app.get("/v1/jobs", async (req) => {
+  app.get("/v1/jobs", async (req, reply) => {
+    const access = await accessOf(req);
+    if (!access) return reply.code(401).send({ error: "unauthorized" });
     const limit = Number((req.query as { limit?: string }).limit ?? 50);
-    return { jobs: await deps.store.list(Number.isFinite(limit) ? limit : 50) };
+    return { jobs: await deps.store.list(Number.isFinite(limit) ? limit : 50, access.admin ? undefined : access.owner ?? "-") };
   });
 
   app.get<{ Params: { id: string } }>("/v1/jobs/:id", async (req, reply) => {
-    const job = await deps.store.get(req.params.id);
-    if (!job) return reply.code(404).send({ error: "not found" });
-    const { payload: _payload, ...rest } = job;
+    const found = await ownJob(req, req.params.id);
+    if (!found) return reply.code(404).send({ error: "not found" });
+    const { payload: _payload, owner: _owner, ...rest } = found.job;
     return rest;
   });
 
   app.post<{ Params: { id: string } }>("/v1/jobs/:id/cancel", async (req, reply) => {
     if (!queue || !bus) return jobsDisabled(reply);
-    const job = await deps.store.get(req.params.id);
-    if (!job) return reply.code(404).send({ error: "not found" });
+    const found = await ownJob(req, req.params.id);
+    if (!found) return reply.code(404).send({ error: "not found" });
+    const job = found.job;
     if (job.status === "completed" || job.status === "failed" || job.status === "cancelled") return { ok: true, status: job.status };
     await bus.requestCancel(job.id);
     if (await queue.removeWaiting(job.id)) {
@@ -201,19 +228,20 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       const e = await deps.store.addEvent(job.id, "status", { status: "cancelled" });
       await bus.publish(job.id, e);
     }
-    await deps.store.audit(actor(req.headers.authorization), "job.cancel", job.id);
+    await deps.store.audit(found.access.actor, "job.cancel", job.id);
     return { ok: true };
   });
 
   for (const action of ["pause", "resume"] as const) {
     app.post<{ Params: { id: string } }>(`/v1/jobs/:id/${action}`, async (req, reply) => {
       if (!queue || !bus) return jobsDisabled(reply);
-      const job = await deps.store.get(req.params.id);
-      if (!job) return reply.code(404).send({ error: "not found" });
+      const found = await ownJob(req, req.params.id);
+      if (!found) return reply.code(404).send({ error: "not found" });
+      const job = found.job;
       await bus.setPaused(job.id, action === "pause");
       const e = await deps.store.addEvent(job.id, "control", { paused: action === "pause" });
       await bus.publish(job.id, e);
-      await deps.store.audit(actor(req.headers.authorization), `job.${action}`, job.id);
+      await deps.store.audit(found.access.actor, `job.${action}`, job.id);
       return { ok: true };
     });
   }
@@ -222,7 +250,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   app.get<{ Params: { id: string; name: string } }>("/v1/jobs/:id/files/:name", async (req, reply) => {
     const { id, name } = req.params;
     if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[a-z0-9][a-z0-9_.-]{0,80}$/i.test(name) || name.includes("..")) return reply.code(400).send({ error: "invalid file" });
-    const job = await deps.store.get(id);
+    const found = await ownJob(req, id);
+    const job = found?.job;
     if (!job || job.type !== "blender.run") return reply.code(404).send({ error: "not found" });
     if (!deps.dataDir) return reply.code(404).send({ error: "no files on this server" });
     const dir = path.join(deps.dataDir, "blender", id, "out");
@@ -239,8 +268,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   /** Server-sent events: backlog from the database, then live events via Redis. */
   app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {
     if (!queue || !bus) return jobsDisabled(reply);
-    const job = await deps.store.get(req.params.id);
-    if (!job) return reply.code(404).send({ error: "not found" });
+    const found = await ownJob(req, req.params.id);
+    if (!found) return reply.code(404).send({ error: "not found" });
+    const job = found.job;
 
     reply.hijack();
     const res = reply.raw;

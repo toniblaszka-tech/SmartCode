@@ -272,6 +272,20 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   - Server-seitige Ausführung mit Tresor-Schlüsseln (mit SSRF-Schutz).
   - Sync der Connector-Liste (heute nur ihre Tokens).
 
+## 4e. Sicherheitsfix: Jobs gehören einem Konto (2026-12-20, vor Auftrag E)
+- **Befund:**
+  - Die Job-Tabelle hatte keinen Besitzer.
+  - Jeder angemeldete Nutzer mit bestätigter E-Mail konnte über `GET /v1/jobs` alle Jobs aller Konten sehen:
+    Recherche-Ergebnisse, LLM-Ausgaben und Blender-Ergebnisdateien.
+  - Er konnte außerdem Ereignisse streamen, Dateien laden und Jobs anderer Konten pausieren oder abbrechen.
+- **Fix:**
+  - Spalte `jobs.owner` (`user:<id>`; NULL = per Worker-Token angelegt, also Server-Besitzer).
+  - Alle Job-Routen (Liste, Abruf, Events, Dateien, Abbrechen, Pause/Fortsetzen) prüfen den Besitzer.
+    Fremde Jobs antworten mit 404 und verraten nichts. Der Worker-Token des Server-Besitzers sieht weiterhin alles.
+  - Alte Jobs ohne Besitzer sind für Konten unsichtbar.
+- **Test:** `test/jobIsolation.test.ts` (zwei Konten, alle Aktionen, Worker-Token, anonym). Backend: 94 bestanden.
+- **Wartet auf Deploy** zusammen mit dem Secure Vault.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste
