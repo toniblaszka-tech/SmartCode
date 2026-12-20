@@ -1,0 +1,41 @@
+SmartCode – Voiceover for ElevenLabs (English, ~30 seconds)
+============================================================
+
+Settings (Text to Speech):
+- Model: Eleven Multilingual v2 (or Eleven v3)
+- Voice: calm, deep, premium narrator (e.g. a warm male or female "documentary / trailer" voice from the Voice Library)
+- Stability: 50 %   ·   Similarity: 75 %   ·   Style: 20 %   ·   Speaker Boost: on   ·   Speed: 0.95
+- Download as MP3 (44.1 kHz, 128 kbps or higher)
+
+---------------- COPY FROM HERE ----------------
+<break time="2.4s" />
+Introducing SmartCode.
+<break time="1.0s" />
+One app. Multiple AI models.
+<break time="0.6s" />
+The right one, chosen for every task.
+<break time="1.0s" />
+Meet your AI team.
+<break time="0.4s" />
+Eight specialised agents that plan, build, review and test together.
+<break time="1.0s" />
+Built for developers.
+<break time="0.4s" />
+Your projects and pro tools, right on your iPhone.
+<break time="1.0s" />
+DeepSearch. Dynamic answers. 3D Studio. Memory. And much more.
+<break time="1.2s" />
+SmartCode.
+<break time="0.5s" />
+Intelligence without limits.
+---------------- COPY UNTIL HERE ----------------
+
+Timing guide (where each line should land in the video):
+0:02.5  Introducing SmartCode.
+0:04.5  One app. Multiple AI models. The right one, chosen for every task.
+0:09.5  Meet your AI team. Eight specialised agents …
+0:15.5  Built for developers. …
+0:20.5  DeepSearch. Dynamic answers. 3D Studio. Memory. And much more.
+0:27.0  SmartCode. Intelligence without limits.
+
+If ElevenLabs reads the <break> tags aloud, delete them and put each line in its own paragraph instead.

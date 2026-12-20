@@ -34,12 +34,12 @@ export const S4Dev: React.FC<{ dur: number }> = ({ dur }) => {
   const screen = (
     <>
       {f < 72 ? (
-        <SidebarScreen open={sidebarOpen} highlight={f >= 38 ? "Projekte" : undefined} behind={<ProjectsScreen reveal={projReveal} />} />
+        <SidebarScreen open={sidebarOpen} highlight={f >= 38 ? "Projects" : undefined} behind={<ProjectsScreen reveal={projReveal} />} />
       ) : (
         <ProjectsScreen reveal={projReveal} highlight={f >= 120 && f < 160 ? 1 : -1} />
       )}
       {devIn > 0.001 && (
-        <div style={{ position: "absolute", inset: 0, transform: `translateX(${(1 - devIn) * 393}px)`, boxShadow: "-20px 0 40px rgba(0,0,0,0.5)" }}>
+        <div style={{ position: "absolute", inset: 0, zIndex: 40, transform: `translateX(${(1 - devIn) * 393}px)`, boxShadow: "-20px 0 40px rgba(0,0,0,0.5)" }}>
           <DevToolsScreen highlights={{ 0: hl(172), 3: hl(196), 7: hl(220), 8: hl(244) }} />
         </div>
       )}

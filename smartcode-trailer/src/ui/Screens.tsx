@@ -72,7 +72,7 @@ export const Composer: React.FC<{ text?: string; caret?: boolean; sendReady?: bo
     <div style={{ position: "absolute", left: 48, top: 0, height: 44, right: 96, display: "flex", alignItems: "center",
       fontSize: 16.5, color: text ? "#fff" : C.placeholder, whiteSpace: "nowrap", overflow: "hidden" }}>
       <span style={{ overflow: "hidden", textOverflow: "clip", direction: "rtl", textAlign: "left" }}>
-        <bdi>{text || "SmartCode fragen"}</bdi>
+        <bdi>{text || "Ask SmartCode"}</bdi>
       </span>
       {caret && <span style={{ display: "inline-block", width: 2, height: 20, background: "#D97757", marginLeft: 1, borderRadius: 1 }} />}
     </div>
@@ -115,7 +115,7 @@ export const ChatScreen: React.FC<{
     <ChatTop title={title} />
     <div style={{ position: "absolute", left: 0, width: SW, top: 362, textAlign: "center", fontFamily: SERIF, fontWeight: 500, fontSize: 29,
       letterSpacing: -0.4, opacity: emptyOpacity }}>
-      Womit kann ich helfen?
+      What can I help with?
     </div>
     <div style={{ position: "absolute", left: 0, top: 122, width: SW, padding: "0 18px", boxSizing: "border-box" }}>
       {messages.map((m, i) => {
@@ -153,16 +153,16 @@ const ProviderGlyph: React.FC<{ kind: string }> = ({ kind }) => {
 export const ModelSheet: React.FC<{ progress: number; selected?: number; pressed?: number }> = ({ progress, selected = 0, pressed = -1 }) => {
   const top = 110 + (1 - progress) * 760;
   const modes = [
-    ["Auto", "Die Smart Engine wählt das beste verfügbare Modell."],
-    ["Agent", "Ein spezialisierter Agent bearbeitet die Aufgabe."],
-    ["Multi-Agent", "Ein Agenten-Team plant, entwickelt und prüft."],
-    ["Deep Research", "Durchsucht das Web gründlich und antwortet mit Quellen."],
+    ["Auto", "Smart Engine picks the best available model."],
+    ["Agent", "One specialised agent works on the task."],
+    ["Multi-Agent", "A team of agents plans, builds and reviews."],
+    ["Deep Research", "Searches the web in depth and answers with sources."],
   ];
   const providers: [string, string, string][] = [
-    ["GPT-Modelle", "openai", "#10A37F"],
-    ["Claude-Modelle", "anthropic", "#D97757"],
-    ["Gemini-Modelle", "gemini", "#4285F4"],
-    ["Mistral-Modelle", "mistral", "#FA520F"],
+    ["GPT models", "openai", "#10A37F"],
+    ["Claude models", "anthropic", "#D97757"],
+    ["Gemini models", "gemini", "#4285F4"],
+    ["Mistral models", "mistral", "#FA520F"],
   ];
   return (
     <>
@@ -170,7 +170,7 @@ export const ModelSheet: React.FC<{ progress: number; selected?: number; pressed
       <div style={{ position: "absolute", left: 0, top, width: SW, height: SH, zIndex: 31, background: "#1f1f1f", borderRadius: "34px 34px 0 0",
         boxShadow: "0 -10px 40px rgba(0,0,0,0.5)" }}>
         <div style={{ position: "absolute", top: 7, left: SW / 2 - 18, width: 36, height: 5, borderRadius: 3, background: "#4a4a4a" }} />
-        <div style={{ position: "absolute", top: 24, width: SW, textAlign: "center", fontSize: 17, fontWeight: 600 }}>Modell</div>
+        <div style={{ position: "absolute", top: 24, width: SW, textAlign: "center", fontSize: 17, fontWeight: 600 }}>Model</div>
         <div style={{ position: "absolute", top: 66, left: 16, width: SW - 32, borderRadius: 16, background: C.surface, overflow: "hidden" }}>
           {modes.map(([t, s], i) => (
             <div key={t} style={{ position: "relative", padding: "11px 16px", minHeight: 40, background: pressed === i ? C.surfaceRaised : "transparent",
@@ -181,7 +181,7 @@ export const ModelSheet: React.FC<{ progress: number; selected?: number; pressed
             </div>
           ))}
         </div>
-        <div style={{ position: "absolute", top: 392, left: 32, fontSize: 13, color: C.text2, fontWeight: 600, letterSpacing: 0.2 }}>MODELLE</div>
+        <div style={{ position: "absolute", top: 392, left: 32, fontSize: 13, color: C.text2, fontWeight: 600, letterSpacing: 0.2 }}>MODELS</div>
         <div style={{ position: "absolute", top: 414, left: 16, width: SW - 32, borderRadius: 16, background: C.surface, overflow: "hidden" }}>
           {providers.map(([t, k, col], i) => (
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 14px", height: 50, borderTop: i ? `0.5px solid ${C.hairline}` : "none" }}>
@@ -222,13 +222,13 @@ export const Group: React.FC<{ rows: Row[]; top: number; rowH?: number; iconCol?
 
 // ───────────────────────────── Projects ─────────────────────────────
 
-export const PROJECTS: [string, number][] = [["Website-Relaunch", 128], ["iOS-App", 342], ["API-Server", 96], ["Datenanalyse", 41]];
+export const PROJECTS: [string, number][] = [["Website Relaunch", 128], ["iOS App", 342], ["API Server", 96], ["Data Analysis", 41]];
 
 export const ProjectsScreen: React.FC<{ reveal?: number[]; highlight?: number }> = ({ reveal = [1, 1, 1, 1], highlight = -1 }) => (
   <Screen>
     <MenuButton />
     <GlassCircle x={356} y={82}><I.IconPlus size={22} color="#fff" stroke={2.3} /></GlassCircle>
-    <LargeTitle>Projekte</LargeTitle>
+    <LargeTitle>Projects</LargeTitle>
     {PROJECTS.map(([name, n], i) => (
       <div key={name} style={{ position: "absolute", left: 16, top: 165 + i * 78, width: SW - 32, height: 68, borderRadius: 20,
         background: highlight === i ? C.surfaceRaised : C.surface, display: "flex", alignItems: "center",
@@ -236,7 +236,7 @@ export const ProjectsScreen: React.FC<{ reveal?: number[]; highlight?: number }>
         <div style={{ width: 66, display: "flex", justifyContent: "center" }}><I.IconFolder size={24} color="#cfcfcf" stroke={1.5} /></div>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 17, fontWeight: 500 }}>{name}</div>
-          <div style={{ fontSize: 14, color: C.text2, marginTop: 2, fontWeight: 500 }}>{n} Dateien</div>
+          <div style={{ fontSize: 14, color: C.text2, marginTop: 2, fontWeight: 500 }}>{n} files</div>
         </div>
         <div style={{ width: 44 }}><I.IconChevronRight size={18} color="#7a7a7a" stroke={2.2} /></div>
       </div>
@@ -248,25 +248,25 @@ export const ProjectsScreen: React.FC<{ reveal?: number[]; highlight?: number }>
 // ───────────────────────────── Developer tools ─────────────────────────────
 
 export const DEV_TOOLS: [string, (c: string) => React.ReactNode][] = [
-  ["JSON-Formatierer", (c) => <I.IconBraces size={22} color={c} stroke={1.7} />],
+  ["JSON Formatter", (c) => <I.IconBraces size={22} color={c} stroke={1.7} />],
   ["Base64", () => null],
-  ["URL kodieren", (c) => <I.IconLink size={22} color={c} stroke={1.7} />],
-  ["JWT-Decoder", (c) => <I.IconKey size={24} color={c} stroke={1.6} />],
+  ["URL Encode", (c) => <I.IconLink size={22} color={c} stroke={1.7} />],
+  ["JWT Decoder", (c) => <I.IconKey size={24} color={c} stroke={1.6} />],
   ["Hash (SHA/MD5)", (c) => <I.IconHash size={21} color={c} stroke={1.8} />],
-  ["UUID-Generator", (c) => <I.IconBarcode size={21} color={c} stroke={1.4} />],
-  ["Unix-Zeitstempel", (c) => <I.IconClock size={22} color={c} stroke={1.7} />],
-  ["Regex-Tester", (c) => <div style={{ fontSize: 15, color: c, borderBottom: `1.5px dotted ${c}`, lineHeight: 1 }}>Abc</div>],
-  ["Text-Vergleich", (c) => <I.IconDiff size={20} color={c} stroke={1.7} />],
-  ["Schreibweisen", (c) => <div style={{ fontSize: 16, color: c }}>Aa</div>],
-  ["Farbumrechner", (c) => <I.IconPalette size={22} color={c} stroke={1.6} />],
+  ["UUID Generator", (c) => <I.IconBarcode size={21} color={c} stroke={1.4} />],
+  ["Unix Timestamp", (c) => <I.IconClock size={22} color={c} stroke={1.7} />],
+  ["Regex Tester", (c) => <div style={{ fontSize: 15, color: c, borderBottom: `1.5px dotted ${c}`, lineHeight: 1 }}>Abc</div>],
+  ["Text Diff", (c) => <I.IconDiff size={20} color={c} stroke={1.7} />],
+  ["Case Converter", (c) => <div style={{ fontSize: 16, color: c }}>Aa</div>],
+  ["Color Converter", (c) => <I.IconPalette size={22} color={c} stroke={1.6} />],
 ];
 
 export const DevToolsScreen: React.FC<{ highlights?: Record<number, number> }> = ({ highlights = {} }) => (
   <Screen>
     <MenuButton />
-    <LargeTitle>Entwickler-Tools</LargeTitle>
+    <LargeTitle>Developer Tools</LargeTitle>
     <Group top={165} rows={DEV_TOOLS.map(([t, ic], i) => ({ title: t, icon: ic("#b5b5b5"), highlight: highlights[i] }))} />
-    <div style={{ position: "absolute", top: 736, left: 36, fontSize: 13, color: C.text2 }}>Arbeiten offline – nichts wird an eine KI gesendet.</div>
+    <div style={{ position: "absolute", top: 736, left: 36, fontSize: 13, color: C.text2 }}>Work offline – nothing is sent to an AI.</div>
     <TabBar active="tools" />
   </Screen>
 );
@@ -274,41 +274,41 @@ export const DevToolsScreen: React.FC<{ highlights?: Record<number, number> }> =
 // ───────────────────────────── Settings ─────────────────────────────
 
 export const SETTINGS_ROWS: [string, React.ReactNode][] = [
-  ["Konnektoren", <I.IconConnect key="a" size={22} color="#b5b5b5" stroke={1.6} />],
+  ["Connectors", <I.IconConnect key="a" size={22} color="#b5b5b5" stroke={1.6} />],
   ["DeepSearch", <I.IconGlobe key="b" size={22} color="#b5b5b5" stroke={1.6} />],
-  ["Dynamische Antworten", <I.IconBars key="c" size={22} color="#b5b5b5" stroke={1.8} />],
+  ["Dynamic answers", <I.IconBars key="c" size={22} color="#b5b5b5" stroke={1.8} />],
   ["3D Studio", <I.IconCube key="d" size={22} color="#b5b5b5" stroke={1.6} />],
   ["Prompt Intelligence", <I.IconSparkles key="e" size={22} color="#b5b5b5" stroke={1.5} />],
   ["Plugins & Skills", <I.IconPuzzle key="f" size={22} color="#b5b5b5" stroke={1.6} />],
-  ["Persönliche Anweisungen", <I.IconQuote key="g" size={22} color="#b5b5b5" stroke={1.8} />],
-  ["Gedächtnis", <I.IconBrain key="h" size={22} color="#b5b5b5" stroke={1.5} />],
+  ["Personal Instructions", <I.IconQuote key="g" size={22} color="#b5b5b5" stroke={1.8} />],
+  ["Memory", <I.IconBrain key="h" size={22} color="#b5b5b5" stroke={1.5} />],
 ];
 
 export const SettingsScreen: React.FC<{ scroll?: number; highlights?: Record<string, number> }> = ({ scroll = 0, highlights = {} }) => (
   <Screen>
     <div style={{ position: "absolute", inset: 0, transform: `translateY(${-scroll}px)` }}>
       <Group top={150} rows={[
-        { title: "KI-Anbieter", icon: <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#b5b5b5" strokeWidth="1.6"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="12" y="3" width="7" height="7" rx="2" /><rect x="3" y="12" width="7" height="7" rx="2" /><rect x="12" y="12" width="7" height="7" rx="2" /></svg>, highlight: highlights["KI-Anbieter"] },
-        { title: "Nutzung & Kosten", icon: <I.IconBars size={22} color="#b5b5b5" stroke={2.2} />, highlight: highlights["Nutzung & Kosten"] },
+        { title: "AI Providers", icon: <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#b5b5b5" strokeWidth="1.6"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="12" y="3" width="7" height="7" rx="2" /><rect x="3" y="12" width="7" height="7" rx="2" /><rect x="12" y="12" width="7" height="7" rx="2" /></svg>, highlight: highlights["AI Providers"] },
+        { title: "Usage & Costs", icon: <I.IconBars size={22} color="#b5b5b5" stroke={2.2} />, highlight: highlights["Usage & Costs"] },
       ]} />
       <Group top={290} rows={SETTINGS_ROWS.map(([t, ic]) => ({ title: t, icon: ic, highlight: highlights[t] }))} />
     </div>
     <div style={{ position: "absolute", top: 0, left: 0, width: SW, height: 112, background: "linear-gradient(180deg,#191919 75%,rgba(25,25,25,0))" }} />
-    <div style={{ position: "absolute", top: 70, width: SW, textAlign: "center", fontSize: 17.5, fontWeight: 700 }}>Einstellungen</div>
+    <div style={{ position: "absolute", top: 70, width: SW, textAlign: "center", fontSize: 17.5, fontWeight: 700 }}>Settings</div>
     <TabBar active="settings" />
   </Screen>
 );
 
 // ───────────────────────────── Sidebar ─────────────────────────────
 
-export const DEMO_CHATS = ["REST vs. GraphQL erklärt", "Reiseplan für Lissabon", "SwiftUI-Animation optimieren", "Präsentation gliedern", "Quartalszahlen visualisieren", "Regex für Datumsformate"];
+export const DEMO_CHATS = ["REST vs. GraphQL explained", "Lisbon travel plan", "Optimise a SwiftUI animation", "Outline a presentation", "Visualise quarterly numbers", "Regex for date formats"];
 
 export const SidebarScreen: React.FC<{ highlight?: string; open?: number; behind?: React.ReactNode }> = ({ highlight, open = 1, behind }) => {
   const more: [string, React.ReactNode][] = [
-    ["Projekte", <I.IconFolder key="p" size={25} color="#fff" stroke={1.5} />],
-    ["Agenten", <I.IconPeople key="a" size={25} color="#fff" stroke={1.5} />],
-    ["Geplante Aufgaben", <I.IconClock key="g" size={24} color="#fff" stroke={1.6} />],
-    ["Entwickler-Tools", <I.IconCode key="e" size={24} color="#fff" stroke={1.8} />],
+    ["Projects", <I.IconFolder key="p" size={25} color="#fff" stroke={1.5} />],
+    ["Agents", <I.IconPeople key="a" size={25} color="#fff" stroke={1.5} />],
+    ["Scheduled work", <I.IconClock key="g" size={24} color="#fff" stroke={1.6} />],
+    ["Developer Tools", <I.IconCode key="e" size={24} color="#fff" stroke={1.8} />],
     ["Plugins", <I.IconPuzzle key="pl" size={24} color="#fff" stroke={1.6} />],
   ];
   const panelX = (open - 1) * 345;
@@ -321,11 +321,11 @@ export const SidebarScreen: React.FC<{ highlight?: string; open?: number; behind
       </div>
       <div style={{ position: "absolute", inset: 0, width: 345, transform: `translateX(${panelX}px)`, opacity: Math.min(1, open * 1.4) }}>
         <div style={{ position: "absolute", left: 24, top: 64, fontFamily: SERIF, fontWeight: 600, fontSize: 30, letterSpacing: -0.5 }}>SmartCode</div>
-        <div style={{ position: "absolute", left: 24, top: 141, fontSize: 15, fontWeight: 600, color: C.text2 }}>Zuletzt verwendet</div>
+        <div style={{ position: "absolute", left: 24, top: 141, fontSize: 15, fontWeight: 600, color: C.text2 }}>Recent</div>
         {DEMO_CHATS.map((c, i) => (
           <div key={c} style={{ position: "absolute", left: 24, top: 182 + i * 45, fontSize: 16.5, fontWeight: 500, whiteSpace: "nowrap" }}>{c}</div>
         ))}
-        <div style={{ position: "absolute", left: 24, top: 485, fontSize: 15, fontWeight: 600, color: C.text2 }}>Mehr</div>
+        <div style={{ position: "absolute", left: 24, top: 485, fontSize: 15, fontWeight: 600, color: C.text2 }}>More</div>
         {more.map(([t, ic], i) => (
           <div key={t} style={{ position: "absolute", left: 12, top: 516 + i * 45, width: 310, height: 42, borderRadius: 12,
             background: highlight === t ? "rgba(255,255,255,0.1)" : "transparent", display: "flex", alignItems: "center", gap: 14, paddingLeft: 12 }}>
@@ -334,7 +334,7 @@ export const SidebarScreen: React.FC<{ highlight?: string; open?: number; behind
         ))}
         <GlassCircle x={42} y={787} size={45}><I.IconGear size={22} color="#fff" stroke={1.7} /></GlassCircle>
         <div style={{ position: "absolute", left: 77, top: 765, width: 190, height: 44, borderRadius: 22, ...glass, display: "flex", alignItems: "center",
-          paddingLeft: 18, fontSize: 16.5, color: "#777" }}>Suchen</div>
+          paddingLeft: 18, fontSize: 16.5, color: "#777" }}>Search</div>
         <GlassCircle x={300} y={787} size={45} white>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2.2" strokeLinecap="round"><path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12" /><path d="M17.5 3.5l3 3-8 8H9.5v-3z" /></svg>
         </GlassCircle>
@@ -346,21 +346,21 @@ export const SidebarScreen: React.FC<{ highlight?: string; open?: number; behind
 // ───────────────────────────── Agents ─────────────────────────────
 
 export const AGENTS: [string, string][] = [
-  ["Manager", "Analysiert das Ziel, plant, delegiert und fasst zusammen."],
-  ["Planning", "Definiert Anforderungen und zerlegt Aufgaben."],
-  ["Coding", "Schreibt und bearbeitet Quellcode, behebt Fehler."],
-  ["Research", "Recherchiert, prüft und vergleicht Quellen."],
-  ["Review", "Prüft Ergebnisse und verbessert die Qualität."],
-  ["Testing", "Schreibt Tests und führt freigegebene Tests auf einem Worker aus."],
-  ["Security", "Findet Sicherheitsprobleme und prüft Berechtigungen."],
-  ["Worker", "Führt delegierte Aufgaben in einer isolierten Worker-Umgebung aus."],
+  ["Manager", "Analyses the goal, plans, delegates and summarises."],
+  ["Planning", "Defines requirements and breaks work down."],
+  ["Coding", "Writes and edits source code, fixes bugs."],
+  ["Research", "Researches, checks and compares sources."],
+  ["Review", "Reviews results and improves quality."],
+  ["Testing", "Writes tests and runs approved tests on a worker."],
+  ["Security", "Finds security issues and checks permissions."],
+  ["Worker", "Executes delegated jobs in an isolated worker environment."],
 ];
 
 export const AgentsScreen: React.FC = () => (
   <Screen>
     <MenuButton />
-    <LargeTitle>Agenten</LargeTitle>
-    <div style={{ position: "absolute", left: 36, top: 176, fontSize: 15, fontWeight: 600, color: C.text2 }}>Integriert</div>
+    <LargeTitle>Agents</LargeTitle>
+    <div style={{ position: "absolute", left: 36, top: 176, fontSize: 15, fontWeight: 600, color: C.text2 }}>Built-in</div>
     <Group top={202} iconCol={false} rows={AGENTS.map(([t, s]) => ({ title: t, subtitle: s }))} />
     <TabBar active="agents" />
   </Screen>

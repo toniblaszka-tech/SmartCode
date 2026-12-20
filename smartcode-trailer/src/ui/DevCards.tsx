@@ -79,7 +79,7 @@ export const RegexCard: React.FC<{ t: number; w: number }> = ({ t, w }) => {
             borderRadius: 3, boxShadow: on ? "inset 0 -2px 0 rgba(255,255,255,0.6)" : undefined }}>{ch}</span>;
         })}
       </div>
-      <div style={{ marginTop: 10, fontFamily: SANS, fontSize: 15, color: "#9c9c9c", opacity: prog(t, 56, 12) }}>2 Treffer</div>
+      <div style={{ marginTop: 10, fontFamily: SANS, fontSize: 15, color: "#9c9c9c", opacity: prog(t, 56, 12) }}>2 matches</div>
     </CardShell>
   );
 };

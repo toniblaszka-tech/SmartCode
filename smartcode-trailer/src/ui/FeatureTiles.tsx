@@ -151,13 +151,13 @@ const ScheduleViz: React.FC<{ t: number }> = ({ t }) => (
 
 export const FEATURES: { name: string; icon: (c: string) => React.ReactNode; Viz: React.FC<{ t: number }> }[] = [
   { name: "DeepSearch", icon: (c) => <I.IconGlobe size={34} color={c} stroke={1.5} />, Viz: DeepSearchViz },
-  { name: "Dynamische Antworten", icon: (c) => <I.IconBars size={34} color={c} stroke={1.7} />, Viz: BarsViz },
+  { name: "Dynamic answers", icon: (c) => <I.IconBars size={34} color={c} stroke={1.7} />, Viz: BarsViz },
   { name: "3D Studio", icon: (c) => <I.IconCube size={34} color={c} stroke={1.5} />, Viz: CubeViz },
   { name: "Prompt Intelligence", icon: (c) => <I.IconSparkles size={34} color={c} stroke={1.4} />, Viz: PromptViz },
   { name: "Plugins & Skills", icon: (c) => <I.IconPuzzle size={34} color={c} stroke={1.5} />, Viz: PluginsViz },
-  { name: "Konnektoren", icon: (c) => <I.IconConnect size={34} color={c} stroke={1.5} />, Viz: ConnectViz },
-  { name: "Gedächtnis", icon: (c) => <I.IconBrain size={34} color={c} stroke={1.4} />, Viz: MemoryViz },
-  { name: "Geplante Aufgaben", icon: (c) => <I.IconClock size={34} color={c} stroke={1.5} />, Viz: ScheduleViz },
+  { name: "Connectors", icon: (c) => <I.IconConnect size={34} color={c} stroke={1.5} />, Viz: ConnectViz },
+  { name: "Memory", icon: (c) => <I.IconBrain size={34} color={c} stroke={1.4} />, Viz: MemoryViz },
+  { name: "Scheduled work", icon: (c) => <I.IconClock size={34} color={c} stroke={1.5} />, Viz: ScheduleViz },
 ];
 
 export const FeatureTile: React.FC<{ i: number; t: number; w: number; h: number }> = ({ i, t, w, h }) => {

@@ -28,8 +28,8 @@ nicht im Git-Repository (siehe `.gitignore`).
 ## Originalgetreue Oberfläche, ohne private Daten
 
 Die App-Bildschirme sind als Vektor-Nachbau in `src/ui/Screens.tsx` umgesetzt (vermessen an den Screenshots,
-Farben aus `DesignSystem/DesignSystem.swift`, Texte aus `Resources/Localizable.xcstrings`, Logo aus
-`AppIcon.png`). So bleiben sie in 4K gestochen scharf. Name, E-Mail, Chatverläufe und Projektnamen wurden durch
+Farben aus `DesignSystem/DesignSystem.swift`, englische Texte aus `Resources/Localizable.xcstrings`, Logo aus
+`AppIcon.png`). So bleiben sie in 4K gestochen scharf. Die Oberfläche zeigt die offiziellen englischen App-Texte. Name, E-Mail, Chatverläufe und Projektnamen wurden durch
 neutrale Demo-Inhalte ersetzt; das Profil-Panel der Einstellungen wird nicht gezeigt.
 Gezeigt werden nur Funktionen, die laut README/DEVELOPMENT_STATUS implementiert sind.
 

@@ -8,9 +8,9 @@ import { Headline } from "../ui/Headline";
 import { Tap } from "../ui/Tap";
 
 // Neutral demo prompt and answer (no real user data).
-export const PROMPT = "Erkläre REST vs. GraphQL.";
+export const PROMPT = "Explain REST vs. GraphQL.";
 export const REPLY =
-  "REST bietet feste Endpunkte – jeder liefert eine vorgegebene Datenstruktur.\n\nGraphQL nutzt einen einzigen Endpunkt: Der Client fragt genau die Felder ab, die er braucht.";
+  "REST exposes fixed endpoints – each one returns a predefined data structure.\n\nGraphQL uses a single endpoint: the client asks for exactly the fields it needs.";
 
 // Scene 2 (4–9 s): the phone rises out of the dark and turns to camera; model choice and a short exchange.
 export const S2Chat: React.FC<{ dur: number }> = ({ dur }) => {
