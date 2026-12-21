@@ -103,10 +103,27 @@ export async function resealVault(accounts: AccountStore, cipher: VaultCipher, b
   let total = 0;
   for (;;) {
     const stale = await accounts.vaultStale(cipher.currentKeyId, batch);
-    if (!stale.length) return total;
+    if (!stale.length) break;
     for (const s of stale) {
       await accounts.vaultReseal(s.userId, s.name, cipher.seal(cipher.open(s.sealed, s.userId, s.name), s.userId, s.name));
       total += 1;
     }
   }
+  // Sign-in provider credentials (instance-wide) and provider tokens of connected accounts.
+  const current = cipher.currentKeyId;
+  for (const s of await accounts.systemSecrets()) {
+    if (VaultCipher.keyIdOf(s.sealed) === current) continue;
+    await accounts.putSystemSecret(s.name, cipher.seal(cipher.open(s.sealed, "system", s.name), "system", s.name), s.masked, null);
+    total += 1;
+  }
+  for (const r of await accounts.identityTokenRows()) {
+    const again = (v: string | null, kind: "access" | "refresh") => {
+      if (!v || VaultCipher.keyIdOf(v) === current) return v;
+      const name = `identity.${r.provider}.${kind}`;
+      return cipher.seal(cipher.open(v, r.userId, name), r.userId, name);
+    };
+    const a = again(r.accessToken, "access"), f = again(r.refreshToken, "refresh");
+    if (a !== r.accessToken || f !== r.refreshToken) { await accounts.resealIdentityTokens(r.id, a, f); total += 1; }
+  }
+  return total;
 }

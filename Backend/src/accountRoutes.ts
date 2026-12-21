@@ -8,7 +8,7 @@ import { bearer, sha256Hex } from "./security.js";
 import type { Mailer, MailMessage } from "./mailer.js";
 import * as mails from "./emailTemplates.js";
 import { authPage, resetForm, verifyForm } from "./authPages.js";
-import { registerGoogleRoutes, type GoogleConfig } from "./googleAuth.js";
+import { registerIdentityRoutes, type IdentityDeps } from "./identityRoutes.js";
 import { SecretBox, newTotpSecret, otpauthUrl, recoveryCodes, verifyTotp, base32Decode } from "./totp.js";
 import { randomBytes } from "node:crypto";
 import type { UserFolders } from "./userFolders.js";
@@ -29,9 +29,10 @@ export interface AccountRouteDeps {
   log?: (msg: string) => void;
   /** Multiplies the per-route rate limits (tests use a large factor; production keeps 1). */
   rateLimitFactor?: number;
-  /** "Sign in with Google" – only offered when configured. */
-  google?: GoogleConfig | null;
-  /** Injected in tests (Google token endpoint). */
+  /** Connected accounts (Apple, Google, GitHub, Discord): provider credentials from the environment, the
+   *  cipher that seals provider tokens and app-set credentials, and the app's URL scheme. Needs publicUrl. */
+  identity?: Pick<IdentityDeps, "env" | "cipher" | "appScheme"> | null;
+  /** Injected in tests (provider endpoints). */
   fetch?: typeof fetch;
   /** Cloud storage per account for synced documents and files. */
   quotaBytes?: number;
@@ -272,19 +273,20 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
   // --- Public status -------------------------------------------------------
 
+  const identity = deps.identity && base
+    ? registerIdentityRoutes(app, {
+        accounts, publicUrl: base, appScheme: deps.identity.appScheme, env: deps.identity.env, cipher: deps.identity.cipher,
+        issueSession: sessionOrChallenge, requireUser, limit, audit: deps.audit, log, fetch: deps.fetch,
+        registrationOpen: async () => (await registrationState()) === "open",
+      })
+    : null;
+
   app.get("/v1/auth/status", async () => ({
     registration: await registrationState(),
     emailVerification: mailer != null,
     passwordReset: mailer != null,
-    providers: { apple: false, google: deps.google != null, passkeys: false },
+    providers: identity ? await identity.providerStatus() : { apple: false, google: false, github: false, discord: false, passkeys: false },
   }));
-
-  if (deps.google) {
-    registerGoogleRoutes(app, {
-      accounts, google: deps.google, issueSession: sessionOrChallenge, limit, audit: deps.audit, log, fetch: deps.fetch,
-      registrationOpen: async () => (await registrationState()) === "open",
-    });
-  }
 
   // --- Register / verify -------------------------------------------------
 

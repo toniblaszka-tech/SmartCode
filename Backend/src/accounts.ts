@@ -189,6 +189,44 @@ export interface AccountStore {
   /** All entries not sealed with `keyId` (rotation), in batches. */
   vaultStale(keyId: string, limit: number): Promise<{ userId: string; name: string; sealed: string }[]>;
   vaultReseal(userId: string, name: string, sealed: string): Promise<void>;
+  // --- Connected accounts ---
+  identityBySubject(provider: string, subject: string): Promise<IdentityRow | null>;
+  identities(userId: string): Promise<IdentityRow[]>;
+  /** Adds or updates the user's identity of this provider; "taken" when another account owns it. */
+  saveIdentity(userId: string, i: IdentityInput): Promise<{ ok: true; created: boolean } | { ok: false; reason: "taken" | "other_subject" }>;
+  touchIdentityLogin(id: string): Promise<void>;
+  removeIdentity(userId: string, provider: string): Promise<IdentityRow | null>;
+  setIdentityTokens(id: string, t: { accessToken: string | null; refreshToken?: string | null; expiresAt?: Date | null; scopes?: string }): Promise<void>;
+  markIdentityReauth(id: string, needed: boolean): Promise<void>;
+  hasPassword(userId: string): Promise<boolean>;
+  preferredLogin(userId: string): Promise<string | null>;
+  setPreferredLogin(userId: string, method: string | null): Promise<void>;
+  /** An account nobody ever confirmed gives up its e-mail address to someone who proves the mailbox. */
+  releaseUnverifiedEmail(userId: string): Promise<void>;
+  saveOAuthStateV2(stateHash: string, s: OAuthStateInput, expires: Date): Promise<void>;
+  takeOAuthStateV2(stateHash: string): Promise<(OAuthStateInput & { verifier: string }) | null>;
+  createLinkTicket(ticketHash: string, userId: string, provider: string, intent: string, expires: Date): Promise<void>;
+  takeLinkTicket(ticketHash: string): Promise<{ userId: string; provider: string; intent: string } | null>;
+  systemSecrets(): Promise<{ name: string; sealed: string; masked: string; updatedAt: Date }[]>;
+  putSystemSecret(name: string, sealed: string, masked: string, by: string | null): Promise<void>;
+  deleteSystemSecret(name: string): Promise<void>;
+  /** The instance owner: the oldest account with a confirmed e-mail. */
+  ownerId(): Promise<string | null>;
+  /** Sealed provider tokens (key rotation). */
+  identityTokenRows(): Promise<{ id: string; userId: string; provider: string; accessToken: string | null; refreshToken: string | null }[]>;
+  resealIdentityTokens(id: string, accessToken: string | null, refreshToken: string | null): Promise<void>;
+}
+
+export interface IdentityInput {
+  provider: string; subject: string; email: string | null; emailVerified: boolean;
+  displayName: string | null; username: string | null; avatarUrl: string | null; scopes: string;
+  accessToken?: string | null; refreshToken?: string | null; tokenExpiresAt?: Date | null;
+}
+export interface IdentityRow extends IdentityInput {
+  id: string; userId: string; linkedAt: Date; lastLoginAt: Date | null; needsReauth: boolean;
+}
+export interface OAuthStateInput {
+  verifier: string; client: string; provider: string; intent: string; linkUserId: string | null; nonce: string | null;
 }
 
 export interface VaultRow { name: string; sealed: string; masked: string; updatedAt: Date }
@@ -321,6 +359,47 @@ export const MIGRATIONS: string[] = [
      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
      PRIMARY KEY (user_id, name))`,
   `CREATE INDEX IF NOT EXISTS vault_secrets_key ON vault_secrets (key_id)`,
+  // --- Connected accounts: several sign-in providers per SmartCode account (permanent internal user id) ---
+  `CREATE TABLE IF NOT EXISTS user_identities (
+     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     provider TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     email TEXT,
+     email_verified BOOLEAN NOT NULL DEFAULT false,
+     display_name TEXT,
+     username TEXT,
+     avatar_url TEXT,
+     scopes TEXT NOT NULL DEFAULT '',
+     access_token TEXT,
+     refresh_token TEXT,
+     token_expires_at TIMESTAMPTZ,
+     needs_reauth BOOLEAN NOT NULL DEFAULT false,
+     linked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     last_login_at TIMESTAMPTZ,
+     UNIQUE (provider, subject),
+     UNIQUE (user_id, provider))`,
+  `INSERT INTO user_identities (user_id, provider, subject, email, email_verified, linked_at)
+     SELECT id, 'google', google_sub, email, true, created_at FROM users WHERE google_sub IS NOT NULL
+     ON CONFLICT DO NOTHING`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_login TEXT`,
+  `ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'google',
+     ADD COLUMN IF NOT EXISTS intent TEXT NOT NULL DEFAULT 'login',
+     ADD COLUMN IF NOT EXISTS link_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+     ADD COLUMN IF NOT EXISTS nonce TEXT`,
+  `CREATE TABLE IF NOT EXISTS link_tickets (
+     ticket_hash TEXT PRIMARY KEY,
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     provider TEXT NOT NULL,
+     intent TEXT NOT NULL,
+     expires_at TIMESTAMPTZ NOT NULL)`,
+  // Sign-in provider credentials set by the instance owner in the app (sealed with the vault key ring).
+  `CREATE TABLE IF NOT EXISTS system_secrets (
+     name TEXT PRIMARY KEY,
+     sealed TEXT NOT NULL,
+     masked TEXT NOT NULL DEFAULT '',
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_by UUID)`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -758,6 +837,166 @@ export class PgAccountStore implements AccountStore {
     const { rows } = await this.pool.query(
       "UPDATE login_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id", [codeHash]);
     return rows[0] ? (rows[0].user_id as string) : null;
+  }
+
+  // --- Connected accounts ---------------------------------------------------
+
+  private static identity(r: Record<string, unknown>): IdentityRow {
+    return {
+      id: r.id as string, userId: r.user_id as string, provider: r.provider as string, subject: r.subject as string,
+      email: (r.email as string) ?? null, emailVerified: r.email_verified === true,
+      displayName: (r.display_name as string) ?? null, username: (r.username as string) ?? null,
+      avatarUrl: (r.avatar_url as string) ?? null, scopes: (r.scopes as string) ?? "",
+      accessToken: (r.access_token as string) ?? null, refreshToken: (r.refresh_token as string) ?? null,
+      tokenExpiresAt: r.token_expires_at ? new Date(r.token_expires_at as string) : null,
+      linkedAt: new Date(r.linked_at as string), lastLoginAt: r.last_login_at ? new Date(r.last_login_at as string) : null,
+      needsReauth: r.needs_reauth === true,
+    };
+  }
+
+  async identityBySubject(provider: string, subject: string) {
+    const { rows } = await this.pool.query("SELECT * FROM user_identities WHERE provider = $1 AND subject = $2", [provider, subject]);
+    return rows[0] ? PgAccountStore.identity(rows[0]) : null;
+  }
+
+  async identities(userId: string) {
+    const { rows } = await this.pool.query("SELECT * FROM user_identities WHERE user_id = $1 ORDER BY linked_at", [userId]);
+    return rows.map(PgAccountStore.identity);
+  }
+
+  async saveIdentity(userId: string, i: IdentityInput) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const owner = await client.query("SELECT user_id FROM user_identities WHERE provider = $1 AND subject = $2 FOR UPDATE", [i.provider, i.subject]);
+      if (owner.rows[0] && owner.rows[0].user_id !== userId) { await client.query("ROLLBACK"); return { ok: false as const, reason: "taken" as const }; }
+      const mine = await client.query("SELECT subject FROM user_identities WHERE user_id = $1 AND provider = $2 FOR UPDATE", [userId, i.provider]);
+      if (mine.rows[0] && mine.rows[0].subject !== i.subject) { await client.query("ROLLBACK"); return { ok: false as const, reason: "other_subject" as const }; }
+      const tokens = i.accessToken !== undefined;
+      await client.query(
+        `INSERT INTO user_identities (user_id, provider, subject, email, email_verified, display_name, username, avatar_url, scopes,
+           access_token, refresh_token, token_expires_at, last_login_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now())
+         ON CONFLICT (provider, subject) DO UPDATE SET email = COALESCE(EXCLUDED.email, user_identities.email),
+           email_verified = CASE WHEN EXCLUDED.email IS NULL THEN user_identities.email_verified ELSE EXCLUDED.email_verified END,
+           display_name = COALESCE(EXCLUDED.display_name, user_identities.display_name),
+           username = COALESCE(EXCLUDED.username, user_identities.username),
+           avatar_url = COALESCE(EXCLUDED.avatar_url, user_identities.avatar_url),
+           scopes = CASE WHEN $13 THEN EXCLUDED.scopes ELSE user_identities.scopes END,
+           access_token = CASE WHEN $13 THEN EXCLUDED.access_token ELSE user_identities.access_token END,
+           refresh_token = CASE WHEN $13 THEN EXCLUDED.refresh_token ELSE user_identities.refresh_token END,
+           token_expires_at = CASE WHEN $13 THEN EXCLUDED.token_expires_at ELSE user_identities.token_expires_at END,
+           needs_reauth = false`,
+        [userId, i.provider, i.subject, i.email, i.emailVerified, i.displayName, i.username, i.avatarUrl, i.scopes,
+          i.accessToken ?? null, i.refreshToken ?? null, i.tokenExpiresAt ?? null, tokens]);
+      // Google sign-ins of older app versions look at users.google_sub.
+      if (i.provider === "google") await client.query("UPDATE users SET google_sub = $2 WHERE id = $1", [userId, i.subject]);
+      await client.query("COMMIT");
+      return { ok: true as const, created: !owner.rows[0] };
+    } catch (e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
+  }
+
+  async touchIdentityLogin(id: string) {
+    await this.pool.query("UPDATE user_identities SET last_login_at = now() WHERE id = $1", [id]);
+  }
+
+  async removeIdentity(userId: string, provider: string) {
+    const { rows } = await this.pool.query("DELETE FROM user_identities WHERE user_id = $1 AND provider = $2 RETURNING *", [userId, provider]);
+    if (provider === "google") await this.pool.query("UPDATE users SET google_sub = NULL WHERE id = $1", [userId]);
+    await this.pool.query("UPDATE users SET preferred_login = NULL WHERE id = $1 AND preferred_login = $2", [userId, provider]);
+    return rows[0] ? PgAccountStore.identity(rows[0]) : null;
+  }
+
+  async setIdentityTokens(id: string, t: { accessToken: string | null; refreshToken?: string | null; expiresAt?: Date | null; scopes?: string }) {
+    await this.pool.query(
+      `UPDATE user_identities SET access_token = $2, refresh_token = COALESCE($3, refresh_token), token_expires_at = $4,
+         scopes = COALESCE($5, scopes), needs_reauth = false WHERE id = $1`,
+      [id, t.accessToken, t.refreshToken ?? null, t.expiresAt ?? null, t.scopes ?? null]);
+  }
+
+  async markIdentityReauth(id: string, needed: boolean) {
+    await this.pool.query("UPDATE user_identities SET needs_reauth = $2 WHERE id = $1", [id, needed]);
+  }
+
+  async hasPassword(userId: string) {
+    const { rows } = await this.pool.query("SELECT password_hash <> 'disabled' AS has FROM users WHERE id = $1", [userId]);
+    return rows[0]?.has === true;
+  }
+
+  async preferredLogin(userId: string) {
+    const { rows } = await this.pool.query("SELECT preferred_login FROM users WHERE id = $1", [userId]);
+    return (rows[0]?.preferred_login as string) ?? null;
+  }
+
+  async setPreferredLogin(userId: string, method: string | null) {
+    await this.pool.query("UPDATE users SET preferred_login = $2 WHERE id = $1", [userId, method]);
+  }
+
+  async releaseUnverifiedEmail(userId: string) {
+    await this.pool.query(
+      `UPDATE users SET email = 'released+' || id::text || '@invalid.smartcode', password_hash = 'disabled'
+       WHERE id = $1 AND email_verified_at IS NULL`, [userId]);
+    await this.pool.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+  }
+
+  async saveOAuthStateV2(stateHash: string, s: OAuthStateInput, expires: Date) {
+    await this.pool.query("DELETE FROM oauth_states WHERE expires_at < now()");
+    await this.pool.query(
+      `INSERT INTO oauth_states (state_hash, verifier, client, provider, intent, link_user_id, nonce, expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [stateHash, s.verifier, s.client, s.provider, s.intent, s.linkUserId, s.nonce, expires]);
+  }
+
+  async takeOAuthStateV2(stateHash: string) {
+    const { rows } = await this.pool.query(
+      "DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING *", [stateHash]);
+    const r = rows[0];
+    return r ? { verifier: r.verifier as string, client: r.client as string, provider: r.provider as string, intent: r.intent as string,
+      linkUserId: (r.link_user_id as string) ?? null, nonce: (r.nonce as string) ?? null } : null;
+  }
+
+  async createLinkTicket(ticketHash: string, userId: string, provider: string, intent: string, expires: Date) {
+    await this.pool.query("DELETE FROM link_tickets WHERE expires_at < now()");
+    await this.pool.query("INSERT INTO link_tickets (ticket_hash, user_id, provider, intent, expires_at) VALUES ($1,$2,$3,$4,$5)",
+      [ticketHash, userId, provider, intent, expires]);
+  }
+
+  async takeLinkTicket(ticketHash: string) {
+    const { rows } = await this.pool.query(
+      "DELETE FROM link_tickets WHERE ticket_hash = $1 AND expires_at > now() RETURNING user_id, provider, intent", [ticketHash]);
+    return rows[0] ? { userId: rows[0].user_id as string, provider: rows[0].provider as string, intent: rows[0].intent as string } : null;
+  }
+
+  async systemSecrets() {
+    const { rows } = await this.pool.query("SELECT name, sealed, masked, updated_at FROM system_secrets ORDER BY name");
+    return rows.map((r) => ({ name: r.name as string, sealed: r.sealed as string, masked: r.masked as string, updatedAt: new Date(r.updated_at as string) }));
+  }
+
+  async putSystemSecret(name: string, sealed: string, masked: string, by: string | null) {
+    await this.pool.query(
+      `INSERT INTO system_secrets (name, sealed, masked, updated_by) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (name) DO UPDATE SET sealed = EXCLUDED.sealed, masked = EXCLUDED.masked, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [name, sealed, masked, by]);
+  }
+
+  async deleteSystemSecret(name: string) {
+    await this.pool.query("DELETE FROM system_secrets WHERE name = $1", [name]);
+  }
+
+  async ownerId() {
+    const { rows } = await this.pool.query("SELECT id FROM users WHERE email_verified_at IS NOT NULL ORDER BY created_at, id LIMIT 1");
+    return (rows[0]?.id as string) ?? null;
+  }
+
+  async identityTokenRows() {
+    const { rows } = await this.pool.query(
+      "SELECT id, user_id, provider, access_token, refresh_token FROM user_identities WHERE access_token IS NOT NULL OR refresh_token IS NOT NULL");
+    return rows.map((r) => ({ id: r.id as string, userId: r.user_id as string, provider: r.provider as string,
+      accessToken: (r.access_token as string) ?? null, refreshToken: (r.refresh_token as string) ?? null }));
+  }
+
+  async resealIdentityTokens(id: string, accessToken: string | null, refreshToken: string | null) {
+    await this.pool.query("UPDATE user_identities SET access_token = $2, refresh_token = $3 WHERE id = $1", [id, accessToken, refreshToken]);
   }
 
   async vaultList(userId: string): Promise<VaultRow[]> {

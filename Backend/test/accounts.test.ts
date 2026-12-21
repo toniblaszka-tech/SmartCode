@@ -39,18 +39,19 @@ const PW = "Sicher-Passwort-7";
 describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)", () => {
   async function setup(opts: { registration?: "open" | "first-user-only"; mail?: boolean; googleClaims?: () => Record<string, unknown>; folders?: string } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
     await accounts.migrate(); // idempotent
     // Stand-in for Google's token endpoint (tests only): returns an ID token with the given claims.
     const googleRequests: string[] = [];
+    const nonceBox = { v: "" };
     const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
       googleRequests.push(`${String(url)} ${String(init?.body ?? "")}`);
       const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
       const claims = { iss: "https://accounts.google.com", aud: "test-client.apps.googleusercontent.com",
-        exp: Math.floor(Date.now() / 1000) + 600, email_verified: true, ...(opts.googleClaims?.() ?? {}) };
+        exp: Math.floor(Date.now() / 1000) + 600, email_verified: true, nonce: nonceBox.v, ...(opts.googleClaims?.() ?? {}) };
       return new Response(JSON.stringify({ id_token: `${enc({ alg: "RS256" })}.${enc(claims)}.sig` }), { status: 200 });
     }) as typeof fetch;
     const store = new PgJobStore(DB!);
@@ -77,7 +78,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
       const r = await app.inject({ method: "POST", url: "/v1/auth/verify", headers: auth(token), payload: { code: codeOf("verify", email) } });
       expect(r.statusCode).toBe(200);
     };
-    return { app, close, pool, accounts, mailer, auth, lastMail, codeOf, linkOf, register, verify, googleRequests, userFolders };
+    return { app, close, pool, accounts, mailer, auth, lastMail, codeOf, linkOf, register, verify, googleRequests, userFolders, nonceBox };
   }
 
   const now = () => new Date().toISOString();
@@ -327,7 +328,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     await t.close();
   });
 
-  it("signs in with Google: new account, existing account, squatted unverified account, app hand-off", async () => {
+  it("signs in with Google: new account, existing account, squatted unverified account, app hand-off, nonce", async () => {
     let claims: Record<string, unknown> = { sub: "g-1", email: "Anna@Gmail.com", given_name: "Anna" };
     const t = await setup({ googleClaims: () => claims });
     expect((await t.app.inject({ method: "GET", url: "/v1/auth/status" })).json().providers.google).toBe(true);
@@ -339,6 +340,8 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
       expect(google.origin + google.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
       expect(google.searchParams.get("redirect_uri")).toBe("https://api.example.org/auth/google/callback");
       expect(google.searchParams.get("code_challenge_method")).toBe("S256");
+      t.nonceBox.v = google.searchParams.get("nonce") ?? "";
+      expect(t.nonceBox.v.length).toBeGreaterThan(10);
       const cb = await t.app.inject({ method: "GET", url: `/auth/google/callback?code=abc&state=${google.searchParams.get("state")}` });
       expect(cb.statusCode).toBe(302);
       return cb.headers.location as string;
@@ -348,6 +351,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const webTarget = await run("web");
     const code = new URLSearchParams(webTarget.slice(2)).get("code")!;
     expect(webTarget.startsWith("/#code=")).toBe(true);
+    expect(webTarget.endsWith("&provider=google")).toBe(true);
     expect(t.googleRequests.at(-1)).toContain("client_secret=test-secret");
     expect(t.googleRequests.at(-1)).toContain("code_verifier=");
     const s1 = await t.app.inject({ method: "POST", url: "/v1/auth/google/exchange", payload: { code, deviceName: "Web" } });
@@ -360,21 +364,26 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const s2 = await t.app.inject({ method: "POST", url: "/v1/auth/google/exchange", payload: { code: new URL(appTarget).searchParams.get("code") } });
     expect(s2.json().user.id).toBe(s1.json().user.id);
 
-    // Someone registered victim@gmail.com with a password but never confirmed it: Google sign-in by the
-    // real owner takes the account over and the squatter's password and sessions stop working.
+    // Someone registered victim@gmail.com with a password but never confirmed it: the real owner proves the
+    // mailbox with Google and gets a new account with that address; the squatter's account is not linked,
+    // its password and sessions stop working.
     const squat = await t.register("victim@gmail.com", "squatter");
     claims = { sub: "g-2", email: "victim@gmail.com", given_name: "Victim" };
     const target = await run("web");
     const s3 = await t.app.inject({ method: "POST", url: "/v1/auth/google/exchange", payload: { code: new URLSearchParams(target.slice(2)).get("code") } });
     expect(s3.json().user).toMatchObject({ email: "victim@gmail.com", emailVerified: true });
+    expect(s3.json().user.id).not.toBe(squat.user.id);
     expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(squat.token) })).statusCode).toBe(401);
     expect((await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "victim@gmail.com", password: PW } })).statusCode).toBe(401);
 
     // Unverified Google e-mail, wrong audience and replayed state are rejected
     claims = { sub: "g-3", email: "x@gmail.com", email_verified: false };
-    expect(await run("web")).toBe("/#error=google");
+    expect(await run("web")).toBe("/#error=email_unverified&provider=google");
     claims = { sub: "g-4", email: "y@gmail.com", aud: "someone-else" };
-    expect(await run("web")).toBe("/#error=google");
+    expect(await run("web")).toBe("/#error=provider&provider=google");
+    // An ID token from another sign-in (different nonce) is rejected.
+    claims = { sub: "g-5", email: "z@gmail.com", nonce: "from-another-login" };
+    expect(await run("web")).toBe("/#error=provider&provider=google");
     expect((await t.app.inject({ method: "GET", url: "/auth/google/callback?code=abc&state=unknown" })).statusCode).toBe(400);
     await t.close();
   });
@@ -481,7 +490,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
 
   it("upgrades a database from before Phase 3 without losing accounts", async () => {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query(`CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     await pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2)", ["old@example.com", await hashPassword(PW)]);
     const accounts = new PgAccountStore(pool);
@@ -546,7 +555,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     expect(createHash("sha256").update(JSON.stringify(norm)).digest("hex")).toBe("f2e1cab39b4047ac097b37cef15593c917627a9917da7d91eeec82fef641bd80");
     // A database at that state (versions 1..21) updates cleanly.
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     await pool.query("CREATE TABLE schema_migrations (version INT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
     for (const [i, m] of MIGRATIONS.slice(0, 21).entries()) {

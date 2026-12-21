@@ -35,6 +35,14 @@ const schema = z.object({
   /** "Sign in with Google": OAuth client of type "Web application" (redirect URI: PUBLIC_URL/auth/google/callback). */
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** "Sign in with GitHub": OAuth app (callback URL: PUBLIC_URL/auth/github/callback). Can also be set in the app. */
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
+  /** "Sign in with Discord": OAuth2 application (redirect: PUBLIC_URL/auth/discord/callback). Can also be set in the app. */
+  DISCORD_CLIENT_ID: z.string().optional(),
+  DISCORD_CLIENT_SECRET: z.string().optional(),
+  /** "Sign in with Apple": bundle id of the iOS app (audience of Apple's identity tokens). */
+  APPLE_BUNDLE_ID: z.string().optional(),
   /** URL scheme of the iOS app for returning from the Google sign-in. */
   APP_URL_SCHEME: z.string().regex(/^[a-z][a-z0-9+.-]*$/).default("smartcode"),
   /** Public HTTPS base URL of this server, used in e-mail links (e.g. https://api.example.com). */

@@ -23,7 +23,8 @@ const DE_MSG = {
   offline: "Keine Verbindung zum Server. Bitte versuche es gleich noch einmal.", confirmed: "Bestätigt", notConfirmed: "Nicht bestätigt",
   thisDevice: "Dieses Gerät", signOutDevice: "Abmelden", unknownDevice: "Unbekanntes Gerät", changed: "Passwort geändert. Andere Geräte wurden abgemeldet.",
   resendIn: (s) => `Neuer Code in ${s} s`, googleCancelled: "Die Anmeldung mit Google wurde abgebrochen.",
-  googleFailed: "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
+  googleFailed: "Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.",
+  accountExists: "Es gibt schon ein Konto mit dieser E-Mail-Adresse. Melde dich wie gewohnt an und verknüpfe den Anbieter in der App unter Einstellungen › Verknüpfungen.",
   googleClosed: "Die Registrierung ist derzeit geschlossen.", never: "—", weak: ["Zu kurz", "Schwach", "Okay", "Gut", "Stark"],
 };
 const EN_MSG = {
@@ -31,7 +32,8 @@ const EN_MSG = {
   offline: "No connection to the server. Please try again.", confirmed: "Confirmed", notConfirmed: "Not confirmed",
   thisDevice: "This device", signOutDevice: "Sign out", unknownDevice: "Unknown device", changed: "Password changed. Other devices were signed out.",
   resendIn: (s) => `New code in ${s} s`, googleCancelled: "Google sign-in was cancelled.",
-  googleFailed: "Google sign-in did not work. Please try again.", googleClosed: "Registration is currently closed.", never: "—",
+  googleFailed: "Sign-in did not work. Please try again.",
+  accountExists: "An account with this e-mail already exists. Sign in as usual and connect the provider in the app under Settings › Connected accounts.", googleClosed: "Registration is currently closed.", never: "—",
   weak: ["Too short", "Weak", "Okay", "Good", "Strong"],
 };
 const isEN = !navigator.language.toLowerCase().startsWith("de");
@@ -102,8 +104,11 @@ function clearSession() { ["sc.token", "sc.refresh"].forEach(store.del); state.p
 function show(view) {
   $$("section[data-view]").forEach((s) => { s.hidden = s.dataset.view !== view; });
   $$(".error, .ok").forEach((e) => { e.hidden = true; });
-  const google = state.status?.providers?.google === true;
-  $$(".google-wrap").forEach((g) => { g.hidden = !google; });
+  const p = state.status?.providers ?? {};
+  $$(".google-wrap").forEach((g) => { g.hidden = !(p.google || p.github || p.discord); });
+  $$("a.google").forEach((a) => { a.hidden = !p.google; });
+  $$("a.github").forEach((a) => { a.hidden = !p.github; });
+  $$("a.discord").forEach((a) => { a.hidden = !p.discord; });
   const first = $(`section[data-view="${view}"] input:not([type=hidden]):not([type=checkbox])`);
   if (first && !first.value) setTimeout(() => first.focus(), 50);
 }
@@ -382,14 +387,16 @@ async function start() {
     history.replaceState(null, "", "/");
     if (hash.has("code")) {
       try {
-        const r = await api("/v1/auth/google/exchange", { method: "POST", body: { code: hash.get("code"), deviceName: "Web" } });
+        const provider = ["google", "github", "discord"].includes(hash.get("provider")) ? hash.get("provider") : "google";
+        const r = await api(`/v1/auth/${provider}/exchange`, { method: "POST", body: { code: hash.get("code"), deviceName: "Web" } });
         if (r.twoFactorRequired) { await afterSignIn(r); return; }
         saveSession(r);
       } catch (err) { show("signin"); fail($("#signin-form"), err); return; }
     } else {
       show("signin");
       const err = hash.get("error");
-      fail($("#signin-form"), new Error(err === "cancelled" ? M.googleCancelled : err === "registration_closed" ? M.googleClosed : M.googleFailed));
+      fail($("#signin-form"), new Error(err === "cancelled" ? M.googleCancelled : err === "registration_closed" ? M.googleClosed
+        : err === "account_exists" ? M.accountExists : M.googleFailed));
       return;
     }
   }

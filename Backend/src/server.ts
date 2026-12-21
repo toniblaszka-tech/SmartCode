@@ -22,7 +22,8 @@ import { contentType, readBlenderStatus } from "./blender.js";
 export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
     & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
-        GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number }
+        GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number;
+        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -75,13 +76,15 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     reply.header("x-frame-options", "DENY");
     reply.header("content-security-policy",
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-      "img-src 'self' data: blob:; connect-src 'self'; form-action 'self' https://accounts.google.com; " +
+      "img-src 'self' data: blob:; connect-src 'self'; form-action 'self' https://accounts.google.com https://github.com https://discord.com; " +
       "frame-ancestors 'none'; base-uri 'none'");
   });
 
   // Account/sync routes authenticate with user sessions themselves.
   const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/")
-    || url.startsWith("/v1/vault");
+    || url.startsWith("/v1/vault") || url.startsWith("/v1/identities") || url.startsWith("/v1/github/")
+    || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/auth-providers");
+  const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
     if (!req.url.startsWith("/v1/")) return;
@@ -102,10 +105,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       publicUrl: deps.config.PUBLIC_URL,
       log: (m) => app.log.warn(m),
       rateLimitFactor: deps.config.NODE_ENV === "test" ? 1000 : 1,
-      google: deps.config.GOOGLE_CLIENT_ID && deps.config.GOOGLE_CLIENT_SECRET && deps.config.PUBLIC_URL
-        ? { clientId: deps.config.GOOGLE_CLIENT_ID, clientSecret: deps.config.GOOGLE_CLIENT_SECRET,
-            publicUrl: deps.config.PUBLIC_URL, appScheme: deps.config.APP_URL_SCHEME ?? "smartcode" }
-        : null,
+      identity: {
+        appScheme: deps.config.APP_URL_SCHEME ?? "smartcode",
+        cipher: deps.vault ?? null,
+        env: {
+          google: pair(deps.config.GOOGLE_CLIENT_ID, deps.config.GOOGLE_CLIENT_SECRET),
+          github: pair(deps.config.GITHUB_CLIENT_ID, deps.config.GITHUB_CLIENT_SECRET),
+          discord: pair(deps.config.DISCORD_CLIENT_ID, deps.config.DISCORD_CLIENT_SECRET),
+          appleBundleId: deps.config.APPLE_BUNDLE_ID ?? null,
+        },
+      },
       fetch: deps.fetch,
       quotaBytes: (deps.config.SYNC_QUOTA_MB ?? 1024) * 1024 * 1024,
       secretBox: deps.secretBox,
