@@ -376,6 +376,15 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
     Eine Antwort, die fertig wird, während der Chat offen ist, gilt als gelesen.
   - Sichtbar unter „Zuletzt verwendet“ und in der vollständigen Liste.
   - Der Status ist auch der Bedienungshilfen-Wert der Zeile (VoiceOver und UI-Test).
+- **Ergebnis (`0c84379`, build-94):** Der Test ist auf iPhone 17 Pro Max und 17e in allen drei Themes bestanden.
+  - Alle fünf Status stimmen.
+  - Auf den Screenshots sind Ladekreis, Lupe, blauer Punkt und rotes Dreieck sichtbar, ohne weiße Flächen und
+    ohne verschobene Titel.
+  - Die Wisch-Aktionen sind in hell und dunkel lesbar: Archivieren indigo, Löschen rot.
+  - 197/197 Kit-Tests bestanden. IPA build-94 heruntergeladen und geprüft.
+  - Für die Screenshots öffnet der Parameter `-open-sidebar` (nur UI-Tests) die Seitenleiste, weil der Tipp auf
+    den Toolbar-Knopf im Simulator seit iOS 26 unzuverlässig ist. Auf dem Gerät des Nutzers öffnet sie normal.
+  - Nicht in der CI testbar: drei echte gleichzeitige KI-Antworten, App schließen und wieder öffnen.
 - **Test:** `ScreenshotTests.testCaptureSidebarActivityAndSwipeActions` in den Themes dark, light und midnight.
   - Prüft den Status von fünf Beispielchats.
   - Wischt eine Zeile und macht Screenshots `14-sidebar-activity` und `15-sidebar-swipe` (Branch `ci-screens`).
