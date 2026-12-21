@@ -604,6 +604,13 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
 - **App-Build `b4b74ea` → `build-107`:** UI-Tests `testCaptureServerConnectForm` (Testen und Speichern bleiben ohne
   Eingaben bzw. ohne erfolgreichen Test gesperrt), `testCaptureLinkedAccountsAndSignIn` und
   `testThemeSwitchWithOpenSidebar` auf beiden Simulatoren grün. Screenshots `21-server-connect-form` geprüft.
+- **Korrektur zu früheren Angaben:** Der CI-Job `backend-tests` (im iOS-Workflow) war seit mehreren Builds rot,
+  obwohl ich „Backend-Tests grün“ gemeldet hatte. Grün waren die lokalen Läufe und der Server-Stack-Test.
+  - Ursache: Die Testdateien liefen in CI parallel gegen dieselbe Datenbank und löschten sich gegenseitig die
+    Tabellen. Lokal mit 2 Kernen trat das nicht auf.
+  - Behoben mit `fileParallelism: false`, dazu Rechte für den SSH-Testnutzer und ein nicht-fataler
+    Blender-Download (download.blender.org verweigert Runner zeitweise mit 403).
+  - Seit `e0c0716` ist der Job grün: 108/108 Tests, mit echtem Blender und echtem sshd.
 - **Nicht getestet** (braucht den Deploy und deinen VPS): Ende-zu-Ende vom echten iPhone-Chat zum Contabo-VPS.
   Chat-Werkzeugaufrufe mit echten KI-Modellen sind ebenfalls noch ungetestet.
 
