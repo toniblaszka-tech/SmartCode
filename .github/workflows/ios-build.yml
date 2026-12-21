@@ -246,6 +246,10 @@ jobs:
       - name: Build Docker image (same as on Render)
         run: docker build -t smartcode-server .
       - name: Blender 4.5 LTS (real Blender for the Blender AI worker tests)
+        id: blender
+        # download.blender.org sometimes refuses runners (HTTP 403): the real-Blender tests are then skipped
+        # (reported as skipped), all other backend tests still run.
+        continue-on-error: true
         working-directory: /tmp
         run: |
           set -e
@@ -277,6 +281,6 @@ jobs:
           TEST_SSH_PASSWORD: Ci-Test-Passwort-42
           TEST_SSH_AUTHORIZED_KEYS: /home/sctest/.ssh/authorized_keys
           LIVE_RESEARCH: "1"
-          BLENDER_PATH: /opt/blender/blender
+          BLENDER_PATH: ${{ steps.blender.outcome == 'success' && '/opt/blender/blender' || '' }}
       - name: Build the Blender worker image
         run: docker build -f Dockerfile.blender -t smartcode-blender-worker . && docker run --rm --network none smartcode-blender-worker /opt/blender/blender --version | head -1
