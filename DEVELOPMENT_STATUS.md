@@ -642,6 +642,13 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   - Für den nativen Ablauf braucht das Backend nur die Bundle-ID. Team-ID, Key-ID und .p8-Schlüssel sind erst für den
     Widerruf über Apples REST-API nötig, eine Services-ID nur für Anmeldung im Web.
   - Kosten → Zustimmung des Nutzers nötig, offen.
+- **Gefunden 19:29:** Beim Nutzer fehlt „Anmeldeanbieter einrichten“.
+  - Grund: Als Inhaber galt automatisch das älteste bestätigte Konto. Auf dem VPS gibt es offenbar ein älteres Konto
+    als das des Nutzers (z. B. ein früheres Testkonto).
+  - Lösung: Der Inhaber lässt sich jetzt ausdrücklich festlegen, per `deploy/owner.sh` in der VNC-Konsole. Das Skript
+    listet die bestätigten Konten nummeriert auf; man tippt eine Nummer und bestätigt mit „ja“ (Tabelle
+    `system_settings`).
+  - Ohne Festlegung gilt weiter das älteste Konto. Getestet.
 - **Nicht getestet:** Echte Anmeldung mit GitHub und Discord, bis die Apps registriert und eingetragen sind.
 
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)

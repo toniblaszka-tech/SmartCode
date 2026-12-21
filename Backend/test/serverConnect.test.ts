@@ -42,7 +42,7 @@ describe("Server Connect rules", () => {
 describe.skipIf(!DB || !REDIS || !SSH)("Server Connect with a real SSH server (Postgres, Redis, sshd)", () => {
   async function setup() {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();

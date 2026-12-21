@@ -405,6 +405,8 @@ export const MIGRATIONS: string[] = [
      updated_by UUID)`,
   // --- Server Connect: servers per account and approval-bound actions ---
   ...SERVER_MIGRATIONS,
+  // Instance settings (e.g. who owns this server: set on the server with deploy/owner.sh).
+  `CREATE TABLE IF NOT EXISTS system_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -992,6 +994,10 @@ export class PgAccountStore implements AccountStore {
   }
 
   async ownerId() {
+    // Set explicitly on the server (deploy/owner.sh); otherwise the oldest confirmed account.
+    const set = await this.pool.query(
+      `SELECT u.id FROM system_settings s JOIN users u ON u.id::text = s.value WHERE s.name = 'owner_user_id' AND u.email_verified_at IS NOT NULL`);
+    if (set.rows[0]) return set.rows[0].id as string;
     const { rows } = await this.pool.query("SELECT id FROM users WHERE email_verified_at IS NOT NULL ORDER BY created_at, id LIMIT 1");
     return (rows[0]?.id as string) ?? null;
   }

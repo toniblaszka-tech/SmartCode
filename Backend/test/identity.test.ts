@@ -44,7 +44,7 @@ interface FakeUser { id: string; login: string; email: string | null; verified: 
 describe.skipIf(!DB)("connected accounts (Postgres)", () => {
   async function setup(opts: { env?: Record<string, string>; vault?: boolean } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
@@ -351,6 +351,11 @@ describe.skipIf(!DB)("connected accounts (Postgres)", () => {
       const after = (await t.pool.query("SELECT sealed FROM system_secrets WHERE name = 'oauth.discord.client_secret'")).rows[0].sealed as string;
       expect(VaultCipher.keyIdOf(after)).toBe(t.cipher.currentKeyId);
       expect((await t.app.inject({ method: "DELETE", url: "/v1/admin/auth-providers/discord", headers: t.auth(owner.token) })).statusCode).toBe(200);
+      // The owner can be set explicitly on the server (deploy/owner.sh writes this row).
+      const otherId = (await t.pool.query("SELECT id FROM users WHERE email = 'other@example.org'")).rows[0].id;
+      await t.pool.query("INSERT INTO system_settings (name, value) VALUES ('owner_user_id', $1)", [otherId]);
+      expect((await t.app.inject({ method: "GET", url: "/v1/admin/auth-providers", headers: t.auth(other.token) })).statusCode).toBe(200);
+      expect((await t.app.inject({ method: "GET", url: "/v1/admin/auth-providers", headers: t.auth(owner.token) })).statusCode).toBe(403);
     } finally { await t.close(); }
   });
 

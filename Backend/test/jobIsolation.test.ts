@@ -13,7 +13,7 @@ const PW = "Sicheres-Passwort-2026!";
 describe.skipIf(!DB)("job isolation between SmartCode accounts (Postgres)", () => {
   it("never shows, streams, pauses or cancels another account's jobs; the worker token sees all", async () => {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     await pool.query("DROP TABLE IF EXISTS job_events, llm_costs, jobs CASCADE");
     const accounts = new PgAccountStore(pool);
