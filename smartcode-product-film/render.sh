@@ -15,6 +15,13 @@ TAGS=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv)
 AUD=(-af "volume=3dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 320k -ar 48000)
 
 preview() {
+  # Fast path: derive the preview from the finished 4K master if it exists.
+  if [ -f export/SmartCode-Film-16x9-4K60.mp4 ]; then
+    ffmpeg -loglevel error -y -i export/SmartCode-Film-16x9-4K60.mp4 -vf "fps=30,scale=1920:1080:flags=lanczos" \
+      -c:v libx264 -preset medium -crf 19 -profile:v high -g 30 "${TAGS[@]}" -c:a copy -movflags +faststart \
+      -metadata title="SmartCode – Product Film (preview)" export/SmartCode-Film-Preview-1080p30.mp4
+    echo "✓ export/SmartCode-Film-Preview-1080p30.mp4 (from 4K master)"; return
+  fi
   local raw=export/.intermediate/preview.video.mp4
   npx remotion render SmartCodeFilm-16x9 "$raw" --scale=1 --muted --codec=h264 --crf=12 --jpeg-quality=92 \
     --concurrency="${CONCURRENCY:-4}" --gl=swangle --log=error --props='{"withAudio":false}'
@@ -43,6 +50,6 @@ case "${1:-all}" in
   preview) preview ;;
   16x9) master SmartCodeFilm-16x9 SmartCode-Film-16x9-4K60 ;;
   9x16) master SmartCodeFilm-9x16 SmartCode-Film-9x16-4K60 ;;
-  all) preview; master SmartCodeFilm-16x9 SmartCode-Film-16x9-4K60; master SmartCodeFilm-9x16 SmartCode-Film-9x16-4K60 ;;
+  all) master SmartCodeFilm-16x9 SmartCode-Film-16x9-4K60; master SmartCodeFilm-9x16 SmartCode-Film-9x16-4K60; preview ;;
   *) echo "usage: $0 [preview|16x9|9x16|all]"; exit 1 ;;
 esac
