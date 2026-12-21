@@ -534,6 +534,76 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   3. Signierte Builds mit `SMARTCODE_SIGN_IN_WITH_APPLE=YES` und der Berechtigung `com.apple.developer.applesignin`.
   4. Bundle-ID in der App eintragen.
 
+## 4i. Reparatur: „Not Found“ bei Verknüpfungen, Server Connect, Tool-Registry (Auftrag 21.12., 14:52)
+### Ursachen (geprüft)
+- **„Not Found“ unter Verknüpfungen:**
+  - Auf dem VPS läuft noch ein Backend ohne die neuen Routen. `GET /v1/auth/status` liefert dort nur
+    `apple/google/passkeys` (ohne `github`/`discord`); den Abruf um 14:5x hat WebFetch geholt.
+  - Damit ist `GET /v1/identities` auf dem Server unbekannt und liefert 404 „Not Found“. Der Code existierte nur im
+    Repository: Der Deploy (Befehl auf dem VPS) wurde nicht ausgeführt bzw. nicht bestätigt.
+  - Lösung: Deploy. Die App erkennt einen veralteten Server jetzt und sagt das klar (statt „Not Found“).
+- **„Server verbinden“ im Chat war nur Generative UI:**
+  - Das Modell hat eine Design-Vorschau-Karte erzeugt („Designvorschau … keine echte SSH-Verbindung“).
+  - Server Connect (Auftrag F) war bis heute **nicht implementiert**: kein SSH-Dienst, keine Werkzeuge, keine Tabellen.
+  - Die App gab den Modellen nur Konnektor-Werkzeuge (MCP), keine eigenen SmartCode-Werkzeuge.
+
+### Umgesetzt
+- **SSH Execution Service (Backend):**
+  - Bibliothek `ssh2`. Läuft nur im Worker (Netz „egress“), als persistente Jobs `server.ssh` der Job-Engine.
+  - Funktionen: Passwort, privater Schlüssel oder von SmartCode erzeugter Ed25519-Schlüssel; SFTP (Liste, Lesen,
+    Schreiben); Exit-Codes; Zeitlimits; Ausgabe-Limits; eine kontrollierte Wiederverbindung nur für lesende Abfragen.
+  - **Host-Key-Pinning:** Der Fingerabdruck wird beim Test gezeigt und beim Speichern festgelegt. Bei Änderung bricht
+    die Verbindung ab.
+  - **Netzwerkregel:** Interne, private, Loopback-, Link-Local- und CGNAT-Ziele sind gesperrt.
+- **Speicherung und Zugriff:**
+  - Tabellen `servers` und `server_actions` (Migrationen angehängt). Zugangsdaten mit dem Secure Vault versiegelt (pro
+    Benutzer und Server), nie in Antworten, Logs oder Modell-Kontext.
+  - Jeder Nutzer sieht nur seine Server (getestet).
+  - Lesend über feste Befehle: `check`, `status`, `resources`, `services`, `docker`, `logs` (validierter Name),
+    `files`, `download`.
+- **Ändernde Aktionen:**
+  - Nur über `POST …/actions` (pending, 30 Minuten gültig), danach die Genehmigung des Besitzers in der App.
+  - Die Freigabe ist per SHA-256-Digest an Benutzer, Server und exakten Inhalt gebunden und läuft genau einmal
+    (approved → running atomar).
+  - Abgelehnt heißt: nichts läuft (getestet). Manipulierter Inhalt nach der Freigabe wird nicht ausgeführt (getestet).
+  - Upload über SFTP nach Freigabe (getestet).
+- **Hintergrund und Wiederherstellen:**
+  - Genehmigte Aktionen laufen als Job weiter, auch wenn die App geschlossen ist. Ausgabe kommt als Job-Events,
+    Ergebnis in `server_actions`.
+  - Abgeschlossene Event-Streams werden jetzt beendet (Wiederherstellen nach dem Öffnen).
+  - Einstellungen › Server › Detail zeigt Aktionen mit Status und Ausgabe.
+- **Diagnose:**
+  - `GET /v1/diagnostics` (angemeldet): Release (Git-Commit aus `deploy.sh`), Version, Startzeit, vorhandene Funktionen
+    (identities, serverConnect, vault), Migrationsstand (angewendet/erwartet), Queue.
+- **Tool-Registry (App, `SmartCodeTools`):**
+  - Werkzeuge mit echter Backend-Funktion: `list_connected_servers`, `show_server_connection_form`,
+    `test_ssh_connection`, `get_server_status`, `get_server_resources`, `list_server_services`,
+    `list_docker_containers`, `read_server_logs`, `list_server_files`, `download_server_file`, `upload_server_file`,
+    `request_server_action_approval`, `execute_approved_server_action`.
+  - Angeboten nur, wenn das Backend Server Connect wirklich hat (Diagnose, 2 Minuten gecacht).
+  - Sonst sagt der Systemprompt den konkreten Grund (nicht angemeldet / Server veraltet / Worker fehlt / nicht
+    erreichbar). Modelle ohne Werkzeuge bekommen die Anweisung, das offen zu sagen.
+- **Genehmigungskarte:** Für jede Aktion einzeln (kein „Immer erlauben“). Das Modell kann sich nicht selbst freigeben:
+  `approve` ruft nur die App nach dem Tippen auf.
+- **Verbindungsformular:** Nativ im Chat (vom Werkzeug geöffnet) und unter Einstellungen › Server. Felder: Name,
+  Adresse, Port, Benutzer, Methode (SmartCode-Schlüssel / Passwort / privater Schlüssel). Knöpfe: Testen, Speichern
+  (erst nach erfolgreichem Test), Abbrechen.
+- **VPS-Helfer** `deploy/authorize-key.sh`: Trägt den von SmartCode erzeugten öffentlichen Schlüssel nach Rückfrage
+  bei einem lokalen Benutzer ein. Ein kurzer Befehl in der VNC-Konsole statt den Schlüssel abzutippen.
+
+### Tests
+- **Backend:** 107 Tests grün plus 1 übersprungener. `serverConnect.test.ts` läuft gegen einen **echten sshd**
+  (lokal und in CI): Formular-Ablauf, Host-Key, echte CPU-, RAM- und Plattenwerte, Docker-Abfrage (ohne Docker: leere
+  Liste mit Grund), Dateien und Download.
+- **Aktionen:** abgelehnt → Datei nicht angelegt; genehmigt → einmal ausgeführt mit Exit-Code 3 und echter Ausgabe;
+  Ausgabe nachlesbar; zweite Freigabe abgelehnt; fremdes Konto kann nicht freigeben; manipulierter Befehl läuft nicht;
+  Upload; geänderter Host-Key → Abbruch.
+- **Erzeugter Schlüssel:** Erst abgelehnt, nach dem Eintragen in `authorized_keys` funktioniert er.
+- **Server-CI-Stack-Test** grün (`b4b74ea`). Der Stack-Test hatte einen echten Fehler gefunden: Named Import aus dem
+  CommonJS-Modul `ssh2` → behoben.
+- **Nicht getestet** (braucht den Deploy und deinen VPS): Ende-zu-Ende vom echten iPhone-Chat zum Contabo-VPS.
+  Chat-Werkzeugaufrufe mit echten KI-Modellen sind ebenfalls noch ungetestet.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste
