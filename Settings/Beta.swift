@@ -89,7 +89,7 @@ enum BetaFeature: String, CaseIterable, Identifiable {
 @Observable
 @MainActor
 final class BetaGate {
-    enum Screen: Equatable { case none, signIn, code, terms, maintenance(String), update }
+    enum Screen: Equatable { case open, signIn, code, terms, maintenance(String), update }
 
     private let sync: SyncService
     private(set) var status: BetaStatus?
@@ -117,17 +117,17 @@ final class BetaGate {
 
     /// Which screen covers the app right now.
     var screen: Screen {
-        if legacyServer { return .none }
-        if SmartCodeApp.isUITestingShared && Self.demo == nil { return .none }
-        guard let s = status else { return sync.isSignedIn ? .none : .signIn }
+        if legacyServer { return .open }
+        if SmartCodeApp.isUITestingShared && Self.demo == nil { return .open }
+        guard let s = status else { return sync.isSignedIn ? .open : .signIn }
         let signedIn = Self.demo != nil || (sync.isSignedIn && !sync.needsVerification)
         if !signedIn || !s.signedIn { return .signIn }
-        if s.isPrivileged { return s.termsAccepted == false ? .terms : .none }
+        if s.isPrivileged { return s.termsAccepted == false ? .terms : .open }
         if s.maintenance.enabled { return .maintenance(s.maintenance.message) }
         if let min = s.versions.minimum, let build = Int(SyncService.appBuild), build < min { return .update }
         if s.hasAccess != true { return .code }
         if s.termsAccepted == false { return .terms }
-        return .none
+        return .open
     }
 
     /// Asks the server. Offline, the last answer counts while the access it showed has not expired.
@@ -247,7 +247,7 @@ struct BetaGateView: View {
                                                                message: message.isEmpty ? String(localized: "SmartCode is being serviced. Please try again shortly.") : message)
             case .update: BetaMessageScreen(icon: "arrow.down.app", title: String(localized: "Update required"),
                                             message: app.beta.status?.versions.notes.ifEmpty(String(localized: "This version of SmartCode is no longer supported. Please install the latest beta version.")) ?? "")
-            case .none: EmptyView()
+            case .open: EmptyView()
             }
         }
         .accessibilityIdentifier("betaGate")

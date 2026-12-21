@@ -55,7 +55,7 @@ struct RootView: View {
                 }
             }
 
-            if app.beta.screen != .none {
+            if app.beta.screen != .open {
                 NavigationStack { BetaGateView(screen: app.beta.screen) }
                     .transition(.opacity)
             }

@@ -258,6 +258,8 @@ enum LAContextAvailability {
 
 // MARK: Dashboard
 
+struct ChartBar: Identifiable { let id: String; let value: Double; let color: Color }
+
 struct BetaDashboardView: View {
     @Environment(AppState.self) private var app
     @State private var data: BetaDashboard?
@@ -273,14 +275,14 @@ struct BetaDashboardView: View {
                 }
                 SCSection {
                     let c = d.counts
-                    let rows: [(String, Double, Color)] = [
-                        (String(localized: "Active"), c["active"] ?? 0, .green),
-                        (String(localized: "Expired"), c["expired_access"] ?? 0, .orange),
-                        (String(localized: "Suspended"), c["suspended"] ?? 0, .yellow),
-                        (String(localized: "Revoked"), c["revoked_access"] ?? 0, .red),
+                    let rows = [
+                        ChartBar(id: String(localized: "Active"), value: c["active"] ?? 0, color: .green),
+                        ChartBar(id: String(localized: "Expired"), value: c["expired_access"] ?? 0, color: .orange),
+                        ChartBar(id: String(localized: "Suspended"), value: c["suspended"] ?? 0, color: .yellow),
+                        ChartBar(id: String(localized: "Revoked"), value: c["revoked_access"] ?? 0, color: .red),
                     ]
-                    Chart(rows, id: \.0) { r in
-                        BarMark(x: .value("Status", r.0), y: .value("Testers", r.1)).foregroundStyle(r.2)
+                    Chart(rows) { r in
+                        BarMark(x: .value("Status", r.id), y: .value("Testers", r.value)).foregroundStyle(r.color)
                     }
                     .frame(height: 160)
                     LabeledContent(String(localized: "Accounts"), value: "\(Int(c["accounts"] ?? 0))")
@@ -288,9 +290,11 @@ struct BetaDashboardView: View {
                 } header: { Text("Testers") }
                 SCSection {
                     let k = d.codes
-                    Chart([(String(localized: "Available"), k.available, Color.green), (String(localized: "Used"), k.used, .blue),
-                           (String(localized: "Expired"), k.expired, .orange), (String(localized: "Revoked"), k.revoked + k.disabled, .red)], id: \.0) { r in
-                        BarMark(x: .value("Status", r.0), y: .value("Codes", r.1)).foregroundStyle(r.2)
+                    Chart([ChartBar(id: String(localized: "Available"), value: Double(k.available), color: .green),
+                           ChartBar(id: String(localized: "Used"), value: Double(k.used), color: .blue),
+                           ChartBar(id: String(localized: "Expired"), value: Double(k.expired), color: .orange),
+                           ChartBar(id: String(localized: "Revoked"), value: Double(k.revoked + k.disabled), color: .red)]) { r in
+                        BarMark(x: .value("Status", r.id), y: .value("Codes", r.value)).foregroundStyle(r.color)
                     }
                     .frame(height: 140)
                     LabeledContent(String(localized: "Codes in total"), value: "\(k.total)")
@@ -1063,7 +1067,9 @@ struct BetaSettingsView: View {
         HStack {
             Text(title)
             Spacer()
-            TextField("—", value: value, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+            TextField("—", text: Binding(get: { value.wrappedValue.map(String.init) ?? "" },
+                                         set: { value.wrappedValue = Int($0.filter(\.isNumber)) }))
+                .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
         }
     }
 
