@@ -1,65 +1,69 @@
-SmartCode – Produktfilm, deutsche Fassung (1:36) · Sprechertext
-Filmlänge: 1:36 (96 s, 60 fps). Ton: ruhig, souverän, warm. Keine Werbe-Übertreibung. Tempo ≈ 2,3 Wörter/Sekunde.
-Timecodes = Einsatz der jeweiligen Zeile in SmartCode-Film-DE-*.mp4. Alle Bildschirmtexte im Video sind Deutsch.
+SmartCode – Produktfilm, deutsche Fassung (1:36) · Sprechertext v2
+====================================================================
 
-[0:02.7 – Szene 1 · Das ist SmartCode]
-Das ist SmartCode.
-Eine neue Art, mit KI zu arbeiten.
+Was sich geändert hat: Der erste Text hatte zu viele Wörter für 96 Sekunden – die Stimme musste hetzen
+und lief aus dem Bild. Jetzt: etwa halb so viel Text (≈ 1,3 Wörter/Sekunde), eine kurze Zeile pro Szene,
+und jede Szene wird EINZELN erzeugt und automatisch an ihren Einsatzpunkt gelegt. So kann nichts verrutschen.
 
-[0:08.2 – Szene 2 · API-Verbindungen]
-Verbinde die KI-Anbieter deiner Wahl.
-Schlüssel hinzufügen, prüfen, Modelle laden – oder den eigenen Endpunkt nutzen.
-SmartCode bringt alles zusammen.
-
-[0:19.2 – Szene 3 · SmartCode Engine]
-Im Kern arbeitet die Smart Engine.
-Sie analysiert jede Anfrage und leitet jede Aufgabe an das passende verbundene Modell.
-
-[0:30.2 – Szene 4 · Multi-Agent]
-Für größere Ziele übernimmt ein Team aus Agenten.
-Der Manager plant und verteilt. Die Agenten recherchieren, bauen, testen und prüfen –
-und der Manager führt alles zusammen.
-
-[0:41.1 – Szene 5 · Serverseitige Ausführung]
-Lange Aufgaben müssen dein iPhone nicht blockieren.
-Schließ die App. Die Arbeit läuft auf dem Server weiter –
-und SmartCode meldet sich, wenn sie fertig ist.
-
-[0:51.2 – Szene 6 · Eigene Infrastruktur]
-Verbinde deinen eigenen Worker Server.
-Und bevor ein Werkzeug etwas verändert, fragt SmartCode nach.
-
-[1:00.3 – Szene 7 · Mehr als ein Chatbot]
-DeepSearch. Projekte. Entwickler-Tools. 3D-Studio. Gedächtnis.
-Weit mehr als ein Chatbot.
-
-[1:09.5 – Szene 8 · Sicherheit & Kontrolle]
-Deine Schlüssel bleiben im iOS-Schlüsselbund.
-Du siehst, was du ausgibst. Und du entscheidest.
-
-[1:17.7 – Szene 9 · SmartCode für Windows – demnächst]
-Und wir gehen weiter.
-Wir arbeiten an einer nativen App für Windows –
-auf dem iPhone beginnen, am Desktop weitermachen.
-SmartCode für Windows. Demnächst.
-
-[1:30.1 – Szene 10 · Finale]
-SmartCode.
-Eine App. Viele Modelle. Ein intelligentes Erlebnis.
+ELEVENLABS-EINSTELLUNGEN
+- Modell: Eleven Multilingual v2
+- Stimme: ruhige, warme deutsche Erzählstimme (Voice Library → Sprache „German“)
+- Speed: 0.90   ·   Stability: 55 %   ·   Similarity: 75 %   ·   Style: 10 %   ·   Speaker Boost: an
+- Jede Zeile unten als eigene Generierung erzeugen und als 01.mp3 … 10.mp3 herunterladen.
+  Keine <break>-Tags nötig.
 
 ────────────────────────────────────────────────────────────
-COPY-PASTE FÜR ELEVENLABS (deutsche Stimme, Eleven Multilingual v2 oder v3)
-Einstellungen: Stability 50 % · Similarity 75 % · Style 15–20 % · Speaker Boost an · Speed 1.0
-Danach (im Ordner smartcode-product-film):
+DIE 10 ZEILEN (jeweils einzeln kopieren)        Einsatz   max. Länge
+────────────────────────────────────────────────────────────
+01  Das ist SmartCode. Eine neue Art, mit KI zu arbeiten.
+                                                 0:02.7    4,3 s
+02  Verbinde die KI-Anbieter deiner Wahl. Alles in einer App.
+                                                 0:08.6    9,3 s
+03  Die Smart Engine leitet jede Aufgabe an das passende Modell.
+                                                 0:19.5    9,4 s
+04  Für große Ziele arbeitet ein ganzes Team aus Agenten zusammen.
+                                                 0:30.5    9,3 s
+05  Schließ die App. Die Arbeit läuft auf dem Server weiter.
+                                                 0:41.5    8,4 s
+06  Verbinde deinen eigenen Server. Und SmartCode fragt, bevor etwas verändert wird.
+                                                 0:51.5    7,5 s
+07  DeepSearch. Projekte. Entwickler-Tools. Weit mehr als ein Chatbot.
+                                                 1:00.7    7,5 s
+08  Deine Schlüssel. Deine Kosten. Deine Entscheidung.
+                                                 1:09.8    6,6 s
+09  Und wir gehen weiter. SmartCode für Windows ist in Arbeit. Demnächst.
+                                                 1:18.0   10,3 s
+10  SmartCode. Intelligenz ohne Grenzen.
+                                                 1:30.0    5,6 s
+
+IN DEN FILM MISCHEN (im Ordner smartcode-product-film, die 10 Dateien z. B. in einem Ordner „voice“):
+  python3 scripts/add_voice_scenes.py voice 16x9
+  python3 scripts/add_voice_scenes.py voice 9x16
+→ export/SmartCode-Film-DE-16x9-4K60-Voice.mp4 bzw. …-9x16-…-Voice.mp4
+Das Skript legt jede Zeile auf ihren Einsatz, senkt Musik/SFX unter der Stimme ab und meldet, wenn eine
+Zeile länger ist als ihr Platz (dann diese Zeile mit Speed 0.95–1.0 neu erzeugen).
+
+────────────────────────────────────────────────────────────
+ALTERNATIVE: ALLES IN EINER DATEI (weniger exakt)
+────────────────────────────────────────────────────────────
+Nur nutzen, wenn du nicht 10 Dateien erzeugen willst. Speed 0.90. Die Pausen sind für eine ruhige Stimme
+berechnet; je nach Stimme kann es trotzdem um 1–2 s abweichen. Datei mit Startpunkt 2,7 s einmischen:
   SRC=export/SmartCode-Film-DE-16x9-4K60.mp4 OUT=export/SmartCode-Film-DE-16x9-4K60-Voice.mp4 MUSIC=public/audio/soundtrack_de.wav ./scripts/add_voice.sh voice.mp3 2.7 16x9
-────────────────────────────────────────────────────────────
-Das ist SmartCode. <break time="0.6s" /> Eine neue Art, mit KI zu arbeiten. <break time="1.8s" />
-Verbinde die KI-Anbieter deiner Wahl. <break time="0.4s" /> Schlüssel hinzufügen, prüfen, Modelle laden – oder den eigenen Endpunkt nutzen. <break time="0.5s" /> SmartCode bringt alles zusammen. <break time="1.6s" />
-Im Kern arbeitet die Smart Engine. <break time="0.4s" /> Sie analysiert jede Anfrage und leitet jede Aufgabe an das passende verbundene Modell. <break time="1.8s" />
-Für größere Ziele übernimmt ein Team aus Agenten. <break time="0.4s" /> Der Manager plant und verteilt. Die Agenten recherchieren, bauen, testen und prüfen – und der Manager führt alles zusammen. <break time="1.0s" />
-Lange Aufgaben müssen dein iPhone nicht blockieren. <break time="0.5s" /> Schließ die App. Die Arbeit läuft auf dem Server weiter – und SmartCode meldet sich, wenn sie fertig ist. <break time="1.2s" />
-Verbinde deinen eigenen Worker Server. <break time="0.5s" /> Und bevor ein Werkzeug etwas verändert, fragt SmartCode nach. <break time="1.8s" />
-DeepSearch. Projekte. Entwickler-Tools. 3D-Studio. Gedächtnis. <break time="0.5s" /> Weit mehr als ein Chatbot. <break time="1.8s" />
-Deine Schlüssel bleiben im iOS-Schlüsselbund. <break time="0.5s" /> Du siehst, was du ausgibst. <break time="0.4s" /> Und du entscheidest. <break time="1.8s" />
-Und wir gehen weiter. <break time="0.5s" /> Wir arbeiten an einer nativen App für Windows – auf dem iPhone beginnen, am Desktop weitermachen. <break time="0.7s" /> SmartCode für Windows. <break time="0.4s" /> Demnächst. <break time="1.6s" />
-SmartCode. <break time="0.8s" /> Eine App. Viele Modelle. Ein intelligentes Erlebnis.
+
+Das ist SmartCode. Eine neue Art, mit KI zu arbeiten. <break time="2.0s" />
+Verbinde die KI-Anbieter deiner Wahl. Alles in einer App. <break time="3.0s" />
+<break time="2.0s" />
+Die Smart Engine leitet jede Aufgabe an das passende Modell. <break time="3.0s" />
+<break time="2.5s" />
+Für große Ziele arbeitet ein ganzes Team aus Agenten zusammen. <break time="3.0s" />
+<break time="2.5s" />
+Schließ die App. Die Arbeit läuft auf dem Server weiter. <break time="3.0s" />
+<break time="2.0s" />
+Verbinde deinen eigenen Server. Und SmartCode fragt, bevor etwas verändert wird. <break time="3.0s" />
+DeepSearch. Projekte. Entwickler-Tools. Weit mehr als ein Chatbot. <break time="3.0s" />
+<break time="0.5s" />
+Deine Schlüssel. Deine Kosten. Deine Entscheidung. <break time="3.0s" />
+<break time="1.0s" />
+Und wir gehen weiter. SmartCode für Windows ist in Arbeit. Demnächst. <break time="3.0s" />
+<break time="3.0s" />
+SmartCode. Intelligenz ohne Grenzen.
