@@ -760,6 +760,12 @@ struct VersionsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let model: Studio3DModel
 
+    private static func detail(date: Date, objects: Int, note: String?) -> String {
+        var parts: [String] = [date.formatted(date: .abbreviated, time: .shortened), String(localized: "\(objects) objects")]
+        if let note { parts.append(note) }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -778,7 +784,7 @@ struct VersionsSheet: View {
                                 Spacer()
                                 Text(v.source.title).font(.caption).foregroundStyle(.secondary)
                             }
-                            Text(v.date.formatted(date: .abbreviated, time: .shortened) + " · " + String(localized: "\(v.objects) objects") + (v.note.map { " · " + $0 } ?? ""))
+                            Text(Self.detail(date: v.date, objects: v.objects, note: v.note))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }

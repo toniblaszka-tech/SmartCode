@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { AccountStore, SessionUser } from "./accounts.js";
 import { sessionUser } from "./accountRoutes.js";
 import {
-  FEATURES, SERVER_FEATURES, accessValid, codeHash, codeStatus, maskCode, mergeSettings, newCode, normaliseCode,
+  FEATURES, SERVER_FEATURES, accessValid, betaEnded, codeHash, codeStatus, maskCode, mergeSettings, newCode, normaliseCode,
   type AccessRow, type BetaSettings, type CodeRow, type Feature, type Limits, type PgBetaStore,
 } from "./betaStore.js";
 
@@ -80,9 +80,10 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
 
   // --- The gate: runs for every /v1 request after authentication and body parsing ---------------
   app.addHook("preHandler", async (req, reply) => {
-    if (!req.url.startsWith("/v1/")) return;
+    // Decide by the matched route, never by the raw URL (a percent-encoded path reaches the same route).
+    const path = req.routeOptions.url ?? "";
+    if (!path.startsWith("/v1/")) return;
     const method = req.method;
-    const path = req.url.split("?")[0]!;
     const s = await settings();
     // New registrations can be switched off centrally (also sign-ups through providers are checked there).
     if (path === "/v1/auth/register" && method === "POST" && !s.registrations) {
@@ -96,7 +97,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
       touched.set(user.id, Date.now());
       beta.touch(user.id, appVersion, osVersion).catch(() => {});
     }
-    if (betaExempt(method, req.url)) return;
+    if (betaExempt(method, path)) return;
     const role = await beta.role(user.id);
     const privileged = role === "owner" || role === "admin";
     if (!privileged) {
@@ -110,13 +111,13 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     }
     const a = privileged ? null : await beta.access(user.id);
     if (!privileged) {
-      if (s.phase === "ended") return reply.code(403).send({ error: CODE_ERRORS.ended, reason: "beta_ended" });
+      if (betaEnded(s)) return reply.code(403).send({ error: CODE_ERRORS.ended, reason: "beta_ended" });
       if (!accessValid(a)) {
         const reason = !a ? "beta_required" : a.status === "suspended" ? "beta_suspended" : a.status === "revoked" ? "beta_revoked" : "beta_expired";
         return reply.code(403).send({ error: reason === "beta_required" ? "Für diese Funktion brauchst du einen Beta-Zugang." : CODE_ERRORS.locked, reason });
       }
     }
-    const feature = featureOf(method, req.url, req.body);
+    const feature = featureOf(method, path, req.body);
     if (feature && !effectiveFeatures(s, a, privileged)[feature]) {
       return reply.code(403).send({ error: "Diese Funktion ist in der Beta gerade deaktiviert.", reason: "feature_disabled", feature });
     }
@@ -153,7 +154,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     const s = await settings();
     const u = await sessionUser(req, deps.accounts);
     const base = {
-      phase: s.phase, betaRequired: true, maintenance: s.maintenance,
+      phase: betaEnded(s) ? "ended" : "active", betaRequired: true, maintenance: s.maintenance,
       versions: s.versions, termsVersion: s.termsVersion,
     };
     if (!u) return { ...base, signedIn: false };
@@ -165,7 +166,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
       access: privileged ? { status: "active", expiresAt: null, grantedAt: null, label: role }
         : a ? { status: accessValid(a) ? "active" : a.status === "active" ? "expired" : a.status, expiresAt: a.expiresAt?.toISOString() ?? null,
           grantedAt: a.grantedAt.toISOString(), label: a.label } : null,
-      hasAccess: privileged || (s.phase === "active" && accessValid(a)),
+      hasAccess: privileged || (!betaEnded(s) && accessValid(a)),
       features: effectiveFeatures(s, a, privileged), limits: effectiveLimits(s, a),
       termsAccepted: (await beta.termsVersion(u.id)) === s.termsVersion,
     };
@@ -269,7 +270,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
       server: { load: os.loadavg(), cpus: os.cpus().length, memTotal: os.totalmem(), memFree: os.freemem(), disk },
       errorRate: failedRate, settings: s,
       warnings: [
-        ...(s.phase === "ended" ? ["Die Beta-Phase ist beendet – nur Inhaber und Admins haben Zugriff."] : []),
+        ...(betaEnded(s) ? ["Die Beta-Phase ist beendet – nur Inhaber und Admins haben Zugriff."] : []),
         ...(s.maintenance.enabled ? ["Der Wartungsmodus ist aktiv."] : []),
         ...(failedRate > 0.2 && jobsDay > 5 ? [`Hohe Fehlerquote bei Aufgaben (${Math.round(failedRate * 100)} % in 24 h).`] : []),
         ...(disk && disk.free / disk.total < 0.1 ? ["Weniger als 10 % Speicherplatz frei."] : []),
@@ -298,7 +299,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     maxUses: z.number().int().min(1).max(10_000).nullable().default(1),
     codeValidHours: z.number().int().min(1).max(87_600).nullable().default(24 * 30),
     codeExpiresAt: z.string().datetime().nullable().optional(),
-    accessDays: durationDays.default(30),
+    accessDays: durationDays.optional(),
     group: z.string().trim().max(60).nullable().default(null),
     features: z.record(z.string(), z.boolean()).nullable().default(null),
     limits: z.object({ jobsPerDay: z.number().int().min(0).max(100_000).optional(), parallelJobs: z.number().int().min(0).max(50).optional() }).nullable().default(null),
@@ -309,12 +310,13 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe." });
     const b = parsed.data;
     const expires = b.codeExpiresAt ? new Date(b.codeExpiresAt) : b.codeValidHours == null ? null : new Date(Date.now() + b.codeValidHours * 3_600_000);
+    const accessDays = b.accessDays === undefined ? (await settings()).defaultAccessDays : b.accessDays;
     const created = [];
     for (let i = 0; i < b.count; i++) {
       const code = newCode();
       const name = b.count > 1 ? `${b.name} ${String(i + 1).padStart(2, "0")}` : b.name;
       const row = await beta.createCode({ name, description: b.description, code, maxUses: b.maxUses, codeExpiresAt: expires,
-        accessDays: b.accessDays, group: b.group, features: b.features, limits: b.limits, createdBy: `user:${a.user.id}` });
+        accessDays, group: b.group, features: b.features, limits: b.limits, createdBy: `user:${a.user.id}` });
       created.push({ ...(await codeView(row)), code });
     }
     await audit(`user:${a.user.id}`, "beta.codes.created", `${b.count} × ${b.name}`);

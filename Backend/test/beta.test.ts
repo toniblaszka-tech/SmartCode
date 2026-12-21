@@ -98,6 +98,10 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       expect(blocked.statusCode).toBe(403);
       expect(blocked.json().reason).toBe("beta_required");
       expect((await t.req("GET", "/v1/me", tester.token)).statusCode).toBe(200); // account stays usable
+      // The gate goes by the matched route, not by the spelling of the URL.
+      for (const u of ["/%761/sync/changes?since=0", "/v1/%73ync/changes?since=0", "/v1/s%79nc/changes?since=0", "/%761/jobs"]) {
+        expect((await t.req("GET", u, tester.token)).json().reason, u).toBe("beta_required");
+      }
       // No admin rights without role (and the attempt is audited).
       expect((await t.req("GET", "/v1/admin/beta/codes", tester.token)).statusCode).toBe(403);
 
@@ -260,6 +264,13 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       const reg = await t.app.inject({ method: "POST", url: "/v1/auth/register", payload: { email: "z@example.org", username: "zora", password: PW, acceptTerms: true } });
       expect(reg.statusCode).toBe(403);
       await t.req("PUT", "/v1/admin/beta/settings", owner.token, { registrations: true });
+
+      // The end date alone ends it too.
+      await t.req("PUT", "/v1/admin/beta/settings", owner.token, { betaEndsAt: new Date(Date.now() - 60_000).toISOString() });
+      expect((await t.req("GET", "/v1/sync/changes?since=0", relog)).json().reason).toBe("beta_ended");
+      expect((await t.req("GET", "/v1/beta/status", relog)).json()).toMatchObject({ phase: "ended", hasAccess: false });
+      await t.req("PUT", "/v1/admin/beta/settings", owner.token, { betaEndsAt: null });
+      expect((await t.req("GET", "/v1/sync/changes?since=0", relog)).statusCode).toBe(200);
 
       // Beta ended: does not open anything to the public – everyone but owner/admins is blocked.
       await t.req("PUT", "/v1/admin/beta/settings", owner.token, { phase: "ended" });

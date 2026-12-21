@@ -100,8 +100,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
-    if (!req.url.startsWith("/v1/")) return;
-    if (deps.accounts && selfAuthenticated(req.url)) return;
+    // The matched route, never the raw URL: "/%761/jobs" is the same route as "/v1/jobs".
+    const route = req.routeOptions.url ?? "";
+    if (!route.startsWith("/v1/")) return;
+    if (deps.accounts && selfAuthenticated(route)) return;
     if (verifyToken(bearer(req.headers.authorization), deps.config.tokenHashes)) return;
     // Signed-in SmartCode users with a confirmed e-mail may also use the job API.
     if (deps.accounts && (await sessionUser(req, deps.accounts))?.emailVerified) return;

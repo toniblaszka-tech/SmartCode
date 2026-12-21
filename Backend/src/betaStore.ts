@@ -72,6 +72,10 @@ export function mergeSettings(stored: Partial<BetaSettings> | null): BetaSetting
   };
 }
 
+/** The beta is over: ended by the owner, or the end date has passed. */
+export const betaEnded = (s: BetaSettings, now = Date.now()) =>
+  s.phase === "ended" || (s.betaEndsAt != null && new Date(s.betaEndsAt).getTime() <= now);
+
 // --- Rows --------------------------------------------------------------------------------------
 
 export type CodeStatus = "unused" | "partial" | "used_up" | "expired" | "disabled" | "revoked";
@@ -283,7 +287,7 @@ export class PgBetaStore {
       await client.query("BEGIN");
       const existing = await client.query("SELECT * FROM beta_access WHERE user_id = $1 FOR UPDATE", [userId]);
       const current = existing.rows[0] ? access(existing.rows[0]) : null;
-      if (settings.phase === "ended") { await client.query("ROLLBACK"); return { ok: false, reason: "ended" }; }
+      if (betaEnded(settings)) { await client.query("ROLLBACK"); return { ok: false, reason: "ended" }; }
       if (accessValid(current)) { await client.query("ROLLBACK"); return { ok: true, access: current!, already: true }; }
       const { rows } = await client.query("SELECT * FROM beta_codes WHERE code_hash = $1 AND deleted_at IS NULL FOR UPDATE", [hash]);
       if (!rows[0]) { await client.query("ROLLBACK"); return { ok: false, reason: "invalid" }; }

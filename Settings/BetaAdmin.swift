@@ -91,7 +91,7 @@ struct BetaAdminAPI {
 
     func codes(query: String = "") async throws -> [BetaCode] {
         struct R: Decodable { var codes: [BetaCode] }
-        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let q = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         let r: R = try await call("/v1/admin/beta/codes" + (q.isEmpty ? "" : "?q=\(q)"))
         return r.codes
     }
@@ -118,7 +118,7 @@ struct BetaAdminAPI {
 
     func testers(query: String = "") async throws -> [BetaTester] {
         struct R: Decodable { var testers: [BetaTester] }
-        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let q = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         let r: R = try await call("/v1/admin/beta/testers" + (q.isEmpty ? "" : "?q=\(q)"))
         return r.testers
     }
@@ -190,7 +190,7 @@ enum BetaText {
     }
 }
 
-private struct StatusBadge: View {
+private struct BetaBadge: View {
     var text: String; var color: Color
     var body: some View {
         Text(text).font(.caption2.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 3)
@@ -436,7 +436,7 @@ private struct BetaCodeRow: View {
             HStack {
                 Text(code.name).font(.body.weight(.semibold))
                 Spacer()
-                StatusBadge(text: BetaText.codeStatus(code.status), color: BetaText.codeColor(code.status))
+                BetaBadge(text: BetaText.codeStatus(code.status), color: BetaText.codeColor(code.status))
             }
             Text(code.masked).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
             HStack(spacing: DS.Spacing.m) {
@@ -638,7 +638,7 @@ struct BetaCodeDetailView: View {
                 LabeledContent(String(localized: "Name"), value: code.name)
                 if !code.description.isEmpty { Text(code.description).font(.footnote) }
                 LabeledContent(String(localized: "Code"), value: code.masked).font(.system(.footnote, design: .monospaced))
-                LabeledContent(String(localized: "Status")) { StatusBadge(text: BetaText.codeStatus(code.status), color: BetaText.codeColor(code.status)) }
+                LabeledContent(String(localized: "Status")) { BetaBadge(text: BetaText.codeStatus(code.status), color: BetaText.codeColor(code.status)) }
                 LabeledContent(String(localized: "Activations"), value: "\(code.uses) / \(code.maxUses.map(String.init) ?? "∞")")
                 LabeledContent(String(localized: "Code valid until"), value: code.expires?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Unlimited"))
                 LabeledContent(String(localized: "Access after activation"), value: code.accessDays.map { String(localized: "\($0) days") } ?? String(localized: "Unlimited"))
@@ -743,20 +743,7 @@ struct BetaTestersView: View {
         List {
             if let error { ErrorBanner(message: error) }
             ForEach(testers) { t in
-                NavigationLink { BetaTesterDetailView(tester: t) { await load(api) } } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(t.displayName).font(.body.weight(.semibold))
-                            Spacer()
-                            if let role = t.role { StatusBadge(text: role == "owner" ? String(localized: "Owner") : String(localized: "Admin"), color: .purple) }
-                            else { StatusBadge(text: BetaText.accessStatus(t.beta), color: BetaText.accessColor(t.beta)) }
-                        }
-                        Text(t.email).font(.caption).foregroundStyle(.secondary)
-                        if let exp = t.beta?.expires, t.role == nil {
-                            Text(String(localized: "until \(exp.formatted(date: .abbreviated, time: .omitted))")).font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                }
+                NavigationLink { BetaTesterDetailView(tester: t) { await load(api) } } label: { BetaTesterRow(tester: t) }
             }
         }
         .scScreen()
@@ -789,6 +776,30 @@ struct BetaTestersView: View {
     }
 }
 
+private struct BetaTesterRow: View {
+    let tester: BetaTester
+    private var badge: String {
+        switch tester.role {
+        case "owner": return String(localized: "Owner")
+        case "admin": return String(localized: "Admin")
+        default: return BetaText.accessStatus(tester.beta)
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(tester.displayName).font(.body.weight(.semibold))
+                Spacer()
+                BetaBadge(text: badge, color: tester.role != nil ? Color.purple : BetaText.accessColor(tester.beta))
+            }
+            Text(tester.email).font(.caption).foregroundStyle(.secondary)
+            if let exp = tester.beta?.expires, tester.role == nil {
+                Text(String(localized: "until \(exp.formatted(date: .abbreviated, time: .omitted))")).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 struct BetaTesterDetailView: View {
     @Environment(AppState.self) private var app
     @State var tester: BetaTester
@@ -817,7 +828,7 @@ struct BetaTesterDetailView: View {
                 if let os = tester.os { LabeledContent(String(localized: "System"), value: os) }
             }
             SCSection {
-                LabeledContent(String(localized: "Status")) { StatusBadge(text: tester.role.map { $0 == "owner" ? String(localized: "Owner") : String(localized: "Admin") } ?? BetaText.accessStatus(tester.beta),
+                LabeledContent(String(localized: "Status")) { BetaBadge(text: tester.role.map { $0 == "owner" ? String(localized: "Owner") : String(localized: "Admin") } ?? BetaText.accessStatus(tester.beta),
                                                                      color: tester.role != nil ? .purple : BetaText.accessColor(tester.beta)) }
                 if let b = tester.beta {
                     LabeledContent(String(localized: "Unlocked"), value: BetaText.date(b.grantedAt))
@@ -916,19 +927,8 @@ struct BetaFeedbackAdminView: View {
                 Text(String(localized: "All")).tag("all")
             }
             .pickerStyle(.segmented)
-            ForEach(items.filter { filter == "all" || ["new", "review", "progress"].contains($0.status) }) { f in
-                NavigationLink { BetaFeedbackDetailView(item: f) { await load(api) } } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Image(systemName: f.kind == "bug" ? "ladybug" : f.kind == "feature" ? "sparkles" : "lightbulb")
-                            Text(LocalizedStringKey(f.category)).font(.body.weight(.semibold))
-                            Spacer()
-                            StatusBadge(text: BetaText.feedbackStatus(f.status), color: f.status == "new" ? .blue : f.status == "fixed" || f.status == "closed" ? .green : .orange)
-                        }
-                        Text(f.text).font(.caption).lineLimit(2)
-                        Text("\(f.email) · \(BetaText.date(f.createdAt))").font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
+            ForEach(visible) { f in
+                NavigationLink { BetaFeedbackDetailView(item: f) { await load(api) } } label: { BetaFeedbackRow(item: f) }
             }
         }
         .scScreen()
@@ -937,8 +937,34 @@ struct BetaFeedbackAdminView: View {
         .task { await load(api) }
     }
 
+    private var visible: [BetaFeedbackItem] {
+        filter == "all" ? items : items.filter { $0.status != "fixed" && $0.status != "closed" }
+    }
+
     private func load(_ api: BetaAdminAPI) async {
         do { items = try await api.feedback(); error = nil } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct BetaFeedbackRow: View {
+    let item: BetaFeedbackItem
+    private var icon: String {
+        switch item.kind { case "bug": return "ladybug"; case "feature": return "sparkles"; default: return "lightbulb" }
+    }
+    private var color: Color {
+        switch item.status { case "new": return .blue; case "fixed", "closed": return .green; default: return .orange }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Image(systemName: icon)
+                Text(LocalizedStringKey(item.category)).font(.body.weight(.semibold))
+                Spacer()
+                BetaBadge(text: BetaText.feedbackStatus(item.status), color: color)
+            }
+            Text(item.text).font(.caption).lineLimit(2)
+            Text(verbatim: "\(item.email) · \(BetaText.date(item.createdAt))").font(.caption2).foregroundStyle(.secondary)
+        }
     }
 }
 

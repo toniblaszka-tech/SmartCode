@@ -65,6 +65,15 @@ describe.skipIf(!DB)("job isolation between SmartCode accounts (Postgres)", () =
       expect(own.statusCode).toBe(200);
       expect(own.json().owner).toBeUndefined();
       expect(own.json().payload).toBeUndefined();
+      // Percent-encoded spellings of the path are the same route – and need the same sign-in.
+      for (const url of ["/%761/jobs", "/v%31/jobs", "/v1/%6aobs", `/%761/jobs/${annaJob}`, "/%761/health"]) {
+        const r = await app.inject({ method: "GET", url });
+        expect(r.statusCode, `anonymous GET ${url}`).toBe(401);
+        expect(r.body).not.toContain(annaJob);
+      }
+      expect((await app.inject({ method: "POST", url: "/%761/jobs", payload: { type: "research.crawl", payload: { question: "x", queries: [{ text: "x" }], maxPages: 5 } } })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url: `/%761/jobs/${annaJob}/cancel` })).statusCode).toBe(401);
+      expect((await app.inject({ method: "GET", url: `/%761/jobs/${annaJob}`, headers: auth(ben) })).statusCode).toBe(404);
       // The server owner's worker token sees everything.
       const all = (await app.inject({ method: "GET", url: "/v1/jobs", headers: auth(admin.token) })).json().jobs.map((j: { id: string }) => j.id);
       expect(all.sort()).toEqual([annaJob, benJob].sort());
