@@ -13,6 +13,9 @@ struct RootView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// UI tests only (`-uitesting -open-theme-picker`): the theme picker with its preview cards, for screenshots.
     @State private var themePickerShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-theme-picker")
+    /// UI tests only: Settings › Linked Accounts and the sign-in screen, for screenshots.
+    @State private var linkedAccountsShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-linked-accounts")
+    @State private var signInShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-sign-in")
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
 
@@ -65,6 +68,12 @@ struct RootView: View {
                     .navigationTitle(String(localized: "Theme"))
             }
             .accessibilityIdentifier("themePickerSheet")
+        }
+        .sheet(isPresented: $linkedAccountsShown) {
+            NavigationStack { LinkedAccountsView() }
+        }
+        .sheet(isPresented: $signInShown) {
+            NavigationStack { SmartCodeAuthView() }
         }
         .sheet(isPresented: $app.showSettings) {
             SettingsView()

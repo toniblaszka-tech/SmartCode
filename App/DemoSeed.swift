@@ -21,6 +21,11 @@ enum DemoSeed {
         if args.contains("-force-light") { app.settings.data.appearance = .light }
         if args.contains("-force-dark") { app.settings.data.appearance = .dark }
         if let i = args.firstIndex(of: "-theme"), i + 1 < args.count { app.settings.data.themeID = args[i + 1] }
+        if args.contains("-seed-sign-in-providers") {
+            SyncService.demoStatus = .init(registration: "open", emailVerification: true, passwordReset: true,
+                                           providers: .init(apple: true, google: true, passkeys: false, github: true, discord: true))
+        }
+        if args.contains("-seed-linked-accounts") { SyncService.demoLinkedAccounts = Self.linkedAccountsDemo }
         // UI tests: switch themes while the app runs (same path as the theme picker), every 8 s.
         // The diagnostics label reports the theme in use, so the test knows what the screen should show.
         if let i = args.firstIndex(of: "-theme-cycle"), i + 1 < args.count {
@@ -212,4 +217,22 @@ enum DemoSeed {
         context.insert(answer)
         return t.id
     }
+}
+
+extension DemoSeed {
+    /// UI-test sample for Settings › Linked Accounts (never used outside `-uitesting`).
+    static let linkedAccountsDemo = LinkedAccounts(
+        providers: [
+            .init(id: "apple", name: "Apple", configured: true, account: nil),
+            .init(id: "google", name: "Google", configured: true, account: .init(
+                provider: "google", email: "toni@gmail.com", displayName: "Toni", username: "Toni", avatarUrl: nil,
+                linkedAt: "2026-11-02T10:00:00Z", lastLoginAt: "2026-12-21T09:30:00Z", needsReauth: false, privateRelay: false,
+                permissions: .init(repositories: false, servers: false))),
+            .init(id: "github", name: "GitHub", configured: true, account: .init(
+                provider: "github", email: "toni@example.org", displayName: "Toni B", username: "toniblaszka", avatarUrl: nil,
+                linkedAt: "2026-12-21T11:00:00Z", lastLoginAt: nil, needsReauth: false, privateRelay: false,
+                permissions: .init(repositories: true, servers: false))),
+            .init(id: "discord", name: "Discord", configured: true, account: nil),
+        ],
+        password: .init(set: false, email: "toni@gmail.com"), preferred: "google", methods: 2)
 }

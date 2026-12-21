@@ -262,6 +262,41 @@ final class ScreenshotTests: XCTestCase {
         light.terminate()
     }
 
+    /// Settings › Linked Accounts (sample data) and the sign-in screen with the providers, in several themes.
+    func testCaptureLinkedAccountsAndSignIn() {
+        for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("frese-light", ["-force-light", "-theme", "frese"]),
+                                ("chromium", ["-force-dark", "-theme", "chromium"]), ("standard-light", ["-force-light", "-theme", "standard"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-seed-demo", "-seed-linked-accounts", "-seed-sign-in-providers", "-open-linked-accounts",
+                                    "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            let github = app.descendants(matching: .any)["linked-github"]
+            XCTAssertTrue(github.waitForExistence(timeout: 15), "linked accounts list")
+            XCTAssertTrue(app.descendants(matching: .any)["linked-password"].exists)
+            XCTAssertTrue(app.buttons["connect-discord"].exists, "connect button for an unlinked provider")
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-\(variant)-19-linked-accounts"
+            a.lifetime = .keepAlways
+            add(a)
+            app.terminate()
+
+            let signIn = XCUIApplication()
+            signIn.launchArguments += ["-uitesting", "-seed-sign-in-providers", "-open-sign-in", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            signIn.launch()
+            XCTAssertTrue(signIn.buttons["githubButton"].waitForExistence(timeout: 15), "GitHub sign-in button")
+            XCTAssertTrue(signIn.buttons["googleButton"].exists && signIn.buttons["discordButton"].exists)
+            // Without the Sign in with Apple capability the Apple button stays hidden.
+            XCTAssertFalse(signIn.descendants(matching: .any)["appleButton"].exists)
+            sleep(1)
+            let b = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            b.name = "\(device)-\(variant)-20-sign-in-providers"
+            b.lifetime = .keepAlways
+            add(b)
+            signIn.terminate()
+        }
+    }
+
     /// Theme picker with preview cards (Frese and Chromium among the existing themes), in Frese and Chromium.
     func testCaptureThemePicker() {
         for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("frese-light", ["-force-light", "-theme", "frese"]),

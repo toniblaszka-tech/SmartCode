@@ -236,42 +236,36 @@ struct SmartCodeAuthView: View {
         }
     }
 
-    /// Google appears only when the server really offers it (configured with a Google OAuth client).
-    @ViewBuilder
+    /// Apple, Google, GitHub and Discord appear only when the server really offers them.
     private var externalProviders: some View {
-        if sync.serverStatus?.providers?.google == true {
-            HStack {
-                Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
-                Text("or").font(.footnote).foregroundStyle(.secondary)
-                Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
-            }
-            .padding(.vertical, DS.Spacing.xs)
-            Button(action: google) {
-                HStack(spacing: 10) {
-                    Text("G").font(.title3.bold()).foregroundStyle(Color(red: 0.26, green: 0.52, blue: 0.96))
-                    Text(step == .register ? String(localized: "Sign up with Google") : String(localized: "Sign in with Google")).fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.secondary.opacity(0.35), lineWidth: 1))
-            }
-            .foregroundStyle(.primary)
-            .disabled(working)
-            .accessibilityIdentifier("googleButton")
-        }
+        ProviderSignInButtons(register: step == .register, disabled: working, onWeb: signIn(with:), onApple: signInWithApple)
     }
 
     @State private var webAuth = WebAuthSession()
+    @State private var apple = AppleSignIn()
 
-    private func google() {
+    private func signIn(with provider: String) {
         run {
             do {
-                let result = try await sync.signInWithGoogle(using: webAuth)
+                let result = try await sync.signIn(with: provider, using: webAuth)
                 if case .twoFactor(let challenge) = result { code = ""; step = .twoFactor(challenge: challenge); return }
                 Haptics.success()
                 onFinished()
             } catch is CancellationError {
-                // The user closed the Google sheet – nothing to report.
+                // The user closed the sign-in sheet – nothing to report.
+            }
+        }
+    }
+
+    private func signInWithApple() {
+        run {
+            do {
+                let c = try await apple.start()
+                let result = try await sync.signInWithApple(identityToken: c.identityToken, nonce: c.nonce, fullName: c.fullName)
+                if case .twoFactor(let challenge) = result { code = ""; step = .twoFactor(challenge: challenge); return }
+                Haptics.success()
+                onFinished()
+            } catch is CancellationError {
             }
         }
     }

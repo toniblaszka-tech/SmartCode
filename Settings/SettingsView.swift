@@ -15,6 +15,8 @@ struct SettingsView: View {
             Form {
                 SCSection {
                     NavigationLink { SmartCodeAccountView() } label: { AccountHeaderRow() }
+                    row(String(localized: "Linked Accounts"), "person.2.badge.key", .gray) { LinkedAccountsView() }
+                        .accessibilityIdentifier("linkedAccountsLink")
                 }
                 SCSection {
                     row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }

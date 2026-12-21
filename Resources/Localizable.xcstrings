@@ -19139,6 +19139,716 @@
           }
         }
       }
+    },
+    "%@ (hidden by Apple)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (von Apple verborgen)"
+          }
+        }
+      }
+    },
+    "%@ is confirmed at every sign-in – nothing is stored for it on the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird bei jeder Anmeldung bestätigt – dafür wird nichts auf dem Server gespeichert."
+          }
+        }
+      }
+    },
+    "%@ is connected again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist wieder verbunden."
+          }
+        }
+      }
+    },
+    "%@ is no longer linked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht mehr verknüpft."
+          }
+        }
+      }
+    },
+    "%@ is now connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist jetzt verbunden."
+          }
+        }
+      }
+    },
+    "%@ needs a new sign-in. Choose “Sign in again”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ braucht eine neue Anmeldung. Wähle „Erneut anmelden“."
+          }
+        }
+      }
+    },
+    "A different %@ account is already linked to your SmartCode account. Remove that link first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deinem SmartCode-Konto ist schon ein anderes %@-Konto verknüpft. Entferne zuerst diese Verknüpfung."
+          }
+        }
+      }
+    },
+    "Account info updated.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontoinformationen aktualisiert."
+          }
+        }
+      }
+    },
+    "Allow repository access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff auf Repositories erlauben"
+          }
+        }
+      }
+    },
+    "Allow showing my servers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen meiner Server erlauben"
+          }
+        }
+      }
+    },
+    "At %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei %@"
+          }
+        }
+      }
+    },
+    "Bundle ID (app.smartcode.ios)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle-ID (app.smartcode.ios)"
+          }
+        }
+      }
+    },
+    "Callback URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Callback-URL"
+          }
+        }
+      }
+    },
+    "Check connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung prüfen"
+          }
+        }
+      }
+    },
+    "Client ID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client-ID"
+          }
+        }
+      }
+    },
+    "Client secret": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client-Secret"
+          }
+        }
+      }
+    },
+    "Client secret (stored: %@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client-Secret (gespeichert: %@)"
+          }
+        }
+      }
+    },
+    "Connecting opens the provider's own sign-in page. Accounts are never linked just because the e-mail address matches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Verbinden öffnet sich die Anmeldeseite des Anbieters. Konten werden nie nur deshalb verknüpft, weil die E-Mail-Adresse gleich ist."
+          }
+        }
+      }
+    },
+    "Copy callback URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Callback-URL kopieren"
+          }
+        }
+      }
+    },
+    "Credentials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugangsdaten"
+          }
+        }
+      }
+    },
+    "Discord": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord"
+          }
+        }
+      }
+    },
+    "Discord servers can be shown now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Discord-Server können jetzt angezeigt werden."
+          }
+        }
+      }
+    },
+    "E-mail & password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail & Passwort"
+          }
+        }
+      }
+    },
+    "GitHub for coding": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub zum Programmieren"
+          }
+        }
+      }
+    },
+    "GitHub repository access is allowed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf deine GitHub-Repositories ist erlaubt."
+          }
+        }
+      }
+    },
+    "Google Cloud Console › APIs & Services › Credentials › OAuth client ID (Web application). Add the URL below as an authorised redirect URI.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google Cloud Console › APIs & Dienste › Anmeldedaten › OAuth-Client-ID (Webanwendung). Trage die URL unten als autorisierten Weiterleitungs-URI ein."
+          }
+        }
+      }
+    },
+    "Linked %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpft am %@"
+          }
+        }
+      }
+    },
+    "Linked %@ · last sign-in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpft am %1$@ · zuletzt angemeldet %2$@"
+          }
+        }
+      }
+    },
+    "Linked Accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfungen"
+          }
+        }
+      }
+    },
+    "Linked accounts stay, but nobody can sign in with %@ until it is set up again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfte Konten bleiben erhalten, aber niemand kann sich mit %@ anmelden, bis es wieder eingerichtet ist."
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen …"
+          }
+        }
+      }
+    },
+    "My Discord servers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Discord-Server"
+          }
+        }
+      }
+    },
+    "Needs a paid Apple Developer account: the app must be signed with the “Sign in with Apple” capability. Enter the app's bundle ID here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht einen kostenpflichtigen Apple-Developer-Account: Die App muss mit der Funktion „Mit Apple anmelden“ signiert sein. Trage hier die Bundle-ID der App ein."
+          }
+        }
+      }
+    },
+    "Not set up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "Not set up on the server yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server noch nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "Official Discord access only – no self-bots and no user tokens for automation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur offizieller Discord-Zugriff – keine Self-Bots und keine Benutzer-Tokens zur Automatisierung."
+          }
+        }
+      }
+    },
+    "Only you as the owner of this server see this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das siehst nur du als Inhaber dieses Servers."
+          }
+        }
+      }
+    },
+    "Owner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhaber"
+          }
+        }
+      }
+    },
+    "Preferred": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevorzugt"
+          }
+        }
+      }
+    },
+    "Preferred sign-in saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevorzugte Anmeldemethode gespeichert."
+          }
+        }
+      }
+    },
+    "Remove %@ credentials?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugangsdaten für %@ entfernen?"
+          }
+        }
+      }
+    },
+    "Remove %@ link?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung mit %@ entfernen?"
+          }
+        }
+      }
+    },
+    "Remove credentials": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugangsdaten entfernen"
+          }
+        }
+      }
+    },
+    "Remove link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung entfernen"
+          }
+        }
+      }
+    },
+    "Repositories": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositories"
+          }
+        }
+      }
+    },
+    "Separate permission for reading your repositories (public and private). Signing in with GitHub does not need it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Berechtigung zum Lesen deiner Repositories (öffentlich und privat). Für die Anmeldung mit GitHub ist sie nicht nötig."
+          }
+        }
+      }
+    },
+    "Server file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server-Datei"
+          }
+        }
+      }
+    },
+    "Set": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festgelegt"
+          }
+        }
+      }
+    },
+    "Set in the server file /etc/smartcode/.env – change it there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Server-Datei /etc/smartcode/.env festgelegt – dort ändern."
+          }
+        }
+      }
+    },
+    "Set password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort festlegen"
+          }
+        }
+      }
+    },
+    "Set up sign-in providers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeanbieter einrichten"
+          }
+        }
+      }
+    },
+    "Sign in to your SmartCode account to connect other sign-in methods.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich bei deinem SmartCode-Konto an, um weitere Anmeldemethoden zu verbinden."
+          }
+        }
+      }
+    },
+    "Sign up with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ registrieren"
+          }
+        }
+      }
+    },
+    "Sign-in providers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeanbieter"
+          }
+        }
+      }
+    },
+    "Sign-in with %@ did not work. Please try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit %@ hat nicht geklappt. Bitte versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "Sign-in with %@ was cancelled.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit %@ wurde abgebrochen."
+          }
+        }
+      }
+    },
+    "The Secure Vault is not active on the server – credentials cannot be stored.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Secure Vault ist auf dem Server nicht aktiv – Zugangsdaten können nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "The connection to %@ works.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung zu %@ funktioniert."
+          }
+        }
+      }
+    },
+    "The secret is encrypted on the server (Secure Vault) and never shown again – only its first and last characters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Secret wird auf dem Server verschlüsselt (Secure Vault) und nie wieder angezeigt – nur seine ersten und letzten Zeichen."
+          }
+        }
+      }
+    },
+    "There is already a SmartCode account with the e-mail address of your %@ account. Sign in as usual and connect %@ under Settings › Linked Accounts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt schon ein SmartCode-Konto mit der E-Mail-Adresse deines %1$@-Kontos. Melde dich wie gewohnt an und verbinde %2$@ unter Einstellungen › Verknüpfungen."
+          }
+        }
+      }
+    },
+    "This %@ account is already linked to another SmartCode account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses %@-Konto ist bereits mit einem anderen SmartCode-Konto verknüpft."
+          }
+        }
+      }
+    },
+    "This file is too large or not text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist zu groß oder kein Text."
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Update account info": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontoinformationen aktualisieren"
+          }
+        }
+      }
+    },
+    "Use as preferred sign-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als bevorzugte Anmeldung festlegen"
+          }
+        }
+      }
+    },
+    "We sent you an e-mail to set a password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir haben dir eine E-Mail zum Festlegen eines Passworts geschickt."
+          }
+        }
+      }
+    },
+    "You can sign in to the same SmartCode account with every connected method – chats, projects, keys and settings stay the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit jeder verbundenen Methode meldest du dich im selben SmartCode-Konto an – Chats, Projekte, Schlüssel und Einstellungen bleiben gleich."
+          }
+        }
+      }
+    },
+    "Your %@ account has no confirmed e-mail address. Confirm it at %@ or sign in another way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein %1$@-Konto hat keine bestätigte E-Mail-Adresse. Bestätige sie bei %2$@ oder melde dich anders an."
+          }
+        }
+      }
+    },
+    "Your SmartCode account and your %@ account stay as they are. You just can no longer sign in with %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein SmartCode-Konto und dein %1$@-Konto bleiben, wie sie sind. Du kannst dich nur nicht mehr mit %2$@ anmelden."
+          }
+        }
+      }
+    },
+    "discord.com/developers/applications › New Application › OAuth2. Add the URL below under Redirects and copy Client ID and Client Secret.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "discord.com/developers/applications › New Application › OAuth2. Trage die URL unten unter „Redirects“ ein und kopiere Client-ID und Client-Secret."
+          }
+        }
+      }
+    },
+    "github.com › Settings › Developer settings › OAuth Apps › New OAuth App. Homepage: https://api.aloune.com, Authorization callback URL: the URL below. Then “Generate a new client secret”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "github.com › Settings › Developer settings › OAuth Apps › New OAuth App. Homepage: https://api.aloune.com, Authorization callback URL: die URL unten. Danach „Generate a new client secret“."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

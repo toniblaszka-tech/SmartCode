@@ -133,7 +133,13 @@ final class SyncService {
         var verificationRequired: Bool?; var mailSent: Bool?
     }
     struct Status: Decodable, Equatable {
-        struct Providers: Decodable, Equatable { var apple: Bool; var google: Bool; var passkeys: Bool }
+        struct Providers: Decodable, Equatable {
+            var apple: Bool; var google: Bool; var passkeys: Bool
+            var github: Bool?; var discord: Bool?
+            func offers(_ id: String) -> Bool {
+                switch id { case "apple": apple; case "google": google; case "github": github == true; case "discord": discord == true; default: false }
+            }
+        }
         var registration: String
         var emailVerification: Bool?
         var passwordReset: Bool?
@@ -165,11 +171,14 @@ final class SyncService {
     }
 
     private var base: URL? { serverURL ?? Self.builtInURL }
+    /// UI tests only (`-seed-sign-in-providers`): server status without a server.
+    static var demoStatus: Status?
 
     // MARK: Status
 
     @discardableResult
     func loadStatus() async -> Status? {
+        if let demo = Self.demoStatus { serverStatus = demo; return demo }
         guard let url = base else { return nil }
         if let s: Status = try? await request(url, "/v1/auth/status", token: nil) { serverStatus = s }
         return serverStatus
@@ -281,38 +290,72 @@ final class SyncService {
         return r
     }
 
-    // MARK: Google
+    // MARK: Sign-in providers (Google, GitHub, Discord in the system sheet; Apple natively)
 
-    /// "Sign in with Google": Google's own page in the system sign-in sheet; the SmartCode server talks to
-    /// Google and returns a one-time code that is exchanged here for a session.
+    /// Display name of a sign-in provider.
+    static func providerName(_ id: String) -> String {
+        switch id { case "apple": "Apple"; case "google": "Google"; case "github": "GitHub"; case "discord": "Discord"; default: id }
+    }
+
+    /// Message for an error code the server returns to the app after a provider step.
+    static func providerError(_ code: String, provider: String) -> String {
+        let name = providerName(provider)
+        return switch code {
+        case "cancelled": String(localized: "Sign-in with \(name) was cancelled.")
+        case "registration_closed": String(localized: "Registration is currently closed.")
+        case "account_exists": String(localized: "There is already a SmartCode account with the e-mail address of your \(name) account. Sign in as usual and connect \(name) under Settings › Linked Accounts.")
+        case "identity_in_use": String(localized: "This \(name) account is already linked to another SmartCode account.")
+        case "other_account": String(localized: "A different \(name) account is already linked to your SmartCode account. Remove that link first.")
+        case "email_required", "email_unverified": String(localized: "Your \(name) account has no confirmed e-mail address. Confirm it at \(name) or sign in another way.")
+        default: String(localized: "Sign-in with \(name) did not work. Please try again.")
+        }
+    }
+
+    /// Opens the provider's own page in the system sign-in sheet; the SmartCode server talks to the provider
+    /// and returns a one-time code via `smartcode://`, exchanged here for a session.
     @discardableResult
-    func signInWithGoogle(using web: WebAuthSession) async throws -> SignInResult {
+    func signIn(with provider: String, using web: WebAuthSession) async throws -> SignInResult {
         lastError = nil
-        guard let url = base, var start = URLComponents(url: url.appendingPathComponent("auth/google/start"), resolvingAgainstBaseURL: false)
+        guard let url = base, var start = URLComponents(url: url.appendingPathComponent("auth/\(provider)/start"), resolvingAgainstBaseURL: false)
         else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
         start.queryItems = [URLQueryItem(name: "client", value: "app")]
-        let callback: URL
-        do {
-            callback = try await web.start(url: start.url!, callbackScheme: "smartcode")
-        } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
-            throw CancellationError()
-        }
-        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let items = try await webCallback(start.url!, using: web)
         if let error = items.first(where: { $0.name == "error" })?.value {
-            let message = switch error {
-            case "cancelled": String(localized: "Google sign-in was cancelled.")
-            case "registration_closed": String(localized: "Registration is currently closed.")
-            default: String(localized: "Google sign-in did not work. Please try again.")
-            }
-            throw ServerError(status: 400, message: message, canReset: false)
+            throw ServerError(status: 400, message: Self.providerError(error, provider: provider), reason: error, canReset: false)
         }
         guard let code = items.first(where: { $0.name == "code" })?.value else {
-            throw ServerError(status: 400, message: String(localized: "Google sign-in did not work. Please try again."), canReset: false)
+            throw ServerError(status: 400, message: Self.providerError("provider", provider: provider), canReset: false)
         }
-        let data = try await raw(url, "/v1/auth/google/exchange", method: "POST",
+        let data = try await raw(url, "/v1/auth/\(provider)/exchange", method: "POST",
                                  data: try JSONEncoder().encode(["code": code, "deviceName": UIDevice.current.name]), token: nil)
         UserDefaults.standard.set(false, forKey: Self.ephemeralKey)
         return try await finishSignIn(data, url: url)
+    }
+
+    @discardableResult
+    func signInWithGoogle(using web: WebAuthSession) async throws -> SignInResult { try await signIn(with: "google", using: web) }
+
+    /// "Sign in with Apple": Apple's identity token is checked by the server (signature, app, nonce).
+    @discardableResult
+    func signInWithApple(identityToken: String, nonce: String, fullName: String?) async throws -> SignInResult {
+        lastError = nil
+        guard let url = base else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
+        var body = ["identityToken": identityToken, "nonce": nonce, "deviceName": UIDevice.current.name]
+        if let fullName, !fullName.isEmpty { body["fullName"] = fullName }
+        let data = try await raw(url, "/v1/auth/apple", method: "POST", data: try JSONEncoder().encode(body), token: nil)
+        UserDefaults.standard.set(false, forKey: Self.ephemeralKey)
+        return try await finishSignIn(data, url: url)
+    }
+
+    /// Runs the system sign-in sheet and returns the query items of the `smartcode://` callback.
+    func webCallback(_ url: URL, using web: WebAuthSession) async throws -> [URLQueryItem] {
+        let callback: URL
+        do {
+            callback = try await web.start(url: url, callbackScheme: "smartcode")
+        } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
+            throw CancellationError()
+        }
+        return URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
     }
 
     // MARK: E-mail verification

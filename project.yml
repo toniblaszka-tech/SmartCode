@@ -92,6 +92,8 @@ targets:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
         SmartCodeServerURL: $(SMARTCODE_SERVER_URL)
+        # YES only in builds signed with the "Sign in with Apple" capability (paid Apple Developer account).
+        SmartCodeSignInWithApple: $(SMARTCODE_SIGN_IN_WITH_APPLE)
         UIBackgroundModes: [processing]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -106,6 +108,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/SmartCode.entitlements
         # Built-in SmartCode server for accounts + sync (set by CI from the repository variable).
         SMARTCODE_SERVER_URL: ""
+        SMARTCODE_SIGN_IN_WITH_APPLE: "NO"
 
   SmartCodeKitTests:
     type: bundle.unit-test
