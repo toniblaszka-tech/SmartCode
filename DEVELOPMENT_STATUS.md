@@ -614,6 +614,36 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
 - **Nicht getestet** (braucht den Deploy und deinen VPS): Ende-zu-Ende vom echten iPhone-Chat zum Contabo-VPS.
   Chat-Werkzeugaufrufe mit echten KI-Modellen sind ebenfalls noch ungetestet.
 
+## 4j. Anmeldeanbieter aktivieren (Auftrag 21.12., 18:23): Stand und Blocker je Anbieter
+- **Produktiv geprüft (18:13):**
+  - Deploy von `c4e963a` ist erfolgt (Foto der Konsole).
+  - `GET /v1/auth/status` meldet `google: true`, `github: false`, `discord: false`, `apple: false`. Neue Routen
+    erreichbar: `/auth/github/callback` antwortet ohne gültigen State mit einem Client-Fehler (Route vorhanden, keine
+    Anmeldung ohne Start).
+- **Code (fertig, getestet mit Nachbauten der Anbieter-Endpunkte):**
+  - OAuth-Abläufe für GitHub (PKCE, State) und Discord (State) mit Token-Tausch auf dem Server, Profilabruf,
+    Verknüpfen, Entfernen, erneute Anmeldung und Anmeldung in dasselbe Konto.
+  - Apple: native Token-Prüfung (Signatur, Issuer, Audience, Nonce).
+  - Ein Anbieter gilt als „eingerichtet“, sobald Client-ID und Secret vorhanden sind (Server-Umgebung oder Vault).
+    Dann zeigt die App automatisch „Verbinden“ und den Anmeldeknopf.
+- **Blocker GitHub:**
+  - Es gibt keine OAuth-App. Anlegen kann sie nur der Kontoinhaber im Browser; GitHub bietet dafür keine API.
+  - Werte: Homepage `https://api.aloune.com`, Callback `https://api.aloune.com/auth/github/callback`.
+  - Danach Client-ID und Secret in der App (Einstellungen › Verknüpfungen › Anmeldeanbieter einrichten) eintragen. Sie
+    werden im Vault versiegelt und sind ohne Neustart sofort aktiv.
+- **Blocker Discord:**
+  - Es gibt keine Anwendung im Developer Portal, auch die kann nur der Kontoinhaber anlegen.
+  - Redirect: `https://api.aloune.com/auth/discord/callback`. Scopes der Anmeldung: `identify email`; `guilds` kommt
+    erst nach eigener Erlaubnis. Kein Bot nötig.
+- **Blocker Apple:**
+  - Braucht ein kostenpflichtiges Apple-Developer-Programm (99 $/Jahr): App-ID `app.smartcode.ios` mit „Sign in with
+    Apple“, ein Provisioning Profile mit `com.apple.developer.applesignin` und einen signierten Build.
+  - Kostenlose Konten (SideStore) dürfen diese Berechtigung nicht verwenden.
+  - Für den nativen Ablauf braucht das Backend nur die Bundle-ID. Team-ID, Key-ID und .p8-Schlüssel sind erst für den
+    Widerruf über Apples REST-API nötig, eine Services-ID nur für Anmeldung im Web.
+  - Kosten → Zustimmung des Nutzers nötig, offen.
+- **Nicht getestet:** Echte Anmeldung mit GitHub und Discord, bis die Apps registriert und eingetragen sind.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste
