@@ -42,6 +42,8 @@ private struct AccountSpaceRoot: View {
         }
         .environment(appState)
         .environment(\.appTheme, appState.settings.data.theme)
+        // Text colour from the theme (Frese, Chromium); other themes keep the system label colour.
+        .modifier(ThemeTextColor(color: appState.settings.data.theme.textPrimary))
         .environment(\.readingSerif, appState.settings.data.readingSerif ?? false)
         .tint(appState.settings.data.theme.controlTint)
         .toggleStyle(AccentToggleStyle(tint: appState.settings.data.theme.toggleTint))
@@ -65,5 +67,13 @@ private struct AccountSpaceRoot: View {
         case .light: return .light
         case .dark: return .dark
         }
+    }
+}
+
+/// The theme's main text colour as the default foreground of the whole app (only when the theme defines one).
+private struct ThemeTextColor: ViewModifier {
+    let color: Color?
+    func body(content: Content) -> some View {
+        if let color { content.foregroundStyle(color) } else { content }
     }
 }

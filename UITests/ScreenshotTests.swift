@@ -203,6 +203,70 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Sidebar colours follow a theme change at runtime: the header and the chat list must have the same colour
+    /// – the theme's sidebar colour (the list used to stay black from a UIKit appearance colour).
+    func testThemeSwitchWithOpenSidebar() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-seed-demo", "-seed-activity", "-open-sidebar", "-force-dark", "-theme", "standard",
+                                "-theme-cycle", "frese,chromium,graphite", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        // (theme, expected sidebar colour in dark mode)
+        let steps: [(String, (Int, Int, Int))] = [("standard", (28, 28, 30)), ("frese", (23, 23, 23)),
+                                                  ("chromium", (16, 16, 16)), ("graphite", (23, 24, 27))]
+        for (theme, expected) in steps {
+            var header = (0, 0, 0), list = (0, 0, 0)
+            let deadline = Date().addingTimeInterval(9)
+            repeat {
+                usleep(400_000)
+                let shot = XCUIScreen.main.screenshot().image
+                header = pixel(shot, x: 10, y: 100)
+                list = pixel(shot, x: 10, y: shot.size.height * 0.45)
+            } while Date() < deadline && !(close(header, expected) && close(list, expected))
+            let shot = XCUIScreen.main.screenshot()
+            let a = XCTAttachment(screenshot: shot)
+            a.name = "\(device)-dark-16-theme-\(theme)"
+            a.lifetime = .keepAlways
+            add(a)
+            print("SCREENSHOT-DEBUG theme \(theme) header=\(header) list=\(list) expected=\(expected)")
+            XCTAssertTrue(close(header, list, 4), "\(theme): sidebar header \(header) and list \(list) differ")
+            XCTAssertTrue(close(list, expected, 8), "\(theme): list \(list), expected \(expected)")
+        }
+        app.terminate()
+
+        // Frese also has a light variant.
+        let light = XCUIApplication()
+        light.launchArguments += ["-uitesting", "-seed-demo", "-open-sidebar", "-force-light", "-theme", "frese",
+                                  "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        light.launch()
+        sleep(3)
+        let shot = XCUIScreen.main.screenshot()
+        let header = pixel(shot.image, x: 10, y: 100), list = pixel(shot.image, x: 10, y: shot.image.size.height * 0.45)
+        let a = XCTAttachment(screenshot: shot)
+        a.name = "\(device)-light-16-theme-frese"
+        a.lifetime = .keepAlways
+        add(a)
+        print("SCREENSHOT-DEBUG theme frese-light header=\(header) list=\(list)")
+        XCTAssertTrue(close(header, list, 4) && close(list, (249, 249, 249), 8), "frese light: \(header) \(list)")
+        light.terminate()
+    }
+
+    private func close(_ a: (Int, Int, Int), _ b: (Int, Int, Int), _ tolerance: Int = 8) -> Bool {
+        abs(a.0 - b.0) <= tolerance && abs(a.1 - b.1) <= tolerance && abs(a.2 - b.2) <= tolerance
+    }
+
+    /// RGB of one point of a screenshot (points, top-left origin).
+    private func pixel(_ image: UIImage, x: CGFloat, y: CGFloat) -> (Int, Int, Int) {
+        guard let cg = image.cgImage else { return (0, 0, 0) }
+        let scale = CGFloat(cg.width) / image.size.width
+        let px = Int(x * scale), py = Int(y * scale)
+        var data = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (0, 0, 0) }
+        ctx.draw(cg, in: CGRect(x: -CGFloat(px), y: -CGFloat(cg.height - py - 1), width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        return (Int(data[0]), Int(data[1]), Int(data[2]))
+    }
+
     /// The drawer is open when a chat row is on screen and tappable.
     private func waitForOpenSidebar(_ app: XCUIApplication, timeout: TimeInterval = 4) -> Bool {
         let cell = app.buttons["Login-Screen in SwiftUI"]

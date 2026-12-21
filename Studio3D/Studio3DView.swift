@@ -785,6 +785,7 @@ struct VersionsSheet: View {
                     .foregroundStyle(.primary)
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Versions"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { dismiss() } } }

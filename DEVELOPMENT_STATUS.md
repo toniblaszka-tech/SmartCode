@@ -396,6 +396,51 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
     OpenAI-Hintergrundantworten und DeepSearch-Server-Jobs.
   - Filter der Seitenleiste (aktiv, fertig, ungelesen) und Detailansicht beim Antippen des Status sind noch offen.
 
+## 4g. Theme Engine: Ursache behoben, neue Themes Frese und Chromium (Auftrag H, 21.12.)
+- **Ursache des schwarzen Listenbereichs:**
+  - `ThemeApplier.applyUIKit` setzte `UICollectionView`/`UITableView.appearance().backgroundColor` auf die
+    Seitenfarbe. Das überstrahlte auch die Liste der Seitenleiste.
+  - Im Theme „iOS System“ ist die Seite schwarz, die Seitenleiste grau. Deshalb waren Kopf und Fußleiste grau,
+    die Liste dazwischen schwarz.
+  - UIAppearance wirkt nur auf neu erzeugte Listen. Offene Listen behielten nach einem Theme-Wechsel die alte Farbe.
+  - In der CI fiel es nicht auf: Im Standard-Theme (Anthrazit) sind Seite und Seitenleiste gleich.
+- **Behebung:**
+  - Der Appearance-Hack ist entfernt. Jede Liste setzt ihren Theme-Hintergrund in SwiftUI.
+  - Die zwei Listen ohne eigenen Hintergrund haben jetzt `scScreen()`: Projektdateien und 3D-Versionen.
+- **Theme-Tokens:**
+  - `AppTheme` hat optionale Tokens, jeweils dunkel und hell: Seitenleiste, Fläche, erhöhte Fläche, Text,
+    Sekundär- und Tertiärtext, Rahmen.
+  - Dazu kommen Schrift (`displayFont`: Serif oder Sans), Oberfläche (`finish: chrome`) und neutrale Bedienelemente.
+  - Alte und eigene Themes laufen unverändert weiter, weil alle neuen Felder optional sind.
+- **Vom Theme gesteuert:**
+  - Textfarbe der ganzen App, Wortmarke, Begrüßung, Research-Titel und große Navigationstitel (Schrift).
+  - Runde gefüllte Knöpfe (`GlassCircleButton`), Senden-Knopf, Logo und Tipp-Indikator.
+  - Die festen Schwarz-/Weiß-Farben dieser Elemente sind entfernt.
+- **Frese:**
+  - Dunkel: 212121 / Seitenleiste 171717 / Flächen 2F2F2F / Text F5F5F5 / A0A0A0 / Rahmen 383838.
+  - Hell: FFFFFF / F9F9F9 / F4F4F4 / 0D0D0D / 5D5D5D / E5E5E5.
+  - Sans-Serif, neutrale Bedienelemente, keine fremden Logos.
+- **Chromium (nur dunkel):**
+  - Farben: 050505 / 101010 / 1C1C1E, Silber C0C0C0, helles Chrom F2F2F2, dunkles Chrom 555960.
+  - Chrom-Verlauf auf Logo, Wortmarke, Senden- und Neu-Knopf und dem Rand der Auswahl in der Seitenleiste.
+  - Gebürstetes Metall für den ausgewählten Chat, Chrom-Punkte im Tipp-Indikator (ruhen bei „Bewegung reduzieren“).
+  - Das Logo ist dasselbe Zeichen, nur mit Chrom-Oberfläche. Kein neues Branding.
+- **Übergänge:** Auswahl, eigenes Theme und Zurücksetzen wechseln animiert (`AnimationManager .theme`,
+  respektiert „Bewegung reduzieren“).
+- **Theme-Auswahl:**
+  - Vorschaukarten aus den echten Tokens: Seitenleiste mit Wortmarke in der Theme-Schrift, Chat-Blase,
+    Antwortzeilen, Eingabeleiste mit Senden-Knopf und Farbpalette.
+  - Die große Vorschau zeigt Wortmarke und Palette.
+- **Sync:** `themeID` und `customTheme` wurden schon über das Konto synchronisiert. Neue Themes brauchen dafür nichts.
+- **Test `testThemeSwitchWithOpenSidebar`:**
+  - Wechselt zur Laufzeit bei offener Seitenleiste: iOS System → Frese → Chromium → Graphit.
+  - Vergleicht pro Theme die Pixelfarbe von Kopf und Liste der Seitenleiste mit der erwarteten Farbe.
+  - Prüft zusätzlich Frese hell.
+  - Screenshots `16-theme-*`.
+- **Grenzen:**
+  - Datei-Karten, Modellauswahl und Diagramme nutzen die allgemeinen Tokens (Fläche, Rahmen, Akzent).
+  - Eine eigene Metallic-Gestaltung für jede dieser Komponenten gibt es noch nicht.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste

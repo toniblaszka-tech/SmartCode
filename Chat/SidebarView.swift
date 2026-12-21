@@ -20,8 +20,8 @@ struct SidebarView: View {
             // Wordmark top left.
             HStack {
                 Text("SmartCode")
-                    .font(DS.Typo.wordmark)
-                    .foregroundStyle(.primary)
+                    .font(theme.wordmarkFont)
+                    .foregroundStyle(theme.wordmarkStyle)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
             }
@@ -232,7 +232,15 @@ struct SidebarView: View {
     /// Subtle rounded highlight for the selected row.
     private func rowBackground(_ selected: Bool) -> some View {
         RoundedRectangle(cornerRadius: 15, style: .continuous)
-            .fill(selected ? theme.surfaceRaised : Color.clear)
+            .fill(selected ? AnyShapeStyle(theme.isChrome ? AppTheme.brushedMetal : LinearGradient(colors: [theme.surfaceRaised], startPoint: .top, endPoint: .bottom))
+                           : AnyShapeStyle(Color.clear))
+            .overlay {
+                // Chromium: a fine chrome edge on the selected chat.
+                if selected && theme.isChrome {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(AppTheme.chromeGradient.opacity(0.7), lineWidth: 0.75)
+                }
+            }
             .padding(.horizontal, 12)
             .padding(.vertical, 1)
     }

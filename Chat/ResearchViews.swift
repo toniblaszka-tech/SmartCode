@@ -469,7 +469,7 @@ enum ResearchExport {
     @MainActor
     static func pdf(_ p: ResearchProgress, answer: String, theme: AppTheme) -> Data? {
         let view = VStack(alignment: .leading, spacing: 14) {
-            Text(p.question).font(.system(size: 20, weight: .semibold, design: .serif))
+            Text(p.question).font(.system(size: 20, weight: .semibold, design: theme.displayDesign))
             MarkdownView(text: ResearchCitations.linkify(answer, sources: p.sources))
             ResearchSourcesView(progress: p)
         }

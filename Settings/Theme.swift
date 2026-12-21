@@ -15,7 +15,40 @@ struct AppTheme: Codable, Hashable, Identifiable {
     /// theme follows light/dark mode instead of forcing one.
     var backgroundLightHex: String? = nil
 
+    // Optional design tokens of a complete theme (Frese, Chromium …). Each has a dark value and an optional light
+    // value; missing tokens are derived from the background as before (older themes and saved custom themes).
+    var sidebarHex: String? = nil
+    var sidebarLightHex: String? = nil
+    /// Cards, inputs, secondary surfaces.
+    var surfaceHex: String? = nil
+    var surfaceLightHex: String? = nil
+    /// Selected rows, chips, round buttons, your chat bubbles.
+    var raisedHex: String? = nil
+    var raisedLightHex: String? = nil
+    var textHex: String? = nil
+    var textLightHex: String? = nil
+    var secondaryTextHex: String? = nil
+    var secondaryTextLightHex: String? = nil
+    var tertiaryTextHex: String? = nil
+    var tertiaryTextLightHex: String? = nil
+    var borderHex: String? = nil
+    var borderLightHex: String? = nil
+    /// "sans" for a modern sans-serif look of titles and the wordmark; default serif.
+    var displayFont: String? = nil
+    /// "chrome": polished-metal gradients for the wordmark, logo, filled buttons and selection borders.
+    var finish: String? = nil
+    /// White/grey controls instead of the accent colour (calm, neutral look).
+    var neutralControls: Bool? = nil
+
     var primary: Color? { primaryHex.map(Color.init(hex:)) }
+
+    /// A colour from a dark hex and an optional light hex (follows light/dark mode when both are given).
+    static func token(_ dark: String?, _ light: String?) -> Color? {
+        guard let dark else { return nil }
+        guard let light else { return Color(hex: dark) }
+        let d = UIColor(Color(hex: dark)), l = UIColor(Color(hex: light))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? d : l })
+    }
     var accent: Color { Color(hex: accentHex) }
     var background: Color? {
         guard let dark = backgroundHex else { return nil }
@@ -27,7 +60,11 @@ struct AppTheme: Codable, Hashable, Identifiable {
     var isStandard: Bool { id == AppTheme.standard.id }
     var isDefault: Bool { id == AppTheme.anthracite.id }
     /// Calm grey bubbles and surfaces.
-    var usesNeutralSurfaces: Bool { isStandard || isDefault }
+    var usesNeutralSurfaces: Bool { isStandard || isDefault || neutralControls == true }
+    var isChrome: Bool { finish == "chrome" }
+    /// Titles and the wordmark: serif (classic SmartCode) or a modern sans-serif.
+    var displayDesign: Font.Design { displayFont == "sans" ? .default : .serif }
+    var wordmarkFont: Font { .system(size: 26, weight: displayFont == "sans" ? .semibold : .regular, design: displayDesign) }
 
     // MARK: Design tokens – the single source for colours in every view.
 
@@ -39,12 +76,14 @@ struct AppTheme: Codable, Hashable, Identifiable {
 
     /// Sidebar background.
     var sidebarBackground: Color {
+        if let c = Self.token(sidebarHex, sidebarLightHex) { return c }
         if backgroundHex != nil && !isDefault { return pageBackground }
         return isStandard ? Color(uiColor: .secondarySystemBackground) : DS.Palette.sidebar
     }
 
     /// Cards and list rows.
     var surface: Color {
+        if let c = Self.token(surfaceHex, surfaceLightHex) { return c }
         if isStandard { return Color(uiColor: .secondarySystemGroupedBackground) }
         if backgroundHex != nil && !isDefault { return Color.primary.opacity(0.07) }
         return DS.Palette.surface
@@ -52,14 +91,40 @@ struct AppTheme: Codable, Hashable, Identifiable {
 
     /// Pills, selected rows, chips, round buttons, your chat bubbles (neutral looks).
     var surfaceRaised: Color {
+        if let c = Self.token(raisedHex, raisedLightHex) { return c }
         if isStandard { return Color(uiColor: .tertiarySystemFill) }
         if backgroundHex != nil && !isDefault { return Color.primary.opacity(0.11) }
         return DS.Palette.surfaceRaised
     }
 
-    var hairline: Color { Color.primary.opacity(0.08) }
-    var textSecondary: Color { isStandard ? Color.secondary : DS.Palette.textSecondary }
-    var textTertiary: Color { isStandard ? Color(uiColor: .tertiaryLabel) : DS.Palette.textTertiary }
+    var hairline: Color { Self.token(borderHex, borderLightHex) ?? Color.primary.opacity(0.08) }
+    /// Main text colour (nil: the system label colour).
+    var textPrimary: Color? { Self.token(textHex, textLightHex) }
+    var textSecondary: Color { Self.token(secondaryTextHex, secondaryTextLightHex) ?? (isStandard ? Color.secondary : DS.Palette.textSecondary) }
+    var textTertiary: Color { Self.token(tertiaryTextHex, tertiaryTextLightHex) ?? (isStandard ? Color(uiColor: .tertiaryLabel) : DS.Palette.textTertiary) }
+
+    /// Polished chrome (Chromium): dark steel → silver → bright reflection → silver → steel.
+    static let chromeGradient = LinearGradient(
+        colors: [Color(hex: "555960"), Color(hex: "C0C0C0"), Color(hex: "F2F2F2"), Color(hex: "C0C0C0"), Color(hex: "555960")],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Brushed metal for buttons and surfaces (subtle).
+    static let brushedMetal = LinearGradient(
+        colors: [Color(hex: "2A2B2E"), Color(hex: "1C1C1E"), Color(hex: "2A2B2E")], startPoint: .top, endPoint: .bottom)
+
+    /// Filled round buttons (send, new chat): chrome, the theme's main colour, or the text colour.
+    var filledButtonStyle: AnyShapeStyle {
+        if isChrome { return AnyShapeStyle(Self.chromeGradient) }
+        if let primary, !usesNeutralSurfaces { return AnyShapeStyle(primary) }
+        return AnyShapeStyle(textPrimary ?? Color.primary)
+    }
+    /// Icon on a filled button.
+    var filledButtonForeground: Color {
+        if isChrome { return Color(hex: "050505") }
+        if let primaryHex, !usesNeutralSurfaces { return Self.luminance(primaryHex) > 0.5 ? .black : .white }
+        return pageBackground
+    }
+    /// The SmartCode wordmark: chrome in Chromium, text colour otherwise.
+    var wordmarkStyle: AnyShapeStyle { isChrome ? AnyShapeStyle(Self.chromeGradient) : AnyShapeStyle(textPrimary ?? Color.primary) }
 
     /// Your chat bubbles.
     var userBubble: Color {
@@ -67,7 +132,11 @@ struct AppTheme: Codable, Hashable, Identifiable {
     }
 
     /// Buttons, icons and links: white/grey in the neutral looks (no blue), accent otherwise.
-    var controlTint: Color { usesNeutralSurfaces ? .primary : accent }
+    var controlTint: Color {
+        if isChrome { return Color(hex: "C0C0C0") }
+        if usesNeutralSurfaces { return textPrimary ?? .primary }
+        return accent
+    }
 
     /// Switches.
     var toggleTint: Color { isStandard ? .green : accent }
@@ -85,6 +154,7 @@ struct AppTheme: Codable, Hashable, Identifiable {
     /// Dark text on light backgrounds and vice versa.
     var forcedScheme: ColorScheme? {
         guard let backgroundHex, backgroundLightHex == nil else { return nil }
+        if backgroundHex == "050505" || isChrome { return .dark }
         return Self.luminance(backgroundHex) < 0.5 ? .dark : .light
     }
 
@@ -114,7 +184,31 @@ struct AppTheme: Codable, Hashable, Identifiable {
         AppTheme(id: "midnight", name: String(localized: "Midnight"), primaryHex: "5E8BFF", accentHex: "8AB4FF", backgroundHex: "0B1020"),
         AppTheme(id: "graphite", name: String(localized: "Graphite"), primaryHex: "E6E6E6", accentHex: "A0A7B4", backgroundHex: "17181B"),
         AppTheme(id: "paper", name: String(localized: "Paper"), primaryHex: "2B2B2B", accentHex: "C2410C", backgroundHex: "F6F1E7"),
+        frese,
+        chromium,
     ]
+
+    /// Frese: modern, minimal, sans-serif – calm greys like today's AI chat apps (no foreign branding).
+    static let frese = AppTheme(
+        id: "frese", name: "Frese", primaryHex: nil, accentHex: "8AB4F8",
+        backgroundHex: "212121", backgroundLightHex: "FFFFFF",
+        sidebarHex: "171717", sidebarLightHex: "F9F9F9",
+        surfaceHex: "2F2F2F", surfaceLightHex: "F4F4F4",
+        raisedHex: "2F2F2F", raisedLightHex: "ECECEC",
+        textHex: "F5F5F5", textLightHex: "0D0D0D",
+        secondaryTextHex: "A0A0A0", secondaryTextLightHex: "5D5D5D",
+        tertiaryTextHex: "6E6E6E", tertiaryTextLightHex: "8F8F8F",
+        borderHex: "383838", borderLightHex: "E5E5E5",
+        displayFont: "sans", neutralControls: true)
+
+    /// Chromium: deep black, polished chrome and brushed metal – luxurious, minimal, dark only.
+    static let chromium = AppTheme(
+        id: "chromium", name: "Chromium", primaryHex: "C0C0C0", accentHex: "C0C0C0",
+        backgroundHex: "050505",
+        sidebarHex: "101010", surfaceHex: "1C1C1E", raisedHex: "2A2B2E",
+        textHex: "F2F2F2", secondaryTextHex: "C0C0C0", tertiaryTextHex: "7A7E86",
+        borderHex: "555960",
+        displayFont: "sans", finish: "chrome", neutralControls: true)
 
     static let customID = "custom"
 }
@@ -152,14 +246,15 @@ enum ThemeApplier {
     /// Lists and forms (UIKit-backed) pick up the theme background too.
     @MainActor
     static func applyUIKit(_ theme: AppTheme) {
-        let bg = UIColor(theme.pageBackground)
-        UICollectionView.appearance().backgroundColor = bg
-        UITableView.appearance().backgroundColor = bg
+        // No UICollectionView/UITableView appearance colours: UIAppearance only reaches lists created afterwards, so
+        // open lists kept the old colour after a theme change, and it painted the page colour over the sidebar.
+        // Every list sets its own theme background in SwiftUI (`scScreen`, `themedBackground`, sidebar).
 
-        // Navigation titles: calm SF Pro for inline titles, elegant serif for large titles.
+        // Navigation titles: calm SF Pro for inline titles; large titles serif or sans-serif as the theme says.
         let title = UIFont.systemFont(ofSize: 17, weight: .semibold)
-        let largeBase = UIFont.systemFont(ofSize: 30, weight: .regular)
-        let large = largeBase.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 30) } ?? largeBase
+        let largeBase = UIFont.systemFont(ofSize: 30, weight: theme.displayFont == "sans" ? .semibold : .regular)
+        let large = theme.displayFont == "sans" ? largeBase
+            : (largeBase.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 30) } ?? largeBase)
         // Only the fonts – the system keeps its own bar backgrounds (Liquid Glass on iOS 26).
         UINavigationBar.appearance().titleTextAttributes = [.font: title]
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: large]
@@ -273,7 +368,7 @@ struct ThemeSettingsSection: View {
         } header: { Text("Preview") }
 
         SCSection {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 14) {
                 ForEach(AppTheme.presets) { theme in
                     Button {
                         AnimationManager.animate(.theme) { settings.data.themeID = theme.id }
@@ -299,7 +394,7 @@ struct ThemeSettingsSection: View {
                 settings.data.customTheme = AppTheme(id: AppTheme.customID, name: String(localized: "My theme"),
                                                      primaryHex: customPrimary.hexString, accentHex: customAccent.hexString,
                                                      backgroundHex: customUsesBackground ? customBackground.hexString : nil)
-                settings.data.themeID = AppTheme.customID
+                AnimationManager.animate(.theme) { settings.data.themeID = AppTheme.customID }
                 Haptics.success()
             }
             .accessibilityIdentifier("useCustomTheme")
@@ -309,7 +404,7 @@ struct ThemeSettingsSection: View {
 
         SCSection {
             Button(String(localized: "Reset to standard"), role: .destructive) {
-                settings.data.themeID = nil
+                AnimationManager.animate(.theme) { settings.data.themeID = nil }
                 Haptics.tap()
             }
             .disabled(settings.data.themeID == nil)
@@ -325,24 +420,64 @@ struct ThemeSettingsSection: View {
     }
 }
 
+/// Preview card of a theme, drawn from its real tokens: sidebar with wordmark (theme font), your bubble, answer
+/// lines, composer with send button, and the palette.
 struct ThemeSwatch: View {
     let theme: AppTheme
     let selected: Bool
+
     var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(theme.pageBackground)
-                HStack(spacing: 5) {
-                    Circle().fill(theme.primary ?? Color.primary).frame(width: 16, height: 16)
-                    Circle().fill(theme.accent).frame(width: 16, height: 16)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("SmartCode")
+                        .font(.system(size: 8.5, weight: theme.displayFont == "sans" ? .semibold : .regular, design: theme.displayDesign))
+                        .foregroundStyle(theme.wordmarkStyle)
+                        .lineLimit(1)
+                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(theme.surfaceRaised).frame(height: 8)
+                    line(30, 0.45)
+                    line(24, 0.45)
+                    line(28, 0.45)
+                    Spacer(minLength: 0)
+                }
+                .padding(6)
+                .frame(width: 54)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(theme.sidebarBackground)
+                VStack(alignment: .trailing, spacing: 5) {
+                    Capsule().fill(theme.userBubble).frame(width: 40, height: 9)
+                    VStack(alignment: .leading, spacing: 3) { line(58, 0.8); line(46, 0.8); line(52, 0.8) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 4) {
+                        Capsule().fill(theme.surface).overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.5)).frame(height: 14)
+                        Circle().fill(theme.filledButtonStyle).frame(width: 14, height: 14)
+                    }
+                }
+                .padding(6)
+                .background(theme.pageBackground)
+            }
+            .frame(height: 98)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .modifier(ForcedScheme(scheme: theme.forcedScheme))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(selected ? selectionStyle : AnyShapeStyle(Color.primary.opacity(0.12)), lineWidth: selected ? 2.5 : 1))
+            HStack(spacing: 4) {
+                Text(theme.name).font(.caption.weight(selected ? .semibold : .regular)).lineLimit(1)
+                Spacer(minLength: 2)
+                ForEach(Array(palette.enumerated()), id: \.offset) { _, c in
+                    Circle().fill(c).frame(width: 9, height: 9).overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
                 }
             }
-            .frame(height: 52)
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(selected ? theme.accent : Color.primary.opacity(0.1), lineWidth: selected ? 2.5 : 1))
-            Text(theme.name).font(.caption).lineLimit(1)
         }
+        .contentShape(Rectangle())
+    }
+
+    private var selectionStyle: AnyShapeStyle { theme.isChrome ? AnyShapeStyle(AppTheme.chromeGradient) : AnyShapeStyle(theme.accent) }
+    private var palette: [Color] { [theme.pageBackground, theme.sidebarBackground, theme.surface, theme.textPrimary ?? Color.primary, theme.accent] }
+
+    private func line(_ width: CGFloat, _ opacity: Double) -> some View {
+        Capsule().fill((theme.textPrimary ?? Color.primary).opacity(opacity)).frame(width: width, height: 4)
     }
 }
 
@@ -398,11 +533,18 @@ struct ThemePreview: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            HStack(spacing: 6) {
-                Circle().fill(theme.accent).frame(width: 8, height: 8)
-                Text("Accent").font(.system(size: 11)).foregroundStyle(theme.textSecondary)
+            HStack(spacing: 8) {
+                Text("SmartCode")
+                    .font(.system(size: 15, weight: theme.displayFont == "sans" ? .semibold : .regular, design: theme.displayDesign))
+                    .foregroundStyle(theme.wordmarkStyle)
+                Spacer()
+                ForEach(Array([theme.pageBackground, theme.sidebarBackground, theme.surface, theme.surfaceRaised,
+                               theme.textPrimary ?? Color.primary, theme.accent].enumerated()), id: \.offset) { _, c in
+                    Circle().fill(c).frame(width: 12, height: 12).overlay(Circle().strokeBorder(theme.hairline, lineWidth: 0.75))
+                }
             }
         }
+        .foregroundStyle(theme.textPrimary ?? Color.primary)
         .padding(14)
         .background(theme.pageBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .modifier(ForcedScheme(scheme: theme.forcedScheme))

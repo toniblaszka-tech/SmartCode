@@ -326,6 +326,7 @@ extension ExecutionMode {
 
 struct EmptyChatView: View {
     @Environment(AppState.self) private var app
+    @Environment(\.appTheme) private var theme
     let hasConnection: Bool
     let onSuggestion: (String, Bool) -> Void
     let openSettings: () -> Void
@@ -359,7 +360,7 @@ struct EmptyChatView: View {
         VStack(spacing: DS.Spacing.m) {
             Spacer()
             Text(hasConnection ? String(localized: "What can I help with?") : String(localized: "Connect an AI to get started"))
-                .font(.system(size: 28, weight: .regular, design: .serif))
+                .font(.system(size: 28, weight: theme.displayFont == "sans" ? .semibold : .regular, design: theme.displayDesign))
                 .multilineTextAlignment(.center)
             if hasConnection {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {

@@ -165,6 +165,7 @@ struct ProjectFilesBrowser: View {
                     Label(f.path, systemImage: FileIcon.symbol(for: f.path)).font(.callout.monospaced())
                 }
             }
+            .scScreen()
             .navigationTitle(String(localized: "Files"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -21,6 +21,16 @@ enum DemoSeed {
         if args.contains("-force-light") { app.settings.data.appearance = .light }
         if args.contains("-force-dark") { app.settings.data.appearance = .dark }
         if let i = args.firstIndex(of: "-theme"), i + 1 < args.count { app.settings.data.themeID = args[i + 1] }
+        // UI tests: switch themes while the app runs (same path as the theme picker), every 4 s.
+        if let i = args.firstIndex(of: "-theme-cycle"), i + 1 < args.count {
+            let ids = args[i + 1].split(separator: ",").map(String.init)
+            Task { @MainActor in
+                for id in ids {
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    AnimationManager.animate(.theme) { app.settings.data.themeID = id }
+                }
+            }
+        }
         guard args.contains("-seed-demo") else { return }
 
         let project = Project(name: "Shop", summary: "SwiftUI-Shop mit Warenkorb")

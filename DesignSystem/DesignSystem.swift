@@ -80,7 +80,7 @@ struct GlassCircleButton: View {
     var filled = false
     var accessibilityLabel: String
     let action: () -> Void
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         Button {
@@ -89,11 +89,12 @@ struct GlassCircleButton: View {
         } label: {
             Image(systemName: systemImage)
                 .font(.system(size: size * 0.42, weight: .medium))
-                .foregroundStyle(filled ? (scheme == .dark ? Color.black : Color.white) : Color.primary)
+                .foregroundStyle(filled ? theme.filledButtonForeground : (theme.textPrimary ?? Color.primary))
                 .frame(width: size, height: size)
                 .background {
                     if filled {
-                        Circle().fill(scheme == .dark ? Color.white : Color.black)
+                        // From the theme: text colour, main colour, or polished chrome (Chromium).
+                        Circle().fill(theme.filledButtonStyle)
                     }
                 }
                 .modifier(OptionalGlassCircle(active: !filled))
@@ -188,16 +189,24 @@ extension View {
 /// Minimal SmartCode mark: code symbol in a rounded square.
 struct SmartCodeLogo: View {
     var size: CGFloat = 56
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(Color.primary)
+            // Same mark in every theme; Chromium gives it a polished chrome finish.
+            .fill(theme.isChrome ? AnyShapeStyle(AppTheme.chromeGradient) : AnyShapeStyle(theme.textPrimary ?? Color.primary))
             .frame(width: size, height: size)
             .overlay(
                 Image(systemName: "chevron.left.forwardslash.chevron.right")
                     .font(.system(size: size * 0.38, weight: .semibold))
-                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .foregroundStyle(theme.isChrome ? Color(hex: "050505") : theme.pageBackground)
             )
+            .overlay {
+                if theme.isChrome {
+                    RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.75)
+                }
+            }
             .accessibilityLabel("SmartCode")
     }
 }
@@ -235,14 +244,21 @@ struct ErrorBanner: View {
 
 /// Three softly pulsing dots shown while SmartCode is answering.
 struct TypingIndicator: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation) { context in
+        TimelineView(.animation(paused: reduceMotion)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    let wave = max(0, sin(t * 5 - Double(i) * 0.8))
+                    let wave = reduceMotion ? 0.6 : max(0, sin(t * 5 - Double(i) * 0.8))
                     Circle()
-                        .fill(Color.secondary)
+                        // Chromium: polished chrome dots whose reflection travels across them.
+                        .fill(theme.isChrome
+                              ? AnyShapeStyle(LinearGradient(colors: [Color(hex: "555960"), Color(hex: "F2F2F2"), Color(hex: "555960")],
+                                                             startPoint: UnitPoint(x: wave - 0.5, y: 0), endPoint: UnitPoint(x: wave + 0.5, y: 1)))
+                              : AnyShapeStyle(theme.textSecondary))
                         .frame(width: 7, height: 7)
                         .opacity(0.3 + 0.7 * wave)
                         .scaleEffect(0.75 + 0.3 * wave)

@@ -359,8 +359,13 @@ struct SendButton: View {
     private var showsVoice: Bool { !active && onVoiceMode != nil }
     /// Solid white in dark mode, solid black in light mode — never tinted.
     @Environment(\.appTheme) private var theme
-    private var fill: Color { theme.primary ?? (scheme == .dark ? .white : .black) }
+    /// Send/voice button from the theme (main colour, text colour, or chrome in Chromium).
+    private var fill: AnyShapeStyle {
+        if theme.isChrome || theme.textPrimary != nil { return theme.filledButtonStyle }
+        return AnyShapeStyle(theme.primary ?? (scheme == .dark ? .white : .black))
+    }
     private var glyph: Color {
+        if theme.isChrome || theme.textPrimary != nil { return theme.filledButtonForeground }
         if let hex = theme.primaryHex { return AppTheme.luminance(hex) > 0.5 ? .black : .white }
         return scheme == .dark ? .black : .white
     }
@@ -380,7 +385,7 @@ struct SendButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(active || showsVoice ? glyph : Color.secondary)
                 .frame(width: 34, height: 34)
-                .background(Circle().fill(active || showsVoice ? fill : Color.secondary.opacity(0.18)))
+                .background(Circle().fill(active || showsVoice ? fill : AnyShapeStyle(Color.secondary.opacity(0.18))))
                 .scaleEffect(active || showsVoice ? 1 : 0.9)
                 .compositingGroup()
         }
