@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VOICE=${1:?voice file}; DELAY=${2:-3.0}; FMT=${3:-16x9}
-SRC=export/SmartCode-Film-${FMT}-4K60.mp4
-OUT=export/SmartCode-Film-${FMT}-4K60-Voice.mp4
+SRC=${SRC:-export/SmartCode-Film-${FMT}-4K60.mp4}
+OUT=${OUT:-export/SmartCode-Film-${FMT}-4K60-Voice.mp4}
 MS=$(python3 -c "print(int(float('$DELAY')*1000))")
 ffmpeg -loglevel error -y -i "$SRC" -i public/audio/soundtrack.wav -i "$VOICE" -filter_complex "
 [2:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${MS}|${MS},apad,loudnorm=I=-16:TP=-2:LRA=7,asplit=2[v][vk];

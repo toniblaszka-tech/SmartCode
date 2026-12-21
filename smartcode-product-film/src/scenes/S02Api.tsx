@@ -21,7 +21,7 @@ export const S02Api: React.FC<{ dur: number }> = ({ dur }) => {
 
   // ── Part A: 3D provider network ──
   const netIn = prog(f, 6, 70, easeOut);
-  const netOut = prog(f, 215, 45, easeIn);
+  const netOut = prog(f, 200, 40, easeIn);
   const cx = width / 2, cy = portrait ? height * 0.56 : height * 0.6;
   const R = portrait ? 390 : 640;
   const rotY = -0.9 + f * 0.0045;
@@ -35,7 +35,7 @@ export const S02Api: React.FC<{ dur: number }> = ({ dur }) => {
   const order = nodes.map((n, i) => ({ n, i })).sort((a, b) => a.n.z - b.n.z);
 
   // ── Part B: phone flow ──
-  const phIn = prog(f, 236, 60, easeOut);
+  const phIn = prog(f, 246, 56, easeOut);
   const push = prog(f, 338, 32, easeInOut);
   const st: DetailState = {
     keyChars: Math.floor(lerp(0, 28, prog(f, 380, 44, (x) => x))),
@@ -95,7 +95,7 @@ export const S02Api: React.FC<{ dur: number }> = ({ dur }) => {
         </AbsoluteFill>
       )}
 
-      {f >= 230 && (
+      {f >= 242 && (
         <AbsoluteFill style={{ opacity: phIn * (1 - out) }}>
           <AbsoluteFill style={{ background: `radial-gradient(ellipse ${pw * 1.4}px ${pw * 2}px at ${(px / width) * 100}% ${(py / height) * 100}%, rgba(255,255,255,0.07), rgba(0,0,0,0) 70%)` }} />
           <Phone width={pw} x={px} y={py + (1 - phIn) * 120} rotY={lerp(portrait ? 0 : -14, portrait ? 0 : -6, prog(f, 236, 460, easeSoft))} rotX={2}>
