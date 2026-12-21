@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macOS arm64 runners had no capacity on 21.12. (jobs not acquired); the Intel image builds the same IPA.
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
