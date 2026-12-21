@@ -503,7 +503,10 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   - Backend: 11 neue Tests (`identity.test.ts`) mit Nachbauten der Anbieter-Endpunkte sowie einem echten RSA-Schlüssel
     für die Apple-Signatur.
   - Gesamt 104 Backend-Tests grün, Server-Stack-Test in CI grün (`f6454dc`).
-  - UI-Test `testCaptureLinkedAccountsAndSignIn` mit Beispieldaten (nur `-uitesting`).
+  - UI-Test `testCaptureLinkedAccountsAndSignIn` mit Beispieldaten (nur `-uitesting`): grün auf beiden Simulatoren.
+    Screenshots in Frese dunkel und hell, Chromium und iOS hell (`19-linked-accounts`, `20-sign-in-providers`)
+    sind geprüft. Ohne die Apple-Funktion bleibt der Apple-Knopf ausgeblendet (geprüft).
+  - App-Build `db14d67` → `build-102`: 197/197 Kit-Tests, IPA geprüft (`SmartCodeSignInWithApple = NO`).
 - **Nicht getestet bzw. offen:**
   - **Echte Anmeldung bei GitHub, Discord und Apple:** Dafür fehlen die OAuth-Apps (Anleitung unten). Ohne Deploy läuft
     der neue Code auch noch nicht auf dem Server.
