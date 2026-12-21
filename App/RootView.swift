@@ -11,6 +11,8 @@ struct RootView: View {
     /// simulator is unreliable since iOS 26, the screenshots of the sidebar need it open.
     @State private var drawerOpen = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-sidebar")
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// UI tests only (`-uitesting -open-theme-picker`): the theme picker with its preview cards, for screenshots.
+    @State private var themePickerShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-theme-picker")
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
 
@@ -55,6 +57,14 @@ struct RootView: View {
             if SmartCodeApp.isUITestingShared {
                 UITestDiagnosticsLabel().frame(width: 1, height: 1).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
+        }
+        .sheet(isPresented: $themePickerShown) {
+            NavigationStack {
+                ScrollView { ThemeSettingsSection().padding(.horizontal) }
+                    .scScreen()
+                    .navigationTitle(String(localized: "Theme"))
+            }
+            .accessibilityIdentifier("themePickerSheet")
         }
         .sheet(isPresented: $app.showSettings) {
             SettingsView()

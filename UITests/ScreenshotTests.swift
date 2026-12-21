@@ -262,6 +262,30 @@ final class ScreenshotTests: XCTestCase {
         light.terminate()
     }
 
+    /// Theme picker with preview cards (Frese and Chromium among the existing themes), in Frese and Chromium.
+    func testCaptureThemePicker() {
+        for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("frese-light", ["-force-light", "-theme", "frese"]),
+                                ("chromium", ["-force-dark", "-theme", "chromium"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-seed-demo", "-open-theme-picker", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            sleep(4)
+            let shot = XCUIScreen.main.screenshot()
+            let a = XCTAttachment(screenshot: shot)
+            a.name = "\(device)-\(variant)-17-theme-picker"
+            a.lifetime = .keepAlways
+            add(a)
+            app.swipeUp()
+            sleep(2)
+            let shot2 = XCUIScreen.main.screenshot()
+            let b = XCTAttachment(screenshot: shot2)
+            b.name = "\(device)-\(variant)-18-theme-picker-more"
+            b.lifetime = .keepAlways
+            add(b)
+            app.terminate()
+        }
+    }
+
     private func close(_ a: (Int, Int, Int), _ b: (Int, Int, Int), _ tolerance: Int = 2) -> Bool {
         abs(a.0 - b.0) <= tolerance && abs(a.1 - b.1) <= tolerance && abs(a.2 - b.2) <= tolerance
     }
