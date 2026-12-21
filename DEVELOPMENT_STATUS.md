@@ -681,6 +681,46 @@ Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
 - **Status:** gemeldet, noch nicht behoben. Behebung zusammen mit dem Code Interpreter: eigener Sandbox-Runner,
   der nur Code und Dateien bekommt (siehe Abschnitt 5).
 
+## 4k. Closed Beta 1.0 (Auftrag „Final Security Hardening & Closed Beta Release“ 1–28 und „Owner Activation & In-App Beta Administration“ 29–40, 21.12.)
+
+**Umgesetzt und getestet (Backend):**
+- Serverseitiges Beta-Gate (`Backend/src/betaRoutes.ts`, preHandler) für jede geschützte `/v1`-Route: Sitzung,
+  Rolle, Wartung, Mindest-Build, Beta beendet, Zugang (aktiv/abgelaufen/gesperrt/widerrufen), Funktionsschalter, Limits.
+- Einladungscodes `SC-BETA-XXXX-XXXX-XXXX-XXXX` (`betaStore.ts`): SHA-256 in der DB, einmalig/mehrfach/unbegrenzt,
+  Code-Ablauf, Zugangsdauer, Gruppen, Funktionen und Limits pro Code; Einlösen transaktional mit Zeilensperre;
+  Rate-Limit und Sperre nach 8 Fehlversuchen.
+- Inhaber-Aktivierung: einmaliger `SC-OWNER-…`-Code nur über die Konsole, Hash, 24 h, kein neuer Code solange es
+  einen Inhaber gibt; Wiederherstellung `smartcode owner-recover`. Rolle `users.role` an die Konto-ID gebunden.
+  Migration übernimmt einen früher mit `owner.sh` gesetzten Inhaber; `owner.sh` ruft jetzt die Konsole auf.
+- Verwaltung (`/v1/admin/beta/*`): Dashboard, Codes mit **E-Mail der Einlöser**, Erstellen (bis 50), **Umbenennen**,
+  Beschreibung, aktivieren/deaktivieren, Gültigkeit, Aktivierungen, Ersatzcode, Widerruf (optional mit Zugang),
+  **Löschen** (aus der Übersicht, vergebener Zugang bleibt); Tester mit Suche, **Umbenennen** (Name nur in der
+  Verwaltung), verlängern/verkürzen/unbegrenzt, sperren (beendet Sitzungen), Zugang entfernen (Konto bleibt),
+  Funktionen/Limits je Tester, Admin-Rolle (nur Inhaber), CSV; globale Einstellungen (nur Inhaber); Feedback.
+- Registrierungen schließen gilt auch für Anmeldungen über Google/GitHub/Discord.
+- Konsole `deploy/smartcode` (Node-CLI `dist/cli/admin.js` im api-Container): owner-code, owner-recover,
+  beta create/list/inspect/rename/disable/enable/revoke/delete/users/stats, maintenance, interactive.
+- Tests: `test/beta.test.ts` 7/7; gesamt lokal 114 bestanden/1 übersprungen; CI backend-tests grün (`7d10968`, `74f0625`).
+
+**Umgesetzt (iOS), Build-Prüfung läuft:**
+- `Settings/Beta.swift`: Gate („Willkommen bei SmartCode Beta“, Anmeldung, Code-Feld mit Live-Formatierung und
+  Einfügen, Fehlertexte, Abmelden, Info), Beta-Bedingungen (fehlende Rechtsangaben als fehlend markiert),
+  Wartungs- und Update-Bildschirm, Konto › Beta › „Aktivierungscode einlösen“ (Beta- und Inhaber-Code),
+  „Beta & Feedback“ (Art, Bereich, Text, Zeitpunkt, Screenshot, Diagnose nach Ansicht).
+- `Settings/BetaAdmin.swift`: Beta-Verwaltung (Face ID/Code), Übersicht mit Swift Charts und Server-Last
+  (Live-Aktualisierung alle 20 s), Codes (E-Mails in der Liste, Wischen: Umbenennen/Löschen, Details, Erstellen,
+  einmalige Anzeige mit Kopieren/Teilen), Tester, Feedback, globale Einstellungen.
+- App sendet `X-SmartCode-Build`/`X-SmartCode-OS`; Gate nur bei Beta-Backend (alter Server → 404 → kein Gate).
+- CI: SHA-256 der IPA in den Release-Notizen und als Datei; IPA-Prüfung auf Secrets und Debug-Dylib.
+- Doku: `ADMIN_GUIDE.md`, `DEPLOYMENT.md`, `SECURITY.md`, `PRIVACY_DATA_MAP.md`, `KNOWN_ISSUES.md`,
+  `BETA_RELEASE.md`, `TEST_RESULTS.md`.
+
+**Nicht umgesetzt / Grenzen:** App Attest/DeviceCheck (mit SideStore nicht zuverlässig), TestFlight und Sign in with
+Apple (99 $/Jahr, nicht freigegeben), serverseitige Re-Auth pro Admin-Aktion, App-seitiges Ausblenden aller
+nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D Studio). Details `KNOWN_ISSUES.md`.
+
+**Produktion:** noch nicht deployt (braucht Freigabe; danach `smartcode owner-code`).
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
