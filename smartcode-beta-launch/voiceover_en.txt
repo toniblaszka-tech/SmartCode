@@ -1,0 +1,64 @@
+SmartCode – Official Beta Launch · ElevenLabs voice-over (English)
+=====================================================================
+
+Recommended settings
+  Model: Eleven Multilingual v2 (or Eleven v3)
+  Voice: calm, deep, cinematic narrator (e.g. a warm male or female "documentary" voice)
+  Stability 55–60 % · Similarity 75 % · Style 15–25 % · Speaker Boost on · Speed 0.90
+  Output: MP3 44.1 kHz 192 kbps
+
+No subtitles are burned in – the on-screen text is part of the design and stays as it is.
+
+---------------------------------------------------------------------
+BEST RESULT: one generation per line (9 files: 01.mp3 … 09.mp3)
+Copy each block on its own into ElevenLabs, download as 01.mp3, 02.mp3 …
+Then:  python3 scripts/add_voice_scenes.py <folder> EN 16x9
+       python3 scripts/add_voice_scenes.py <folder> EN 9x16
+"Window" = where the line starts and the latest moment it must end.
+---------------------------------------------------------------------
+
+01 · The Beginning · window 0:00.8 – 0:06.6 (max 5.8 s)
+It started with an idea. <break time="0.8s" /> One place for intelligence.
+
+02 · Introducing SmartCode · window 0:07.6 – 0:14.6 (max 7.0 s)
+One app. <break time="0.4s" /> Multiple AI models. <break time="0.9s" /> A smarter way to work.
+
+03 · Connected Intelligence · window 0:15.6 – 0:23.6 (max 8.0 s)
+Your models. <break time="0.4s" /> Your providers. <break time="1.6s" /> An entire AI team.
+
+04 · Discover More · window 0:24.8 – 0:34.4 (max 9.6 s)
+Research deeper. <break time="1.6s" /> Build smarter. <break time="1.6s" /> Create more.
+
+   (0:35 – 0:40.7: no voice – the image collapses into the logo, black screen, silence, impact)
+
+05 · The Beta Is Here (1) · window 0:40.8 – 0:42.5 (max 1.7 s)
+The wait is over.
+
+06 · The Beta Is Here (2) · window 0:42.8 – 0:45.6 (max 2.8 s)
+SmartCode Beta. <break time="0.3s" /> Now open.
+
+07 · Shape the Future · window 0:46.0 – 0:51.6 (max 5.6 s)
+Be among the first. <break time="0.6s" /> Explore. Test. Shape the future.
+
+08 · Windows – Coming Soon · window 0:52.8 – 0:56.7 (max 3.9 s)
+SmartCode for Windows. <break time="0.4s" /> Coming soon.
+
+09 · Final Reveal · window 0:58.3 – 1:04.5 (max 6.2 s)
+SmartCode. <break time="0.7s" /> Intelligence without limits. <break time="0.9s" /> Join the Beta.
+
+---------------------------------------------------------------------
+ALTERNATIVE: one single file (less exact – pauses depend on the voice)
+Generate the block below as ONE file, then:
+       scripts/add_voice.sh voice.mp3 EN 16x9 0.8
+(the last number = where the first word starts, in seconds; move it ±0.3 s if needed)
+---------------------------------------------------------------------
+
+It started with an idea. <break time="0.8s" /> One place for intelligence. <break time="2.0s" />
+One app. <break time="0.4s" /> Multiple AI models. <break time="0.9s" /> A smarter way to work. <break time="2.2s" />
+Your models. <break time="0.4s" /> Your providers. <break time="1.6s" /> An entire AI team. <break time="2.5s" />
+Research deeper. <break time="1.6s" /> Build smarter. <break time="1.6s" /> Create more. <break time="3.0s" /> <break time="3.0s" /> <break time="2.6s" />
+The wait is over. <break time="0.8s" />
+SmartCode Beta. <break time="0.3s" /> Now open. <break time="1.5s" />
+Be among the first. <break time="0.6s" /> Explore. Test. Shape the future. <break time="1.6s" />
+SmartCode for Windows. <break time="0.4s" /> Coming soon. <break time="1.8s" />
+SmartCode. <break time="0.7s" /> Intelligence without limits. <break time="0.9s" /> Join the Beta.

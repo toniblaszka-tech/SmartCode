@@ -1,0 +1,66 @@
+SmartCode – Offizieller Beta-Launch · ElevenLabs-Sprechertext (Deutsch)
+=====================================================================
+
+Empfohlene Einstellungen
+  Modell: Eleven Multilingual v2 (oder Eleven v3)
+  Stimme: ruhige, tiefe, cineastische Erzählerstimme (deutsch, z. B. eine warme „Doku“-Stimme)
+  Stability 55–60 % · Similarity 75 % · Style 15–25 % · Speaker Boost an · Speed 0.90
+  Ausgabe: MP3 44,1 kHz 192 kbps
+
+Es werden keine Untertitel eingeblendet – die Texte im Bild gehören zum Design und bleiben unverändert.
+
+---------------------------------------------------------------------
+BESTES ERGEBNIS: eine Generierung pro Zeile (9 Dateien: 01.mp3 … 09.mp3)
+Jeden Block einzeln in ElevenLabs kopieren, als 01.mp3, 02.mp3 … herunterladen.
+Danach:  python3 scripts/add_voice_scenes.py <Ordner> DE 16x9
+         python3 scripts/add_voice_scenes.py <Ordner> DE 9x16
+„Fenster“ = wann die Zeile beginnt und wann sie spätestens zu Ende sein muss.
+---------------------------------------------------------------------
+
+01 · Der Anfang · Fenster 0:00,8 – 0:06,6 (max. 5,8 s)
+Alles begann mit einer Idee. <break time="0.7s" /> Ein Ort für künstliche Intelligenz.
+
+02 · SmartCode stellt sich vor · Fenster 0:07,6 – 0:14,6 (max. 7,0 s)
+Eine App. <break time="0.4s" /> Viele KI-Modelle. <break time="0.8s" /> Eine intelligentere Art zu arbeiten.
+
+03 · Vernetzte Intelligenz · Fenster 0:15,6 – 0:23,6 (max. 8,0 s)
+Deine Modelle. <break time="0.4s" /> Deine Anbieter. <break time="1.5s" /> Ein ganzes KI-Team.
+
+04 · Mehr entdecken · Fenster 0:24,8 – 0:34,4 (max. 9,6 s)
+Tiefer recherchieren. <break time="1.4s" /> Intelligenter entwickeln. <break time="1.4s" /> Mehr erschaffen.
+
+   (0:35 – 0:40,7: keine Stimme – das Bild fällt ins Logo zusammen, Schwarzbild, Stille, Einschlag)
+
+05 · Die Beta ist da (1) · Fenster 0:40,8 – 0:42,5 (max. 1,7 s)
+Das Warten hat ein Ende.
+
+06 · Die Beta ist da (2) · Fenster 0:42,8 – 0:45,6 (max. 2,8 s)
+SmartCode Beta. <break time="0.3s" /> Jetzt eröffnet.
+
+07 · Gestalte die Zukunft · Fenster 0:46,0 – 0:51,6 (max. 5,6 s)
+Sei von Anfang an dabei. <break time="0.5s" /> Entdecke. Teste. Gestalte die Zukunft.
+
+08 · Windows – demnächst · Fenster 0:52,8 – 0:56,7 (max. 3,9 s)
+SmartCode für Windows. <break time="0.4s" /> Demnächst verfügbar.
+
+09 · Finale · Fenster 0:58,3 – 1:04,5 (max. 6,2 s)
+SmartCode. <break time="0.7s" /> Intelligenz ohne Grenzen. <break time="0.9s" /> Werde Beta-Tester.
+
+Tipp: Ist Zeile 05 länger als 1,8 s, mit Speed 1.0 neu erzeugen – das Skript strafft höchstens um 8 %.
+
+---------------------------------------------------------------------
+ALTERNATIVE: eine einzige Datei (weniger genau – Pausen hängen von der Stimme ab)
+Den Block unten als EINE Datei erzeugen, dann:
+       scripts/add_voice.sh stimme.mp3 DE 16x9 0.8
+(die letzte Zahl = Start des ersten Wortes in Sekunden; bei Bedarf ±0,3 s verschieben)
+---------------------------------------------------------------------
+
+Alles begann mit einer Idee. <break time="0.7s" /> Ein Ort für künstliche Intelligenz. <break time="1.4s" />
+Eine App. <break time="0.4s" /> Viele KI-Modelle. <break time="0.8s" /> Eine intelligentere Art zu arbeiten. <break time="1.6s" />
+Deine Modelle. <break time="0.4s" /> Deine Anbieter. <break time="1.5s" /> Ein ganzes KI-Team. <break time="2.3s" />
+Tiefer recherchieren. <break time="1.4s" /> Intelligenter entwickeln. <break time="1.4s" /> Mehr erschaffen. <break time="3.0s" /> <break time="3.0s" /> <break time="2.4s" />
+Das Warten hat ein Ende. <break time="0.5s" />
+SmartCode Beta. <break time="0.3s" /> Jetzt eröffnet. <break time="1.2s" />
+Sei von Anfang an dabei. <break time="0.5s" /> Entdecke. Teste. Gestalte die Zukunft. <break time="1.2s" />
+SmartCode für Windows. <break time="0.4s" /> Demnächst verfügbar. <break time="1.6s" />
+SmartCode. <break time="0.7s" /> Intelligenz ohne Grenzen. <break time="0.9s" /> Werde Beta-Tester.
