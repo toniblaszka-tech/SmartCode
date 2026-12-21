@@ -438,6 +438,7 @@ struct ThemeSwatch: View {
                         .font(.system(size: 8.5, weight: theme.displayFont == "sans" ? .semibold : .regular, design: theme.displayDesign))
                         .foregroundStyle(theme.wordmarkStyle)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(theme.surfaceRaised).frame(height: 8)
                     line(30, 0.45)
                     line(24, 0.45)

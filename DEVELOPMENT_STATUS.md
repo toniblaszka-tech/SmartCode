@@ -444,7 +444,12 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
     der Test wartet auf das Theme, das die App über das Diagnose-Label meldet.
   - Andere UI-Tests scheitern weiter aus bekannten, älteren Gründen (siehe „Aktueller Fehler“):
     Seitenleisten-Tipp in `testCaptureAllScreens`, Fokus auf dem iPhone 17e, Haupt-Thread-Zeitüberschreitung in
-    `testCaptureGenerativeComponents`. Deshalb fehlt ein CI-Screenshot der neuen Theme-Auswahl.
+    `testCaptureGenerativeComponents`.
+- **Test `testCaptureThemePicker`** (Startparameter `-open-theme-picker`, nur UI-Tests): Screenshots der Theme-Auswahl
+  in Frese dunkel, Frese hell und Chromium (`17-theme-picker`, `18-theme-picker-more`). Geprüft in `a71660d`:
+  Vorschaukarten mit Seitenleiste, Blase, Antwortzeilen, Eingabeleiste und Palette, Frese und Chromium neben den
+  bisherigen Themes. Danach: Die Wortmarke in den kleinen Karten wird verkleinert statt abgeschnitten.
+- **Builds:** `a71660d` → `build-99` (197/197 Kit-Tests, IPA geprüft). Theme-Tests auf beiden Simulatoren grün.
 - **Grenzen:**
   - Datei-Karten, Modellauswahl und Diagramme nutzen die allgemeinen Tokens (Fläche, Rahmen, Akzent).
   - Eine eigene Metallic-Gestaltung für jede dieser Komponenten gibt es noch nicht.
@@ -502,6 +507,7 @@ Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `a71660d` → `build-99` (Theme Engine, Frese, Chromium; 197/197 Kit-Tests; IPA heruntergeladen und geprüft).
 - iOS: Commit `773a83f` → Release `build-80`
   (https://github.com/toniblaszka-tech/SmartCode/releases/download/build-80/SmartCode.ipa, 7,5 MB).
   185/185 Kit-Tests bestanden, IPA heruntergeladen und geprüft.
