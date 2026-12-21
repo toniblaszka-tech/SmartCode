@@ -11,6 +11,8 @@ final class UITestDiagnostics {
     @ObservationIgnored nonisolated(unsafe) static var rootRenders = 0
     @ObservationIgnored private var maxLag: Double = 0
     @ObservationIgnored private var started = false
+    /// Extra state for the label (theme in use), set by the test seed.
+    @ObservationIgnored var probe: (() -> String)?
 
     func start() {
         guard !started else { return }
@@ -19,7 +21,7 @@ final class UITestDiagnostics {
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             Task { @MainActor in
                 let s = UITestDiagnostics.shared
-                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s"
+                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s" + (s.probe.map { " " + $0() } ?? "")
                 s.maxLag = 0
                 UITestDiagnostics.rootRenders = 0
             }

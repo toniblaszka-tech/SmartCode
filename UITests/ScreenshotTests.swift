@@ -213,21 +213,33 @@ final class ScreenshotTests: XCTestCase {
         // (theme, expected sidebar colour in dark mode)
         let steps: [(String, (Int, Int, Int))] = [("standard", (28, 28, 30)), ("frese", (23, 23, 23)),
                                                   ("chromium", (16, 16, 16)), ("graphite", (23, 24, 27))]
+        let diag = app.staticTexts["uiDiagnostics"]
         for (theme, expected) in steps {
-            var header = (0, 0, 0), list = (0, 0, 0)
-            let deadline = Date().addingTimeInterval(9)
+            // 1. Wait until the app uses this theme (the diagnostics label reports it).
+            let modelDeadline = Date().addingTimeInterval(40)
+            var label = ""
             repeat {
-                usleep(400_000)
+                label = diag.exists ? diag.label : "no diagnostics"
+                if label.contains("theme=\(theme) ") || label.hasSuffix("theme=\(theme)") { break }
+                usleep(300_000)
+            } while Date() < modelDeadline
+            print("SCREENSHOT-DEBUG theme \(theme) model: \(label)")
+            // 2. The screen must follow within a few seconds (animation included).
+            var header = (0, 0, 0), list = (0, 0, 0)
+            let deadline = Date().addingTimeInterval(4)
+            repeat {
                 let shot = XCUIScreen.main.screenshot().image
                 header = pixel(shot, x: 10, y: 100)
                 list = pixel(shot, x: 10, y: shot.size.height * 0.45)
-            } while Date() < deadline && !(close(header, expected) && close(list, expected))
+                if close(header, expected) && close(list, expected) { break }
+                usleep(250_000)
+            } while Date() < deadline
             let shot = XCUIScreen.main.screenshot()
             let a = XCTAttachment(screenshot: shot)
             a.name = "\(device)-dark-16-theme-\(theme)"
             a.lifetime = .keepAlways
             add(a)
-            print("SCREENSHOT-DEBUG theme \(theme) header=\(header) list=\(list) expected=\(expected)")
+            print("SCREENSHOT-DEBUG theme \(theme) header=\(header) list=\(list) expected=\(expected) diag=\(diag.exists ? diag.label : "-")")
             XCTAssertTrue(close(header, list, 4), "\(theme): sidebar header \(header) and list \(list) differ")
             XCTAssertTrue(close(list, expected, 8), "\(theme): list \(list), expected \(expected)")
         }

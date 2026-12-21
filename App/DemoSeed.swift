@@ -21,12 +21,14 @@ enum DemoSeed {
         if args.contains("-force-light") { app.settings.data.appearance = .light }
         if args.contains("-force-dark") { app.settings.data.appearance = .dark }
         if let i = args.firstIndex(of: "-theme"), i + 1 < args.count { app.settings.data.themeID = args[i + 1] }
-        // UI tests: switch themes while the app runs (same path as the theme picker), every 4 s.
+        // UI tests: switch themes while the app runs (same path as the theme picker), every 8 s.
+        // The diagnostics label reports the theme in use, so the test knows what the screen should show.
         if let i = args.firstIndex(of: "-theme-cycle"), i + 1 < args.count {
             let ids = args[i + 1].split(separator: ",").map(String.init)
+            UITestDiagnostics.shared.probe = { [weak app] in "theme=\(app?.settings.data.themeID ?? "nil")" }
             Task { @MainActor in
                 for id in ids {
-                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    try? await Task.sleep(nanoseconds: 8_000_000_000)
                     AnimationManager.animate(.theme) { app.settings.data.themeID = id }
                 }
             }
