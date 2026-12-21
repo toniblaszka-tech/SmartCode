@@ -18,7 +18,7 @@ WHERE="auth_method = 'generated' AND public_key IS NOT NULL"
 [ -n "$ID" ] && WHERE="$WHERE AND id = '$ID'"
 ROW="$(compose exec -T postgres psql -U smartcode -d smartcode -At -F '|' \
   -c "SELECT id, name, username, public_key FROM servers WHERE $WHERE ORDER BY created_at DESC LIMIT 1")"
-[ -n "$ROW" ] || { echo "Kein SmartCode-Schlüssel gefunden. Lege den Server zuerst in der App mit „SmartCode-Schlüssel“ an."; exit 1; }
+[ -n "$ROW" ] || { echo "Kein SmartCode-Schlüssel gefunden. Lege den Server zuerst in der App mit der Option SmartCode-Schlüssel an."; exit 1; }
 
 IFS='|' read -r SID NAME USERNAME PUBKEY <<<"$ROW"
 [[ "$PUBKEY" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+\ [A-Za-z0-9@._-]+$ ]] || { echo "Unerwartetes Schlüsselformat – abgebrochen."; exit 1; }
