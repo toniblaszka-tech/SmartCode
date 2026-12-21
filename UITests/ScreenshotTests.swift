@@ -175,15 +175,11 @@ final class ScreenshotTests: XCTestCase {
     func testCaptureSidebarActivityAndSwipeActions() {
         for (variant, args) in [("dark", ["-force-dark"]), ("light", ["-force-light"]), ("midnight", ["-force-dark", "-theme", "midnight"])] {
             let app = XCUIApplication()
-            app.launchArguments += ["-uitesting", "-seed-demo", "-seed-activity", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launchArguments += ["-uitesting", "-seed-demo", "-seed-activity", "-open-sidebar", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
             app.launch()
             sleep(2)
-            tapIfExists(app.buttons["sidebarButton"])
-            sleep(1)
-            if !waitForOpenSidebar(app) {
-                tapIfExists(app.buttons["sidebarButton"])
-                _ = waitForOpenSidebar(app, timeout: 6)
-            }
+            print("SCREENSHOT-DEBUG \(variant) sidebar open=\(waitForOpenSidebar(app, timeout: 6))")
+            sleep(1)   // spinner and pulse are running
             snap(app, variant, "14-sidebar-activity")
             // The status is the row's accessibility value (German UI).
             for (chat, expected) in [("API-Fehler 401 beheben", "Wird bearbeitet"), ("Python-Skript für CSV", "Recherchiert"),
@@ -195,12 +191,13 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertEqual(value, expected, "\(variant): \(chat)")
             }
             let row = app.buttons["Regex für E-Mail"]
-            if row.waitForExistence(timeout: 3) {
+            if row.waitForExistence(timeout: 3), row.isHittable {
                 row.swipeLeft()
                 sleep(1)
                 snap(app, variant, "15-sidebar-swipe")
-                let delete = app.buttons["Löschen"]
-                print("SCREENSHOT-DEBUG \(variant) swipe delete exists=\(delete.exists)")
+                print("SCREENSHOT-DEBUG \(variant) swipe delete exists=\(app.buttons["Löschen"].exists) archive exists=\(app.buttons["Archivieren"].exists)")
+            } else {
+                print("SCREENSHOT-DEBUG \(variant) swipe skipped – row not hittable")
             }
             app.terminate()
         }

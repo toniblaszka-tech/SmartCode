@@ -7,7 +7,9 @@ struct RootView: View {
     @Environment(AppState.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
-    @State private var drawerOpen = false
+    /// UI tests only (`-uitesting -open-sidebar`): start with the sidebar open – tapping the toolbar button in the
+    /// simulator is unreliable since iOS 26, the screenshots of the sidebar need it open.
+    @State private var drawerOpen = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-sidebar")
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
