@@ -81,7 +81,7 @@ describe("vault cipher", () => {
 describe.skipIf(!DB)("vault routes (Postgres)", () => {
   async function setup() {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();

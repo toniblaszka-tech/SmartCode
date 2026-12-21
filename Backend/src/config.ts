@@ -41,6 +41,10 @@ const schema = z.object({
   /** "Sign in with Discord": OAuth2 application (redirect: PUBLIC_URL/auth/discord/callback). Can also be set in the app. */
   DISCORD_CLIENT_ID: z.string().optional(),
   DISCORD_CLIENT_SECRET: z.string().optional(),
+  /** Server Connect: also allow private/loopback target addresses (tests, LAN setups). Default: public addresses only. */
+  SERVER_CONNECT_ALLOW_PRIVATE: z.enum(["true", "false"]).default("false"),
+  /** Release (git commit) of this build, set by deploy.sh; shown in /v1/diagnostics. */
+  SMARTCODE_RELEASE: z.string().optional(),
   /** "Sign in with Apple": bundle id of the iOS app (audience of Apple's identity tokens). */
   APPLE_BUNDLE_ID: z.string().optional(),
   /** URL scheme of the iOS app for returning from the Google sign-in. */

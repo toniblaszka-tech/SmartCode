@@ -1,4 +1,6 @@
-import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+
+const STARTED_AT = new Date().toISOString();
 import type { UserFolders } from "./userFolders.js";
 import rateLimit from "@fastify/rate-limit";
 import os from "node:os";
@@ -13,6 +15,9 @@ import type { Mailer } from "./mailer.js";
 import type { SecretBox } from "./totp.js";
 import type { VaultCipher } from "./vault.js";
 import { registerVaultRoutes } from "./vaultRoutes.js";
+import { registerServerRoutes } from "./serverRoutes.js";
+import type { PgServerStore } from "./serverStore.js";
+import { MIGRATIONS } from "./accounts.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -23,7 +28,7 @@ export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
     & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
         GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number;
-        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string }
+        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -35,6 +40,8 @@ export interface ServerDeps {
   secretBox?: SecretBox;
   /** Secure Vault (users' API keys). Without it the vault routes are not offered. */
   vault?: VaultCipher;
+  /** Server Connect (needs accounts, vault and the job queue). */
+  servers?: PgServerStore;
   /** Injected in tests for outgoing calls (Google). */
   fetch?: typeof fetch;
   /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
@@ -83,7 +90,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   // Account/sync routes authenticate with user sessions themselves.
   const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/")
     || url.startsWith("/v1/vault") || url.startsWith("/v1/identities") || url.startsWith("/v1/github/")
-    || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/auth-providers");
+    || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/auth-providers") || url.startsWith("/v1/servers")
+    || url.startsWith("/v1/server-actions") || url.startsWith("/v1/diagnostics");
   const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
@@ -120,6 +128,33 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       secretBox: deps.secretBox,
       userFolders: deps.userFolders ?? null,
       audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
+    });
+    const accounts = deps.accounts;
+    const requireVerified = async (req: FastifyRequest, reply: FastifyReply) => {
+      const u = await sessionUser(req, accounts);
+      if (!u) { await reply.code(401).send({ error: "unauthorized" }); return null; }
+      if (!u.emailVerified) { await reply.code(403).send({ error: "Bitte bestätige zuerst deine E-Mail-Adresse." }); return null; }
+      return u;
+    };
+    const factor = deps.config.NODE_ENV === "test" ? 1000 : 1;
+    if (deps.vault && deps.servers) {
+      registerServerRoutes(app, {
+        servers: deps.servers, store: deps.store, queue: deps.queue, cipher: deps.vault, requireUser: requireVerified,
+        audit: (actor, action, detail) => deps.store.audit(actor, action, detail),
+        limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }),
+      });
+    }
+    // Which backend runs, and whether the services the app needs are there (signed-in users only).
+    app.get("/v1/diagnostics", async (req, reply) => {
+      const u = await requireVerified(req, reply); if (!u) return;
+      const applied = await accounts.appliedMigrations().catch(() => null);
+      return {
+        release: deps.config.SMARTCODE_RELEASE ?? null, version: VERSION, startedAt: STARTED_AT,
+        api: { identities: true, linkedAccounts: true, serverConnect: Boolean(deps.vault && deps.servers && deps.queue), vault: Boolean(deps.vault) },
+        database: { migrations: applied, expected: MIGRATIONS.length, upToDate: applied === MIGRATIONS.length },
+        queue: deps.queue ? await deps.queue.counts().catch(() => null) : null,
+        worker: deps.queue ? "queue" : "missing",
+      };
     });
     if (deps.vault) {
       registerVaultRoutes(app, {
@@ -301,11 +336,21 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     let replaying = true;
     const held: Ev[] = [];
     const unsubscribe = bus.subscribe(job.id, (e) => { if (replaying) held.push(e as Ev); else send(e as Ev); });
+    const terminal = (st: unknown) => st === "completed" || st === "failed" || st === "cancelled";
+    let keepAlive: NodeJS.Timeout | undefined;
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; if (keepAlive) clearInterval(keepAlive); unsubscribe(); res.end(); };
     for (const e of await deps.store.events(job.id, lastId)) send(e);
     replaying = false;
     for (const e of held.sort((a, b) => a.id - b.id)) send(e);
-    const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
-    req.raw.on("close", () => { clearInterval(keepAlive); unsubscribe(); });
+    // A finished job: everything was replayed – close the stream (the app restores results this way).
+    if (terminal((await deps.store.get(job.id))?.status)) return end();
+    keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 15_000);
+    const unsubscribeEnd = bus.subscribe(job.id, (e) => {
+      const ev = e as Ev;
+      if (ev.kind === "status" && terminal((ev.data as { status?: string })?.status)) setTimeout(end, 50);
+    });
+    req.raw.on("close", () => { unsubscribeEnd(); end(); });
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {

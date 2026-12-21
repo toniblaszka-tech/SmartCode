@@ -7,6 +7,7 @@ import { runCrawl, safeFetch, type SearchProvider, type FetchResult } from "./re
 import { complete, estimateCost, estimateInputTokens, type LlmKeys } from "./llm.js";
 import type { SandboxRunner } from "./sandbox.js";
 import { redact } from "./security.js";
+import { runServerJob, type ServerJobDeps } from "./serverJobs.js";
 
 export interface ProcessorDeps {
   config: Pick<Config, "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD">;
@@ -19,6 +20,8 @@ export interface ProcessorDeps {
   isPaused?: (id: string) => Promise<boolean>;
   /** Blender AI worker (job type blender.run); undefined = no Blender on this server. */
   blender?: { runner: Pick<BlenderRunner, "run">; concurrency?: number };
+  /** Server Connect (job type server.ssh); undefined = not available in this process. */
+  servers?: ServerJobDeps;
   /** DeepSearch crawler (job type research.crawl); undefined = disabled on this server. */
   research?: {
     providers: SearchProvider[];
@@ -153,6 +156,9 @@ export function createProcessor(deps: ProcessorDeps, registry: CancelRegistry) {
         if (!r.ok) {
           throw Object.assign(new Error(r.error ? `${r.error.kind}: ${r.error.message}` : "Blender failed"), { result });
         }
+      } else if (job.type === "server.ssh") {
+        if (!deps.servers) throw new Error("Server Connect is not available on this worker");
+        result = await runServerJob(job, deps.servers, (kind, data) => emit(id, kind, kind === "output" ? { text: redact((data as { text: string }).text) } : data), controller.signal);
       } else {
         throw new Error(`Unknown job type ${(job as { type: string }).type}`);
       }

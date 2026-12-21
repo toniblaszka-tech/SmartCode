@@ -41,6 +41,7 @@ async function main() {
     const vault = accounts ? VaultCipher.fromEnvOrFile(config.VAULT_KEYS, config.DATA_DIR) : undefined;
     if (vault) console.log(`vault: key ${vault.currentKeyId}`);
     const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, userFolders, vault,
+      servers: accounts?.serverStore(),
       webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
     if (userFolders && accounts) {
       // Folders for everyone at start (also after an update), then after every change.
@@ -92,6 +93,12 @@ async function main() {
       isCancelled: (id) => bus.isCancelled(id),
       isPaused: (id) => bus.isPaused(id),
       blender,
+      // Server Connect: SSH only runs here in the worker. The key ring is read per job (no key is created here).
+      servers: accounts ? {
+        servers: accounts.serverStore(),
+        cipher: () => VaultCipher.fromEnvOrFile(config.VAULT_KEYS, config.DATA_DIR),
+        allowPrivate: config.SERVER_CONNECT_ALLOW_PRIVATE === "true",
+      } : undefined,
       research: config.RESEARCH_ENABLED === "true"
         ? { providers: providersFromEnv(config), concurrency: config.RESEARCH_CONCURRENCY, maxPages: config.RESEARCH_MAX_PAGES }
         : undefined,

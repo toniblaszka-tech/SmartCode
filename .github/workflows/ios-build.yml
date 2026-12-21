@@ -256,10 +256,26 @@ jobs:
           tar -xf blender.tar.xz -C /opt/blender --strip-components=1
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1 >/dev/null
           /opt/blender/blender --version | head -1
+      - name: Real SSH server for the Server Connect tests (local test user only)
+        run: |
+          set -e
+          sudo apt-get install -y -qq openssh-server >/dev/null
+          sudo useradd -m -s /bin/bash sctest
+          echo 'sctest:Ci-Test-Passwort-42' | sudo chpasswd
+          sudo install -d -o sctest -g sctest -m 700 /home/sctest/.ssh
+          sudo install -o sctest -g sctest -m 666 /dev/null /home/sctest/.ssh/authorized_keys
+          sudo ssh-keygen -A >/dev/null
+          printf 'Port 2222\nListenAddress 127.0.0.1\nHostKey /etc/ssh/ssh_host_ed25519_key\nPasswordAuthentication yes\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nStrictModes no\nUsePAM yes\nSubsystem sftp internal-sftp\nPidFile /tmp/sshd_test.pid\n' > /tmp/sshd_test_config
+          sudo mkdir -p /run/sshd && sudo /usr/sbin/sshd -f /tmp/sshd_test_config
       - run: npm test
         env:
           TEST_DATABASE_URL: postgresql://smartcode:test@127.0.0.1:5432/smartcode_test
           TEST_REDIS_URL: redis://127.0.0.1:6379
+          TEST_SSH_HOST: 127.0.0.1
+          TEST_SSH_PORT: "2222"
+          TEST_SSH_USER: sctest
+          TEST_SSH_PASSWORD: Ci-Test-Passwort-42
+          TEST_SSH_AUTHORIZED_KEYS: /home/sctest/.ssh/authorized_keys
           LIVE_RESEARCH: "1"
           BLENDER_PATH: /opt/blender/blender
       - name: Build the Blender worker image

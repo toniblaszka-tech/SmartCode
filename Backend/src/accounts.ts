@@ -1,3 +1,4 @@
+import { PgServerStore, SERVER_MIGRATIONS } from "./serverStore.js";
 import pg from "pg";
 import { randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { sha256Hex } from "./security.js";
@@ -212,6 +213,8 @@ export interface AccountStore {
   deleteSystemSecret(name: string): Promise<void>;
   /** The instance owner: the oldest account with a confirmed e-mail. */
   ownerId(): Promise<string | null>;
+  /** Number of applied versioned migrations. */
+  appliedMigrations(): Promise<number>;
   /** Sealed provider tokens (key rotation). */
   identityTokenRows(): Promise<{ id: string; userId: string; provider: string; accessToken: string | null; refreshToken: string | null }[]>;
   resealIdentityTokens(id: string, accessToken: string | null, refreshToken: string | null): Promise<void>;
@@ -400,6 +403,8 @@ export const MIGRATIONS: string[] = [
      masked TEXT NOT NULL DEFAULT '',
      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
      updated_by UUID)`,
+  // --- Server Connect: servers per account and approval-bound actions ---
+  ...SERVER_MIGRATIONS,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -424,6 +429,9 @@ const isUniqueViolation = (e: unknown, index?: string) =>
 const iso = (d: unknown) => new Date(d as string).toISOString();
 
 export class PgAccountStore implements AccountStore {
+  /** Server Connect store on the same database connection pool. */
+  serverStore(): PgServerStore { return new PgServerStore(this.pool); }
+
   constructor(private readonly pool: pg.Pool) {}
 
   static fromUrl(url: string) { return new PgAccountStore(new pg.Pool({ connectionString: url, max: 10 })); }
@@ -986,6 +994,11 @@ export class PgAccountStore implements AccountStore {
   async ownerId() {
     const { rows } = await this.pool.query("SELECT id FROM users WHERE email_verified_at IS NOT NULL ORDER BY created_at, id LIMIT 1");
     return (rows[0]?.id as string) ?? null;
+  }
+
+  async appliedMigrations() {
+    const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM schema_migrations");
+    return Number(rows[0]?.n ?? 0);
   }
 
   async identityTokenRows() {

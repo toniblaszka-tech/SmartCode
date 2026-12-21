@@ -68,7 +68,8 @@ export type SandboxExecPayload = z.infer<typeof sandboxExecPayload>;
 export type LlmCompletePayload = z.infer<typeof llmCompletePayload>;
 export type ResearchCrawlPayload = z.infer<typeof researchCrawlPayload>;
 export type BlenderRunPayload = z.infer<typeof blenderRunPayload>;
-export type JobType = CreateJob["type"];
+/** "server.ssh" is internal: only the Server Connect routes create it (never the public job API). */
+export type JobType = CreateJob["type"] | "server.ssh";
 
 export type JobStatus = "waiting" | "active" | "completed" | "failed" | "cancelled";
 

@@ -15,6 +15,8 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379
     DATA_DIR: /var/lib/smartcode
     NODE_ENV: production
+    # Release (git commit) of this deployment, shown in /v1/diagnostics.
+    SMARTCODE_RELEASE: ${RELEASE:-unknown}
   volumes:
     - ${SMARTCODE_DATA_DIR:-/var/lib/smartcode}:/var/lib/smartcode
   depends_on:
