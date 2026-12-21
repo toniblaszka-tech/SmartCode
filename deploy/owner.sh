@@ -2,13 +2,14 @@
 # Sets who owns this SmartCode server (may set up sign-in providers in the app).
 # Lists the confirmed accounts with a number; you type the number and confirm. Nothing else changes.
 #
-#   sudo /opt/smartcode/deploy/owner.sh
+#   /opt/smartcode/deploy/owner.sh      (as smartcode – right after a deploy – or as root)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=deploy/lib.sh
 . "$HERE/lib.sh"
 
-[ "$(id -u)" -eq 0 ] || { echo "Bitte mit root bzw. sudo ausführen."; exit 1; }
+# Needs access to the database container (root or a member of the docker group, like the smartcode user).
+docker info >/dev/null 2>&1 || { echo "Kein Zugriff auf Docker – bitte als smartcode oder root ausführen."; exit 1; }
 psql_q() { compose exec -T postgres psql -U smartcode -d smartcode -At -F '|' -c "$1"; }
 
 mapfile -t ROWS < <(psql_q "SELECT id, email, username, to_char(created_at, 'YYYY-MM-DD') FROM users WHERE email_verified_at IS NOT NULL ORDER BY created_at LIMIT 30")
