@@ -1,0 +1,64 @@
+SmartCode – Produktfilm · Sprechertext (Deutsch, Übersetzung)
+Filmlänge: 1:45 (105 s, 60 fps). Ton: ruhig, souverän, warm. Keine Werbe-Übertreibung. Tempo ≈ 2,2 Wörter/Sekunde.
+Timecodes = Einsatz der jeweiligen Zeile im Film. Die Bildschirmtexte im Video bleiben Englisch.
+
+[0:03.0 – Szene 1 · Introducing SmartCode]
+Das ist SmartCode.
+Eine neue Art, mit KI zu arbeiten.
+
+[0:09.0 – Szene 2 · API-Verbindungen]
+Verbinde die KI-Anbieter deiner Wahl.
+Schlüssel hinzufügen, Verbindung prüfen, Modelle laden – oder deinen eigenen Endpunkt nutzen.
+SmartCode bringt alles zusammen. Deine Anbieter betreiben die Modelle.
+
+[0:21.0 – Szene 3 · SmartCode Engine]
+Im Kern arbeitet die Smart Engine.
+Sie analysiert jede Anfrage und leitet jede Aufgabe an das beste verbundene Modell weiter.
+Kein neues Modell – sondern ein klügerer Weg, die vorhandenen zu nutzen.
+
+[0:33.0 – Szene 4 · Multi-Agent]
+Für größere Ziele übernimmt ein Team aus Agenten.
+Der Manager plant und verteilt. Die Agenten recherchieren, bauen, testen und prüfen parallel –
+und der Manager führt alles zusammen.
+
+[0:45.0 – Szene 5 · Serverseitige Ausführung]
+Lange Aufgaben müssen dein iPhone nicht blockieren.
+Schließ die App. Die Arbeit läuft auf dem Server weiter –
+und SmartCode meldet sich, wenn sie fertig ist.
+
+[0:56.0 – Szene 6 · Eigene Infrastruktur]
+Verbinde deinen eigenen Worker Server für aufwendigere Jobs.
+Und wenn ein Werkzeug etwas verändern will, fragt SmartCode vorher nach.
+
+[1:06.0 – Szene 7 · Mehr als ein Chatbot]
+DeepSearch. Projekte. Entwickler-Tools. 3D Studio. Gedächtnis. Plugins und Skills.
+Weit mehr als ein Chatbot.
+
+[1:16.0 – Szene 8 · Sicherheit & Kontrolle]
+Deine Schlüssel bleiben im iOS-Schlüsselbund.
+Du siehst, was du ausgibst.
+Und du entscheidest, was passiert.
+
+[1:25.0 – Szene 9 · SmartCode für Windows – Coming Soon]
+Und wir gehen weiter.
+Wir arbeiten an einer nativen App für Windows –
+damit du auf dem iPhone beginnst und am Desktop weitermachst.
+SmartCode für Windows. Demnächst.
+
+[1:38.5 – Szene 10 · Finale]
+SmartCode.
+Eine App. Viele Modelle. Ein intelligentes Erlebnis.
+
+────────────────────────────────────────────────────────────
+COPY-PASTE FÜR ELEVENLABS (deutsche Stimme, Multilingual-Modell)
+────────────────────────────────────────────────────────────
+Das ist SmartCode. <break time="0.6s" /> Eine neue Art, mit KI zu arbeiten. <break time="2.0s" />
+Verbinde die KI-Anbieter deiner Wahl. <break time="0.4s" /> Schlüssel hinzufügen, Verbindung prüfen, Modelle laden – oder deinen eigenen Endpunkt nutzen. <break time="0.5s" /> SmartCode bringt alles zusammen. Deine Anbieter betreiben die Modelle. <break time="1.4s" />
+Im Kern arbeitet die Smart Engine. <break time="0.4s" /> Sie analysiert jede Anfrage und leitet jede Aufgabe an das beste verbundene Modell weiter. <break time="0.5s" /> Kein neues Modell – sondern ein klügerer Weg, die vorhandenen zu nutzen. <break time="1.2s" />
+Für größere Ziele übernimmt ein Team aus Agenten. <break time="0.4s" /> Der Manager plant und verteilt. Die Agenten recherchieren, bauen, testen und prüfen parallel – und der Manager führt alles zusammen. <break time="1.2s" />
+Lange Aufgaben müssen dein iPhone nicht blockieren. <break time="0.5s" /> Schließ die App. Die Arbeit läuft auf dem Server weiter – und SmartCode meldet sich, wenn sie fertig ist. <break time="1.4s" />
+Verbinde deinen eigenen Worker Server für aufwendigere Jobs. <break time="0.5s" /> Und wenn ein Werkzeug etwas verändern will, fragt SmartCode vorher nach. <break time="1.6s" />
+DeepSearch. Projekte. Entwickler-Tools. 3D Studio. Gedächtnis. Plugins und Skills. <break time="0.5s" /> Weit mehr als ein Chatbot. <break time="2.0s" />
+Deine Schlüssel bleiben im iOS-Schlüsselbund. <break time="0.5s" /> Du siehst, was du ausgibst. <break time="0.5s" /> Und du entscheidest, was passiert. <break time="1.8s" />
+Und wir gehen weiter. <break time="0.5s" /> Wir arbeiten an einer nativen App für Windows – damit du auf dem iPhone beginnst und am Desktop weitermachst. <break time="0.8s" /> SmartCode für Windows. <break time="0.4s" /> Demnächst. <break time="1.8s" />
+SmartCode. <break time="0.8s" /> Eine App. Viele Modelle. Ein intelligentes Erlebnis.

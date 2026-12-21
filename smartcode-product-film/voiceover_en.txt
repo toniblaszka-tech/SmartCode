@@ -1,0 +1,67 @@
+SmartCode – Product Film · Voice-over (English)
+Length of the film: 1:45 (105 s, 60 fps). Tone: calm, confident, warm. No hype. Speaking rate ≈ 2.4 words/second.
+Timecodes = where each line should START in the film. Every line ends well before the next scene (leave the breaths in).
+
+[0:03.0 – Scene 1 · Introducing SmartCode]
+This is SmartCode.
+A new way to work with AI.
+
+[0:09.0 – Scene 2 · API Connections]
+Connect the AI providers you choose.
+Add a key, verify the connection, load the models — or use your own endpoint.
+SmartCode brings it all together. Your providers run the models.
+
+[0:21.0 – Scene 3 · SmartCode Engine]
+At the core is the Smart Engine.
+It analyses each request and routes every task to the best model you've connected.
+Not a new model — a smarter way to use the ones you have.
+
+[0:33.0 – Scene 4 · Multi-Agent]
+For bigger goals, a team of agents takes over.
+The manager plans and delegates. Agents research, build, test and review in parallel —
+then the manager brings it all together.
+
+[0:45.0 – Scene 5 · Server-Side Execution]
+Long tasks don't need to keep your phone busy.
+Close the app. The work continues on the server —
+and SmartCode lets you know when it's done.
+
+[0:56.0 – Scene 6 · Remote Infrastructure]
+Connect your own Worker Server for heavier jobs.
+And whenever a tool wants to change something, SmartCode asks first.
+
+[1:06.0 – Scene 7 · Beyond a Chatbot]
+DeepSearch. Projects. Developer tools. 3D Studio. Memory. Plugins and skills.
+Far more than a chatbot.
+
+[1:16.0 – Scene 8 · Security & Control]
+Your keys stay in the iOS Keychain.
+You see what you spend.
+And you decide what happens.
+
+[1:25.0 – Scene 9 · SmartCode for Windows – Coming Soon]
+And we're going further.
+We're working on a native app for Windows —
+so you can start on your iPhone and continue on your desktop.
+SmartCode for Windows. Coming soon.
+
+[1:38.5 – Scene 10 · Final]
+SmartCode.
+One app. Multiple models. One intelligent experience.
+
+────────────────────────────────────────────────────────────
+COPY-PASTE FOR ELEVENLABS (one generation; pauses via break tags)
+Recommended: a calm narrator voice · Stability 55–65 % · Similarity 75 % · Style 0–10 % · Speaker boost on · Speed 0.95
+────────────────────────────────────────────────────────────
+This is SmartCode. <break time="0.6s" /> A new way to work with AI. <break time="2.2s" />
+Connect the AI providers you choose. <break time="0.4s" /> Add a key, verify the connection, load the models — or use your own endpoint. <break time="0.5s" /> SmartCode brings it all together. Your providers run the models. <break time="1.8s" />
+At the core is the Smart Engine. <break time="0.4s" /> It analyses each request and routes every task to the best model you've connected. <break time="0.5s" /> Not a new model — a smarter way to use the ones you have. <break time="1.6s" />
+For bigger goals, a team of agents takes over. <break time="0.4s" /> The manager plans and delegates. Agents research, build, test and review in parallel — then the manager brings it all together. <break time="1.6s" />
+Long tasks don't need to keep your phone busy. <break time="0.5s" /> Close the app. The work continues on the server — and SmartCode lets you know when it's done. <break time="1.6s" />
+Connect your own Worker Server for heavier jobs. <break time="0.5s" /> And whenever a tool wants to change something, SmartCode asks first. <break time="2.0s" />
+DeepSearch. Projects. Developer tools. 3D Studio. Memory. Plugins and skills. <break time="0.5s" /> Far more than a chatbot. <break time="2.2s" />
+Your keys stay in the iOS Keychain. <break time="0.5s" /> You see what you spend. <break time="0.5s" /> And you decide what happens. <break time="2.0s" />
+And we're going further. <break time="0.5s" /> We're working on a native app for Windows — so you can start on your iPhone and continue on your desktop. <break time="0.8s" /> SmartCode for Windows. <break time="0.4s" /> Coming soon. <break time="2.0s" />
+SmartCode. <break time="0.8s" /> One app. Multiple models. One intelligent experience.
+
+Tip: If one long generation drifts in timing, generate per scene (the bracketed blocks above) and place each file at its timecode.
