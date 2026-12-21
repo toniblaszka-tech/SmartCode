@@ -30,4 +30,4 @@ read -r -p "$EMAIL als Inhaber festlegen? (ja/nein) " ANSWER
 [ "$ANSWER" = "ja" ] || { echo "Abgebrochen – nichts geändert."; exit 0; }
 [[ "$UID_" =~ ^[0-9a-f-]{36}$ ]] || { echo "Unerwartete Konto-ID – abgebrochen."; exit 1; }
 psql_q "INSERT INTO system_settings (name, value) VALUES ('owner_user_id', '$UID_') ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value, updated_at = now()" >/dev/null
-echo "Fertig: $EMAIL ist Inhaber. In der App unter Verknüpfungen erscheint jetzt „Anmeldeanbieter einrichten“."
+echo "Fertig: $EMAIL ist Inhaber. In der App unter Verknüpfungen erscheint jetzt der Punkt Anmeldeanbieter einrichten."
