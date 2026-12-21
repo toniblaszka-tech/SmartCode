@@ -127,4 +127,27 @@ ssh -t root@SERVER "/opt/smartcode/deploy/set-env.sh GOOGLE_CLIENT_ID <client-id
 ```
 
 Danach `deploy.sh`. Der Google-Button erscheint in App und Website erst, wenn beides gesetzt ist.
-Ein Google-Konto mit derselben E-Mail wie ein bestehendes SmartCode-Konto meldet in diesem Konto an.
+Ein Google-Konto mit derselben E-Mail wie ein bestehendes SmartCode-Konto wird **nicht** automatisch verknüpft:
+Man meldet sich wie gewohnt an und verbindet Google unter Einstellungen › Verknüpfungen.
+
+### „Mit GitHub anmelden“ und „Mit Discord anmelden“ (genauso wie Google)
+
+GitHub: github.com/settings/developers › OAuth Apps › New OAuth App. Homepage URL `https://api.aloune.com`,
+Authorization callback URL `https://api.aloune.com/auth/github/callback`. Dann „Generate a new client secret“.
+
+Discord: discord.com/developers/applications › New Application › OAuth2. Redirect
+`https://api.aloune.com/auth/discord/callback` eintragen, Client ID und Secret (Reset Secret) kopieren. Bot und
+Berechtigungen sind nicht nötig (die Anmeldung fragt nur `identify email` ab).
+
+Auf dem Server als root (das Secret wird verdeckt abgefragt, danach wird seine Länge angezeigt):
+
+```bash
+/opt/smartcode/deploy/set-env.sh GITHUB_CLIENT_ID <client-id>
+/opt/smartcode/deploy/set-env.sh GITHUB_CLIENT_SECRET
+/opt/smartcode/deploy/set-env.sh DISCORD_CLIENT_ID <client-id>
+/opt/smartcode/deploy/set-env.sh DISCORD_CLIENT_SECRET
+sudo -iu smartcode /opt/smartcode/deploy/deploy.sh
+```
+
+Alternativ trägt der Inhaber des Servers die Werte in der App ein (Einstellungen › Verknüpfungen ›
+Anmeldeanbieter einrichten; Inhaber festlegen mit `deploy/owner.sh`). Werte aus `.env` haben Vorrang.
