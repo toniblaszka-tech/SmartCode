@@ -1,4 +1,5 @@
 import { PgServerStore, SERVER_MIGRATIONS } from "./serverStore.js";
+import { BETA_MIGRATIONS, PgBetaStore } from "./betaStore.js";
 import pg from "pg";
 import { randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { sha256Hex } from "./security.js";
@@ -407,6 +408,8 @@ export const MIGRATIONS: string[] = [
   ...SERVER_MIGRATIONS,
   // Instance settings (e.g. who owns this server: set on the server with deploy/owner.sh).
   `CREATE TABLE IF NOT EXISTS system_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  // --- Closed beta: roles, invitation codes, access per account, feedback ---
+  ...BETA_MIGRATIONS,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -433,6 +436,8 @@ const iso = (d: unknown) => new Date(d as string).toISOString();
 export class PgAccountStore implements AccountStore {
   /** Server Connect store on the same database connection pool. */
   serverStore(): PgServerStore { return new PgServerStore(this.pool); }
+  /** Closed beta store on the same pool. */
+  betaStore(): PgBetaStore { return new PgBetaStore(this.pool); }
 
   constructor(private readonly pool: pg.Pool) {}
 
@@ -994,6 +999,8 @@ export class PgAccountStore implements AccountStore {
   }
 
   async ownerId() {
+    const role = await this.pool.query("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
+    if (role.rows[0]) return role.rows[0].id as string;
     // Set explicitly on the server (deploy/owner.sh); otherwise the oldest confirmed account.
     const set = await this.pool.query(
       `SELECT u.id FROM system_settings s JOIN users u ON u.id::text = s.value WHERE s.name = 'owner_user_id' AND u.email_verified_at IS NOT NULL`);

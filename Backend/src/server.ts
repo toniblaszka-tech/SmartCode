@@ -18,6 +18,8 @@ import { registerVaultRoutes } from "./vaultRoutes.js";
 import { registerServerRoutes } from "./serverRoutes.js";
 import type { PgServerStore } from "./serverStore.js";
 import { MIGRATIONS } from "./accounts.js";
+import { registerBetaRoutes } from "./betaRoutes.js";
+import type { PgBetaStore } from "./betaStore.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -28,7 +30,7 @@ export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
     & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
         GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number;
-        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string }
+        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string; DATA_DIR?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -42,6 +44,8 @@ export interface ServerDeps {
   vault?: VaultCipher;
   /** Server Connect (needs accounts, vault and the job queue). */
   servers?: PgServerStore;
+  /** Closed beta (access gate, codes, roles, settings, feedback). */
+  beta?: PgBetaStore;
   /** Injected in tests for outgoing calls (Google). */
   fetch?: typeof fetch;
   /** null/undefined = e-mail not configured (verification and reset report "unavailable"). */
@@ -91,7 +95,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/")
     || url.startsWith("/v1/vault") || url.startsWith("/v1/identities") || url.startsWith("/v1/github/")
     || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/auth-providers") || url.startsWith("/v1/servers")
-    || url.startsWith("/v1/server-actions") || url.startsWith("/v1/diagnostics");
+    || url.startsWith("/v1/server-actions") || url.startsWith("/v1/diagnostics") || url.startsWith("/v1/beta/")
+    || url.startsWith("/v1/owner/") || url.startsWith("/v1/admin/beta") || url.startsWith("/v1/admin/feedback") || url.startsWith("/v1/feedback");
   const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
@@ -107,6 +112,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     registerAccountRoutes(app, {
       accounts: deps.accounts,
       registration: deps.config.REGISTRATION ?? "first-user-only",
+      betaRegistrations: deps.beta ? async () => (await deps.beta!.settings()).registrations : undefined,
       sessionDays: deps.config.SESSION_DAYS ?? 90,
       accessMinutes: deps.config.ACCESS_TOKEN_MINUTES ?? 60,
       mailer: deps.mailer ?? null,
@@ -137,6 +143,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       return u;
     };
     const factor = deps.config.NODE_ENV === "test" ? 1000 : 1;
+    if (deps.beta) {
+      registerBetaRoutes(app, { beta: deps.beta, accounts, release: deps.config.SMARTCODE_RELEASE ?? null, dataDir: deps.dataDir,
+        limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
+    }
     if (deps.vault && deps.servers) {
       registerServerRoutes(app, {
         servers: deps.servers, store: deps.store, queue: deps.queue, cipher: deps.vault, requireUser: requireVerified,

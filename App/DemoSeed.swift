@@ -26,6 +26,11 @@ enum DemoSeed {
                                            providers: .init(apple: true, google: true, passkeys: false, github: true, discord: true))
         }
         if args.contains("-seed-linked-accounts") { SyncService.demoLinkedAccounts = Self.linkedAccountsDemo }
+        if args.contains("-beta-gate") { BetaGate.demo = Self.betaStatus(role: nil, access: false) }
+        if args.contains("-beta-admin") {
+            BetaGate.demo = Self.betaStatus(role: "owner", access: true)
+            BetaAdminAPI.demo = Self.betaAdminDemo
+        }
         // UI tests: switch themes while the app runs (same path as the theme picker), every 8 s.
         // The diagnostics label reports the theme in use, so the test knows what the screen should show.
         if let i = args.firstIndex(of: "-theme-cycle"), i + 1 < args.count {
@@ -235,4 +240,52 @@ extension DemoSeed {
             .init(id: "discord", name: "Discord", configured: true, account: nil),
         ],
         password: .init(set: false, email: "toni@gmail.com"), preferred: "google", methods: 2)
+}
+
+// MARK: - Closed beta (UI tests only: screenshots of the gate and the Beta-Verwaltung without a server)
+
+extension DemoSeed {
+    static func betaStatus(role: String?, access: Bool) -> BetaStatus {
+        BetaStatus(phase: "active", maintenance: BetaMaintenance(enabled: false, message: "", until: nil),
+                   versions: BetaVersions(minimum: nil, recommended: nil, latest: nil, notes: "", critical: false),
+                   termsVersion: 1, signedIn: true, role: role,
+                   access: access ? BetaAccess(status: "active", expiresAt: nil, grantedAt: nil, label: nil) : nil,
+                   hasAccess: access, features: nil, limits: BetaLimits(jobsPerDay: 300, parallelJobs: 3), termsAccepted: true)
+    }
+
+    private static func iso(_ days: Double) -> String { ISO8601DateFormatter().string(from: Date().addingTimeInterval(days * 86_400)) }
+
+    static var betaAdminDemo: [String: String] {
+        let codes = """
+        {"codes":[
+         {"id":"c1","name":"Lena","description":"Schulfreundin","masked":"SC-BETA-••••-••••-••••-7KQ4","maxUses":1,"uses":1,"remaining":0,
+          "codeExpiresAt":"\(iso(6))","accessDays":30,"group":null,"status":"used_up","createdAt":"\(iso(-1))","lastUsedAt":"\(iso(-0.5))",
+          "redeemers":[{"userId":"u1","email":"lena.beispiel@example.org","username":"lena","redeemedAt":"\(iso(-0.5))","accessStatus":"active","accessExpiresAt":"\(iso(29))","label":null}]},
+         {"id":"c2","name":"Testgruppe Mai","description":"","masked":"SC-BETA-••••-••••-••••-M2XD","maxUses":10,"uses":2,"remaining":8,
+          "codeExpiresAt":"\(iso(13))","accessDays":60,"group":"Gruppe A","status":"partial","createdAt":"\(iso(-2))","lastUsedAt":"\(iso(-0.2))",
+          "redeemers":[{"userId":"u2","email":"max.muster@example.org","username":"max","redeemedAt":"\(iso(-1))","accessStatus":"active","accessExpiresAt":"\(iso(59))","label":"Max (Cousin)"},
+                       {"userId":"u3","email":"sara@example.org","username":"sara","redeemedAt":"\(iso(-0.2))","accessStatus":"active","accessExpiresAt":"\(iso(60))","label":null}]},
+         {"id":"c3","name":"Jonas","description":"","masked":"SC-BETA-••••-••••-••••-P9RT","maxUses":1,"uses":0,"remaining":1,
+          "codeExpiresAt":"\(iso(3))","accessDays":14,"group":null,"status":"unused","createdAt":"\(iso(-0.1))","lastUsedAt":null,"redeemers":[]}
+        ]}
+        """
+        let testers = """
+        {"testers":[
+         {"userId":"u1","email":"lena.beispiel@example.org","username":"lena","createdAt":"\(iso(-3))","role":null,"lastSeenAt":"\(iso(-0.01))","appVersion":"130","os":"iOS 26.1",
+          "beta":{"status":"active","grantedAt":"\(iso(-0.5))","expiresAt":"\(iso(29))","label":null,"group":null,"features":null,"limits":null,"codeId":"c1","codeName":"Lena"},
+          "jobs":12,"storageBytes":524288,"feedback":1,"signIn":["google"]},
+         {"userId":"u2","email":"max.muster@example.org","username":"max","createdAt":"\(iso(-2))","role":null,"lastSeenAt":"\(iso(-1))","appVersion":"128","os":"iOS 26.0",
+          "beta":{"status":"active","grantedAt":"\(iso(-1))","expiresAt":"\(iso(59))","label":"Max (Cousin)","group":"Gruppe A","features":null,"limits":null,"codeId":"c2","codeName":"Testgruppe Mai"},
+          "jobs":3,"storageBytes":10240,"feedback":0,"signIn":["password"]}
+        ]}
+        """
+        let dashboard = """
+        {"release":"demo","counts":{"accounts":5,"testers":3,"active":3,"expired_access":0,"revoked_access":0,"suspended":0,"running_jobs":1,"jobs_day":24,"jobs_failed_day":1,"open_feedback":2,"storage":2097152},
+         "codes":{"total":3,"available":2,"used":2,"expired":0,"revoked":0,"disabled":0},
+         "server":{"load":[0.4,0.3,0.2],"cpus":4,"memTotal":8000000000,"memFree":5200000000,"disk":{"total":200000000000,"free":150000000000}},
+         "errorRate":0.04,"warnings":[]}
+        """
+        return ["/v1/admin/beta/codes": codes, "/v1/admin/beta/testers": testers, "/v1/admin/beta/dashboard": dashboard,
+                "/v1/admin/feedback": "{\"feedback\":[]}"]
+    }
 }

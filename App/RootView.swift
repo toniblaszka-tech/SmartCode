@@ -17,6 +17,7 @@ struct RootView: View {
     @State private var linkedAccountsShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-linked-accounts")
     @State private var signInShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-sign-in")
     @State private var serverFormShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-server-form")
+    @State private var betaCodesShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-beta-codes")
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
 
@@ -54,6 +55,10 @@ struct RootView: View {
                 }
             }
 
+            if app.beta.screen != .none {
+                NavigationStack { BetaGateView(screen: app.beta.screen) }
+                    .transition(.opacity)
+            }
             if app.isLocked {
                 LockView()
                     .transition(.opacity)
@@ -75,6 +80,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $signInShown) {
             NavigationStack { SmartCodeAuthView() }
+        }
+        .sheet(isPresented: $betaCodesShown) {
+            NavigationStack { BetaCodesView() }
         }
         .sheet(isPresented: $serverFormShown) {
             NavigationStack { ServerConnectForm { _ in serverFormShown = false } }
@@ -108,10 +116,16 @@ struct RootView: View {
             IntentInbox.shared.pending = nil
             app.handle(action)
         }
+        // Beta access follows the account (sign-in, verification, sign-out, account switch).
+        .task(id: "\(app.sync.isSignedIn)|\(app.sync.profile?.id ?? "")|\(app.sync.profile?.emailVerified == true)") {
+            if !app.sync.isSignedIn { app.beta.reset() }
+            await app.beta.refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
             if phase == .background { app.backgroundSince = Date() }
             if phase == .active {
+                Task { await app.beta.refresh() }
                 app.checkStalledChats()
                 Scene3DJobs.shared.app = app
                 Scene3DJobs.shared.resumeAll()

@@ -175,6 +175,8 @@ struct AccountManagementView: View {
 
             VaultSection(vault: app.vault)
 
+            BetaAccountSection()
+
             if let legacy {
                 SCSection {
                     Button { act { await app.host?.decideLegacyImport(takeOver: true) } } label: {

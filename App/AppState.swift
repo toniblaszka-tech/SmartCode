@@ -52,6 +52,8 @@ final class AppState {
     let connectors: ConnectorStore
     /// SmartCode's own tools for the models (Server Connect …), each backed by a real backend call.
     let tools = SmartCodeTools()
+    /// Closed beta: access, role, features, maintenance (checked by the server).
+    let beta: BetaGate
     /// The account's API keys on the server (Secure Vault).
     let vault: VaultSync
     /// The account space this state belongs to (see AccountSpace).
@@ -207,6 +209,7 @@ final class AppState {
         let sessionStore = KeychainStore(service: space.kind == .uiTests ? space.keychainService : AccountSpace.sessionKeychainService)
         let sync = SyncService(store: sessionStore, space: space)
         self.sync = sync
+        self.beta = BetaGate(sync: sync)
         self.plugins = PluginStore(directory: space.directory)
         let connectors = ConnectorStore(directory: space.directory, keychainService: space.keychainService)
         self.connectors = connectors

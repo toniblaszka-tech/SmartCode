@@ -20489,6 +20489,2386 @@
           }
         }
       }
+    },
+    "14 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 Tage"
+          }
+        }
+      }
+    },
+    "24 hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 Stunden"
+          }
+        }
+      }
+    },
+    "3 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 Tage"
+          }
+        }
+      }
+    },
+    "30 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Tage"
+          }
+        }
+      }
+    },
+    "60 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 Tage"
+          }
+        }
+      }
+    },
+    "7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage"
+          }
+        }
+      }
+    },
+    "90 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 Tage"
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tage"
+          }
+        }
+      }
+    },
+    "A feature that is switched off globally stays off. Normal invitation codes never grant administrator rights.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine global ausgeschaltete Funktion bleibt aus. Normale Einladungscodes geben niemals Administratorrechte."
+          }
+        }
+      }
+    },
+    "A newer beta version is available (build %lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine neuere Beta-Version ist verfügbar (Build %lld)."
+          }
+        }
+      }
+    },
+    "A revoked code cannot be activated again. Accounts and their data are never deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein widerrufener Code kann nicht wieder aktiviert werden. Konten und ihre Daten werden nie gelöscht."
+          }
+        }
+      }
+    },
+    "AI providers are used with your own API keys and accounts. Their prices apply; SmartCode shows estimates but does not cause costs without your consent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Anbieter werden mit deinen eigenen API-Schlüsseln und Konten genutzt. Es gelten deren Preise; SmartCode zeigt Schätzungen und verursacht keine Kosten ohne deine Zustimmung."
+          }
+        }
+      }
+    },
+    "Access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang"
+          }
+        }
+      }
+    },
+    "Access after activation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang nach Aktivierung"
+          }
+        }
+      }
+    },
+    "Access is now unlimited.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugang ist jetzt unbegrenzt."
+          }
+        }
+      }
+    },
+    "Access removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang entfernt."
+          }
+        }
+      }
+    },
+    "Access until": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang bis"
+          }
+        }
+      }
+    },
+    "Accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konten"
+          }
+        }
+      }
+    },
+    "Activate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivieren"
+          }
+        }
+      }
+    },
+    "Activations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivierungen"
+          }
+        }
+      }
+    },
+    "Activations: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivierungen: %@"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv"
+          }
+        }
+      }
+    },
+    "Add screenshot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot hinzufügen"
+          }
+        }
+      }
+    },
+    "Admin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admin"
+          }
+        }
+      }
+    },
+    "Administrator": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrator"
+          }
+        }
+      }
+    },
+    "Administrators can manage codes, testers and feedback, but not change global settings or the owner.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administratoren können Codes, Tester und Feedback verwalten, aber keine globalen Einstellungen oder den Inhaber ändern."
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
+    "Area": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich"
+          }
+        }
+      }
+    },
+    "Artifacts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artefakte"
+          }
+        }
+      }
+    },
+    "Authentication failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentifizierung fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "Automations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automationen"
+          }
+        }
+      }
+    },
+    "Beta": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
+          }
+        }
+      }
+    },
+    "Beta & Feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta & Feedback"
+          }
+        }
+      }
+    },
+    "Beta access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang"
+          }
+        }
+      }
+    },
+    "Beta access activated until %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang aktiviert bis %@."
+          }
+        }
+      }
+    },
+    "Beta access activated.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang aktiviert."
+          }
+        }
+      }
+    },
+    "Beta active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta aktiv"
+          }
+        }
+      }
+    },
+    "Beta ends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta endet am"
+          }
+        }
+      }
+    },
+    "Beta settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Einstellungen"
+          }
+        }
+      }
+    },
+    "Beta settings & features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Einstellungen & Funktionen"
+          }
+        }
+      }
+    },
+    "Beta terms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Bedingungen"
+          }
+        }
+      }
+    },
+    "Beta-Verwaltung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Verwaltung"
+          }
+        }
+      }
+    },
+    "Beta-Verwaltung is protected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Beta-Verwaltung ist geschützt"
+          }
+        }
+      }
+    },
+    "Builds below the minimum are asked to update. The build number comes from the app and is a hint, not a security check.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds unter dem Minimum werden zum Update aufgefordert. Die Build-Nummer kommt von der App und ist ein Hinweis, keine Sicherheitsprüfung."
+          }
+        }
+      }
+    },
+    "Closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschlossen"
+          }
+        }
+      }
+    },
+    "Cloud storage used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belegter Cloud-Speicher"
+          }
+        }
+      }
+    },
+    "Cloud sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud-Sync"
+          }
+        }
+      }
+    },
+    "Code interpreter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code-Interpreter"
+          }
+        }
+      }
+    },
+    "Code valid for": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code gültig für"
+          }
+        }
+      }
+    },
+    "Code valid until": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code gültig bis"
+          }
+        }
+      }
+    },
+    "Codes in total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes insgesamt"
+          }
+        }
+      }
+    },
+    "Copy all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle kopieren"
+          }
+        }
+      }
+    },
+    "Copy or share the codes now. For security they are only shown once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiere oder teile die Codes jetzt. Aus Sicherheitsgründen werden sie nur einmal angezeigt."
+          }
+        }
+      }
+    },
+    "Create replacement code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersatzcode erstellen"
+          }
+        }
+      }
+    },
+    "Created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt"
+          }
+        }
+      }
+    },
+    "Critical update": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritisches Update"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzerdefiniert"
+          }
+        }
+      }
+    },
+    "Custom date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes Datum"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten"
+          }
+        }
+      }
+    },
+    "Delete code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code löschen"
+          }
+        }
+      }
+    },
+    "Delete this code?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Code löschen?"
+          }
+        }
+      }
+    },
+    "Description (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung (optional)"
+          }
+        }
+      }
+    },
+    "Disable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktivieren"
+          }
+        }
+      }
+    },
+    "Disabled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deaktiviert"
+          }
+        }
+      }
+    },
+    "Disk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicherplatz"
+          }
+        }
+      }
+    },
+    "Do not use SmartCode for illegal purposes, do not attack other systems and do not pass on your invitation code. Access can be suspended for misuse.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutze SmartCode nicht für rechtswidrige Zwecke, greife keine anderen Systeme an und gib deinen Einladungscode nicht weiter. Bei Missbrauch kann der Zugang gesperrt werden."
+          }
+        }
+      }
+    },
+    "E-mail, user name or name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail, Benutzername oder Name"
+          }
+        }
+      }
+    },
+    "EXE build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXE-Build"
+          }
+        }
+      }
+    },
+    "Edit description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung bearbeiten"
+          }
+        }
+      }
+    },
+    "End all sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sitzungen beenden"
+          }
+        }
+      }
+    },
+    "End beta": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta beenden"
+          }
+        }
+      }
+    },
+    "End date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enddatum"
+          }
+        }
+      }
+    },
+    "End the beta?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta beenden?"
+          }
+        }
+      }
+    },
+    "Ending the beta never opens SmartCode to everyone – afterwards only the owner and administrators have access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Beenden der Beta öffnet SmartCode niemals für alle – danach haben nur noch Inhaber und Administratoren Zugriff."
+          }
+        }
+      }
+    },
+    "Enforced by the server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Server durchgesetzt"
+          }
+        }
+      }
+    },
+    "Enter your invitation code to unlock SmartCode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib deinen Einladungscode ein, um SmartCode freizuschalten."
+          }
+        }
+      }
+    },
+    "Error rate (24 h)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlerquote (24 h)"
+          }
+        }
+      }
+    },
+    "Every change is recorded in the server's audit log. Private chats, files and API keys of testers are never shown here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Änderung wird im Audit-Log des Servers protokolliert. Private Chats, Dateien und API-Schlüssel der Tester werden hier nie angezeigt."
+          }
+        }
+      }
+    },
+    "Experimental features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentelle Funktionen"
+          }
+        }
+      }
+    },
+    "Export as CSV": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als CSV exportieren"
+          }
+        }
+      }
+    },
+    "Extend by 30 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um 30 Tage verlängern"
+          }
+        }
+      }
+    },
+    "Extend by 7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um 7 Tage verlängern"
+          }
+        }
+      }
+    },
+    "Extend validity by 30 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültigkeit um 30 Tage verlängern"
+          }
+        }
+      }
+    },
+    "Extend validity by 7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültigkeit um 7 Tage verlängern"
+          }
+        }
+      }
+    },
+    "Extended.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängert."
+          }
+        }
+      }
+    },
+    "Fair use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire Nutzung"
+          }
+        }
+      }
+    },
+    "Features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktionen"
+          }
+        }
+      }
+    },
+    "Features for these testers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktionen für diese Tester"
+          }
+        }
+      }
+    },
+    "Feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        }
+      }
+    },
+    "Feedback and diagnostics are only sent when you send them yourself, and you see what is included.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback und Diagnosedaten werden nur gesendet, wenn du sie selbst abschickst – und du siehst, was enthalten ist."
+          }
+        }
+      }
+    },
+    "Feedback sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendetes Feedback"
+          }
+        }
+      }
+    },
+    "File creation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateierstellung"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "Fixed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behoben"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von"
+          }
+        }
+      }
+    },
+    "Generative UI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generative UI"
+          }
+        }
+      }
+    },
+    "Global settings can only be changed by the owner.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Globale Einstellungen kann nur der Inhaber ändern."
+          }
+        }
+      }
+    },
+    "Happened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgetreten"
+          }
+        }
+      }
+    },
+    "Hidden in the app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der App ausgeblendet"
+          }
+        }
+      }
+    },
+    "How long the code can be redeemed, and how long a tester keeps access after redeeming it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie lange der Code eingelöst werden kann und wie lange ein Tester danach Zugang behält."
+          }
+        }
+      }
+    },
+    "I have read the beta terms and the privacy information and agree.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe die Beta-Bedingungen und die Datenschutzhinweise gelesen und stimme zu."
+          }
+        }
+      }
+    },
+    "I know when it happened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich weiß, wann es passiert ist"
+          }
+        }
+      }
+    },
+    "Image generation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildgenerierung"
+          }
+        }
+      }
+    },
+    "In progress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Bearbeitung"
+          }
+        }
+      }
+    },
+    "In review": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Prüfung"
+          }
+        }
+      }
+    },
+    "Include diagnostics": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnosedaten mitsenden"
+          }
+        }
+      }
+    },
+    "Invitation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladung"
+          }
+        }
+      }
+    },
+    "Invitation code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladungscode"
+          }
+        }
+      }
+    },
+    "Invitation codes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladungscodes"
+          }
+        }
+      }
+    },
+    "Invitation codes (SC-BETA-…) unlock the beta. The one-time owner code (SC-OWNER-…) from the server console makes this account the owner of the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einladungscodes (SC-BETA-…) schalten die Beta frei. Der einmalige Inhaber-Code (SC-OWNER-…) aus der Serverkonsole macht dieses Konto zum Inhaber des Servers."
+          }
+        }
+      }
+    },
+    "Last active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt aktiv"
+          }
+        }
+      }
+    },
+    "Latest build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuester Build"
+          }
+        }
+      }
+    },
+    "Legal information": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtliche Angaben"
+          }
+        }
+      }
+    },
+    "Limits per tester": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits pro Tester"
+          }
+        }
+      }
+    },
+    "Maintenance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartung"
+          }
+        }
+      }
+    },
+    "Maintenance mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartungsmodus"
+          }
+        }
+      }
+    },
+    "Max. testers: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max. Tester: %@"
+          }
+        }
+      }
+    },
+    "Message for testers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht für Tester"
+          }
+        }
+      }
+    },
+    "Minimum build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindest-Build"
+          }
+        }
+      }
+    },
+    "Name (e.g. who gets it)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (z. B. wer ihn bekommt)"
+          }
+        }
+      }
+    },
+    "Name, e-mail or last 4 characters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, E-Mail oder letzte 4 Zeichen"
+          }
+        }
+      }
+    },
+    "New": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu"
+          }
+        }
+      }
+    },
+    "New codes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Codes"
+          }
+        }
+      }
+    },
+    "New invitation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Einladung"
+          }
+        }
+      }
+    },
+    "New registrations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Registrierungen"
+          }
+        }
+      }
+    },
+    "No access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zugang"
+          }
+        }
+      }
+    },
+    "No codes yet. Tap + to create an invitation.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Codes. Tippe auf +, um eine Einladung zu erstellen."
+          }
+        }
+      }
+    },
+    "Not active": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht aktiv"
+          }
+        }
+      }
+    },
+    "Not used yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht verwendet."
+          }
+        }
+      }
+    },
+    "Number of codes: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl Codes: %lld"
+          }
+        }
+      }
+    },
+    "Only visible in the Beta-Verwaltung. The account's user name stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in der Beta-Verwaltung sichtbar. Der Benutzername des Kontos bleibt gleich."
+          }
+        }
+      }
+    },
+    "Only what you see here is sent – no chats, keys, files or account data. Check the screenshot for private content before sending.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet wird nur, was du hier siehst – keine Chats, Schlüssel, Dateien oder Kontodaten. Prüfe den Screenshot vor dem Senden auf private Inhalte."
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen"
+          }
+        }
+      }
+    },
+    "Open Beta-Verwaltung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Verwaltung öffnen"
+          }
+        }
+      }
+    },
+    "Open SmartCode, sign in and enter the code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne SmartCode, melde dich an und gib den Code ein."
+          }
+        }
+      }
+    },
+    "Open feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offenes Feedback"
+          }
+        }
+      }
+    },
+    "Operator, imprint, contact for data protection requests and the full privacy policy: not yet provided by the operator. This information will be added before a public release.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betreiber, Impressum, Kontakt für Datenschutzanfragen und vollständige Datenschutzerklärung: vom Betreiber noch nicht hinterlegt. Diese Angaben werden vor einer öffentlichen Veröffentlichung ergänzt."
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersicht"
+          }
+        }
+      }
+    },
+    "Own limits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Limits"
+          }
+        }
+      }
+    },
+    "PDF creation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF-Erstellung"
+          }
+        }
+      }
+    },
+    "Parallel tasks: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallele Aufgaben: %lld"
+          }
+        }
+      }
+    },
+    "Partly used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilweise benutzt"
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfügen"
+          }
+        }
+      }
+    },
+    "Please read this before you start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte lies das, bevor du startest."
+          }
+        }
+      }
+    },
+    "Private chats, files and API keys are not visible here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Chats, Dateien und API-Schlüssel sind hier nicht sichtbar."
+          }
+        }
+      }
+    },
+    "Recommended build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlener Build"
+          }
+        }
+      }
+    },
+    "Redeem activation code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivierungscode einlösen"
+          }
+        }
+      }
+    },
+    "Registered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registriert"
+          }
+        }
+      }
+    },
+    "Release": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release"
+          }
+        }
+      }
+    },
+    "Release notes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versionshinweise"
+          }
+        }
+      }
+    },
+    "Remove access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang entfernen"
+          }
+        }
+      }
+    },
+    "Remove beta access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang entfernen"
+          }
+        }
+      }
+    },
+    "Remove beta access?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang entfernen?"
+          }
+        }
+      }
+    },
+    "Remove screenshot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot entfernen"
+          }
+        }
+      }
+    },
+    "Removing access does not delete the account, chats or settings. The person can no longer use the beta.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Entfernen des Zugangs löscht weder Konto noch Chats oder Einstellungen. Die Person kann die Beta nur nicht mehr nutzen."
+          }
+        }
+      }
+    },
+    "Rename code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code umbenennen"
+          }
+        }
+      }
+    },
+    "Rename tester": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester umbenennen"
+          }
+        }
+      }
+    },
+    "Replace screenshot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot ersetzen"
+          }
+        }
+      }
+    },
+    "Report a bug": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehler melden"
+          }
+        }
+      }
+    },
+    "Request a feature": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktion wünschen"
+          }
+        }
+      }
+    },
+    "Reset to global settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf globale Einstellungen zurücksetzen"
+          }
+        }
+      }
+    },
+    "Revoke": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerrufen"
+          }
+        }
+      }
+    },
+    "Revoke code and testers' access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code und Zugang der Tester widerrufen"
+          }
+        }
+      }
+    },
+    "Revoke code only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur den Code widerrufen"
+          }
+        }
+      }
+    },
+    "Revoke this code?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Code widerrufen?"
+          }
+        }
+      }
+    },
+    "Revoked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widerrufen"
+          }
+        }
+      }
+    },
+    "Running tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufende Aufgaben"
+          }
+        }
+      }
+    },
+    "Saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert."
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot"
+          }
+        }
+      }
+    },
+    "Send feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback senden"
+          }
+        }
+      }
+    },
+    "Send more feedback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiteres Feedback senden"
+          }
+        }
+      }
+    },
+    "Server Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect"
+          }
+        }
+      }
+    },
+    "Set a limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit festlegen"
+          }
+        }
+      }
+    },
+    "Set this date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Datum festlegen"
+          }
+        }
+      }
+    },
+    "Shorten by 7 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um 7 Tage verkürzen"
+          }
+        }
+      }
+    },
+    "Shorten validity by 1 day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültigkeit um 1 Tag verkürzen"
+          }
+        }
+      }
+    },
+    "Shortened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkürzt."
+          }
+        }
+      }
+    },
+    "Sign in to send feedback.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich an, um Feedback zu senden."
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angemeldet als %@"
+          }
+        }
+      }
+    },
+    "Signed in with this code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesem Code angemeldet"
+          }
+        }
+      }
+    },
+    "Signed out on all devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf allen Geräten abgemeldet."
+          }
+        }
+      }
+    },
+    "Single use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmalig"
+          }
+        }
+      }
+    },
+    "SmartCode is being serviced. Please try again shortly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode wird gerade gewartet. Bitte versuche es gleich noch einmal."
+          }
+        }
+      }
+    },
+    "SmartCode is being tested with a small group. Invitation codes look like SC-BETA-XXXX-XXXX-XXXX-XXXX and are handed out by the SmartCode team. Your account, chats and settings stay as they are – the code only unlocks the beta.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode wird mit einer kleinen Gruppe getestet. Einladungscodes sehen so aus: SC-BETA-XXXX-XXXX-XXXX-XXXX und werden vom SmartCode-Team vergeben. Dein Konto, deine Chats und Einstellungen bleiben, wie sie sind – der Code schaltet nur die Beta frei."
+          }
+        }
+      }
+    },
+    "SmartCode is in a closed beta. Sign in or create an account, then enter your invitation code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode befindet sich in einer geschlossenen Beta. Melde dich an oder erstelle ein Konto und gib dann deinen Einladungscode ein."
+          }
+        }
+      }
+    },
+    "SmartCode is pre-release software. Features can change, fail or be switched off, and data loss cannot be ruled out. Keep copies of important work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ist Vorabsoftware. Funktionen können sich ändern, ausfallen oder abgeschaltet werden, und Datenverlust ist nicht ausgeschlossen. Bewahre Kopien wichtiger Arbeit auf."
+          }
+        }
+      }
+    },
+    "SmartCode model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Modell"
+          }
+        }
+      }
+    },
+    "Suggest an improvement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbesserung vorschlagen"
+          }
+        }
+      }
+    },
+    "Suspend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren"
+          }
+        }
+      }
+    },
+    "Suspended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt"
+          }
+        }
+      }
+    },
+    "Suspended – signed out on all devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt – auf allen Geräten abgemeldet."
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben"
+          }
+        }
+      }
+    },
+    "Tasks (24 h)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben (24 h)"
+          }
+        }
+      }
+    },
+    "Tasks per day: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben pro Tag: %lld"
+          }
+        }
+      }
+    },
+    "Test version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testversion"
+          }
+        }
+      }
+    },
+    "Tester group (optional)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testergruppe (optional)"
+          }
+        }
+      }
+    },
+    "Testers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester"
+          }
+        }
+      }
+    },
+    "Testers lose access. Nothing is opened to the public. You can start the beta again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester verlieren den Zugang. Nichts wird öffentlich freigegeben. Du kannst die Beta später wieder starten."
+          }
+        }
+      }
+    },
+    "Testers who already used it keep their access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester, die ihn schon verwendet haben, behalten ihren Zugang."
+          }
+        }
+      }
+    },
+    "Testers with access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester mit Zugang"
+          }
+        }
+      }
+    },
+    "Thank you! Your feedback has been sent.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danke! Dein Feedback wurde gesendet."
+          }
+        }
+      }
+    },
+    "The account and its data stay. The person is signed out and needs a new code to return.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Konto und seine Daten bleiben. Die Person wird abgemeldet und braucht für die Rückkehr einen neuen Code."
+          }
+        }
+      }
+    },
+    "The code can no longer be used and disappears from the list. Testers who already used it keep their access – revoke it in the code's details to remove that as well.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Code kann nicht mehr verwendet werden und verschwindet aus der Liste. Tester, die ihn schon verwendet haben, behalten ihren Zugang – widerrufe ihn in den Details des Codes, um auch diesen zu entfernen."
+          }
+        }
+      }
+    },
+    "This app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App"
+          }
+        }
+      }
+    },
+    "This version of SmartCode is no longer supported. Please install the latest beta version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version von SmartCode wird nicht mehr unterstützt. Bitte installiere die neueste Beta-Version."
+          }
+        }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art"
+          }
+        }
+      }
+    },
+    "Unlimited": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbegrenzt"
+          }
+        }
+      }
+    },
+    "Unlimited access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbegrenzter Zugang"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperren"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeschaltet"
+          }
+        }
+      }
+    },
+    "Unlocked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperrt."
+          }
+        }
+      }
+    },
+    "Unused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbenutzt"
+          }
+        }
+      }
+    },
+    "Update required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update erforderlich"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzung"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet"
+          }
+        }
+      }
+    },
+    "Used up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgebraucht"
+          }
+        }
+      }
+    },
+    "User name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername"
+          }
+        }
+      }
+    },
+    "Valid until": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültig bis"
+          }
+        }
+      }
+    },
+    "Valid until %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültig bis %@"
+          }
+        }
+      }
+    },
+    "Welcome to SmartCode Beta": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei SmartCode Beta"
+          }
+        }
+      }
+    },
+    "What happened? What did you expect?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist passiert? Was hast du erwartet?"
+          }
+        }
+      }
+    },
+    "What is an invitation code?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist ein Einladungscode?"
+          }
+        }
+      }
+    },
+    "When": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann"
+          }
+        }
+      }
+    },
+    "You are now the owner of this SmartCode server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist jetzt Inhaber dieses SmartCode-Servers."
+          }
+        }
+      }
+    },
+    "You're invited to the SmartCode beta!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist zur SmartCode-Beta eingeladen!"
+          }
+        }
+      }
+    },
+    "Your account, synced chats and projects are stored on the SmartCode server. API keys are stored encrypted. The SmartCode team does not read private chats. You can export or delete your data in Settings › Account at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto, synchronisierte Chats und Projekte werden auf dem SmartCode-Server gespeichert. API-Schlüssel werden verschlüsselt gespeichert. Das SmartCode-Team liest keine privaten Chats. Du kannst deine Daten jederzeit unter Einstellungen › Konto exportieren oder löschen."
+          }
+        }
+      }
+    },
+    "Your beta access has been suspended or revoked. Please contact the SmartCode team.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Beta-Zugang wurde gesperrt oder widerrufen. Bitte wende dich an das SmartCode-Team."
+          }
+        }
+      }
+    },
+    "Your beta access has expired. Ask for a new invitation code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Beta-Zugang ist abgelaufen. Frage nach einem neuen Einladungscode."
+          }
+        }
+      }
+    },
+    "Your beta access is already active.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Beta-Zugang ist bereits aktiv."
+          }
+        }
+      }
+    },
+    "Your invitation code: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Einladungscode: %@"
+          }
+        }
+      }
+    },
+    "Your keys and costs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Schlüssel und Kosten"
+          }
+        }
+      }
+    },
+    "free": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frei"
+          }
+        }
+      }
+    },
+    "unlimited": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unbegrenzt"
+          }
+        }
+      }
+    },
+    "until %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bis %@"
+          }
+        }
+      }
+    },
+    "Projects & files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte & Dateien"
+          }
+        }
+      }
+    },
+    "Design": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design"
+          }
+        }
+      }
+    },
+    "Performance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistung"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonstiges"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

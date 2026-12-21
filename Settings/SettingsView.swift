@@ -19,18 +19,32 @@ struct SettingsView: View {
                         .accessibilityIdentifier("linkedAccountsLink")
                 }
                 SCSection {
+                    row(String(localized: "Beta & Feedback"), "ladybug.fill", .orange) { BetaFeedbackView() }
+                        .accessibilityIdentifier("betaFeedbackLink")
+                    if app.beta.isPrivileged {
+                        row(String(localized: "Beta-Verwaltung"), "person.badge.shield.checkmark.fill", .purple) { BetaAdminView() }
+                            .accessibilityIdentifier("betaAdminLink")
+                    }
+                }
+                SCSection {
                     row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }
                         .accessibilityIdentifier("connectedAccountsLink")
                     row(String(localized: "Usage & Costs"), "chart.bar.fill", .green) { UsageView() }
                 }
                 SCSection {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
-                    row(String(localized: "Servers"), "server.rack", .gray) { ServersSettingsView() }
-                        .accessibilityIdentifier("serversLink")
-                    row(String(localized: "DeepSearch"), "globe.europe.africa", .blue) { ResearchSettingsView() }
+                    if app.beta.isEnabled(.serverConnect) {
+                        row(String(localized: "Servers"), "server.rack", .gray) { ServersSettingsView() }
+                            .accessibilityIdentifier("serversLink")
+                    }
+                    if app.beta.isEnabled(.deepSearch) {
+                        row(String(localized: "DeepSearch"), "globe.europe.africa", .blue) { ResearchSettingsView() }
+                    }
                     row(String(localized: "Dynamic answers"), "chart.bar.xaxis", .blue) { DynamicUISettingsView() }
-                    row(String(localized: "3D Studio"), "cube.transparent", .indigo) { Studio3DSettingsView() }
-                        .accessibilityIdentifier("connectorsLink")
+                    if app.beta.isEnabled(.studio3d) {
+                        row(String(localized: "3D Studio"), "cube.transparent", .indigo) { Studio3DSettingsView() }
+                            .accessibilityIdentifier("connectorsLink")
+                    }
                     row(String(localized: "Prompt Intelligence"), "sparkles", .purple) { PromptIntelligenceSettingsView() }
                         .accessibilityIdentifier("promptIntelligenceLink")
                     row(String(localized: "Plugins & Skills"), "puzzlepiece.extension.fill", .teal) { PluginsView() }

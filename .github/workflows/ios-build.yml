@@ -111,15 +111,28 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/SmartCode.app Payload/
           zip -qry SmartCode.ipa Payload
           ls -lh SmartCode.ipa
+          shasum -a 256 SmartCode.ipa | tee SmartCode.ipa.sha256
+
+      - name: Check IPA for secrets and debug settings
+        run: |
+          # No client secrets, private keys or provider tokens may be inside the app bundle.
+          if grep -rIaEl 'GOCSPX-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-(proj-|ant-)?[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|xox[bp]-[A-Za-z0-9-]{20,}' Payload; then
+            echo "::error::Possible secret inside the IPA"; exit 1
+          fi
+          plutil -p Payload/SmartCode.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString'
+          # Release build: no debug dylib for previews.
+          if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
+          echo "IPA check passed"
 
       - name: Publish IPA as release (download on iPhone)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" SmartCode.ipa \
+          SHA=$(cut -d' ' -f1 SmartCode.ipa.sha256)
+          gh release create "$TAG" SmartCode.ipa SmartCode.ipa.sha256 \
             --title "SmartCode Build ${{ github.run_number }}" \
-            --notes "Unsigned IPA. Install with SideStore or AltStore (they sign it with your Apple ID)." \
+            --notes "Unsigned IPA (commit ${{ github.sha }}). Install with SideStore or AltStore (they sign it with your Apple ID). SHA-256: $SHA" \
             --prerelease
 
       - name: Pick simulators

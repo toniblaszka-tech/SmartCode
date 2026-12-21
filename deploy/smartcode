@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# SmartCode server console (same database and rules as the app's Beta-Verwaltung).
+#
+#   /opt/smartcode/deploy/smartcode owner-code        one-time owner activation code
+#   /opt/smartcode/deploy/smartcode beta create --name "Anna" --uses 1 --valid 7d --days 30
+#   /opt/smartcode/deploy/smartcode beta list | users | stats
+#   /opt/smartcode/deploy/smartcode interactive
+#   /opt/smartcode/deploy/smartcode help
+#
+# Run as smartcode (docker group) or root. Every change is written to the audit log as "console".
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=deploy/lib.sh
+. "$HERE/lib.sh"
+
+docker info >/dev/null 2>&1 || { echo "Kein Zugriff auf Docker - bitte als smartcode oder root ausführen."; exit 1; }
+TTY=(-T)
+[ -t 0 ] && [ -t 1 ] && TTY=()
+exec_cli() { compose exec "${TTY[@]}" api node dist/cli/admin.js "$@"; }
+exec_cli "$@"

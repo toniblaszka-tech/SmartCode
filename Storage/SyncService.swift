@@ -919,6 +919,16 @@ final class SyncService {
 
     // MARK: HTTP
 
+    static var appBuild: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0" }
+    static var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
+
+    /// GET with the session when signed in, otherwise anonymous (public endpoints such as the beta status).
+    func optionallyAuthedData(_ path: String) async throws -> Data {
+        if isSignedIn { return try await authedData(path) }
+        guard let base else { throw ServerError(status: 0, message: String(localized: "No SmartCode server is configured."), canReset: false) }
+        return try await raw(base, path, method: "GET", data: nil, token: nil)
+    }
+
     private func request<T: Decodable>(_ base: URL, _ path: String, method: String = "GET",
                                        body: [String: String]? = nil, token: String?) async throws -> T {
         try await request(base, path, method: method, data: try body.map { try JSONEncoder().encode($0) }, token: token)
@@ -941,6 +951,9 @@ final class SyncService {
         r.timeoutInterval = 30
         if data != nil { r.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        // App build and iOS version: lets the server show which version testers use and ask for updates.
+        r.setValue(Self.appBuild, forHTTPHeaderField: "X-SmartCode-Build")
+        r.setValue("iOS \(UIDevice.current.systemVersion)", forHTTPHeaderField: "X-SmartCode-OS")
         r.httpBody = data
         let (responseData, response): (Data, URLResponse)
         do {

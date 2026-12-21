@@ -41,7 +41,7 @@ async function main() {
     const vault = accounts ? VaultCipher.fromEnvOrFile(config.VAULT_KEYS, config.DATA_DIR) : undefined;
     if (vault) console.log(`vault: key ${vault.currentKeyId}`);
     const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, userFolders, vault,
-      servers: accounts?.serverStore(),
+      servers: accounts?.serverStore(), beta: accounts?.betaStore(),
       webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
     if (userFolders && accounts) {
       // Folders for everyone at start (also after an update), then after every change.

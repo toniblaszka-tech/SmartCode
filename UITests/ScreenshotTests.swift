@@ -297,6 +297,48 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Closed beta: the invitation screen (code formatting) and the owner's code list with the e-mail that used each code.
+    func testCaptureBetaGateAndCodes() {
+        for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("standard-light", ["-force-light", "-theme", "standard"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-beta-gate", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            let field = app.textFields["betaCodeField"]
+            XCTAssertTrue(field.waitForExistence(timeout: 15), "beta gate with code field")
+            field.tap()
+            field.typeText("scbeta 7kq4m2xdp9rtabcd")
+            XCTAssertEqual(field.value as? String, "SC-BETA-7KQ4-M2XD-P9RT-ABCD", "live formatting")
+            XCTAssertTrue(app.buttons["betaActivateButton"].isEnabled)
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-\(variant)-21-beta-gate"
+            a.lifetime = .keepAlways
+            add(a)
+            app.terminate()
+
+            let admin = XCUIApplication()
+            admin.launchArguments += ["-uitesting", "-beta-admin", "-open-beta-codes", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            admin.launch()
+            let email = admin.staticTexts["lena.beispiel@example.org"]
+            XCTAssertTrue(email.waitForExistence(timeout: 15), "the e-mail that used the code is shown")
+            XCTAssertTrue(admin.staticTexts["max.muster@example.org"].exists && admin.staticTexts["sara@example.org"].exists)
+            sleep(1)
+            let b = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            b.name = "\(device)-\(variant)-22-beta-codes"
+            b.lifetime = .keepAlways
+            add(b)
+            // Rename and delete are offered on every code.
+            admin.staticTexts["Lena"].swipeLeft()
+            XCTAssertTrue(admin.buttons["Umbenennen"].waitForExistence(timeout: 5) || admin.buttons["Rename"].exists, "rename action")
+            XCTAssertTrue(admin.buttons["Löschen"].exists || admin.buttons["Delete"].exists, "delete action")
+            let c = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            c.name = "\(device)-\(variant)-23-beta-code-actions"
+            c.lifetime = .keepAlways
+            add(c)
+            admin.terminate()
+        }
+    }
+
     /// The native Server Connect form (credentials never go into the chat).
     func testCaptureServerConnectForm() {
         for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("standard-light", ["-force-light", "-theme", "standard"])] {

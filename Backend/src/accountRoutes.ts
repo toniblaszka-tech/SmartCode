@@ -18,6 +18,8 @@ export type RegistrationMode = "open" | "first-user-only" | "closed";
 export interface AccountRouteDeps {
   accounts: AccountStore;
   registration: RegistrationMode;
+  /** Closed beta: the owner can close new registrations (also through sign-in providers). */
+  betaRegistrations?: () => Promise<boolean>;
   /** Lifetime of the refresh token (sliding: renewed on every refresh). */
   sessionDays: number;
   /** Lifetime of an access token. */
@@ -265,6 +267,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
   const registrationState = async () => {
     if (deps.registration === "closed") return "closed";
+    if (deps.betaRegistrations && !(await deps.betaRegistrations())) return "closed";
     const users = await accounts.userCount();
     if (deps.registration === "first-user-only") return users === 0 ? "open" : "closed";
     // Open registration needs working e-mail verification (spam/abuse protection).
