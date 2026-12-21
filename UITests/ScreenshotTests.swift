@@ -240,8 +240,8 @@ final class ScreenshotTests: XCTestCase {
             a.lifetime = .keepAlways
             add(a)
             print("SCREENSHOT-DEBUG theme \(theme) header=\(header) list=\(list) expected=\(expected) diag=\(diag.exists ? diag.label : "-")")
-            XCTAssertTrue(close(header, list, 4), "\(theme): sidebar header \(header) and list \(list) differ")
-            XCTAssertTrue(close(list, expected, 8), "\(theme): list \(list), expected \(expected)")
+            XCTAssertTrue(close(header, list), "\(theme): sidebar header \(header) and list \(list) differ")
+            XCTAssertTrue(close(list, expected), "\(theme): list \(list), expected \(expected)")
         }
         app.terminate()
 
@@ -258,11 +258,11 @@ final class ScreenshotTests: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
         print("SCREENSHOT-DEBUG theme frese-light header=\(header) list=\(list)")
-        XCTAssertTrue(close(header, list, 4) && close(list, (249, 249, 249), 8), "frese light: \(header) \(list)")
+        XCTAssertTrue(close(header, list) && close(list, (249, 249, 249)), "frese light: \(header) \(list)")
         light.terminate()
     }
 
-    private func close(_ a: (Int, Int, Int), _ b: (Int, Int, Int), _ tolerance: Int = 8) -> Bool {
+    private func close(_ a: (Int, Int, Int), _ b: (Int, Int, Int), _ tolerance: Int = 2) -> Bool {
         abs(a.0 - b.0) <= tolerance && abs(a.1 - b.1) <= tolerance && abs(a.2 - b.2) <= tolerance
     }
 

@@ -437,6 +437,14 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   - Vergleicht pro Theme die Pixelfarbe von Kopf und Liste der Seitenleiste mit der erwarteten Farbe.
   - Prüft zusätzlich Frese hell.
   - Screenshots `16-theme-*`.
+  - **Ergebnis `f083d14` (beide Simulatoren):** Kopf und Liste exakt gleich und exakt die Theme-Farbe:
+    iOS System 28/28/30, Frese 23/23/23, Chromium 16/16/16, Graphit 23/24/27, Frese hell 249/249/249.
+    Der Wechsel erscheint ohne Verzögerung, sobald die App das neue Theme meldet.
+  - Der erste Lauf (`7495a72`) war wegen zu großer Toleranz (8) nicht aussagekräftig. Jetzt gilt Toleranz 2, und
+    der Test wartet auf das Theme, das die App über das Diagnose-Label meldet.
+  - Andere UI-Tests scheitern weiter aus bekannten, älteren Gründen (siehe „Aktueller Fehler“):
+    Seitenleisten-Tipp in `testCaptureAllScreens`, Fokus auf dem iPhone 17e, Haupt-Thread-Zeitüberschreitung in
+    `testCaptureGenerativeComponents`. Deshalb fehlt ein CI-Screenshot der neuen Theme-Auswahl.
 - **Grenzen:**
   - Datei-Karten, Modellauswahl und Diagramme nutzen die allgemeinen Tokens (Fläche, Rahmen, Akzent).
   - Eine eigene Metallic-Gestaltung für jede dieser Komponenten gibt es noch nicht.

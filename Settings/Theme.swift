@@ -107,6 +107,10 @@ struct AppTheme: Codable, Hashable, Identifiable {
     static let chromeGradient = LinearGradient(
         colors: [Color(hex: "555960"), Color(hex: "C0C0C0"), Color(hex: "F2F2F2"), Color(hex: "C0C0C0"), Color(hex: "555960")],
         startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Chrome for text on black: brighter, so the wordmark stays legible from the first letter.
+    static let chromeTextGradient = LinearGradient(
+        colors: [Color(hex: "D8D8D8"), Color(hex: "F2F2F2"), Color(hex: "9A9EA6"), Color(hex: "F2F2F2"), Color(hex: "C0C0C0")],
+        startPoint: .leading, endPoint: .trailing)
     /// Brushed metal for buttons and surfaces (subtle).
     static let brushedMetal = LinearGradient(
         colors: [Color(hex: "2A2B2E"), Color(hex: "1C1C1E"), Color(hex: "2A2B2E")], startPoint: .top, endPoint: .bottom)
@@ -124,7 +128,7 @@ struct AppTheme: Codable, Hashable, Identifiable {
         return pageBackground
     }
     /// The SmartCode wordmark: chrome in Chromium, text colour otherwise.
-    var wordmarkStyle: AnyShapeStyle { isChrome ? AnyShapeStyle(Self.chromeGradient) : AnyShapeStyle(textPrimary ?? Color.primary) }
+    var wordmarkStyle: AnyShapeStyle { isChrome ? AnyShapeStyle(Self.chromeTextGradient) : AnyShapeStyle(textPrimary ?? Color.primary) }
 
     /// Your chat bubbles.
     var userBubble: Color {
