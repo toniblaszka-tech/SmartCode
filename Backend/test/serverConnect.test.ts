@@ -177,7 +177,8 @@ describe.skipIf(!DB || !REDIS || !SSH)("Server Connect with a real SSH server (P
       expect(existsSync(target)).toBe(true);
       const job3 = (await t.app.inject({ method: "GET", url: `/v1/server-actions/${a3.id}`, headers: t.auth(token) })).json().action;
       expect(job3.status).toBe("approved");   // never started
-      rmSync(target, { force: true }); rmSync(marker, { force: true });
+      // Files created over SSH belong to the SSH user (CI: another account) – cleanup is best effort.
+      for (const f of [target, marker]) { try { rmSync(f, { force: true }); } catch { /* owned by the SSH user */ } }
 
       // 6. Upload over SFTP after approval.
       const up = `/tmp/sc-upload-${randomBytes(4).toString("hex")}.txt`;
@@ -187,7 +188,7 @@ describe.skipIf(!DB || !REDIS || !SSH)("Server Connect with a real SSH server (P
       await post(`/v1/server-actions/${a4.id}/approve`, {});
       for (let i = 0; i < 50 && !existsSync(up); i++) await new Promise((r) => setTimeout(r, 200));
       expect(existsSync(up)).toBe(true);
-      rmSync(up, { force: true });
+      try { rmSync(up, { force: true }); } catch { /* owned by the SSH user */ }
 
       // 7. A changed host key stops every connection.
       await t.pool.query("UPDATE servers SET host_key = 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' WHERE id = $1", [id]);

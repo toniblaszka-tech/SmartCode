@@ -266,10 +266,11 @@ jobs:
           sudo apt-get install -y -qq openssh-server >/dev/null
           sudo useradd -m -s /bin/bash sctest
           echo 'sctest:Ci-Test-Passwort-42' | sudo chpasswd
-          sudo install -d -o sctest -g sctest -m 700 /home/sctest/.ssh
+          sudo install -d -o sctest -g sctest -m 711 /home/sctest/.ssh
           sudo install -o sctest -g sctest -m 666 /dev/null /home/sctest/.ssh/authorized_keys
           sudo ssh-keygen -A >/dev/null
           printf 'Port 2222\nListenAddress 127.0.0.1\nHostKey /etc/ssh/ssh_host_ed25519_key\nPasswordAuthentication yes\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nStrictModes no\nUsePAM yes\nSubsystem sftp internal-sftp\nPidFile /tmp/sshd_test.pid\n' > /tmp/sshd_test_config
+          sudo chmod 711 /home/sctest
           sudo mkdir -p /run/sshd && sudo /usr/sbin/sshd -f /tmp/sshd_test_config
       - run: npm test
         env:
