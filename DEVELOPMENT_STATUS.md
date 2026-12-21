@@ -454,6 +454,83 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
   - Datei-Karten, Modellauswahl und Diagramme nutzen die allgemeinen Tokens (Fläche, Rahmen, Akzent).
   - Eine eigene Metallic-Gestaltung für jede dieser Komponenten gibt es noch nicht.
 
+## 4h. Verknüpfungen: mehrere Anmeldeanbieter pro SmartCode-Konto (Auftrag „Multi-Provider Authentication“, 21.12.)
+- **Datenmodell:**
+  - Tabelle `user_identities` (Anbieter + Subject → permanente SmartCode-User-ID; je Anbieter ein Konto pro Nutzer).
+  - Bestehende Google-Verknüpfungen (`users.google_sub`) werden per Migration übernommen (getestet).
+  - Dazu: `link_tickets` (einmalig, 5 Minuten), `system_secrets` (Anbieter-Zugangsdaten, mit dem Vault-Schlüsselring
+    versiegelt), `users.preferred_login`.
+  - Der Rotationsbefehl `vault:rotate` versiegelt auch Anbieter-Zugangsdaten und Anbieter-Tokens neu.
+- **Anbieter:**
+  - Google (OIDC, PKCE, State, **neu: Nonce**), GitHub (OAuth-App, PKCE, State, Tokens erneuerbar), Discord (OAuth2,
+    State; Discord dokumentiert kein PKCE), Apple (nativ über AuthenticationServices; der Server prüft die
+    RS256-Signatur mit Apples Schlüsseln, Issuer, Audience = Bundle-ID, Ablauf und den SHA-256-Nonce).
+  - Nur offizielle Endpunkte. Client-Secrets nie in der IPA, im Repo oder im Log.
+- **Sicherheitsregeln (alle getestet):**
+  - Keine automatische Verknüpfung über eine gleiche E-Mail-Adresse. Gibt es ein bestätigtes Konto mit dieser Adresse,
+    lautet der Fehler `account_exists`, und es wird kein Konto angelegt.
+  - Diese Regel gilt jetzt **auch für Google**. Früher wurde Google mit einem bestehenden Konto gleicher E-Mail
+    verknüpft. Ein nie bestätigtes Konto gibt seine Adresse an den frei, der das Postfach beim Anbieter nachweist.
+    Dabei wird nichts gelöscht und nichts verknüpft.
+  - Verknüpfen geht nur mit angemeldeter Sitzung (Link-Ticket) plus Bestätigung durch den Anbieter.
+  - Ein Ticket gilt nur einmal und nur für den Anbieter, für den es ausgestellt wurde.
+  - Ist ein Anbieter-Konto bereits mit einem anderen SmartCode-Konto verknüpft, gibt es `identity_in_use` und keine
+    Zusammenführung. Eine Zusammenführung von zwei Konten ist **nicht** implementiert.
+  - Die letzte Anmeldemethode lässt sich nicht entfernen (409 `last_method`).
+  - Beim Entfernen widerruft der Server die SmartCode-Berechtigung beim Anbieter, soweit das möglich ist (GitHub-Grant,
+    Discord-Token). SmartCode-Konto und Anbieter-Konto bleiben bestehen.
+  - Anbieter-Tokens werden nur gespeichert, wo eine Funktion sie braucht (GitHub, Discord). Sie liegen mit AES-256-GCM
+    pro Nutzer versiegelt in der Datenbank. Google und Apple speichern keine Tokens.
+- **Erweiterte Berechtigungen getrennt:**
+  - Die GitHub-Anmeldung fragt nur `read:user user:email` ab. Die Berechtigung `repo workflow` kommt erst über
+    „Zugriff auf Repositories erlauben“.
+  - Damit gibt es Repository-Liste und Lesen von Dateien und Ordnern.
+  - Bei Discord fragt die Anmeldung `identify email` ab, `guilds` erst über „Anzeigen meiner Server erlauben“.
+- **Einrichtung ohne Serverzugang:**
+  - Der Inhaber (ältestes bestätigtes Konto) trägt Client-ID und Secret in der App unter Verknüpfungen ›
+    Anmeldeanbieter einrichten ein.
+  - Das Secret wird versiegelt gespeichert, maskiert angezeigt und ist sofort aktiv.
+  - Werte in `/etc/smartcode/.env` haben Vorrang.
+- **App:**
+  - Neuer Reiter Einstellungen › „Verknüpfungen“ mit offiziellem Symbol, Name, Status, Benutzername, Profilbild,
+    E-Mail (bei Apple: „von Apple verborgen“), Verknüpfungsdatum und letzter Anmeldung.
+  - Aktionen: Verbinden, Verbindung prüfen, Erneut anmelden, Kontoinformationen aktualisieren, Bevorzugt festlegen,
+    Entfernen mit nativer Bestätigung.
+  - Die Zeile „E-Mail & Passwort“ bietet „Passwort festlegen“ per Reset-Mail an.
+  - Die Anmeldeseite zeigt Knöpfe nur für die Anbieter, die der Server wirklich anbietet.
+  - Alles nutzt die Theme-Tokens (Frese, Chromium, hell und dunkel).
+- **Tests:**
+  - Backend: 11 neue Tests (`identity.test.ts`) mit Nachbauten der Anbieter-Endpunkte sowie einem echten RSA-Schlüssel
+    für die Apple-Signatur.
+  - Gesamt 104 Backend-Tests grün, Server-Stack-Test in CI grün (`f6454dc`).
+  - UI-Test `testCaptureLinkedAccountsAndSignIn` mit Beispieldaten (nur `-uitesting`).
+- **Nicht getestet bzw. offen:**
+  - **Echte Anmeldung bei GitHub, Discord und Apple:** Dafür fehlen die OAuth-Apps (Anleitung unten). Ohne Deploy läuft
+    der neue Code auch noch nicht auf dem Server.
+  - **Apple:** Braucht einen kostenpflichtigen Apple-Developer-Account (99 $/Jahr) für die Funktion „Mit Apple anmelden“.
+    Ohne diesen Account ist der Knopf ausgeblendet (`SMARTCODE_SIGN_IN_WITH_APPLE = NO`). Widerruf über Apples
+    REST-API (braucht einen .p8-Schlüssel) und Apples Server-Benachrichtigungen fehlen.
+  - **GitHub:** Kein Schreibzugriff (Dateien bearbeiten, Commits, Pull Requests, Actions). Laut Auftrag nur mit
+    SmartCode-Genehmigung, daher folgt das als eigener Schritt.
+  - **Discord:** Bot-Projekte verwalten fehlt.
+  - Kontozusammenführung, Gerätewechsel und Neuinstallation mit echten Anbietern sind nicht geprüft.
+
+### Anleitung: Anbieter einrichten (alles kostenlos außer Apple)
+- **GitHub:**
+  1. github.com › Settings › Developer settings › OAuth Apps › New OAuth App.
+  2. Homepage `https://api.aloune.com`, Callback `https://api.aloune.com/auth/github/callback`.
+  3. „Generate a new client secret“, dann Client-ID und Secret in der App eintragen.
+- **Discord:**
+  1. discord.com/developers/applications › New Application › OAuth2.
+  2. Redirect `https://api.aloune.com/auth/discord/callback` eintragen.
+  3. Client-ID und Client-Secret in der App eintragen.
+- **Google:** Bereits eingerichtet.
+- **Apple:**
+  1. Kostenpflichtiger Apple-Developer-Account.
+  2. App-ID `app.smartcode.ios` mit „Sign in with Apple“.
+  3. Signierte Builds mit `SMARTCODE_SIGN_IN_WITH_APPLE=YES` und der Berechtigung `com.apple.developer.applesignin`.
+  4. Bundle-ID in der App eintragen.
+
 ### Aktueller Fehler (gefunden am 2026-12-20, teilweise behoben)
 - **UI-Test `KeyboardChatTests.testDismissInAChatWithMessages`** schlug seit `4d44563` (Konto-Datenräume) fehl.
   Vorher, bei `dbd8fa2`, lief er durch. Ursache: Der Beispielchat öffnete erst nach dem Laden der Modelle, und Reste
