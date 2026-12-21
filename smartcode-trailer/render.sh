@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Renders both trailer versions in 4K / 60 fps and muxes the synthesized soundtrack with FFmpeg.
 #   ./render.sh            → export/SmartCode-Trailer-16x9-4K60.mp4 and export/SmartCode-Trailer-9x16-4K60.mp4
+#   ./render.sh de         → German version: export/SmartCode-Trailer-DE-16x9-4K60.mp4 and …-DE-9x16-4K60.mp4
 # Set REMOTION_BROWSER to a local Chrome/Chromium headless shell if Remotion cannot download its own.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p export/.intermediate
-python3 scripts/make_audio.py
+[ -f public/audio/soundtrack.wav ] || python3 scripts/make_audio.py
 
 render() {
   local comp=$1 name=$2
@@ -21,10 +22,15 @@ render() {
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
     -af "volume=3dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 320k -ar 48000 \
     -shortest -movflags +faststart \
-    -metadata title="SmartCode – Product Trailer" \
+    -metadata title="${3:-SmartCode – Product Trailer}" \
     "export/${name}.mp4"
   echo "✓ export/${name}.mp4"
 }
 
-render SmartCode-16x9 SmartCode-Trailer-16x9-4K60
-render SmartCode-9x16 SmartCode-Trailer-9x16-4K60
+if [ "${1:-en}" = de ]; then
+  render SmartCode-DE-16x9 SmartCode-Trailer-DE-16x9-4K60 "SmartCode – Trailer"
+  render SmartCode-DE-9x16 SmartCode-Trailer-DE-9x16-4K60 "SmartCode – Trailer"
+else
+  render SmartCode-16x9 SmartCode-Trailer-16x9-4K60
+  render SmartCode-9x16 SmartCode-Trailer-9x16-4K60
+fi

@@ -1,6 +1,7 @@
 import React from "react";
 import { useCurrentFrame } from "remotion";
 import { SANS, SERIF } from "../lib/fonts";
+import { useTr } from "../lib/i18n";
 import { easeIn, easeOut, prog } from "../lib/anim";
 
 type Props = {
@@ -21,13 +22,15 @@ type Props = {
 
 /** Marketing headline: words rise out of a mask with a soft blur, Apple-keynote style. */
 export const Headline: React.FC<Props> = ({
-  lines, start, end, size, x, y, align = "left", serif = true, weight = 500, color = "#fff", stagger = 4, lineHeight = 1.08, tracking,
+  lines: rawLines, start, end, size, x, y, align = "left", serif = true, weight = 500, color = "#fff", stagger = 4, lineHeight = 1.08, tracking,
 }) => {
   const f = useCurrentFrame();
+  const t = useTr();
+  const lines = rawLines.map(t);
   const out = end === undefined ? 0 : prog(f, end - 22, 22, easeIn);
   let wi = 0;
   return (
-    <div style={{ position: "absolute", left: x, top: y,
+    <div data-notr style={{ position: "absolute", left: x, top: y,
       textAlign: align, fontFamily: serif ? SERIF : SANS, fontWeight: weight, fontSize: size, lineHeight, color,
       letterSpacing: tracking ?? (serif ? -size * 0.018 : -size * 0.025), whiteSpace: "nowrap",
       opacity: 1 - out, filter: out > 0.01 ? `blur(${out * 10}px)` : undefined }}>

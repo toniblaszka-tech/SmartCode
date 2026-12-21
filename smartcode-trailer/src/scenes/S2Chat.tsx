@@ -6,15 +6,17 @@ import { Phone } from "../ui/Phone";
 import { ChatScreen, ModelSheet, ChatMsg } from "../ui/Screens";
 import { Headline } from "../ui/Headline";
 import { Tap } from "../ui/Tap";
+import { tr, useLang } from "../lib/i18n";
 
 // Neutral demo prompt and answer (no real user data).
-export const PROMPT = "Explain REST vs. GraphQL.";
+export const PROMPT_EN = "Explain REST vs. GraphQL.";
 export const REPLY =
   "REST exposes fixed endpoints – each one returns a predefined data structure.\n\nGraphQL uses a single endpoint: the client asks for exactly the fields it needs.";
 
 // Scene 2 (4–9 s): the phone rises out of the dark and turns to camera; model choice and a short exchange.
 export const S2Chat: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
+  const PROMPT = tr(useLang(), PROMPT_EN);
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
 

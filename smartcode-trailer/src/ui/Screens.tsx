@@ -3,6 +3,7 @@ import { C } from "../lib/theme";
 import { SANS, SERIF } from "../lib/fonts";
 import { SH, SW } from "./Phone";
 import * as I from "./Icons";
+import { useTr } from "../lib/i18n";
 
 // Faithful recreations of the SmartCode iOS screens (dark mode), measured from the app screenshots
 // (920 px wide → 393 pt). Personal data (name, e-mail, chat history, project names) is replaced by neutral demo content.
@@ -110,7 +111,9 @@ export const TypingDots: React.FC<{ t: number }> = ({ t }) => (
 export const ChatScreen: React.FC<{
   composer?: string; caret?: boolean; messages?: ChatMsg[]; emptyOpacity?: number; typing?: number | null; title?: string;
   sheet?: React.ReactNode;
-}> = ({ composer = "", caret, messages = [], emptyOpacity = 1, typing = null, title, sheet }) => (
+}> = ({ composer = "", caret, messages = [], emptyOpacity = 1, typing = null, title, sheet }) => {
+  const t = useTr();
+  return (
   <Screen>
     <ChatTop title={title} />
     <div style={{ position: "absolute", left: 0, width: SW, top: 362, textAlign: "center", fontFamily: SERIF, fontWeight: 500, fontSize: 29,
@@ -119,7 +122,9 @@ export const ChatScreen: React.FC<{
     </div>
     <div style={{ position: "absolute", left: 0, top: 122, width: SW, padding: "0 18px", boxSizing: "border-box" }}>
       {messages.map((m, i) => {
-        const txt = m.chars === undefined ? m.text : m.text.slice(0, Math.floor(m.chars));
+        // Typed messages: translate first, then type the same fraction of the (possibly longer) translation.
+        const full = t(m.text);
+        const txt = m.chars === undefined ? full : full.slice(0, Math.floor((m.chars * full.length) / Math.max(1, m.text.length)));
         return m.role === "user" ? (
           <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 22, opacity: m.opacity ?? 1,
             transform: `translateY(${m.y ?? 0}px)` }}>
@@ -136,7 +141,8 @@ export const ChatScreen: React.FC<{
     <TabBar active="chat" />
     {sheet}
   </Screen>
-);
+  );
+};
 
 // Provider glyphs: the app uses neutral SF Symbols, no third-party logos (Core/Models.swift).
 const ProviderGlyph: React.FC<{ kind: string }> = ({ kind }) => {

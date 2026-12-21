@@ -9,5 +9,9 @@ export const RemotionRoot: React.FC = () => (
       defaultProps={{ layout: "landscape" as const, withAudio: true }} />
     <Composition id="SmartCode-9x16" component={Trailer} durationInFrames={DURATION} fps={FPS} width={1080} height={1920}
       defaultProps={{ layout: "portrait" as const, withAudio: true }} />
+    <Composition id="SmartCode-DE-16x9" component={Trailer} durationInFrames={DURATION} fps={FPS} width={1920} height={1080}
+      defaultProps={{ layout: "landscape" as const, withAudio: true, lang: "de" as const }} />
+    <Composition id="SmartCode-DE-9x16" component={Trailer} durationInFrames={DURATION} fps={FPS} width={1080} height={1920}
+      defaultProps={{ layout: "portrait" as const, withAudio: true, lang: "de" as const }} />
   </>
 );

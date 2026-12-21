@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { useCurrentFrame } from "../lib/time";
 import { easeIn, easeInOut, easeOut, easeSoft, lerp, prog } from "../lib/anim";
 import { MONO, SANS } from "../lib/fonts";
 import { useLayout } from "../lib/layout";
@@ -8,13 +9,15 @@ import { Phone } from "../ui/Phone";
 import { Rack } from "../ui/Rack";
 import { ChatScreen } from "../ui/Screens";
 import { HomeScreen, NotificationBanner } from "../ui/Screens2";
+import { tr, useLang } from "../lib/i18n";
 
-const ASK = "Research current web performance best practices and summarise them.";
+const ASK_EN = "Research current web performance best practices and summarise them.";
 const CLOSE = 150, NOTIFY = 520;
 
 // Scene 5 (11 s): the user closes the app; the job keeps running on the server; a notification brings the result.
 export const S05Server: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
+  const ASK = tr(useLang(), ASK_EN);
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
 

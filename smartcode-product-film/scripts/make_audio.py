@@ -14,7 +14,10 @@ from scipy.signal import lfilter
 
 SR = 48000
 FPS = 60.0
-DUR = 6300 / FPS
+# SPEED > 1 plays the story timeline faster (German cut: SPEED=1.09375 → 96 s); SUFFIX names the output files.
+SPEED = float(os.environ.get("SPEED", "1"))
+SUFFIX = os.environ.get("SUFFIX", "")
+DUR = 6300 / FPS / SPEED
 N = int(SR * DUR)
 t = np.arange(N) / SR
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio")
@@ -24,7 +27,7 @@ S = dict(s01=0, s02=480, s03=1200, s04=1920, s05=2640, s06=3300, s07=3900, s08=4
 
 
 def sec(frame):
-    return frame / FPS
+    return frame / FPS / SPEED
 
 
 class Bus:
@@ -346,6 +349,6 @@ def write(name, L, R, gain):
 
 
 os.makedirs(OUT, exist_ok=True)
-write("soundtrack.wav", xL, xR, g)
-write("music.wav", mL, mR, g)
-write("sfx.wav", fL, fR, g)
+write(f"soundtrack{SUFFIX}.wav", xL, xR, g)
+write(f"music{SUFFIX}.wav", mL, mR, g)
+write(f"sfx{SUFFIX}.wav", fL, fR, g)

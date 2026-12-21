@@ -1,0 +1,43 @@
+SmartCode – Sprechertext für ElevenLabs (Deutsch, ~30 Sekunden)
+================================================================
+
+Einstellungen (Text to Speech):
+- Modell: Eleven Multilingual v2 (oder Eleven v3)
+- Stimme: ruhige, warme, hochwertige deutsche Erzählstimme (Voice Library, Filter „German“, z. B. Dokumentar-/Trailer-Stimme)
+- Stability: 50 %   ·   Similarity: 75 %   ·   Style: 20 %   ·   Speaker Boost: an   ·   Speed: 0.95
+- Download als MP3 (44,1 kHz, 128 kbit/s oder höher)
+
+---------------- AB HIER KOPIEREN ----------------
+<break time="2.4s" />
+Das ist SmartCode.
+<break time="1.0s" />
+Eine App. Viele KI-Modelle.
+<break time="0.5s" />
+Für jede Aufgabe das passende.
+<break time="1.0s" />
+Dein KI-Team.
+<break time="0.4s" />
+Acht spezialisierte Agenten, die gemeinsam planen, bauen, prüfen und testen.
+<break time="0.9s" />
+Gemacht für Entwickler.
+<break time="0.4s" />
+Deine Projekte und Profi-Werkzeuge – direkt auf dem iPhone.
+<break time="0.9s" />
+DeepSearch. Dynamische Antworten. 3D-Studio. Gedächtnis. Und vieles mehr.
+<break time="1.1s" />
+SmartCode.
+<break time="0.5s" />
+Intelligenz ohne Grenzen.
+---------------- BIS HIER KOPIEREN ----------------
+
+Timing (wo jede Zeile im Video landen soll):
+0:02.5  Das ist SmartCode.
+0:04.5  Eine App. Viele KI-Modelle. Für jede Aufgabe das passende.
+0:09.5  Dein KI-Team. Acht spezialisierte Agenten …
+0:15.5  Gemacht für Entwickler. …
+0:20.5  DeepSearch. Dynamische Antworten. 3D-Studio. Gedächtnis. Und vieles mehr.
+0:27.0  SmartCode. Intelligenz ohne Grenzen.
+
+Liest ElevenLabs die <break>-Tags laut vor, die Tags löschen und jede Zeile als eigenen Absatz einfügen.
+Deutsch ist etwa 10–15 % länger als Englisch: Wird die Aufnahme länger als 30 s, Speed auf 1.0 stellen
+oder die Pausen etwas kürzen.

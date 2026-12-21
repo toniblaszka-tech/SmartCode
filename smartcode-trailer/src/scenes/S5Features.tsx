@@ -4,10 +4,12 @@ import { easeIn, easeInOut, lerp, prog, spr } from "../lib/anim";
 import { useLayout } from "../lib/layout";
 import { Headline } from "../ui/Headline";
 import { FeatureTile } from "../ui/FeatureTiles";
+import { useLang } from "../lib/i18n";
 
 // Scene 5 (20–26 s): eight advanced features in two calm groups of four.
 export const S5Features: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
+  const de = useLang() === "de";
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
   const SWITCH = 186;
@@ -45,7 +47,7 @@ export const S5Features: React.FC<{ dur: number }> = ({ dur }) => {
           {[4, 5, 6, 7].map((i) => tile(i, i - 4, SWITCH, dur - 62))}
         </AbsoluteFill>
       </AbsoluteFill>
-      <Headline lines={["Go beyond the ordinary."]} start={24} end={dur - 26} size={portrait ? 88 : 92} x={width / 2} y={portrait ? height * 0.14 : height * 0.12} align="center" />
+      <Headline lines={portrait && de ? ["Go beyond", "the ordinary."] : ["Go beyond the ordinary."]} start={24} end={dur - 26} size={portrait ? 88 : 92} x={width / 2} y={portrait ? height * 0.14 : height * 0.12} align="center" />
     </AbsoluteFill>
   );
 };

@@ -8,3 +8,4 @@ export/*.mp4
 public/audio/soundtrack.wav
 public/audio/music.wav
 public/audio/sfx.wav
+public/audio/*_de.wav

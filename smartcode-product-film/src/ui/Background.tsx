@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { useCurrentFrame } from "../lib/time";
 
 /** Deep black stage with a slowly drifting, very soft key light and vignette. */
 export const Background: React.FC<{ intensity?: number }> = ({ intensity = 1 }) => {

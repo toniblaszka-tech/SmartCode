@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, staticFile } from "remotion";
 import "./lib/fonts";
 import { LayoutCtx } from "./lib/layout";
+import { DomTranslate, LangCtx, type Lang } from "./lib/i18n";
 import type { Layout } from "./lib/theme";
 import { Background } from "./ui/Background";
 import { S1Logo } from "./scenes/S1Logo";
@@ -24,9 +25,10 @@ export const SCENES = {
   s6: { from: 1550, dur: 250 },  // 26–30 s Final reveal
 };
 
-export type TrailerProps = { layout: Layout; withAudio?: boolean };
+export type TrailerProps = { layout: Layout; withAudio?: boolean; lang?: Lang; logUntranslated?: boolean };
 
-export const Trailer: React.FC<TrailerProps> = ({ layout, withAudio = true }) => (
+export const Trailer: React.FC<TrailerProps> = ({ layout, withAudio = true, lang = "en", logUntranslated = false }) => (
+  <LangCtx.Provider value={lang}>
   <LayoutCtx.Provider value={layout}>
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <Background />
@@ -37,6 +39,8 @@ export const Trailer: React.FC<TrailerProps> = ({ layout, withAudio = true }) =>
       <Sequence from={SCENES.s5.from} durationInFrames={SCENES.s5.dur} name="5 · Features"><S5Features dur={SCENES.s5.dur} /></Sequence>
       <Sequence from={SCENES.s6.from} durationInFrames={SCENES.s6.dur} name="6 · Final"><S6Final dur={SCENES.s6.dur} /></Sequence>
       {withAudio && <Html5Audio src={staticFile("audio/soundtrack.wav")} />}
+      {lang !== "en" && <DomTranslate log={logUntranslated} />}
     </AbsoluteFill>
   </LayoutCtx.Provider>
+  </LangCtx.Provider>
 );

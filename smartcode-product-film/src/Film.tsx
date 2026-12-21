@@ -2,6 +2,8 @@ import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, staticFile } from "remotion";
 import "./lib/fonts";
 import { LayoutCtx } from "./lib/layout";
+import { DomTranslate, LangCtx, type Lang } from "./lib/i18n";
+import { SpeedCtx } from "./lib/time";
 import type { Layout } from "./lib/theme";
 import { Background } from "./ui/Background";
 import { SceneFade } from "./ui/Kit";
@@ -33,21 +35,29 @@ export const SCENES = [
 ] as const;
 
 export const DURATION = 6300; // 105 s
+// German cut: same story, played 9.4 % faster → 5760 frames = 1:36.
+export const DURATION_DE = 5760;
+export const SPEED_DE = DURATION / DURATION_DE;
 
-export type FilmProps = { layout: Layout; withAudio?: boolean; audioFile?: string };
+export type FilmProps = { layout: Layout; withAudio?: boolean; audioFile?: string; lang?: Lang; speed?: number; logUntranslated?: boolean };
 
-export const Film: React.FC<FilmProps> = ({ layout, withAudio = true, audioFile = "audio/soundtrack.wav" }) => (
+export const Film: React.FC<FilmProps> = ({ layout, withAudio = true, audioFile = "audio/soundtrack.wav", lang = "en", speed = 1, logUntranslated = false }) => (
+  <LangCtx.Provider value={lang}>
+  <SpeedCtx.Provider value={speed}>
   <LayoutCtx.Provider value={layout}>
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <Background />
       {SCENES.map((s) => (
-        <Sequence key={s.id} from={s.from} durationInFrames={s.dur} name={s.name}>
+        <Sequence key={s.id} from={Math.round(s.from / speed)} durationInFrames={Math.round((s.from + s.dur) / speed) - Math.round(s.from / speed)} name={s.name}>
           <SceneFade dur={s.dur} inF={"inF" in s ? s.inF : 18} outF={"outF" in s ? s.outF : 16}>
             <s.C dur={s.dur} />
           </SceneFade>
         </Sequence>
       ))}
       {withAudio && <Html5Audio src={staticFile(audioFile)} />}
+      {lang !== "en" && <DomTranslate log={logUntranslated} />}
     </AbsoluteFill>
   </LayoutCtx.Provider>
+  </SpeedCtx.Provider>
+  </LangCtx.Provider>
 );

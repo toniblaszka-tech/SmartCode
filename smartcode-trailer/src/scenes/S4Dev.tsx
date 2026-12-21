@@ -7,10 +7,12 @@ import { DevToolsScreen, ProjectsScreen, SidebarScreen } from "../ui/Screens";
 import { Headline } from "../ui/Headline";
 import { Tap } from "../ui/Tap";
 import { DiffCard, JsonCard, JwtCard, RegexCard } from "../ui/DevCards";
+import { useLang } from "../lib/i18n";
 
 // Scene 4 (15–20 s): sidebar → Projects → Developer tools, with the tools floating out as live cards.
 export const S4Dev: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
+  const de = useLang() === "de";
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
   const exit = prog(f, dur - 24, 24, easeIn);
@@ -87,7 +89,7 @@ export const S4Dev: React.FC<{ dur: number }> = ({ dur }) => {
           );
         })}
       </AbsoluteFill>
-      <Headline lines={["Built for developers."]} start={18} size={portrait ? 92 : 90} x={width / 2} y={portrait ? height * 0.1 : height * 0.1} align="center" />
+      <Headline lines={portrait && de ? ["Built for", "developers."] : ["Built for developers."]} start={18} size={portrait ? 92 : 90} x={width / 2} y={portrait ? height * 0.1 : height * 0.1} align="center" />
     </AbsoluteFill>
   );
 };

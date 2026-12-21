@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { useCurrentFrame } from "../lib/time";
 import { easeIn, easeOut, easeSoft, lerp, prog } from "../lib/anim";
 import { MONO, SANS } from "../lib/fonts";
 import { useLayout } from "../lib/layout";
@@ -7,8 +8,9 @@ import { icosa, project } from "../lib/proj";
 import { Captions, Glass, Label, Packet, SvgDefs, Tag } from "../ui/Kit";
 import { GlyphTile, PROVIDERS } from "../ui/Screens2";
 import * as I from "../ui/Icons";
+import { tr, useLang } from "../lib/i18n";
 
-const PROMPT = "Build a modern website, research the requirements and test the result.";
+const PROMPT_EN = "Build a modern website, research the requirements and test the result.";
 const STEPS = ["Prompt Analysis", "Context Understanding", "Task Classification", "Prompt Optimization", "Model Selection", "Agent Assignment", "Execution", "Result Generation"];
 const STEP0 = 120, STEP_DT = 34;
 // Example routing: the Smart Engine picks per task from the models the user has connected.
@@ -59,6 +61,7 @@ export const CoreDefs: React.FC = () => (
 
 export const S03Engine: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
+  const PROMPT = tr(useLang(), PROMPT_EN);
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
 

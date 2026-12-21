@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { useCurrentFrame } from "../lib/time";
 import { easeIn, easeOut, easeSoft, prog } from "../lib/anim";
 import { MONO, SANS, SERIF } from "../lib/fonts";
 import { useLayout } from "../lib/layout";
