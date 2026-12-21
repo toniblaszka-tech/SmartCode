@@ -16,7 +16,7 @@ jobs:
   build:
     # macOS arm64 runners had no capacity on 21.12. (jobs not acquired); the Intel image builds the same IPA.
     runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
-    timeout-minutes: 80
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +43,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             SMARTCODE_SERVER_URL="${{ vars.SMARTCODE_SERVER_URL || 'https://api.aloune.com' }}" \
             2>&1 | tee build.log | grep -E "error:|warning: .*(deprecated|never)|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
@@ -121,6 +122,9 @@ jobs:
             echo "::error::Possible secret inside the IPA"; exit 1
           fi
           plutil -p Payload/SmartCode.app/Info.plist | grep -E 'CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString'
+          # The build number must match the release (minimum/recommended build in the Beta-Verwaltung depend on it).
+          V=$(plutil -extract CFBundleVersion raw Payload/SmartCode.app/Info.plist)
+          [ "$V" = "${{ github.run_number }}" ] || { echo "::error::CFBundleVersion is $V, expected ${{ github.run_number }}"; exit 1; }
           # Release build: no debug dylib for previews.
           if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
           echo "IPA check passed"
@@ -170,10 +174,19 @@ jobs:
           grep -E "error:|BUILD|TEST BUILD" bft.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u | head -150 > screens/logs/build-for-testing.txt || true
       - name: Screenshots
         if: steps.sims.outcome == 'success'
+        timeout-minutes: 40
         continue-on-error: true
         run: |
           mkdir -p screens
-          for pair in "${{ steps.sims.outputs.big }}:${{ steps.sims.outputs.bigname }}" "${{ steps.sims.outputs.small }}:${{ steps.sims.outputs.smallname }}"; do
+          PAIRS=("${{ steps.sims.outputs.big }}:${{ steps.sims.outputs.bigname }}" "${{ steps.sims.outputs.small }}:${{ steps.sims.outputs.smallname }}")
+          TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests -only-testing:SmartCodeUITests/LoginTests)
+          if [ "$(uname -m)" = "x86_64" ]; then
+            # Intel simulators are too slow for the whole suite: one device, the beta screens and the sign-in only.
+            PAIRS=("${PAIRS[0]}")
+            TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/LoginTests)
+            echo "REDUCED suite (Intel runner)" > screens/logs/suite.txt
+          fi
+          for pair in "${PAIRS[@]}"; do
             ID="${pair%%:*}"; NAME="${pair#*:}"
             # Software keyboard like on a real iPhone (no Mac hardware keyboard).
             defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
@@ -183,7 +196,7 @@ jobs:
             xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode \
               -destination "platform=iOS Simulator,id=$ID" -derivedDataPath "$GITHUB_WORKSPACE/dd" \
               -resultBundlePath "results-$NAME.xcresult" \
-              -only-testing:SmartCodeUITests/ScreenshotTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests -only-testing:SmartCodeUITests/LoginTests 2>&1 | tee "test-$NAME.log" | grep -E "Test Case|error|failed|passed" | tail -60 || true
+              "${TESTS[@]}" 2>&1 | tee "test-$NAME.log" | grep -E "Test Case|error|failed|passed" | tail -60 || true
             grep -E "Test Case|error|failed|passed|skipped|Skip|Testing|SCREENSHOT" "test-$NAME.log" | sed "s|$GITHUB_WORKSPACE/||" | tail -120 > "screens/logs/test-$NAME.txt" || true
             # Export screenshot attachments from the result bundle and name them after the attachment.
             mkdir -p "att-$NAME"
