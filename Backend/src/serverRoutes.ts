@@ -5,7 +5,9 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { utils as sshUtils } from "ssh2";
+import ssh2 from "ssh2";
+
+const sshUtils = ssh2.utils;
 import type { SessionUser } from "./accounts.js";
 import type { JobStore } from "./store.js";
 import type { JobQueue } from "./queue.js";

@@ -10,7 +10,10 @@
 import { createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { Client, type ConnectConfig, type SFTPWrapper } from "ssh2";
+import ssh2, { type Client, type ConnectConfig, type SFTPWrapper } from "ssh2";
+
+// ssh2 is CommonJS: take the classes from the default export (named imports fail in Node's ESM loader).
+const { Client: SshClient } = ssh2;
 
 export interface SshTarget {
   host: string;
@@ -67,7 +70,7 @@ export async function connect(t: SshTarget, o: ConnectOptions): Promise<{ client
   const address = await resolveTarget(t.host, o.allowPrivate);
   let observed = "";
   return await new Promise((resolve, reject) => {
-    const client = new Client();
+    const client = new SshClient();
     let settled = false;
     const fail = (e: SshError) => { if (!settled) { settled = true; client.end(); reject(e); } };
     const cfg: ConnectConfig = {
