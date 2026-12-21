@@ -10,7 +10,7 @@ struct ToolApprovalSheet: View {
             HStack(spacing: DS.Spacing.m) {
                 ConnectorIcon(icon: request.connectorIcon, colorHex: request.destructive ? "DC2626" : "2563EB", size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(localized: "Allow \(request.connectorName) action?"))
+                    Text(request.title ?? String(localized: "Allow \(request.connectorName) action?"))
                         .font(.headline)
                     Text(request.toolName).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 }
@@ -41,8 +41,11 @@ struct ToolApprovalSheet: View {
                 HStack(spacing: DS.Spacing.s) {
                     Button { onDecision(.deny) } label: { Text(String(localized: "Deny")).frame(maxWidth: .infinity).padding(.vertical, 6) }
                         .buttonStyle(.bordered)
-                    Button { onDecision(.allowAlways) } label: { Text(String(localized: "Always allow")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("denyTool")
+                    if request.allowAlwaysOffered {
+                        Button { onDecision(.allowAlways) } label: { Text(String(localized: "Always allow")).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                            .buttonStyle(.bordered)
+                    }
                 }
             }
         }

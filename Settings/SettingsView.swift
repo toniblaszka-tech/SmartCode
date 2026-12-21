@@ -25,6 +25,8 @@ struct SettingsView: View {
                 }
                 SCSection {
                     row(String(localized: "Connectors"), "point.3.connected.trianglepath.dotted", .blue) { ConnectorsView() }
+                    row(String(localized: "Servers"), "server.rack", .gray) { ServersSettingsView() }
+                        .accessibilityIdentifier("serversLink")
                     row(String(localized: "DeepSearch"), "globe.europe.africa", .blue) { ResearchSettingsView() }
                     row(String(localized: "Dynamic answers"), "chart.bar.xaxis", .blue) { DynamicUISettingsView() }
                     row(String(localized: "3D Studio"), "cube.transparent", .indigo) { Studio3DSettingsView() }

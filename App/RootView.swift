@@ -16,6 +16,7 @@ struct RootView: View {
     /// UI tests only: Settings › Linked Accounts and the sign-in screen, for screenshots.
     @State private var linkedAccountsShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-linked-accounts")
     @State private var signInShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-sign-in")
+    @State private var serverFormShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-server-form")
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
 
@@ -74,6 +75,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $signInShown) {
             NavigationStack { SmartCodeAuthView() }
+        }
+        .sheet(isPresented: $serverFormShown) {
+            NavigationStack { ServerConnectForm { _ in serverFormShown = false } }
         }
         .sheet(isPresented: $app.showSettings) {
             SettingsView()

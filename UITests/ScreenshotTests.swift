@@ -297,6 +297,24 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The native Server Connect form (credentials never go into the chat).
+    func testCaptureServerConnectForm() {
+        for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("standard-light", ["-force-light", "-theme", "standard"])] {
+            let app = XCUIApplication()
+            app.launchArguments += ["-uitesting", "-open-server-form", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + args
+            app.launch()
+            XCTAssertTrue(app.buttons["serverTest"].waitForExistence(timeout: 15), "server form")
+            XCTAssertFalse(app.buttons["serverTest"].isEnabled, "test needs address and user first")
+            XCTAssertFalse(app.buttons["serverSave"].isEnabled, "saving needs a successful test")
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-\(variant)-21-server-connect-form"
+            a.lifetime = .keepAlways
+            add(a)
+            app.terminate()
+        }
+    }
+
     /// Theme picker with preview cards (Frese and Chromium among the existing themes), in Frese and Chromium.
     func testCaptureThemePicker() {
         for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("frese-light", ["-force-light", "-theme", "frese"]),

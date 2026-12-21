@@ -19849,6 +19849,646 @@
           }
         }
       }
+    },
+    "Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen"
+          }
+        }
+      }
+    },
+    "Add this public key on the server to ~/.ssh/authorized_keys of the user, then test the connection:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge diesen öffentlichen Schlüssel auf dem Server in ~/.ssh/authorized_keys des Benutzers ein und teste dann die Verbindung:"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        }
+      }
+    },
+    "Approved actions keep running on the SmartCode server when the app is closed; their output is kept here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genehmigte Aktionen laufen auf dem SmartCode-Server weiter, auch wenn die App geschlossen ist; ihre Ausgabe bleibt hier erhalten."
+          }
+        }
+      }
+    },
+    "Authentication": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentifizierung"
+          }
+        }
+      }
+    },
+    "CPU cores": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU-Kerne"
+          }
+        }
+      }
+    },
+    "Compare it with the key of your server (e.g. ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). SmartCode pins it when you save.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleiche ihn mit dem Schlüssel deines Servers (z. B. ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). SmartCode merkt ihn sich beim Speichern fest."
+          }
+        }
+      }
+    },
+    "Connect server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server verbinden"
+          }
+        }
+      }
+    },
+    "Connection test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindungstest"
+          }
+        }
+      }
+    },
+    "Connection works": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung funktioniert"
+          }
+        }
+      }
+    },
+    "Connection works: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung funktioniert: %@"
+          }
+        }
+      }
+    },
+    "Copy public key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffentlichen Schlüssel kopieren"
+          }
+        }
+      }
+    },
+    "Docker": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Docker"
+          }
+        }
+      }
+    },
+    "Expired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgelaufen"
+          }
+        }
+      }
+    },
+    "High risk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hohes Risiko"
+          }
+        }
+      }
+    },
+    "Host key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host-Schlüssel"
+          }
+        }
+      }
+    },
+    "IP address or domain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP-Adresse oder Domain"
+          }
+        }
+      }
+    },
+    "Load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last"
+          }
+        }
+      }
+    },
+    "Low risk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geringes Risiko"
+          }
+        }
+      }
+    },
+    "Medium risk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittleres Risiko"
+          }
+        }
+      }
+    },
+    "My VPS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein VPS"
+          }
+        }
+      }
+    },
+    "No server connected yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Server verbunden."
+          }
+        }
+      }
+    },
+    "Password and key are encrypted on the SmartCode server (Secure Vault). They are never shown in the chat or sent to an AI model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort und Schlüssel werden auf dem SmartCode-Server verschlüsselt (Secure Vault). Sie erscheinen nie im Chat und gehen an kein KI-Modell."
+          }
+        }
+      }
+    },
+    "Paste the private key (OpenSSH format)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privaten Schlüssel einfügen (OpenSSH-Format)"
+          }
+        }
+      }
+    },
+    "Private SSH key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privater SSH-Schlüssel"
+          }
+        }
+      }
+    },
+    "Rejected – nothing was changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgelehnt – nichts wurde geändert"
+          }
+        }
+      }
+    },
+    "Remove %@ from SmartCode?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aus SmartCode entfernen?"
+          }
+        }
+      }
+    },
+    "Remove server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server entfernen"
+          }
+        }
+      }
+    },
+    "Resources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressourcen"
+          }
+        }
+      }
+    },
+    "Run on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ ausführen"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft"
+          }
+        }
+      }
+    },
+    "Runs on the SmartCode server as a background task, also when the app is closed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft als Hintergrundaufgabe auf dem SmartCode-Server, auch wenn die App geschlossen ist."
+          }
+        }
+      }
+    },
+    "SSH port": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH-Port"
+          }
+        }
+      }
+    },
+    "Save server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server speichern"
+          }
+        }
+      }
+    },
+    "Server Connect is not available.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect ist nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Server Connect is switched off on the SmartCode server (worker service or Secure Vault missing).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect ist auf dem SmartCode-Server ausgeschaltet (Worker-Dienst oder Secure Vault fehlt)."
+          }
+        }
+      }
+    },
+    "Server Connect · Action": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Aktion"
+          }
+        }
+      }
+    },
+    "Server Connect · Add server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Server hinzufügen"
+          }
+        }
+      }
+    },
+    "Server Connect · Docker": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Docker"
+          }
+        }
+      }
+    },
+    "Server Connect · Files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Dateien"
+          }
+        }
+      }
+    },
+    "Server Connect · Logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Protokolle"
+          }
+        }
+      }
+    },
+    "Server Connect · Read file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Datei lesen"
+          }
+        }
+      }
+    },
+    "Server Connect · Resources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Ressourcen"
+          }
+        }
+      }
+    },
+    "Server Connect · Result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Ergebnis"
+          }
+        }
+      }
+    },
+    "Server Connect · Servers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Server"
+          }
+        }
+      }
+    },
+    "Server Connect · Services": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Dienste"
+          }
+        }
+      }
+    },
+    "Server Connect · Status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Status"
+          }
+        }
+      }
+    },
+    "Server Connect · Test connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Verbindung testen"
+          }
+        }
+      }
+    },
+    "Server Connect · Write file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Connect · Datei schreiben"
+          }
+        }
+      }
+    },
+    "Server name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servername"
+          }
+        }
+      }
+    },
+    "Servers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
+    "Sign in to your SmartCode account to connect servers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich bei deinem SmartCode-Konto an, um Server zu verbinden."
+          }
+        }
+      }
+    },
+    "SmartCode creates its own SSH key for this server. You add its public key once on the server – no password is stored.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode erzeugt einen eigenen SSH-Schlüssel für diesen Server. Du trägst seinen öffentlichen Schlüssel einmal auf dem Server ein – es wird kein Passwort gespeichert."
+          }
+        }
+      }
+    },
+    "SmartCode key (recommended)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode-Schlüssel (empfohlen)"
+          }
+        }
+      }
+    },
+    "SmartCode reads system information directly. Every change on a server needs your approval in the app and then runs on the SmartCode server, also when the app is closed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode liest Systeminformationen direkt. Jede Änderung auf einem Server braucht deine Genehmigung in der App und läuft dann auf dem SmartCode-Server, auch wenn die App geschlossen ist."
+          }
+        }
+      }
+    },
+    "Test connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung testen"
+          }
+        }
+      }
+    },
+    "The SmartCode server cannot be reached right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der SmartCode-Server ist gerade nicht erreichbar."
+          }
+        }
+      }
+    },
+    "The SmartCode server is an older version without Server Connect. It has to be updated (deploy) first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem SmartCode-Server läuft eine ältere Version ohne Server Connect. Er muss zuerst aktualisiert werden (Deploy)."
+          }
+        }
+      }
+    },
+    "The SmartCode server runs an older version without linked accounts. It has to be updated (deploy) – then Apple, Google, GitHub, Discord and e-mail appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem SmartCode-Server läuft eine ältere Version ohne Verknüpfungen. Er muss aktualisiert werden (Deploy) – danach erscheinen hier Apple, Google, GitHub, Discord und E-Mail."
+          }
+        }
+      }
+    },
+    "The connection failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung ist fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "The server itself stays unchanged. SmartCode deletes its stored access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server selbst bleibt unverändert. SmartCode löscht nur den gespeicherten Zugang."
+          }
+        }
+      }
+    },
+    "User": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzer"
+          }
+        }
+      }
+    },
+    "Waiting for approval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Genehmigung"
+          }
+        }
+      }
+    },
+    "Write file on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei auf %@ schreiben"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

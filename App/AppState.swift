@@ -50,6 +50,8 @@ final class AppState {
     let sync: SyncService
     let plugins: PluginStore
     let connectors: ConnectorStore
+    /// SmartCode's own tools for the models (Server Connect …), each backed by a real backend call.
+    let tools = SmartCodeTools()
     /// The account's API keys on the server (Secure Vault).
     let vault: VaultSync
     /// The account space this state belongs to (see AccountSpace).

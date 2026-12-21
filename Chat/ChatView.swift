@@ -194,6 +194,10 @@ struct ChatView: View {
                              set: { if $0 == nil, vm.toolApproval != nil { vm.resolveApproval(.deny) } })) { request in
             ToolApprovalSheet(request: request) { vm.resolveApproval($0) }
         }
+        .sheet(item: Binding(get: { vm.serverForm }, set: { if $0 == nil, vm.serverForm != nil { vm.finishServerForm(nil) } })) { _ in
+            NavigationStack { ServerConnectForm { vm.finishServerForm($0) } }
+                .presentationDetents([.large])
+        }
         .sheet(isPresented: $showModelPicker) {
             ModelPickerSheet(selection: vm.selection) { vm.setSelection($0) }
                 .presentationDetents([.medium, .large])

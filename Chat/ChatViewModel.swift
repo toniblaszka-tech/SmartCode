@@ -21,6 +21,10 @@ final class ChatViewModel {
     var statusText: String?
     /// A connector action waiting for the user's OK.
     var toolApproval: ToolApprovalRequest?
+    /// The native Server Connect form, opened by the model's show_server_connection_form tool.
+    var serverForm: ServerFormRequest?
+    struct ServerFormRequest: Identifiable { let id = UUID() }
+    @ObservationIgnored private var serverFormContinuation: CheckedContinuation<ConnectedServer?, Never>?
     private var approvalContinuation: CheckedContinuation<ToolApprovalDecision, Never>?
     static let maxToolRounds = 8
     private(set) var thread: ChatThread?
@@ -49,6 +53,9 @@ final class ChatViewModel {
         let toolDescription: String
         let argumentsPreview: String
         let destructive: Bool
+        /// Server actions: every action needs its own approval.
+        var allowAlwaysOffered = true
+        var title: String?
     }
 
     enum ToolApprovalDecision { case allowOnce, allowAlways, deny }
@@ -536,8 +543,42 @@ final class ChatViewModel {
         }
     }
 
+    func finishServerForm(_ server: ConnectedServer?) {
+        serverForm = nil
+        syncApprovalMark()
+        serverFormContinuation?.resume(returning: server)
+        serverFormContinuation = nil
+    }
+
+    /// SmartCode's own tools (Server Connect): approvals and the form are decided by the user in the app.
+    private func runSmartCodeTool(_ call: ToolCall) async -> MCPToolResult {
+        await AuditLog.shared.record("smartcode.tool", call.name)
+        return await app.tools.run(call, sync: app.sync, approval: { [weak self] title, detail, preview, destructive in
+            guard let self else { return false }
+            let decision = await withCheckedContinuation { (cont: CheckedContinuation<ToolApprovalDecision, Never>) in
+                self.approvalContinuation?.resume(returning: .deny)
+                self.approvalContinuation = cont
+                self.toolApproval = ToolApprovalRequest(connectorName: "Server Connect", connectorIcon: "server.rack", toolName: title,
+                                                        toolDescription: detail, argumentsPreview: preview, destructive: destructive,
+                                                        allowAlwaysOffered: false, title: title)
+                self.syncApprovalMark()
+                Haptics.warning()
+            }
+            return decision != .deny
+        }, form: { [weak self] in
+            guard let self else { return nil }
+            return await withCheckedContinuation { (cont: CheckedContinuation<ConnectedServer?, Never>) in
+                self.serverFormContinuation?.resume(returning: nil)
+                self.serverFormContinuation = cont
+                self.serverForm = ServerFormRequest()
+                self.syncApprovalMark()
+            }
+        })
+    }
+
     /// Runs one connector tool call (asks first when the connector's approval rule says so).
     private func runTool(_ call: ToolCall) async -> MCPToolResult {
+        if app.tools.handles(call.name) { return await runSmartCodeTool(call) }
         guard let tool = app.connectors.resolve(call.name) else {
             return MCPToolResult(text: "Unknown tool \(call.name).", isError: true)
         }
@@ -595,7 +636,7 @@ final class ChatViewModel {
 
     /// Orange mark in the sidebar while this chat waits for the user's decision.
     private func syncApprovalMark() {
-        BackgroundTaskManager.shared.setNeedsApproval(thread?.id, toolApproval != nil || providerSwitchRequest != nil || promptReview != nil)
+        BackgroundTaskManager.shared.setNeedsApproval(thread?.id, toolApproval != nil || providerSwitchRequest != nil || promptReview != nil || serverForm != nil)
     }
 
     // MARK: Generation
@@ -943,9 +984,14 @@ final class ChatViewModel {
             shownSearchHints.insert(hint)
             notice = hint
         }
-        let tools = (!continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity)
-            ? app.connectors.toolDefinitions() : []
-        var prompt = systemPrompt(for: thread, toolsAvailable: !tools.isEmpty, model: model)
+        let canCallTools = !continuing && model.capabilities.contains(.toolCalling) && model.provider != .perplexity
+        // SmartCode's own tools are offered only when the backend really provides them (checked, cached).
+        let smartTools = await app.tools.availability(app.sync)
+        let tools = canCallTools ? app.connectors.toolDefinitions() + app.tools.definitions(smartTools) : []
+        var prompt = systemPrompt(for: thread, toolsAvailable: canCallTools && !app.connectors.toolDefinitions().isEmpty, model: model)
+        if !continuing, model.provider != .apple {
+            prompt += "\n\n" + app.tools.promptSection(smartTools, toolCalling: canCallTools)
+        }
         if autoSearch { prompt += "\n\n" + ResearchPrompts.autoWebSearchInstructions }
         if deep {
             if providerWebSearch {
@@ -1094,7 +1140,8 @@ final class ChatViewModel {
 
                 var results: [ContentPart] = []
                 for call in calls {
-                    let label = app.connectors.resolve(call.name).map { "\($0.connectorName) · \($0.tool.displayName)" } ?? call.name
+                    let label = app.tools.handles(call.name) ? app.tools.label(call.name)
+                        : app.connectors.resolve(call.name).map { "\($0.connectorName) · \($0.tool.displayName)" } ?? call.name
                     statusText = label + "…"
                     let stepID = logActivity(.tool, label, detail: Self.prettyJSON(call.argumentsJSON))
                     let outcome = await runTool(call)

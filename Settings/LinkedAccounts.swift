@@ -556,6 +556,10 @@ struct LinkedAccountsView: View {
         do {
             data = try await app.sync.linkedAccounts()
             if SyncService.demoLinkedAccounts == nil { isOwner = (try? await app.sync.authProviderSetup()) != nil }
+        } catch let e as SyncService.ServerError where e.status == 404 {
+            // The route does not exist: the SmartCode server runs an older version than this app.
+            message = String(localized: "The SmartCode server runs an older version without linked accounts. It has to be updated (deploy) – then Apple, Google, GitHub, Discord and e-mail appear here.")
+            messageIsError = true
         } catch { show(error) }
     }
 
