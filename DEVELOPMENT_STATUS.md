@@ -601,6 +601,9 @@ Auftrag D: „Secure API Vault & Account Synchronization“, Punkte 32–40.
 - **Erzeugter Schlüssel:** Erst abgelehnt, nach dem Eintragen in `authorized_keys` funktioniert er.
 - **Server-CI-Stack-Test** grün (`b4b74ea`). Der Stack-Test hatte einen echten Fehler gefunden: Named Import aus dem
   CommonJS-Modul `ssh2` → behoben.
+- **App-Build `b4b74ea` → `build-107`:** UI-Tests `testCaptureServerConnectForm` (Testen und Speichern bleiben ohne
+  Eingaben bzw. ohne erfolgreichen Test gesperrt), `testCaptureLinkedAccountsAndSignIn` und
+  `testThemeSwitchWithOpenSidebar` auf beiden Simulatoren grün. Screenshots `21-server-connect-form` geprüft.
 - **Nicht getestet** (braucht den Deploy und deinen VPS): Ende-zu-Ende vom echten iPhone-Chat zum Contabo-VPS.
   Chat-Werkzeugaufrufe mit echten KI-Modellen sind ebenfalls noch ungetestet.
 
