@@ -756,7 +756,31 @@ auf geschätzten Zeilenhöhen eines `LazyVStack`. „Am Ende“ wurde aus einer 
 Lösung: `Core/ChatFollow.swift` (Entscheidung, getestet) und `Chat/ChatScroll.swift` (bewegt die native ScrollView, eine Position pro Bild, bis 120 Hz). Die letzten
 Nachrichten haben exakte Höhen, nur ältere werden verzögert geladen. Zeilen aktualisieren sich einzeln, fertiger Text wird nicht neu formatiert.
 
+Beim Messen zusätzlich gefunden und behoben:
+- **Hänger beim Öffnen langer Chats** (nur in der neuen Steuerung, nie veröffentlicht): Verschieben mitten im Layout lud Zeilen, die Höhe änderte sich, von vorn.
+  Bewegt wird nur noch im Bildtakt.
+- **Antippen beendete das Mitscrollen:** Ein ruhender Finger zählte als Scrollen. Jetzt zählt nur die Richtung des Fingers.
+- **Seitenleiste folgte jedem Textstück:** `ShareLink` braucht seinen Inhalt sofort. Jede Zeile hing dadurch am Text ihres Chats; pro Textstück wurden alle
+  sichtbaren Chats als Markdown erzeugt und **als Datei geschrieben**. Inhalt entsteht jetzt erst beim Antippen (`SharedItem`). Die UI-Tests zählen die Neuaufbauten.
+
 **Tests:** `SessionTokensTests`, `ChatFollowTests`, `SessionAppTests`, `UITests/StabilityTests.swift` (echte App, Test-Server und Test-KI nur im Debug-Build), `accounts.test.ts`, `beta.test.ts`.
+
+## 4n. Denkstärke pro Modell und SmartCode-Stufen (Auftrag „Dynamic Model Intelligence & Thinking Selector“, 22.12.)
+
+- **Button** neben „Senden“ (`Chat/ThinkingMenu.swift`), Menü darüber. Der Modell-Button oben ist unverändert. Ohne einstellbare Denkstärke kein Button.
+- **Stufen** (`Core/ThinkingSupport.swift`): zuerst aus der Modellliste des Anbieters (Anthropic `capabilities.effort`, OpenRouter `reasoning.supported_efforts`,
+  ChatGPT-Anmeldung `supported_reasoning_levels`), sonst Tabelle aus den Anbieter-Dokumentationen (Stand Dezember 2026). Unbekannte Modelle: keine Stufen.
+  Eigene Modelle: Stufen in den Anbieter-Einstellungen von Hand wählbar.
+- **Anfragen:** Chats gehen direkt vom iPhone zum Anbieter, nicht über das Backend. OpenAI `reasoning.effort`; Claude ab 4.6 `thinking: adaptive` + `output_config.effort`,
+  Claude 4–4.5 `budget_tokens`; Gemini, Grok, DeepSeek, Mistral, Groq, Perplexity `reasoning_effort`; OpenRouter `reasoning.effort`.
+  Nicht unterstützte Stufe → nächstniedrigere. Lehnt der Anbieter ab → Hinweis und neuer Versuch ohne. Backend-Aufgabe `llm.complete` kennt `reasoningEffort` ebenfalls.
+- **SmartCode (Auto):** Instant (schnelles Modell, ohne Nachdenken), Auto, Thinking (starkes Modell, hoch), Pro (sehr hoch + zweiter Durchgang prüft und korrigiert),
+  Max (Maximum + Prüfung; mehrteilige Aufgaben an mehrere Agenten). Zustimmungen, ausgeschlossene Anbieter, Kosten- und Agentenlimits gelten weiter.
+  Die Prüfung bleibt bei Anbietern, die der Chat schon nutzt, und wechselt nie vom Abo zu bezahlter API.
+- **Gespeichert** pro Modell, mit dem Konto synchronisiert (`thinkingByModel`, `smartTierRaw`, `thinkingOverrides`). Eine Änderung gilt ab der nächsten Nachricht.
+- „Auto“ sendet bei Modellen, die von sich aus nicht nachdenken (z. B. Claude 4.5, Mistral Small), nichts – sonst würden Antworten unbemerkt teurer.
+- **Nicht geprüft:** Anfragen an die echten Anbieter (keine Schlüssel hier). Getestet ist der tatsächliche Inhalt der Anfragen (`ThinkingTests`, `llm.test.ts`)
+  und der Weg vom Button bis zur Anfrage in der App (`UITests/ThinkingTests.swift`).
 
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
