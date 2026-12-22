@@ -737,6 +737,27 @@ nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D St
 GitHub-Einstellungen (von hier nicht erlaubt), Entscheidung zu Verantwortlichem und Datenschutzkontakt.
 **Grenzen:** App Attest/DeviceCheck und Signaturprüfung passen nicht zu SideStore (`SECURITY.md`); kein CodeQL für Swift, MobSF, ZAP, Lynis.
 
+## 4m. Sitzung beim Start und Chat-Scrolling (Auftrag „Critical Session & Chat UI Stability Fix“, 22.12.)
+
+**Fehler 1: „ausgeloggt“ beim Öffnen, nach Neustart wieder angemeldet.** Ursachen:
+1. Der Zugangs-Token gilt 60 Minuten. `/v1/beta/status` beantwortete einen abgelaufenen Token mit `200 signedIn:false` statt `401`. Die App glaubte das und zeigte
+   den Anmeldebildschirm, während sie im Hintergrund den Token erneuerte. Beim nächsten Start war er neu, alles sah normal aus. Mit dem alten Code nachgestellt.
+2. Ging die Antwort der Token-Erneuerung verloren (Netzwechsel), war der alte Refresh-Token verbraucht: nach 30 s galt er als gestohlen, die Sitzung endete wirklich.
+3. Ein nicht lesbarer Schlüsselbund galt als „kein Token“ und meldete ab. Startet iOS die App vor dem ersten Entsperren, sind auch die Einstellungen leer.
+4. Beim Wechsel des Kontobereichs konnten zwei Erneuerungen gleichzeitig laufen; der Refresh-Token wurde nach dem Zugangs-Token gespeichert.
+
+Lösung: `Core/SessionTokens.swift` (eine Erneuerung für die ganze App, vor Ablauf, nur ein klares Nein des Servers beendet die Sitzung), Zustände `AuthPhase`,
+`AppLaunch`/`ProtectedStorage` (Start erst mit lesbarem Speicher), `BetaGate.screen` (Sitzung entscheidet über Anmeldung, Serverantwort über Zugang),
+`rotateRefresh` (verlorene Antwort wiederholbar, solange die neuen Tokens unbenutzt sind; Diebstahl-Erkennung bleibt und reicht über mehrere Rotationen).
+
+**Fehler 2: Chat springt.** Ursachen: drei `scrollTo`-Aufrufe (Text, neue Nachricht, Beginn/Ende) plus automatischer Anker der `ScrollView`, jeder mit eigener Animation,
+auf geschätzten Zeilenhöhen eines `LazyVStack`. „Am Ende“ wurde aus einer unsichtbaren Zeile abgeleitet, die bei jedem Umbruch verschwand. Jede Textänderung baute die ganze Liste neu.
+
+Lösung: `Core/ChatFollow.swift` (Entscheidung, getestet) und `Chat/ChatScroll.swift` (bewegt die native ScrollView, eine Position pro Bild, bis 120 Hz). Die letzten
+Nachrichten haben exakte Höhen, nur ältere werden verzögert geladen. Zeilen aktualisieren sich einzeln, fertiger Text wird nicht neu formatiert.
+
+**Tests:** `SessionTokensTests`, `ChatFollowTests`, `SessionAppTests`, `UITests/StabilityTests.swift` (echte App, Test-Server und Test-KI nur im Debug-Build), `accounts.test.ts`, `beta.test.ts`.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
