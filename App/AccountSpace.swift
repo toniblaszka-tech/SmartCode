@@ -256,6 +256,7 @@ final class AppHost {
         if TestHooks.streamDemo {
             await appState.providers.register(StreamDemoProvider(), mode: .subscription)
             await appState.refreshModels()
+            TestHooks.switchChats(appState, context: container.mainContext)
         }
         #endif
         // Secure Vault: the account's API keys come back on a new install / device, then the providers reload.

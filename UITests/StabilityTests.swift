@@ -161,6 +161,36 @@ final class ChatScrollTests: XCTestCase {
         stopButton.tap()
     }
 
+    func testSwitchingBetweenChatsThatAreAllAnswering() {
+        launch(["-switch-chats"])
+        let done = NSPredicate(format: "label CONTAINS 'switched=3'")
+        expectation(for: done, evaluatedWith: app.staticTexts["uiDiagnostics"])
+        waitForExpectations(timeout: 120)
+        waitForEnd()
+        sleep(2)
+        let p = probe()
+        print("SCREENSHOT-DEBUG scroll switching \(p)")
+        XCTAssertLessThan(abs(p.dist), 40, "the chat shows its newest text")
+        XCTAssertTrue(app.textViews.containing(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the answer in the background is complete")
+        XCTAssertFalse(downButton.exists)
+    }
+
+    func testEveryThemeWhileAnswering() {
+        for theme in ["anthracite", "standard", "ocean", "forest", "sunset", "lavender", "midnight", "graphite", "paper", "frese", "chromium"] {
+            launch(["-open-demo-chat", "-theme", theme])
+            send("Kurz")
+            sleep(3)
+            let a = XCTAttachment(screenshot: app.screenshot())
+            a.name = "26-stream-\(theme)"
+            a.lifetime = .keepAlways
+            add(a)
+            let p = probe()
+            XCTAssertLessThan(abs(p.dist), 90, theme)
+            assertCalm(p, theme, reversals: 2)
+            app.terminate()
+        }
+    }
+
     func testKeyboardDuringAnAnswer() {
         launch(long: true)
         send("Noch eine Frage")

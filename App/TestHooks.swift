@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import SwiftData
 import SwiftUI
 import UIKit
 import SmartCodeKit
@@ -14,6 +15,26 @@ enum TestHooks {
     static let arguments = ProcessInfo.processInfo.arguments
     static let sessionTest = arguments.contains("-session-test")
     static var streamDemo: Bool { arguments.contains("-stream-demo") }
+
+    /// `-switch-chats`: starts an answer in three chats and keeps switching between them while all are being written.
+    @MainActor static func switchChats(_ app: AppState, context: ModelContext) {
+        guard arguments.contains("-switch-chats") else { return }
+        Task { @MainActor in
+            let all = ((try? context.fetch(FetchDescriptor<ChatThread>())) ?? []).filter { !$0.messages.isEmpty }.prefix(3)
+            for t in all {
+                app.openThread(t.id)
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                let vm = app.chatViewModel(threadID: t.id, context: context)
+                vm.input = "Frage in \(t.title)"
+                vm.send()
+            }
+            for i in 0..<12 {
+                app.openThread(all[all.startIndex + i % all.count].id)
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+            UITestDiagnostics.shared.probe = { "switched=\(all.count)" }
+        }
+    }
 
     /// Runs before any state exists.
     static func prepare() {
@@ -195,7 +216,15 @@ struct StreamDemoProvider: AIProvider {
 
         """ }
         let count = ProcessInfo.processInfo.arguments.contains("-stream-long") ? 30 : 7
-        return "Hier ist die Antwort.\n\n" + (1...count).map(section).joined(separator: "\n") + "\nStreaming-Ende erreicht."
+        // A native component in the middle of the answer (placeholder while it streams, then the finished chart).
+        let ui = """
+        ```smartui
+        {"type":"calculator","title":"Sparplan (Testdaten)","inputs":[{"id":"monthly","label":"Monatlich","value":100,"min":0,"max":1000,"step":10,"unit":"€"},{"id":"years","label":"Jahre","value":20,"min":1,"max":40,"step":1}],"outputs":[{"label":"Eingezahlt","formula":"monthly*years*12","unit":"€","decimals":0}],"chart":{"variable":"year","from":"0","to":"years","step":1,"style":"area","xLabel":"Jahr","unit":"€","series":[{"name":"Eingezahlt","formula":"monthly*12*year"}]}}
+        ```
+
+
+        """
+        return "Hier ist die Antwort.\n\n" + section(1) + ui + (2...count).map(section).joined(separator: "\n") + "\nStreaming-Ende erreicht."
     }()
 }
 
