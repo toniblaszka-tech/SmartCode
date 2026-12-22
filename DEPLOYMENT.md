@@ -13,15 +13,23 @@ Daten `/var/lib/smartcode`. Details zur Ersteinrichtung: `deploy/README.md`.
    Gegen ein altes Backend ohne Beta läuft die neue App wie bisher (kein Gate).
 2. **Backend deployen** (macht vorher automatisch ein Backup, Datenbank-Migrationen laufen beim Start):
    ```
-   ssh -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 'su - smartcode -c "cd /opt/smartcode && ./deploy/deploy.sh"'
+   ssh -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 'su - smartcode -c "cd /opt/smartcode && git fetch -q origin && git checkout -q --detach origin/main && ./deploy/deploy.sh"'
    ```
+   Der Teil mit `git fetch` und `git checkout` ist bei diesem Update nötig: Das alte Skript kennt das neue Redis-Passwort noch nicht
+   und würde allein beim Bauen abbrechen (ohne Schaden). Das Passwort entsteht dabei automatisch.
+   Ab dieser Version reicht `./deploy/deploy.sh`.
 3. **Inhaber-Code erzeugen:**
    ```
    ssh -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 /opt/smartcode/deploy/smartcode owner-code
    ```
 4. In der App: Einstellungen › Konto › Aktivierungscode einlösen.
    Das Gate zeigt ebenfalls ein Code-Feld – dort kannst du den `SC-OWNER-…`-Code direkt eingeben.
-5. Einladungscodes erstellen (App oder `smartcode beta create …`) und verteilen.
+5. **Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Ohne sie öffnen sich Beta-Verwaltung und Security Center nicht.
+6. **Sicherheitsprüfung auf dem Server einrichten** (fragt vor jeder Änderung, fasst SSH-Zugang und Firewall-Regeln nicht an):
+   ```
+   ssh -t -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 /opt/smartcode/deploy/security-setup.sh
+   ```
+7. Einladungscodes erstellen (App oder `smartcode beta create …`) und verteilen.
 
 ## Prüfen, ob die richtige Version läuft
 

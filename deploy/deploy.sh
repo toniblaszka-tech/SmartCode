@@ -8,9 +8,9 @@ REF="${1:-origin/main}"
 cd "$APP_DIR"
 mkdir -p "$STATE_DIR"
 PREV="$(cat "$STATE_DIR/release" 2>/dev/null || true)"
-PREV_COMMIT="$(cat "$STATE_DIR/release-commit" 2>/dev/null || git rev-parse HEAD)"
+PREV_COMMIT="${DEPLOY_PREV_COMMIT:-$(cat "$STATE_DIR/release-commit" 2>/dev/null || git rev-parse HEAD)}"
 
-if [ -n "$PREV" ] && grep -qx postgres <<<"$(compose ps --status running --services 2>/dev/null)"; then
+if [ -z "${DEPLOY_PREV_COMMIT:-}" ] && [ -n "$PREV" ] && grep -qx postgres <<<"$(compose ps --status running --services 2>/dev/null)"; then
   log "Sicherung vor dem Update"
   "$HERE/backup.sh" pre-deploy
 fi
@@ -18,7 +18,12 @@ fi
 if [ "${SKIP_FETCH:-0}" != 1 ]; then
   log "Code holen: $REF"
   git fetch -q --tags origin
+  BEFORE="$(git rev-parse HEAD)"
   git checkout -q --detach "$REF"
+  # The new release may need its own version of these scripts: go on with that one (backup is already done).
+  if [ "$(git rev-parse HEAD)" != "$BEFORE" ] && [ -z "${DEPLOY_PREV_COMMIT:-}" ]; then
+    DEPLOY_PREV_COMMIT="$PREV_COMMIT" exec "$APP_DIR/deploy/deploy.sh" "$REF"
+  fi
 fi
 REL="$(git rev-parse --short=12 HEAD)"
 export RELEASE="$REL"

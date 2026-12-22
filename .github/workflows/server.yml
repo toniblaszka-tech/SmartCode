@@ -45,6 +45,16 @@ jobs:
       - name: Full production stack – deploy, HTTPS, accounts, restart, backup, restore, rollback
         run: bash deploy/test/stack-test.sh
 
+  # The server in production runs an older release: the update to this commit (and the way back) must work.
+  upgrade-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Update from the old release, with rollback
+        run: bash deploy/test/upgrade-test.sh
+
   # Runs the real one-time server setup on a fresh Ubuntu machine (as on the VPS).
   bootstrap-test:
     runs-on: ubuntu-24.04
@@ -72,7 +82,7 @@ jobs:
   # Needs these repository secrets (Settings › Secrets and variables › Actions):
   #   DEPLOY_HOST, DEPLOY_SSH_KEY (private key of a dedicated deploy key), DEPLOY_KNOWN_HOSTS
   deploy:
-    needs: stack-test
+    needs: [stack-test, upgrade-test]
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
     runs-on: ubuntu-latest
     environment: production
