@@ -4,6 +4,7 @@
 
   python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16]
   CUT=30 python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16]   (30 s version, voiceover_30s_*.txt)
+  CUT=hook python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16] (hook trailer, voiceover_hook_*.txt, 01–10)
   VOICE_DIR holds 01.mp3 … 09.mp3 (.wav/.m4a also work; missing lines are skipped).
   → export/SmartCode_Beta_<LANG>_<FMT>_Voice.mp4
 
@@ -37,10 +38,15 @@ CUES_30 = [
     (23.4, 25.5),  # 08 Windows – Coming Soon
     (25.8, 29.6),  # 09 Final Reveal
 ]
+# 16 s hook trailer (voiceover_hook_*.txt), 10 lines.
+CUES_HOOK = [(0.1, 1.25), (1.3, 2.38), (2.55, 3.95), (4.05, 5.45), (5.55, 6.95), (7.05, 8.45),
+             (8.55, 11.45), (11.9, 12.9), (12.95, 14.3), (14.4, 15.7)]
 CUT = os.environ.get("CUT", "")
 if CUT == "30":
     CUES = CUES_30
-TAG = "Beta_30s" if CUT == "30" else "Beta"
+elif CUT == "hook":
+    CUES = CUES_HOOK
+TAG = {"30": "Beta_30s", "hook": "Hook"}.get(CUT, "Beta")
 MAX_TEMPO = 1.08
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -50,9 +56,10 @@ vdir, lang = sys.argv[1], sys.argv[2].upper()
 fmt = sys.argv[3] if len(sys.argv) > 3 else "16x9"
 src = os.environ.get("SRC", f"export/SmartCode_{TAG}_{lang}_{fmt}.mp4")
 out = os.environ.get("OUT", f"export/SmartCode_{TAG}_{lang}_{fmt}_Voice.mp4")
-music = os.environ.get("MUSIC", "public/audio/soundtrack_30.wav" if CUT == "30" else "public/audio/soundtrack.wav")
+music = os.environ.get("MUSIC", {"30": "public/audio/soundtrack_30.wav", "hook": "public/audio/hook.wav"}.get(CUT, "public/audio/soundtrack.wav"))
 if not os.path.exists(music):
-    subprocess.check_call([sys.executable, "scripts/make_audio.py"], env={**os.environ, "CUT": CUT})
+    script = "scripts/make_hook_audio.py" if CUT == "hook" else "scripts/make_audio.py"
+    subprocess.check_call([sys.executable, script], env={**os.environ, "CUT": CUT})
 
 def dur(p):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).decode())
@@ -76,7 +83,7 @@ for i, (cue, end) in enumerate(CUES, 1):
     labels.append(f"[c{i}]")
     print(f"  Zeile {i}: {d:4.1f} s in {win:4.1f} s Platz" + (f"  → {tempo:.2f}× gestrafft" if tempo > 1 else "  ✓"))
 if not labels:
-    sys.exit("Keine Sprachdateien gefunden (erwartet 01.mp3 … 09.mp3).")
+    sys.exit(f"Keine Sprachdateien gefunden (erwartet 01.mp3 … {len(CUES):02d}.mp3).")
 
 fc = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,apad," \
      "loudnorm=I=-16:TP=-2:LRA=7,asplit=2[v][vk];[1:a]volume=4.5dB[bed];" \

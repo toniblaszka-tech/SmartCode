@@ -1,0 +1,29 @@
+SmartCode – Hook Trailer (16 s) · ElevenLabs voice-over (English)
+=====================================================================
+Style: energetic, confident, close to the mic – like a premium tech ad. Not shouting.
+Settings: Eleven Multilingual v2 (or v3) · Stability 40–45 % · Similarity 75 % · Style 35–45 % · Speaker Boost on · Speed 1.05
+No subtitles are burned in – the big words on screen carry the message.
+
+---------------------------------------------------------------------
+COPY-PASTE: ONE FILE (generate as one file, should be about 15–15.5 s)
+Then:  SRC=export/SmartCode_Hook_EN_9x16.mp4 OUT=export/SmartCode_Hook_EN_9x16_Voice.mp4 MUSIC=public/audio/hook.wav scripts/add_voice.sh voice.mp3 EN 9x16 0.1
+---------------------------------------------------------------------
+
+Too many AI apps? <break time="0.2s" /> Stop switching. <break time="0.35s" /> Meet SmartCode. <break time="0.5s" /> One app. <break time="0.15s" /> Many models. <break time="0.1s" /> Your providers. <break time="0.5s" /> An AI team. <break time="0.6s" /> Research. <break time="0.12s" /> Build. <break time="0.35s" /> Create. <break time="0.3s" /> Automate. <break time="0.45s" /> The wait is over. SmartCode Beta. <break time="0.15s" /> Now open. Join the Beta.
+
+---------------------------------------------------------------------
+BEST SYNC: one file per line (01.mp3 … 10.mp3), then
+       CUT=hook python3 scripts/add_voice_scenes.py <folder> EN 9x16
+       CUT=hook python3 scripts/add_voice_scenes.py <folder> EN 16x9
+---------------------------------------------------------------------
+01 · window 0:00.10 – 0:01.25   Too many AI apps?
+02 · window 0:01.30 – 0:02.38   Stop switching.
+03 · window 0:02.55 – 0:03.95   Meet SmartCode.
+04 · window 0:04.05 – 0:05.45   One app. <break time="0.15s" /> Many models.
+05 · window 0:05.55 – 0:06.95   Your providers.
+06 · window 0:07.05 – 0:08.45   An AI team.
+07 · window 0:08.55 – 0:11.45   Research. <break time="0.12s" /> Build. <break time="0.35s" /> Create. <break time="0.3s" /> Automate.
+     (0:11.5 – 0:11.9: silence on the black frame – no voice)
+08 · window 0:11.90 – 0:12.90   The wait is over.
+09 · window 0:12.95 – 0:14.30   SmartCode Beta. <break time="0.15s" /> Now open.
+10 · window 0:14.40 – 0:15.70   Join the Beta.

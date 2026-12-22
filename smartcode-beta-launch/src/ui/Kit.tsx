@@ -17,6 +17,9 @@ export const SceneFade: React.FC<{ dur: number; inF?: number; outF?: number; chi
 
 export type Beat = { lines: string[]; start: number; end: number };
 
+/** The hook trailer lays its own kinetic words over scene snippets and switches the scenes' captions off. */
+export const CaptionsOffCtx = React.createContext(false);
+
 /** A sequence of marketing lines, one after the other, at a fixed position. */
 export const Captions: React.FC<{ beats: Beat[]; land?: { x: number; y: number; align?: "left" | "center"; size?: number };
   port?: { x: number; y: number; align?: "left" | "center"; size?: number } }> = ({ beats, land, port }) => {
@@ -24,6 +27,7 @@ export const Captions: React.FC<{ beats: Beat[]; land?: { x: number; y: number; 
   const portrait = useLayout() === "portrait";
   const p = portrait ? (port ?? { x: width / 2, y: height * 0.12, align: "center" as const }) : (land ?? { x: width / 2, y: height * 0.11, align: "center" as const });
   const f = useCurrentFrame();
+  if (React.useContext(CaptionsOffCtx)) return null;
   return (
     <>
       {beats.map((b, i) => (f >= b.start - 2 && f <= b.end + 2 ? (

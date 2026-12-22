@@ -1,0 +1,29 @@
+SmartCode – Hook-Trailer (16 s) · ElevenLabs-Sprechertext (Deutsch)
+=====================================================================
+Stil: energisch, selbstbewusst, nah am Mikro – wie ein hochwertiger Tech-Spot. Nicht schreien.
+Einstellungen: Eleven Multilingual v2 (oder v3) · Stability 40–45 % · Similarity 75 % · Style 35–45 % · Speaker Boost an · Speed 1.1
+Es werden keine Untertitel eingeblendet – die großen Wörter im Bild tragen die Botschaft.
+Die Stimme ist bewusst etwas kürzer als die Wörter im Bild, damit sie in die schnellen Schnitte passt.
+
+---------------------------------------------------------------------
+COPY-PASTE: EINE DATEI (als eine Datei erzeugen, sollte ca. 15–15,5 s lang sein)
+---------------------------------------------------------------------
+
+Zu viele KI-Apps? <break time="0.15s" /> Schluss damit. <break time="0.4s" /> Das ist SmartCode. <break time="0.3s" /> Eine App. <break time="0.1s" /> Viele Modelle. <break time="0.1s" /> Deine Anbieter. <break time="0.4s" /> Ein KI-Team. <break time="0.5s" /> Recherchieren. Entwickeln. Erschaffen. Automatisieren. <break time="0.4s" /> Es ist so weit. <break time="0.1s" /> SmartCode Beta. <break time="0.1s" /> Jetzt da. <break time="0.1s" /> Werde Beta-Tester.
+
+---------------------------------------------------------------------
+BESTE SYNCHRONITÄT: eine Datei pro Zeile (01.mp3 … 10.mp3), danach
+       CUT=hook python3 scripts/add_voice_scenes.py <Ordner> DE 9x16
+       CUT=hook python3 scripts/add_voice_scenes.py <Ordner> DE 16x9
+---------------------------------------------------------------------
+01 · Fenster 0:00,10 – 0:01,25   Zu viele KI-Apps?
+02 · Fenster 0:01,30 – 0:02,38   Schluss damit.
+03 · Fenster 0:02,55 – 0:03,95   Das ist SmartCode.
+04 · Fenster 0:04,05 – 0:05,45   Eine App. <break time="0.1s" /> Viele Modelle.
+05 · Fenster 0:05,55 – 0:06,95   Deine Anbieter.
+06 · Fenster 0:07,05 – 0:08,45   Ein KI-Team.
+07 · Fenster 0:08,55 – 0:11,45   Recherchieren. Entwickeln. Erschaffen. Automatisieren.   (Speed 1.15)
+     (0:11,5 – 0:11,9: Stille im Schwarzbild – keine Stimme)
+08 · Fenster 0:11,90 – 0:12,90   Es ist so weit.
+09 · Fenster 0:12,95 – 0:14,30   SmartCode Beta. <break time="0.1s" /> Jetzt da.
+10 · Fenster 0:14,40 – 0:15,70   Werde Beta-Tester.

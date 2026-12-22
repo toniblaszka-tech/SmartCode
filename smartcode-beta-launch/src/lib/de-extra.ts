@@ -1,5 +1,20 @@
 // German translations for marketing lines, demo content and film-only labels (UI strings come from the app: de-app.json).
 export const DE_EXTRA: Record<string, string> = {
+  // Hook trailer
+  "Too many AI apps?": "Zu viele KI-Apps?",
+  "Stop switching.": "Schluss mit App-Hopping.",
+  "Meet SmartCode.": "Das ist SmartCode.",
+  "An AI team.": "Ein KI-Team.",
+  "Research.": "Recherchieren.",
+  "Build.": "Entwickeln.",
+  "Create.": "Erschaffen.",
+  "Automate.": "Automatisieren.",
+  "Beta · in active development": "Beta · in aktiver Entwicklung",
+  "Images": "Bilder",
+  "Notes": "Notizen",
+  "Web search": "Websuche",
+  "Tasks": "Aufgaben",
+  "Prompts": "Prompts",
   // ── marketing lines (whole lines; headlines translate line by line) ──
   "Introducing SmartCode.": "Das ist SmartCode.",
   "A new way": "Eine neue Art,",

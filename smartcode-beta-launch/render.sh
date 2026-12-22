@@ -3,14 +3,18 @@
 #   ./render.sh EN 16x9   → export/SmartCode_Beta_EN_16x9.mp4 (4K60) + export/preview/SmartCode_Beta_EN_16x9_1080p.mp4
 #   ./render.sh all       → all four versions (EN/DE × 16:9/9:16)
 #   CUT=30 ./render.sh all → the 30 s cut (SmartCode_Beta_30s_<LANG>_<FMT>.mp4)
+#   CUT=hook ./render.sh all → the 16 s hook trailer (SmartCode_Hook_<LANG>_<FMT>.mp4)
 # The exports carry music + sound effects, no voice; add the ElevenLabs voice with scripts/add_voice_scenes.py.
 # Set REMOTION_BROWSER to a local Chrome headless shell if Remotion cannot download its own.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p export/.intermediate export/preview
 if [ "${CUT:-}" = 30 ]; then COMP=SmartCodeBeta30; TAG=Beta_30s; WAV=public/audio/soundtrack_30.wav; TITLE="Beta Launch 30s"
+elif [ "${CUT:-}" = hook ]; then COMP=SmartCodeHook; TAG=Hook; WAV=public/audio/hook.wav; TITLE="Hook Trailer"
 else COMP=SmartCodeBeta; TAG=Beta; WAV=public/audio/soundtrack.wav; TITLE="Beta Launch"; fi
-[ -f "$WAV" ] || CUT=${CUT:-} python3 scripts/make_audio.py
+if [ ! -f "$WAV" ]; then
+  if [ "${CUT:-}" = hook ]; then python3 scripts/make_hook_audio.py; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
+fi
 
 VF="scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p"
 TAGS=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv)
@@ -32,7 +36,7 @@ one() {
 }
 
 case "${1:-all}" in
-  all) for l in EN DE; do for f in 16x9 9x16; do one $l $f; done; done ;;
+  all) for f in ${FORMATS:-16x9 9x16}; do for l in EN DE; do one $l $f; done; done ;;
   EN|DE) one "$1" "${2:-16x9}" ;;
   *) echo "usage: $0 [all | EN|DE 16x9|9x16]"; exit 1 ;;
 esac

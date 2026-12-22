@@ -26,6 +26,14 @@ Kompositionen `SmartCodeBeta30-{EN|DE}-{16x9|9x16}` (1800 Frames), Musik `CUT=30
 (→ `soundtrack_30.wav`), Export `CUT=30 ./render.sh all` → `export/SmartCode_Beta_30s_*.mp4`.
 Sprechertexte: `voiceover_30s_en.txt` / `voiceover_30s_de.txt`; einmischen mit `CUT=30 python3 scripts/add_voice_scenes.py …`.
 
+## Hook-Trailer (16 s)
+Für TikTok, Reels und Shorts: Problem („Too many AI apps?“) → Logo-Slam → Montage im 120-BPM-Takt mit großen Schlagworten
+→ Beta-Reveal → „Join the Beta.“ mit Hinweis „Beta · in active development“.
+Code: `src/Hook.tsx`, `src/hook/` (Chaos-Szene, Logo-Slam, Kinetic-Typo); die Montage nutzt die Trailer-Szenen mit eigenem Startpunkt und Tempo.
+Musik: `python3 scripts/make_hook_audio.py` (→ `public/audio/hook.wav`). Export: `CUT=hook ./render.sh all` → `export/SmartCode_Hook_*.mp4`.
+Sprechertexte: `voiceover_hook_en.txt` / `voiceover_hook_de.txt`; einmischen mit `CUT=hook python3 scripts/add_voice_scenes.py …`.
+Die Werkzeug-Fenster in der Chaos-Szene tragen nur allgemeine Bezeichnungen (Chat, Code, Notes …), keine echten Produkte.
+
 ## Ehrlichkeit / Datenschutz
 * UI-Texte stammen aus `Resources/Localizable.xcstrings` (EN und die offiziellen deutschen Übersetzungen), nachgebaut nach den SwiftUI-Views.
 * Nur neutrale Demodaten: Beispielprojekte und -chats, `*.example.com`, maskierte Schlüssel. Keine Namen, E-Mail-Adressen, echten Chats, Server oder Zugangsdaten.

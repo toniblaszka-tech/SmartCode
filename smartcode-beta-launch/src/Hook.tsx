@@ -1,0 +1,82 @@
+import React from "react";
+import { AbsoluteFill, Html5Audio, Sequence, staticFile, useVideoConfig } from "remotion";
+import "./lib/fonts";
+import { LayoutCtx, useLayout } from "./lib/layout";
+import { DomTranslate, LangCtx, type Lang } from "./lib/i18n";
+import { OffsetCtx, SpeedCtx, useCurrentFrame } from "./lib/time";
+import { prog } from "./lib/anim";
+import type { Layout } from "./lib/theme";
+import { Background } from "./ui/Background";
+import { CaptionsOffCtx, SceneFade, Tag } from "./ui/Kit";
+import { B2Introducing } from "./scenes/B2Introducing";
+import { B3Connected } from "./scenes/B3Connected";
+import { B4Discover } from "./scenes/B4Discover";
+import { B5Beta } from "./scenes/B5Beta";
+import { B8Final } from "./scenes/B8Final";
+import { H1Chaos, H1_DUR } from "./hook/H1Chaos";
+import { H2Meet, H2_DUR } from "./hook/H2Meet";
+import { Flash, Kinetic } from "./hook/Kinetic";
+import { useTr } from "./lib/i18n";
+
+// Hook trailer (16 s, 60 fps): problem → logo slam → beat-cut montage with kinetic words → beta reveal → call to action.
+// Cuts sit on a 120 BPM grid (30 frames per beat). Snippets reuse the trailer's scenes at a story offset and speed.
+type Snip = { C: React.FC<{ dur: number }>; dur: number; off: number; to: number; len: number; words: { text: string; sub?: string; at: number; end: number }[] };
+const T0 = H1_DUR + H2_DUR; // 240
+const SNIPS: Snip[] = [
+  { C: B2Introducing, dur: 480, off: 60, to: 240, len: 90, words: [{ text: "One app.", sub: "Multiple AI models.", at: 2, end: 88 }] },
+  { C: B3Connected, dur: 540, off: 40, to: 220, len: 90, words: [{ text: "Your providers.", at: 2, end: 88 }] },
+  { C: B3Connected, dur: 540, off: 300, to: 480, len: 90, words: [{ text: "An AI team.", at: 2, end: 88 }] },
+  { C: B4Discover, dur: 660, off: 0, to: 630, len: 180, words: [
+    { text: "Research.", at: 2, end: 44 }, { text: "Build.", at: 46, end: 89 }, { text: "Create.", at: 91, end: 134 }, { text: "Automate.", at: 136, end: 178 }] },
+  { C: B5Beta, dur: 600, off: 296, to: 580, len: 150, words: [] },
+  { C: B8Final, dur: 480, off: 180, to: 480, len: 120, words: [] },
+];
+const STARTS = SNIPS.reduce<number[]>((a, s, i) => [...a, i === 0 ? T0 : a[i - 1] + SNIPS[i - 1].len], []);
+export const HOOK_DURATION = STARTS[STARTS.length - 1] + SNIPS[SNIPS.length - 1].len; // 960 = 16 s
+
+const BetaNote: React.FC = () => {
+  const f = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const portrait = useLayout() === "portrait";
+  const t = useTr();
+  return (
+    <div data-notr style={{ position: "absolute", left: width / 2, top: portrait ? height * 0.76 : height * 0.95, transform: "translate(-50%,-50%)", opacity: prog(f, 40, 20), whiteSpace: "nowrap" }}>
+      <Tag tone="amber" style={{ fontSize: portrait ? 19 : 16, padding: "7px 16px" }}>{t("Beta · in active development")}</Tag>
+    </div>
+  );
+};
+
+export type HookProps = { layout: Layout; lang?: Lang; withAudio?: boolean; audioFile?: string; logUntranslated?: boolean };
+
+export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = true, audioFile = "audio/hook.wav", logUntranslated = false }) => (
+  <LangCtx.Provider value={lang}>
+    <LayoutCtx.Provider value={layout}>
+      <CaptionsOffCtx.Provider value={true}>
+        <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+          <Background />
+          <Sequence durationInFrames={H1_DUR} name="H1 · Too many AI apps?"><H1Chaos /></Sequence>
+          <Sequence from={H1_DUR} durationInFrames={H2_DUR} name="H2 · Meet SmartCode"><H2Meet /></Sequence>
+          {SNIPS.map((s, i) => {
+            const speed = (s.to - s.off) / s.len;
+            return (
+              <Sequence key={i} from={STARTS[i]} durationInFrames={s.len} name={`Snippet ${i + 1}`}>
+                <SceneFade dur={s.len} inF={3} outF={i === SNIPS.length - 1 ? 1 : 3}>
+                  <SpeedCtx.Provider value={speed}>
+                    <OffsetCtx.Provider value={s.off}>
+                      <s.C dur={s.dur} />
+                    </OffsetCtx.Provider>
+                  </SpeedCtx.Provider>
+                </SceneFade>
+                {s.words.map((w, k) => <Kinetic key={k} text={w.text} sub={w.sub} start={w.at} end={w.end} />)}
+                {i < 4 && <Flash at={0} dur={8} strength={0.5} />}
+                {i === SNIPS.length - 1 && <BetaNote />}
+              </Sequence>
+            );
+          })}
+          {withAudio && <Html5Audio src={staticFile(audioFile)} />}
+          {lang !== "en" && <DomTranslate log={logUntranslated} />}
+        </AbsoluteFill>
+      </CaptionsOffCtx.Provider>
+    </LayoutCtx.Provider>
+  </LangCtx.Provider>
+);
