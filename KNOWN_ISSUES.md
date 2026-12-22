@@ -9,14 +9,14 @@
 - Funktionsschalter ohne Server-Bezug (z. B. Bildgenerierung, Sprachmodus, Artefakte, Generative UI, Automationen) werden in dieser Version **noch nicht überall** in der App ausgeblendet. Ausgeblendet werden bisher: Server Connect, DeepSearch, 3D Studio (Einstellungen). Server-seitig erzwungen: Server Connect, GitHub, DeepSearch-Aufgaben, Blender, Code-Interpreter, Hintergrundaufgaben, Cloud-Sync.
 - „Max. Tester“ zählt Konten mit aktivem Zugang; Inhaber und Admins zählen nicht.
 - Die Web-Oberfläche des Backends hat kein Code-Eingabefeld; Tester lösen Codes in der App ein.
-- 2FA für Admin-Aktionen: es gilt die normale Zwei-Faktor-Anmeldung des Kontos (Einstellungen › Konto › Sicherheit); eine zusätzliche Re-Authentifizierung pro Admin-Aktion gibt es serverseitig noch nicht, in der App schützt Face ID/Gerätecode den Zugang zur Beta-Verwaltung.
+- Verwaltung: braucht seit Dezember 2026 einen frischen zweiten Faktor; die Bestätigung gilt 15 Minuten pro Sitzung, nicht pro einzelner Aktion.
 
 ## Kleinigkeiten
 - `build-124`: Papierkorb-Symbol der Wischaktion im dunklen Frese-Theme kaum sichtbar (Beschriftung lesbar); im Code behoben, im nächsten Build.
 - Ein eigener Enddatum-/Mindest-Build-Wert wirkt sofort nach dem Speichern.
 
 ## Server
-- Nicht geprüft: ob die Contabo-Weboberfläche auf Port 9090 (vermutlich Cockpit) öffentlich erreichbar ist.
+- Der VPS selbst wurde noch nicht geprüft (kein Zugang von hier). `deploy/security-setup.sh` und `security-check.sh` liegen bereit.
 - Rotieren beim Anbieter (Werte waren sichtbar): Discord-Client-Secret, Google-Client-Secret, altes Root-Passwort.
 
 ## Noch offen aus früheren Aufträgen

@@ -25,6 +25,12 @@
 
 Siehe `DEPLOYMENT.md` (Reihenfolge) und `ADMIN_GUIDE.md` (Bedienung).
 
+## Freigabe-Regeln
+
+Eine IPA wird nur veröffentlicht, wenn Sicherheits-Scans, Backend-Tests und App-Build bestanden haben. Jedes Release enthält SHA-256, Stückliste (SBOM)
+und einen signierten Herkunftsnachweis: `gh attestation verify SmartCode.ipa --repo toniblaszka-tech/SmartCode`.
+Die IPA selbst ist unsigniert; SideStore signiert sie mit deiner Apple-ID.
+
 ## Status dieses Releases
 
 Siehe `TEST_RESULTS.md` (was wirklich getestet ist) und `KNOWN_ISSUES.md` (was fehlt).

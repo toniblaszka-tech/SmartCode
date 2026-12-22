@@ -1,0 +1,16 @@
+# Reviewed one by one on 22.12.2026: made-up passwords and client values in tests, none of them real.
+083000c362a8e9957e84e24604490c600a0acc8c:Backend/test/vault.test.ts:generic-api-key:71
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:122
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:168
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:175
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:222
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:223
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:229
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:247
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:248
+1f7766a1bc8fb863df94a913817d19748b798943:Backend/test/accounts.test.ts:generic-api-key:250
+ae4389453eba5c582da665c6d051417c1d36fcde:.github/workflows/ios-build.yml:generic-api-key:277
+f6454dcd2dbbc5670e8dc0e3c87bce8252d5c8d9:Backend/test/identity.test.ts:generic-api-key:116
+f6454dcd2dbbc5670e8dc0e3c87bce8252d5c8d9:Backend/test/identity.test.ts:generic-api-key:234
+f6454dcd2dbbc5670e8dc0e3c87bce8252d5c8d9:Backend/test/identity.test.ts:generic-api-key:332
+f6454dcd2dbbc5670e8dc0e3c87bce8252d5c8d9:Backend/test/identity.test.ts:generic-api-key:335

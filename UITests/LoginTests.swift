@@ -29,16 +29,25 @@ final class LoginTests: XCTestCase {
         // Real round trip to the server: unknown account → German error from the server
         let email = app.textFields["E-Mail"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
-        email.tap()
+        focus(email, in: app)
         email.typeText("uitest-nobody@example.org")
         let password = app.secureTextFields["Passwort"]
-        password.tap()
+        focus(password, in: app)
         password.typeText("Falsches-Passwort-1")
         app.buttons["signInButton"].tap()
         let error = app.staticTexts["authError"]
         XCTAssertTrue(error.waitForExistence(timeout: 20), "The server answer must be shown")
         XCTAssertTrue(error.label.contains("E-Mail-Adresse oder das Passwort ist falsch") || error.label.contains("Zu viele"), error.label)
         attach(app, "wrong-password")
+    }
+
+    /// Slow test machines: a tap during the screen change can get lost. Taps again until the keyboard is there.
+    private func focus(_ field: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<5 {
+            field.tap()
+            let focused = NSPredicate(format: "hasKeyboardFocus == true")
+            if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: focused, object: field)], timeout: 6) == .completed { return }
+        }
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

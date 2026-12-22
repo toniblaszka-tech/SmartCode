@@ -13,7 +13,9 @@ Jede Änderung landet im Audit-Log des Servers (`audit_log`, Akteur `user:<id>` 
    ```
    Ausgabe: `SC-OWNER-XXXX-XXXX-XXXX-XXXX` – **einmalig, 24 Stunden gültig**, in der Datenbank nur als Hash.
 3. In der App: **Einstellungen › Konto (dein Name) › Beta › Aktivierungscode einlösen** → Code eingeben.
-4. Danach bist du Inhaber. Die Rolle hängt an deiner Konto-ID – sie bleibt nach Neuinstallation,
+4. **Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Ohne sie öffnet sich die Verwaltung nicht.
+   Meldest du dich mit Google, GitHub oder Discord an, lege vorher über „Passwort vergessen?“ ein Passwort fest.
+5. Danach bist du Inhaber. Die Rolle hängt an deiner Konto-ID – sie bleibt nach Neuinstallation,
    Gerätewechsel oder Anmeldung mit Google/GitHub/Discord bestehen. Du brauchst keinen Beta-Code.
 
 Solange ein Inhaber existiert, erzeugt `owner-code` **keinen** neuen Code.
@@ -109,3 +111,22 @@ Neu → In Prüfung → In Bearbeitung → Behoben → Geschlossen.
 
 Normale Einladungscodes geben **nie** Admin-Rechte. Ein Admin kann sich nicht selbst befördern.
 Die Beta-Verwaltung ist in der App zusätzlich mit Face ID/Code geschützt; die Rolle prüft immer der Server.
+
+## 7. Security Center und Server-Prüfung
+
+**App:** Beta-Verwaltung › Security Center. Zeigt nur gemessene Werte; was nicht gemessen wurde, heißt „Nicht verfügbar“.
+
+**Einmal auf dem Server einrichten** (fragt vor jeder Änderung, fasst SSH-Zugang und Firewall-Regeln nicht an):
+```
+ssh -t -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 /opt/smartcode/deploy/security-setup.sh
+```
+Danach: Prüfung alle 6 Stunden, Wiederherstellungstest jeden Sonntag.
+
+| Zweck | Befehl auf dem Server |
+|---|---|
+| Bericht ansehen (nur lesen) | `/opt/smartcode/deploy/security-check.sh` |
+| Backup-Wiederherstellung prüfen | `/opt/smartcode/deploy/restore-test.sh` |
+| Verschlüsselter Export für außerhalb | `/opt/smartcode/deploy/backup-export.sh` |
+| 2FA verloren | `/opt/smartcode/deploy/smartcode 2fa-reset deine@mail` |
+
+Den Export etwa monatlich machen, vom Server herunterladen und die Passphrase getrennt aufbewahren.

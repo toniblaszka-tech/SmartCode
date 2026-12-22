@@ -2,6 +2,34 @@
 
 Ausführliche Architektur: `Documentation/SECURITY.md`. Hier die Beta-relevanten Punkte und ihr Prüfstand.
 
+Weitere Dokumente: `THREAT_MODEL.md`, `SECURITY_AUDIT.md`, `PENETRATION_TEST_RESULTS.md`, `INCIDENT_RESPONSE.md`.
+SmartCode ist **nicht zu 100 % sicher** – kein System ist das. Eine Lücke melden: über „Beta & Feedback“ in der App.
+
+## Was verschlüsselt ist – und was nicht
+
+| Bestandteil | Schutz |
+|---|---|
+| Verbindungen App ↔ Server | TLS über Caddy (TLS 1.2/1.3), HSTS; Release-Builds der App nehmen nur HTTPS an |
+| Anmelde-Tokens und API-Schlüssel auf dem iPhone | iOS-Schlüsselbund, nur dieses Gerät, nach dem ersten Entsperren |
+| Chats und Dateien auf dem iPhone | iOS-Dateiverschlüsselung (Standardklasse: nach dem ersten Entsperren), kein eigenes Verfahren |
+| API-Schlüssel, SSH-Zugänge, Anbieter-Tokens, 2FA-Geheimnisse auf dem Server | AES-256-GCM, gebunden an Konto und Eintrag, Schlüssel getrennt von der Datenbank |
+| Chats und Projekte auf dem Server | **nicht** zusätzlich verschlüsselt; geschützt durch Zugriffsrechte. Wer root auf dem VPS hat, kann sie lesen |
+| Backups auf dem Server | Rechte 600, ohne Schlüsseldateien; der Export ist mit GnuPG/AES-256 verschlüsselt |
+| Die IPA selbst | **nicht verschlüsselt.** Das kann nur der App Store. Der Code ist lesbar, deshalb steht nichts Geheimes darin |
+
+## Schutz der IPA – ehrlich eingeordnet
+
+Umgesetzt: Release-Build ohne Test-Schalter, Beispieldaten und Debug-Symbole (die Pipeline prüft das), Suche nach Geheimnissen vor jeder
+Veröffentlichung, SHA-256, signierter Herkunftsnachweis (`gh attestation verify SmartCode.ipa --repo toniblaszka-tech/SmartCode`), Stückliste (SBOM).
+
+Bewusst nicht eingebaut:
+- **App Attest / DeviceCheck:** brauchen eine App-ID mit bezahltem Entwicklerkonto. SideStore signiert mit wechselnder kostenloser ID neu.
+- **Prüfung der eigenen Signatur, Jailbreak- und Debugger-Erkennung:** Durch das Neusignieren ist jede Installation „verändert“, die Prüfung würde alle
+  ehrlichen Nutzer aussperren. Ein Angreifer entfernt sie in Minuten.
+- **Verschleierung (Obfuscation):** versteckt nichts, was schützenswert wäre, erschwert aber die Fehlersuche.
+
+Der wirksame Schutz liegt auf dem Server: Eine veränderte App bekommt keine zusätzlichen Rechte.
+
 ## Zugriffskontrolle auf dem Server
 
 Jede geschützte `/v1`-Route läuft durch einen `preHandler` (`Backend/src/betaRoutes.ts`) nach der Anmeldung:
@@ -31,6 +59,7 @@ Getestet in `Backend/test/beta.test.ts` (echte Postgres-Datenbank).
 ## Rollen
 
 - Rolle `owner`/`admin` in `users.role`, an die Konto-ID gebunden (übersteht Neuinstallation und Anbieterwechsel)
+- Jeder Zugriff auf die Verwaltung braucht zusätzlich einen **frischen zweiten Faktor** in genau dieser Sitzung (15 Minuten); ohne eingerichtete 2FA bleibt sie zu
 - Nur der Inhaber ändert globale Einstellungen und Admin-Rollen; Admins können Inhaber und andere Admins nicht ändern; niemand kann sich selbst befördern
 - Normale Einladungscodes geben nie Rechte
 - In der App zusätzlich Face ID/Gerätecode vor der Beta-Verwaltung (lokaler Schutz, die Entscheidung trifft der Server)
@@ -46,4 +75,4 @@ Getestet in `Backend/test/beta.test.ts` (echte Postgres-Datenbank).
 - **App Attest / DeviceCheck** sind mit unsignierten, per SideStore installierten IPAs (kostenlose Apple-ID) nicht zuverlässig nutzbar. Nicht eingebaut.
 - Funktionen, die direkt vom iPhone mit **eigenen API-Schlüsseln** laufen (normaler Chat zu OpenAI/Anthropic usw.), kann der Server nicht erzwingen. Die App blendet sie ohne Beta-Zugang aus (Gate-Bildschirm); wer die App manipuliert, kann sie mit eigenen Schlüsseln trotzdem nutzen – serverseitige Funktionen nicht.
 - Der Mindest-Build ist ein Hinweis (Header kann gefälscht werden).
-- Server-Härtung (z. B. ob Cockpit auf Port 9090 öffentlich erreichbar ist) ist noch nicht geprüft – siehe `KNOWN_ISSUES.md`.
+- Server-Härtung prüft `deploy/security-check.sh` direkt auf dem VPS; sie läuft dort erst, wenn du sie einmal eingerichtet hast (`ADMIN_GUIDE.md` 7).

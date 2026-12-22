@@ -721,6 +721,19 @@ nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D St
 
 **Produktion:** noch nicht deployt (braucht Freigabe; danach `smartcode owner-code`).
 
+## 4l. Security Audit und Härtung (Auftrag „Final Security Audit, Maximum Protection & Production Hardening“, 22.12.)
+
+20 Funde (0 kritisch, 2 hoch, 11 mittel, 6 niedrig, 1 Hinweis), alle im Code behoben und nachgetestet: `SECURITY_AUDIT.md`, `PENETRATION_TEST_RESULTS.md`.
+- Backend: eine Adressregel für alle ausgehenden Verbindungen (`netPolicy.ts`), Bestätigung beim Verknüpfen, PKCE App↔Server, 2FA-Sperre pro Konto,
+  frischer zweiter Faktor für die Verwaltung (`/v1/admin/elevate`), Limits gegen Überlastung, `securityRoutes.ts`.
+- App: Security Center (`Settings/SecurityCenter.swift`), Code-Abfrage vor der Verwaltung, Release ohne Test-Schalter und Beispieldaten.
+- Server: Redis-Passwort, Container mit Grenzen und schreibgeschützt, `security-setup.sh`, `security-check.sh`, `restore-test.sh`, `backup-export.sh`.
+- Pipeline: `security.yml` (Gitleaks, npm audit, OSV, Semgrep, CodeQL, Trivy, zizmor, SBOM) blockiert Veröffentlichungen; signierter Herkunftsnachweis.
+
+**Offen, braucht den Inhaber:** Deployment, 2FA einrichten, `security-setup.sh` auf dem VPS, Geheimnisse erneuern, Schutz des Zweigs `main` in den
+GitHub-Einstellungen (von hier nicht erlaubt), Entscheidung zu Verantwortlichem und Datenschutzkontakt.
+**Grenzen:** App Attest/DeviceCheck und Signaturprüfung passen nicht zu SideStore (`SECURITY.md`); kein CodeQL für Swift, MobSF, ZAP, Lynis.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
