@@ -49,11 +49,16 @@ jobs:
   upgrade-test:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # before the closed beta / last release of the first closed beta
+        old: [ff2798e, de55d9a]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Update from the old release, with rollback
-        run: bash deploy/test/upgrade-test.sh
+        run: bash deploy/test/upgrade-test.sh ${{ matrix.old }}
 
   # Runs the real one-time server setup on a fresh Ubuntu machine (as on the VPS).
   bootstrap-test:
