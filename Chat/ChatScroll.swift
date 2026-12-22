@@ -20,9 +20,6 @@ final class ChatScroll: NSObject {
     @ObservationIgnored private var restingFrames = 0
     @ObservationIgnored private var moving = false
     @ObservationIgnored private var layout = Layout()
-    /// Layout and position after the last frame: tells an outside move from a layout change.
-    @ObservationIgnored private var frameLayout = Layout()
-    @ObservationIgnored private var frameY: CGFloat = 0
     @ObservationIgnored private var framesSinceAttach = 0
     /// On the way to the end after sending or tapping the arrow.
     @ObservationIgnored private var returning = false
@@ -32,13 +29,17 @@ final class ChatScroll: NSObject {
     /// An answer is being written.
     var isLive: Bool {
         get { follow.isLive }
-        set { guard follow.isLive != newValue else { return }; follow.isLive = newValue; wake() }
+        set { guard follow.isLive != newValue else { return }; follow.isLive = newValue; wake()
+            // "Status bar tap = to the top" would fight with following; it works again after the answer.
+            view?.scrollsToTop = !newValue
+        }
     }
 
     func attach(_ v: UIScrollView) {
         guard view !== v else { return }
         detach()
         view = v
+        v.scrollsToTop = !follow.isLive
         v.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
         // SwiftUI changes these on the main thread.
         watching = [
@@ -128,7 +129,6 @@ final class ChatScroll: NSObject {
         l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         l.add(to: .main, forMode: .common)
         lastFrame = 0
-        if let v = view { frameLayout = layout(of: v); frameY = v.contentOffset.y }
         link = l
     }
 
@@ -146,8 +146,6 @@ final class ChatScroll: NSObject {
         framesSinceAttach += 1
         if framesSinceAttach > 20, v.contentSize.height > 0 { follow.opened() }
         let d = distance(v)
-        let now = layout(of: v)
-        defer { frameLayout = layout(of: v); frameY = v.contentOffset.y }
         if follow.isTouched {
             if isUserMoving(v) { follow.userScrolled(distance: d); restingFrames = 0; updateArrow(d); return }
             follow.touchEnded(distance: d)
@@ -155,13 +153,6 @@ final class ChatScroll: NSObject {
         }
         // A resting finger (reading, selecting text) also holds the chat.
         if v.isTracking { restingFrames = 0; return }
-        // Something else moved the chat up between two frames of the same layout (status bar tap): that is the user.
-        if follow.isFollowing, !follow.isOpening, now == frameLayout, v.contentOffset.y < frameY - 20 {
-            follow.userScrolled(distance: d)
-            returning = false
-            updateArrow(d)
-            return
-        }
         if d < 1 { returning = false }
         if d > -1 { follow.settled() }
         // VoiceOver reads at its own pace: only sending and the arrow move the chat.
@@ -291,7 +282,12 @@ private struct MessageRow: View, Equatable {
     let key: Key
     let content: () -> MessageView
     nonisolated static func == (a: MessageRow, b: MessageRow) -> Bool { a.key == b.key }
-    var body: some View { content() }
+    var body: some View {
+        #if DEBUG
+        ScrollProbe.rows += 1
+        #endif
+        return content()
+    }
 }
 
 /// "AI is working…" and the live steps. Updates on its own, without the messages above.

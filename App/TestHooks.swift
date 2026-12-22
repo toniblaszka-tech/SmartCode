@@ -16,6 +16,28 @@ enum TestHooks {
     static let sessionTest = arguments.contains("-session-test")
     static var streamDemo: Bool { arguments.contains("-stream-demo") }
 
+    /// `-auto-send`: sends by itself and prints the measurement every second, so nothing outside slows the app down
+    /// (`xcrun simctl launch --console`). `-auto-keyboard` opens and closes the keyboard meanwhile.
+    @MainActor static func autoSend(_ app: AppState, context: ModelContext) {
+        guard arguments.contains("-auto-send") else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            let vm = app.chatViewModel(threadID: app.selectedThreadID, context: context)
+            vm.input = "Kurze Frage"
+            vm.send()
+            for second in 1...26 {
+                if arguments.contains("-auto-keyboard"), second % 3 == 0 {
+                    if KeyboardState.shared.isVisible { KeyboardState.dismiss() } else { ScrollProbe.focusComposer() }
+                }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                print("PROBE \(second) live=\(vm.isGenerating) text=\(vm.messages.last?.text.count ?? -1) kb=\(KeyboardState.shared.isVisible) \(ScrollProbe.shared.summary)")
+                fflush(stdout)
+            }
+            print("PROBE end")
+            fflush(stdout)
+        }
+    }
+
     /// `-switch-chats`: starts an answer in three chats and keeps switching between them while all are being written.
     @MainActor static func switchChats(_ app: AppState, context: ModelContext) {
         guard arguments.contains("-switch-chats") else { return }
@@ -33,6 +55,13 @@ enum TestHooks {
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
             UITestDiagnostics.shared.probe = { "switched=\(all.count)" }
+            for t in all {
+                let vm = app.chatViewModel(threadID: t.id, context: context)
+                print("PROBE chat \(t.title) shown=\(app.selectedThreadID == t.id) live=\(vm.isGenerating) messages=\(vm.messages.count) text=\(vm.messages.last?.text.count ?? -1) error=\(vm.errorMessage ?? vm.messages.last?.errorMessage ?? "-")")
+            }
+            print("PROBE \(ScrollProbe.shared.summary)")
+            print("PROBE end")
+            fflush(stdout)
         }
     }
 
@@ -250,6 +279,10 @@ final class ScrollProbe: NSObject {
     /// Frames later than 0.1 s after the one before: the main thread was busy (also when the test reads the screen).
     private(set) var gaps = 0
     private var lastTime: CFTimeInterval = 0
+    private var frames = 0
+    private var longest: CFTimeInterval = 0
+    /// Rows of the chat built since the message was sent.
+    static var rows = 0
     private var ignoreUntil: CFTimeInterval = 0
     /// Largest distance to the newest text while following.
     private(set) var worst: CGFloat = 0
@@ -265,7 +298,16 @@ final class ScrollProbe: NSObject {
         }
     }
 
-    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil; gaps = 0; worst = 0; lastTime = 0; ignoreUntil = 0 }
+    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil; gaps = 0; worst = 0; lastTime = 0; ignoreUntil = 0; frames = 0; longest = 0; Self.rows = 0 }
+
+    static func focusComposer() {
+        func find(_ v: UIView) -> UIView? {
+            if (v as? UITextField)?.isEnabled == true || (v as? UITextView)?.isEditable == true { return v }
+            for s in v.subviews { if let f = find(s) { return f } }
+            return nil
+        }
+        for s in UIApplication.shared.connectedScenes { for w in (s as? UIWindowScene)?.windows ?? [] { if let f = find(w) { f.becomeFirstResponder(); return } } }
+    }
 
     static func distance(_ s: UIScrollView) -> CGFloat {
         s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height - s.contentOffset.y
@@ -276,6 +318,8 @@ final class ScrollProbe: NSObject {
         let y = s.contentOffset.y
         let now = CACurrentMediaTime()
         // After such a gap the text of the whole pause arrives at once; that says nothing about the scrolling.
+        frames += 1
+        if lastTime > 0 { longest = max(longest, now - lastTime) }
         if lastTime > 0, now - lastTime > 0.1 { gaps += 1; ignoreUntil = now + 0.6 }
         lastTime = now
         if now < ignoreUntil { last = y; lastHeight = s.contentSize.height; extreme = y; direction = 0; return }
@@ -295,7 +339,7 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 

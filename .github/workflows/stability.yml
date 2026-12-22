@@ -42,7 +42,27 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode SMARTCODE_SERVER_URL=https://api.aloune.com \
-            -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|TEST BUILD" | sort -u
+            -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O 2>&1 | tee build.log | grep -E "error:|TEST BUILD" | sort -u
+      - name: Measure without a test robot
+        run: |
+          xcrun simctl bootstatus "$ID" -b >/dev/null 2>&1 || true
+          xcrun simctl install "$ID" dd/Build/Products/Debug-iphonesimulator/SmartCode.app
+          run() { # name, sample?, arguments
+            local name="$1" prof="$2"; shift 2
+            (xcrun simctl launch --console --terminate-running-process "$ID" app.smartcode.ios -uitesting -seed-demo -stream-demo -AppleLanguages "(de)" "$@" > "$name.log" 2>&1) &
+            if [ "$prof" = 1 ]; then sleep 14; sample SmartCode 5 -mayDie -file "$name.sample.txt" >/dev/null 2>&1 || true; fi
+            for _ in $(seq 1 70); do grep -q "PROBE end" "$name.log" && break; sleep 1; done
+            xcrun simctl terminate "$ID" app.smartcode.ios || true
+            echo "=== $name"; grep PROBE "$name.log" || tail -5 "$name.log"
+          }
+          run short 1 -open-demo-chat -auto-send
+          run new 0 -auto-send
+          run long 1 -open-long-chat -auto-send
+          run keyboard 0 -open-demo-chat -stream-long -auto-send -auto-keyboard
+          run switch 0 -switch-chats
+          for f in *.sample.txt; do echo "=== PROFILE $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -E "^ {4}[0-9 +!:|]*[0-9]+ " | cut -c1-230 | head -400 > "$f.short"; grep -A60 "Sort by top of stack" "$f" | head -45; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "profile-${{ matrix.os }}", path: "*.sample.txt" }
       - name: Test
         run: |
           set -o pipefail

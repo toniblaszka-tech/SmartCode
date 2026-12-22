@@ -256,6 +256,7 @@ final class AppHost {
         if TestHooks.streamDemo {
             await appState.providers.register(StreamDemoProvider(), mode: .subscription)
             await appState.refreshModels()
+            TestHooks.autoSend(appState, context: container.mainContext)
             TestHooks.switchChats(appState, context: container.mainContext)
         }
         #endif
