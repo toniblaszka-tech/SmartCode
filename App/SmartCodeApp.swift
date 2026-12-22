@@ -4,7 +4,12 @@ import AppIntents
 
 @main
 struct SmartCodeApp: App {
+    // Test switches and sample data exist only in debug builds – the released app has no such back door.
+    #if DEBUG
     private static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uitesting")
+    #else
+    private static let isUITesting = false
+    #endif
     static var isUITestingShared: Bool { isUITesting }
     static var showLoginInTests: Bool { ProcessInfo.processInfo.arguments.contains("-show-login") }
     /// Holds the state of the signed-in account's space and replaces it when the account changes.

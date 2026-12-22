@@ -44,7 +44,7 @@ interface FakeUser { id: string; login: string; email: string | null; verified: 
 describe.skipIf(!DB)("connected accounts (Postgres)", () => {
   async function setup(opts: { env?: Record<string, string>; vault?: boolean } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS pending_links, system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
@@ -127,21 +127,30 @@ describe.skipIf(!DB)("connected accounts (Postgres)", () => {
       return { token, id: user.id };
     };
     /** Runs the browser part: start (optionally with a link ticket) → provider → callback. Returns the app redirect. */
-    const browser = async (provider: string, opts2: { ticketUrl?: string; code?: string } = {}) => {
+    const browser = async (provider: string, opts2: { ticketUrl?: string; code?: string; token?: string } = {}) => {
       const startUrl = opts2.ticketUrl ? new URL(opts2.ticketUrl).pathname + new URL(opts2.ticketUrl).search : `/auth/${provider}/start?client=app`;
       const start = await app.inject({ method: "GET", url: startUrl });
       if (start.statusCode !== 302) return { status: start.statusCode, location: "" };
       const at = new URL(start.headers.location as string);
       fake.nonce = at.searchParams.get("nonce") ?? "";
       const cb = await app.inject({ method: "GET", url: `/auth/${provider}/callback?code=${opts2.code ?? "abc"}&state=${at.searchParams.get("state")}` });
-      return { status: cb.statusCode, location: String(cb.headers.location ?? ""), authorize: at };
+      let location = String(cb.headers.location ?? "");
+      // Linking: the signed-in app confirms with the one-time code (like SyncService.linkProvider).
+      const linkCode = location.includes("link_code=") ? new URL(location).searchParams.get("link_code") : null;
+      if (linkCode) {
+        const c = await app.inject({ method: "POST", url: "/v1/identities/link/confirm", headers: auth(opts2.token ?? lastTicketToken), payload: { code: linkCode } });
+        location = `smartcode://auth/${provider}?${c.statusCode === 200 ? `linked=${provider}` : `error=${c.json().reason}`}`;
+      }
+      return { status: cb.statusCode, location, authorize: at };
     };
     const exchange = async (provider: string, location: string) => {
       const code = new URL(location).searchParams.get("code");
       const r = await app.inject({ method: "POST", url: `/v1/auth/${provider}/exchange`, payload: { code, deviceName: "iPhone" } });
       return r;
     };
+    let lastTicketToken = "";
     const ticket = async (token: string, provider: string, intent = "link") => {
+      lastTicketToken = token;
       const r = await app.inject({ method: "POST", url: `/v1/identities/${provider}/ticket`, headers: auth(token), payload: { intent } });
       expect(r.statusCode).toBe(200);
       return r.json().url as string;
@@ -327,6 +336,8 @@ describe.skipIf(!DB)("connected accounts (Postgres)", () => {
     try {
       const owner = await t.signUp("owner@example.org", "owner");
       const other = await t.signUp("other@example.org", "other");
+      await t.pool.query("UPDATE users SET role = 'owner' WHERE id = $1", [owner.id]);
+      await t.pool.query("UPDATE sessions SET elevated_until = now() + interval '1 hour'"); // second factor: see security.test.ts
       const put = (token: string, provider: string, payload: object) =>
         t.app.inject({ method: "PUT", url: `/v1/admin/auth-providers/${provider}`, headers: t.auth(token), payload });
       expect((await put(other.token, "discord", { clientId: "1234567890", clientSecret: "dc-secret-123456" })).statusCode).toBe(403);
@@ -351,9 +362,8 @@ describe.skipIf(!DB)("connected accounts (Postgres)", () => {
       const after = (await t.pool.query("SELECT sealed FROM system_secrets WHERE name = 'oauth.discord.client_secret'")).rows[0].sealed as string;
       expect(VaultCipher.keyIdOf(after)).toBe(t.cipher.currentKeyId);
       expect((await t.app.inject({ method: "DELETE", url: "/v1/admin/auth-providers/discord", headers: t.auth(owner.token) })).statusCode).toBe(200);
-      // The owner can be set explicitly on the server (deploy/owner.sh writes this row).
-      const otherId = (await t.pool.query("SELECT id FROM users WHERE email = 'other@example.org'")).rows[0].id;
-      await t.pool.query("INSERT INTO system_settings (name, value) VALUES ('owner_user_id', $1)", [otherId]);
+      // The role moves (console recovery): the old owner is out at once.
+      await t.pool.query("UPDATE users SET role = CASE WHEN id = $1 THEN 'owner' END", [other.id]);
       expect((await t.app.inject({ method: "GET", url: "/v1/admin/auth-providers", headers: t.auth(other.token) })).statusCode).toBe(200);
       expect((await t.app.inject({ method: "GET", url: "/v1/admin/auth-providers", headers: t.auth(owner.token) })).statusCode).toBe(403);
     } finally { await t.close(); }

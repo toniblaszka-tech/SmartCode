@@ -26,6 +26,11 @@ export RELEASE="$REL"
 log "Baue Release $REL"
 compose build --pull
 
+# The Blender worker only gets its own folder; it must belong to the container user.
+if [ "$(env_value BLENDER_ON_VPS)" = "true" ]; then
+  docker run --rm --user 1000:1000 --network none --entrypoint mkdir -v "$SMARTCODE_DATA_DIR:/d" "smartcode-backend:$REL" -p /d/blender
+fi
+
 log "Starte Release $REL"
 compose up -d --remove-orphans
 if HEALTH_URL="${DEPLOY_HEALTH_URL:-$HEALTH_URL}" wait_healthy "${HEALTH_TIMEOUT:-120}"; then

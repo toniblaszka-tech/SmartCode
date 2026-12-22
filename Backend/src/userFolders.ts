@@ -105,7 +105,10 @@ export class UserFolders {
     }
 
     // Build the new folder next to the old one, then swap (never a half-written folder).
-    const name = this.folderName(user.username);
+    // "anna" and "anna." become the same safe name: a folder that belongs to someone else is never touched.
+    let name = this.folderName(user.username);
+    const holder = await readFile(path.join(this.root, name, ".smartcode-user-id"), "utf8").catch(() => null);
+    if (holder != null && holder.trim() !== userId) name = `${name} (${userId.slice(0, 8)})`;
     const final = path.join(this.root, name);
     const tmp = path.join(this.root, `.${name}.neu`);
     await rm(tmp, { recursive: true, force: true });

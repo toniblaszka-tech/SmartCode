@@ -43,6 +43,10 @@ const schema = z.object({
   DISCORD_CLIENT_SECRET: z.string().optional(),
   /** Server Connect: also allow private/loopback target addresses (tests, LAN setups). Default: public addresses only. */
   SERVER_CONNECT_ALLOW_PRIVATE: z.enum(["true", "false"]).default("false"),
+  /** Folder with host.json from deploy/security-check.sh (mounted read-only). */
+  HOST_STATUS_DIR: z.string().optional(),
+  /** Result of the last security scan on GitHub, shown in the Security Center. */
+  SECURITY_REPORT_URL: z.string().url().default("https://raw.githubusercontent.com/toniblaszka-tech/SmartCode/ci-security/security.json"),
   /** Release (git commit) of this build, set by deploy.sh; shown in /v1/diagnostics. */
   SMARTCODE_RELEASE: z.string().optional(),
   /** "Sign in with Apple": bundle id of the iOS app (audience of Apple's identity tokens). */

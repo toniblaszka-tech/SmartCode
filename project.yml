@@ -21,6 +21,15 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+  configs:
+    Release:
+      # Nothing for testing or debugging in the released app.
+      ENABLE_TESTABILITY: NO
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      STRIP_SWIFT_SYMBOLS: YES
+      COPY_PHASE_STRIP: YES
+      SWIFT_COMPILATION_MODE: wholemodule
 
 targets:
   SmartCodeKit:

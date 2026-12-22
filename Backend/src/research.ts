@@ -2,7 +2,8 @@
 // Mirrors the app's Research engine: official search APIs and public databases only, robots.txt,
 // per-host pacing, retries, size limits, SSRF protection (DNS-checked), URL + content dedup,
 // BM25 passage ranking. No model calls and no user API keys: the app plans and writes the answer.
-import { lookup } from "node:dns/promises";
+import { Agent, fetch as undiciFetch } from "undici";
+import { isInternalAddress, publicLookup } from "./netPolicy.js";
 import { isIP } from "node:net";
 
 export const USER_AGENT = "SmartCodeResearch/1.0 (+https://github.com/toniblaszka-tech/SmartCode)";
@@ -239,16 +240,7 @@ export function registrableDomain(host: string): string {
   return l.slice(-take).join(".");
 }
 
-export function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const o = ip.split(".").map(Number);
-    const [a = 0, b = 0] = o;
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
-  }
-  const l = ip.toLowerCase();
-  return l === "::1" || l === "::" || l.startsWith("fc") || l.startsWith("fd") || /^fe[89ab]/.test(l) || l.startsWith("::ffff:");
-}
+export const isPrivateAddress = isInternalAddress;
 
 /** Static checks (scheme, port, local names, IP literals). DNS is checked in `safeFetch`. */
 export function isAllowedUrl(raw: string): boolean {
@@ -256,7 +248,8 @@ export function isAllowedUrl(raw: string): boolean {
   try { u = new URL(raw); } catch { return false; }
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
   if (u.port && u.port !== "80" && u.port !== "443") return false;
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (u.username || u.password) return false;
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (host === "localhost" || /\.(localhost|local|internal|lan|home\.arpa)$/.test(host)) return false;
   if (isIP(host)) return !isPrivateAddress(host);
   return host.includes(".");
@@ -380,17 +373,16 @@ export class RobotsRules {
 
 // ---------------------------------------------------------------- fetching
 
+const publicOnly = new Agent({ connect: { lookup: publicLookup as never }, connections: 4 });
+
 /** fetch() with DNS-based SSRF protection, manual redirects (each hop re-checked) and a size cap. */
 export async function safeFetch(url: string, signal: AbortSignal, maxBytes = 6 * 1024 * 1024): Promise<FetchResult> {
   let current = url;
   for (let hop = 0; hop < 5; hop++) {
     if (!isAllowedUrl(current)) throw new Error("blocked address");
-    const host = new URL(current).hostname.replace(/^\[|\]$/g, "");
-    if (!isIP(host)) {
-      const addrs = await lookup(host, { all: true });
-      if (!addrs.length || addrs.some((a) => isPrivateAddress(a.address))) throw new Error("blocked address");
-    }
-    const res = await fetch(current, {
+    // Names are checked by the connection itself (publicLookup), so check and connection use the same answer.
+    const res = await undiciFetch(current, {
+      dispatcher: publicOnly,
       redirect: "manual",
       signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
       headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,text/plain;q=0.8", "accept-language": "de,en;q=0.8,*;q=0.5" },

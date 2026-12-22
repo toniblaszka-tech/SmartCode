@@ -22869,6 +22869,486 @@
           }
         }
       }
+    },
+    "Security Center": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security Center"
+          }
+        }
+      }
+    },
+    "Two-factor protection is required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Schutz ist nötig"
+          }
+        }
+      }
+    },
+    "The administration only opens with a second factor, so that a stolen password or device is not enough. Set it up once with an authenticator app (iPhone: Passwords app).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verwaltung öffnet sich nur mit einem zweiten Faktor, damit ein gestohlenes Passwort oder Gerät nicht reicht. Richte ihn einmal mit einer Authenticator-App ein (iPhone: App „Passwörter“)."
+          }
+        }
+      }
+    },
+    "Settings › your name › Two-factor authentication": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen › dein Name › Zwei-Faktor-Authentifizierung"
+          }
+        }
+      }
+    },
+    "If you sign in with Google, GitHub or Discord and have no password yet, first set one with “Forgot password?”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dich mit Google, GitHub oder Discord anmeldest und noch kein Passwort hast, lege zuerst eins über „Passwort vergessen?“ fest."
+          }
+        }
+      }
+    },
+    "6-digit code or recovery code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-stelliger Code oder Wiederherstellungscode"
+          }
+        }
+      }
+    },
+    "Valid for 15 minutes on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt 15 Minuten auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "Confirm it's you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätige, dass du es bist"
+          }
+        }
+      }
+    },
+    "Testers and sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester und Sitzungen"
+          }
+        }
+      }
+    },
+    "Maintenance and features": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartung und Funktionen"
+          }
+        }
+      }
+    },
+    "Suspend people, end sessions, switch on maintenance mode or switch off a feature that is at risk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personen sperren, Sitzungen beenden, Wartungsmodus einschalten oder eine gefährdete Funktion abschalten."
+          }
+        }
+      }
+    },
+    "No open warnings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine offenen Warnungen"
+          }
+        }
+      }
+    },
+    "Warnings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen"
+          }
+        }
+      }
+    },
+    "Based on the checks below. No system is completely secure.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grundlage sind die Prüfungen unten. Kein System ist vollständig sicher."
+          }
+        }
+      }
+    },
+    "Checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüft"
+          }
+        }
+      }
+    },
+    "Not run yet since the server started.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit dem Serverstart noch nicht ausgeführt."
+          }
+        }
+      }
+    },
+    "Check the server now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server jetzt prüfen"
+          }
+        }
+      }
+    },
+    "Server self-check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selbstprüfung des Servers"
+          }
+        }
+      }
+    },
+    "%lld findings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Funde"
+          }
+        }
+      }
+    },
+    "Last scan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Scan"
+          }
+        }
+      }
+    },
+    "Version checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geprüfte Version"
+          }
+        }
+      }
+    },
+    "Security scan of the code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheits-Scan des Codes"
+          }
+        }
+      }
+    },
+    "Runs on GitHub every day and before every release. Findings that matter block the release.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft täglich und vor jeder Veröffentlichung auf GitHub. Ernste Funde blockieren die Veröffentlichung."
+          }
+        }
+      }
+    },
+    "Firewall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firewall"
+          }
+        }
+      }
+    },
+    "SSH only with key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH nur mit Schlüssel"
+          }
+        }
+      }
+    },
+    "%lld failed attempts in 24 h": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Fehlversuche in 24 Std."
+          }
+        }
+      }
+    },
+    "Brute-force protection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schutz vor Passwort-Raten"
+          }
+        }
+      }
+    },
+    "%lld blocked now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gerade gesperrt"
+          }
+        }
+      }
+    },
+    "Security updates": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitsupdates"
+          }
+        }
+      }
+    },
+    "%lld available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld verfügbar"
+          }
+        }
+      }
+    },
+    "Restart needed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neustart nötig"
+          }
+        }
+      }
+    },
+    "Last backup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Backup"
+          }
+        }
+      }
+    },
+    "Restore tested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellung geprüft"
+          }
+        }
+      }
+    },
+    "Backup outside the server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup außerhalb des Servers"
+          }
+        }
+      }
+    },
+    "HTTPS certificate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS-Zertifikat"
+          }
+        }
+      }
+    },
+    "%lld days left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch %lld Tage"
+          }
+        }
+      }
+    },
+    "Set up once on the server: deploy/security-setup.sh": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmalig auf dem Server einrichten: deploy/security-setup.sh"
+          }
+        }
+      }
+    },
+    "Failed sign-ins (24 h)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlgeschlagene Anmeldungen (24 Std.)"
+          }
+        }
+      }
+    },
+    "Wrong second factors (24 h)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falsche Zwei-Faktor-Codes (24 Std.)"
+          }
+        }
+      }
+    },
+    "Locked accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrte Konten"
+          }
+        }
+      }
+    },
+    "Suspicious sessions ended (24 h)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdächtige Sitzungen beendet (24 Std.)"
+          }
+        }
+      }
+    },
+    "Active sessions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Sitzungen"
+          }
+        }
+      }
+    },
+    "Blocked requests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockierte Anfragen"
+          }
+        }
+      }
+    },
+    "Blocked requests since %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockierte Anfragen seit %@."
+          }
+        }
+      }
+    },
+    "Security log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitsprotokoll"
+          }
+        }
+      }
+    },
+    "Server version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serverversion"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

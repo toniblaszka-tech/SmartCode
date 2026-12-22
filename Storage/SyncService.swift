@@ -318,7 +318,9 @@ final class SyncService {
         lastError = nil
         guard let url = base, var start = URLComponents(url: url.appendingPathComponent("auth/\(provider)/start"), resolvingAgainstBaseURL: false)
         else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
-        start.queryItems = [URLQueryItem(name: "client", value: "app")]
+        // The one-time code that comes back only works together with this secret, which never leaves the app.
+        let pkce = try PKCEBundle.generate()
+        start.queryItems = [URLQueryItem(name: "client", value: "app"), URLQueryItem(name: "challenge", value: pkce.challenge)]
         let items = try await webCallback(start.url!, using: web)
         if let error = items.first(where: { $0.name == "error" })?.value {
             throw ServerError(status: 400, message: Self.providerError(error, provider: provider), reason: error, canReset: false)
@@ -327,7 +329,7 @@ final class SyncService {
             throw ServerError(status: 400, message: Self.providerError("provider", provider: provider), canReset: false)
         }
         let data = try await raw(url, "/v1/auth/\(provider)/exchange", method: "POST",
-                                 data: try JSONEncoder().encode(["code": code, "deviceName": UIDevice.current.name]), token: nil)
+                                 data: try JSONEncoder().encode(["code": code, "verifier": pkce.verifier, "deviceName": UIDevice.current.name]), token: nil)
         UserDefaults.standard.set(false, forKey: Self.ephemeralKey)
         return try await finishSignIn(data, url: url)
     }

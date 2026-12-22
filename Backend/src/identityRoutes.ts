@@ -32,6 +32,8 @@ export interface IdentityDeps {
   issueSession: (user: User, deviceName?: string) => Promise<Record<string, unknown>>;
   requireUser: (req: FastifyRequest, reply: FastifyReply) => Promise<SessionUser | null>;
   limit: (max: number, window: string) => object;
+  /** Tells the user by e-mail that a provider was connected. */
+  linked?: (user: SessionUser, provider: string) => void;
   audit?: (actor: string, action: string, detail?: string) => Promise<void>;
   log?: (msg: string) => void;
   fetch?: typeof fetch;
@@ -150,7 +152,7 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     if (!isWeb(provider)) return reply.code(404).send({ error: "not found" });
     const creds = await credentials(provider);
     if (!creds) return reply.code(404).send({ error: "not found" });
-    const q = req.query as { client?: string; ticket?: string };
+    const q = req.query as { client?: string; ticket?: string; challenge?: string };
     const client = q.client === "app" ? "app" : "web";
     let intent: Intent = "login";
     let linkUserId: string | null = null;
@@ -164,7 +166,8 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     const state = b64url(randomBytes(24));
     const verifier = b64url(randomBytes(32));
     const nonce = p.nonce ? b64url(randomBytes(16)) : null;
-    await accounts.saveOAuthStateV2(sha256Hex(state), { verifier, client, provider, intent, linkUserId, nonce }, new Date(Date.now() + 10 * 60_000));
+    await accounts.saveOAuthStateV2(sha256Hex(state), { verifier, client, provider, intent, linkUserId, nonce,
+      appChallenge: q.challenge && /^[A-Za-z0-9_-]{43}$/.test(q.challenge) ? q.challenge : null }, new Date(Date.now() + 10 * 60_000));
     const params: Record<string, string> = { client_id: creds.creds.clientId, redirect_uri: redirectUri(provider), response_type: "code",
       scope: p.scopes(intent), state, ...(p.extraAuthParams ?? {}) };
     if (p.pkce) Object.assign(params, { code_challenge: b64url(createHash("sha256").update(verifier).digest()), code_challenge_method: "S256" });
@@ -198,12 +201,20 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
         const r = await signIn(provider, profile, tokens);
         if ("error" in r) return done({ error: r.error });
         const code = b64url(randomBytes(32));
-        await accounts.createLoginCode(sha256Hex(code), r.userId, new Date(Date.now() + 2 * 60_000));
+        await accounts.createLoginCode(sha256Hex(code), r.userId, new Date(Date.now() + 2 * 60_000), saved.appChallenge);
         return done({ code });
       }
       if (!saved.linkUserId) return done({ error: "provider" });
-      const r = await link(saved.linkUserId, provider, profile, tokens);
-      return done("error" in r ? { error: r.error } : { linked: provider });
+      // Not connected yet: whoever completed the provider's page may not be the person who created the link
+      // (someone could send their own link to a victim). Only the app that is signed in to the same
+      // account can confirm it with this one-time code.
+      const code = b64url(randomBytes(32));
+      const payload = JSON.stringify({ profile, tokens: tokens && { ...tokens, expiresAt: tokens.expiresAt?.toISOString() ?? null } });
+      if (tokens && WEB[provider].keepTokens && !deps.cipher) return done({ error: "provider" });
+      await accounts.createPendingLink(sha256Hex(code), saved.linkUserId, provider,
+        deps.cipher ? deps.cipher.seal(payload, saved.linkUserId, `pending.${provider}`) : JSON.stringify({ profile, tokens: null }),
+        new Date(Date.now() + 5 * 60_000));
+      return done({ link_code: code });
     } catch (e) {
       log(`${provider} account step failed: ${(e as Error).message}`);
       return done({ error: "provider" });
@@ -267,13 +278,33 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     return { ok: true };
   }
 
-  const exchangeBody = z.object({ code: z.string().min(20).max(100), deviceName: z.string().trim().max(100).optional() });
+  app.post("/v1/identities/link/confirm", deps.limit(20, "10 minutes"), async (req, reply) => {
+    const user = await deps.requireUser(req, reply); if (!user) return;
+    const code = String((req.body as { code?: unknown } | null)?.code ?? "");
+    const expired = () => reply.code(400).send({ error: "Die Verknüpfung ist abgelaufen oder gehört zu einem anderen Konto. Bitte starte sie neu.", reason: "expired" });
+    const p = code.length >= 20 && code.length <= 100 ? await accounts.takePendingLink(sha256Hex(code)) : null;
+    if (!p) return expired();
+    if (p.userId !== user.id) {
+      await deps.audit?.(`user:${user.id}`, `account.link.refused.${p.provider}`, "code of another account");
+      return expired();
+    }
+    const provider = p.provider as ProviderId;
+    const { profile, tokens } = JSON.parse(deps.cipher ? deps.cipher.open(p.payload, user.id, `pending.${provider}`) : p.payload) as
+      { profile: ExternalProfile; tokens: (Omit<TokenSet, "expiresAt"> & { expiresAt: string | null }) | null };
+    const r = await link(user.id, provider, profile, tokens ? { ...tokens, expiresAt: tokens.expiresAt ? new Date(tokens.expiresAt) : null } : null);
+    if ("error" in r) return reply.code(409).send({ error: errorText(r.error, provider), reason: r.error });
+    deps.linked?.(user, NAMES[provider]);
+    return { ok: true, provider };
+  });
+
+  const exchangeBody = z.object({ code: z.string().min(20).max(100), verifier: z.string().min(43).max(128).optional(), deviceName: z.string().trim().max(100).optional() });
   app.post("/v1/auth/:provider/exchange", deps.limit(20, "10 minutes"), async (req, reply) => {
     const provider = (req.params as { provider: string }).provider;
     if (!isWeb(provider)) return reply.code(404).send({ error: "not found" });
     const parsed = exchangeBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid code" });
-    const userId = await accounts.takeLoginCode(sha256Hex(parsed.data.code));
+    const userId = await accounts.takeLoginCode(sha256Hex(parsed.data.code),
+      parsed.data.verifier ? b64url(createHash("sha256").update(parsed.data.verifier).digest()) : null);
     const user = userId ? await accounts.findUserById(userId) : null;
     if (!user) return reply.code(401).send({ error: `Die Anmeldung mit ${NAMES[provider]} ist abgelaufen. Bitte versuche es noch einmal.` });
     return { ...(await deps.issueSession(user, parsed.data.deviceName)), verificationRequired: false };
@@ -515,7 +546,11 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
 
   async function requireOwner(req: FastifyRequest, reply: FastifyReply): Promise<SessionUser | null> {
     const user = await deps.requireUser(req, reply); if (!user) return null;
-    if (user.id !== (await accounts.ownerId())) { await reply.code(403).send({ error: "Nur der Inhaber dieses Servers kann Anmeldeanbieter einrichten." }); return null; }
+    if (user.id !== (await accounts.ownerId())) { await reply.code(403).send({ error: "Nur der Inhaber dieses Servers kann Anmeldeanbieter einrichten.", reason: "not_admin" }); return null; }
+    if (!(await accounts.isElevated(user.sessionId))) {
+      await reply.code(403).send({ error: "Bitte bestätige dich mit deinem Zwei-Faktor-Code.", reason: user.twoFactor ? "reauth" : "2fa_required" });
+      return null;
+    }
     return user;
   }
 

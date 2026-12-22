@@ -1,0 +1,182 @@
+name: Security
+
+# Runs before every release (called by the iOS build), every day, and by hand.
+# Fails – and thereby blocks the release – on: a secret in the history, a known high/critical vulnerability in
+# something that ships, an ERROR finding of the code analysis, or an unsafe workflow.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      report: ${{ steps.sum.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1
+          pip install -q semgrep==1.190.0 zizmor
+      - name: Secrets in the whole history (Gitleaks)
+        id: gitleaks
+        continue-on-error: true
+        run: gitleaks git --no-banner --redact --report-format json --report-path "$OUT/gitleaks.json" .
+      - name: Known vulnerabilities in shipped packages (npm audit)
+        id: audit
+        continue-on-error: true
+        working-directory: Backend
+        run: |
+          npm audit --json > "$OUT/audit-all.json" || true
+          npm audit --omit=dev --audit-level=high
+      - name: Known vulnerabilities (OSV)
+        id: osv
+        continue-on-error: true
+        run: |
+          rc=0; osv-scanner scan source --lockfile Backend/package-lock.json --format json --output-file "$OUT/osv.json" || rc=$?
+          [ "$rc" -le 1 ] || exit "$rc"
+          python3 - "$OUT/osv.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1])); bad = []
+          for r in d.get("results") or []:
+              for p in r["packages"]:
+                  for g in p.get("groups") or []:
+                      if float(g.get("max_severity") or 0) >= 7: bad.append((p["package"]["name"], p["package"]["version"], g["ids"]))
+          print(bad); sys.exit(1 if bad else 0)
+          PY
+      - name: Code analysis (Semgrep)
+        id: semgrep
+        continue-on-error: true
+        run: |
+          semgrep scan --metrics=off --config p/typescript --config p/nodejs --config p/secrets --config p/security-audit --config p/dockerfile --config p/github-actions \
+            --json --output "$OUT/semgrep.json" Backend/src Backend/web Backend/Dockerfile Backend/Dockerfile.blender deploy .github
+          python3 - "$OUT/semgrep.json" <<'PY'
+          import json, sys
+          bad = [r for r in json.load(open(sys.argv[1]))["results"] if r["extra"]["severity"] in ("ERROR", "CRITICAL", "HIGH")]
+          for r in bad: print(r["path"], r["start"]["line"], r["check_id"])
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Workflows (zizmor)
+        id: zizmor
+        continue-on-error: true
+        run: zizmor --offline --min-severity high .github/workflows
+      - name: Container image and configuration (Trivy)
+        id: trivy
+        continue-on-error: true
+        run: |
+          docker build -q -t smartcode-backend:scan Backend
+          T() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro -v "$PWD:/src:ro" -v "$OUT:/out" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 "$@"; }
+          T image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --format json --output /out/trivy.json smartcode-backend:scan
+          T image --quiet --format cyclonedx --output /out/sbom-backend.cdx.json smartcode-backend:scan
+          python3 - "$OUT/trivy.json" <<'PY'
+          import json, sys
+          v = [(x["PkgName"], x["InstalledVersion"], x.get("FixedVersion"), x["VulnerabilityID"], x["Severity"]) for r in json.load(open(sys.argv[1])).get("Results") or [] for x in r.get("Vulnerabilities") or []]
+          for x in v: print(*x)
+          sys.exit(1 if v else 0)
+          PY
+      - name: Summary
+        id: sum
+        if: always()
+        env:
+          R: ${{ toJSON(steps.*.outcome) }}
+          GITLEAKS: ${{ steps.gitleaks.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+          OSV: ${{ steps.osv.outcome }}
+          SEMGREP: ${{ steps.semgrep.outcome }}
+          ZIZMOR: ${{ steps.zizmor.outcome }}
+          TRIVY: ${{ steps.trivy.outcome }}
+        run: |
+          # The repository is public: only states and numbers are published, never the findings themselves.
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, datetime
+          out = os.environ["OUT"]
+          def n(f, fn):
+              try: return fn(json.load(open(f"{out}/{f}")))
+              except Exception: return None
+          e = os.environ
+          checks = [
+            {"id": "secrets", "title": "Geheimnisse im Verlauf", "ok": e["GITLEAKS"] == "success", "count": n("gitleaks.json", len)},
+            {"id": "packages", "title": "Pakete (npm)", "ok": e["AUDIT"] == "success", "count": n("audit-all.json", lambda d: d["metadata"]["vulnerabilities"]["total"])},
+            {"id": "osv", "title": "Pakete (OSV)", "ok": e["OSV"] == "success", "count": n("osv.json", lambda d: sum(len(p.get("groups") or []) for r in d.get("results") or [] for p in r["packages"]))},
+            {"id": "code", "title": "Code-Analyse", "ok": e["SEMGREP"] == "success", "count": n("semgrep.json", lambda d: sum(r["extra"]["severity"] in ("ERROR", "CRITICAL", "HIGH") for r in d["results"]))},
+            {"id": "workflows", "title": "Build-Pipeline", "ok": e["ZIZMOR"] == "success", "count": None},
+            {"id": "image", "title": "Server-Image", "ok": e["TRIVY"] == "success", "count": n("trivy.json", lambda d: sum(len(r.get("Vulnerabilities") or []) for r in d.get("Results") or []))},
+          ]
+          print("report=" + json.dumps({"at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": e["GITHUB_SHA"][:12],
+                "ok": all(c["ok"] for c in checks), "checks": checks}, ensure_ascii=False))
+          PY
+      - name: Keep the SBOM
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sbom, path: "${{ runner.temp }}/out/sbom-backend.cdx.json", if-no-files-found: ignore }
+      - name: Block the release on findings
+        env:
+          FAILED: ${{ contains(steps.*.outcome, 'failure') }}
+        run: |
+          [ "$FAILED" = false ] || { echo "::error::Security findings – see the steps above"; exit 1; }
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          config: |
+            paths: [Backend/src, Backend/web]
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with: { output: codeql }
+      - name: Block on high findings
+        run: |
+          python3 - <<'PY'
+          import json, glob, sys
+          bad = []
+          for f in glob.glob("codeql/*.sarif"):
+              for run in json.load(open(f))["runs"]:
+                  rules = {r["id"]: r for c in [run["tool"]["driver"], *run["tool"].get("extensions", [])] for r in c.get("rules", [])}
+                  for r in run["results"]:
+                      sev = float(rules.get(r["ruleId"], {}).get("properties", {}).get("security-severity", 0))
+                      loc = r["locations"][0]["physicalLocation"]
+                      print(sev, r["ruleId"], loc["artifactLocation"]["uri"], loc.get("region", {}).get("startLine"))
+                      if sev >= 7 and not r.get("suppressions"): bad.append(r)
+          sys.exit(1 if bad else 0)
+          PY
+
+  # Shown in the app's Security Center (states and numbers only).
+  publish:
+    needs: scan
+    if: always() && needs.scan.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the result to branch ci-security
+        env:
+          REPORT: ${{ needs.scan.outputs.report }}
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir r && cd r && git init -q && git checkout -q -b ci-security
+          printf '%s\n' "$REPORT" > security.json
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Security scan"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci-security

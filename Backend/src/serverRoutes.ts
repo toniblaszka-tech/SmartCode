@@ -66,8 +66,16 @@ export function registerServerRoutes(app: FastifyInstance, deps: ServerRouteDeps
   /** Runs one SSH step as a persistent job and waits for it (the job keeps running if the wait ends). */
   async function runJob(userId: string, payload: ServerJobPayload, wait: number) {
     if (!deps.queue) throw Object.assign(new Error("Server Connect braucht den Worker-Dienst (Redis-Warteschlange), der auf diesem Server nicht läuft."), { statusCode: 503 });
+    // One account may not fill the worker with waiting SSH connections.
+    if ((running.get(userId) ?? 0) >= 6) throw Object.assign(new Error("Zu viele gleichzeitige Serverabfragen. Bitte warte kurz."), { statusCode: 429 });
+    running.set(userId, (running.get(userId) ?? 0) + 1);
+    try { return await runOne(deps.queue, userId, payload, wait); }
+    finally { const n = (running.get(userId) ?? 1) - 1; if (n > 0) running.set(userId, n); else running.delete(userId); }
+  }
+  const running = new Map<string, number>();
+  async function runOne(queue: JobQueue, userId: string, payload: ServerJobPayload, wait: number) {
     const job = await deps.store.create("server.ssh", payload, `user:${userId}`);
-    await deps.queue.add(job.id, "server.ssh");
+    await queue.add(job.id, "server.ssh");
     const until = Date.now() + wait;
     for (;;) {
       const j = await deps.store.get(job.id);
@@ -111,6 +119,7 @@ export function registerServerRoutes(app: FastifyInstance, deps: ServerRouteDeps
         }
       }
     }
+    if ((await servers.count(user.id)) >= 20) return reply.code(409).send({ error: "Höchstens 20 Server pro Konto." });
     const s = await servers.create(user.id, { name: b.name, host: b.host.replace(/^\[|\]$/g, ""), port: b.port, username: b.username,
       authMethod: b.authMethod, secret: null, publicKey });
     await servers.setSecret(s.id, deps.cipher.seal(secret, user.id, secretName(s.id)));

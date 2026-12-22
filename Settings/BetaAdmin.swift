@@ -83,8 +83,12 @@ struct BetaAdminAPI {
             return try JSONDecoder().decode(T.self, from: Data((demo[key] ?? "{\"ok\":true}").utf8))
         }
         let data = try json.map { try JSONSerialization.data(withJSONObject: $0.mapValues { $0 ?? NSNull() }) }
-        return try JSONDecoder().decode(T.self, from: try await sync.authedData(path, method: method, data: data))
+        return try await AdminConfirmation.watch { try JSONDecoder().decode(T.self, from: try await sync.authedData(path, method: method, data: data)) }
     }
+
+    func security() async throws -> SecurityStatus { try await call("/v1/admin/security") }
+    func runSecurityCheck() async throws -> SecurityStatus.SelfCheck { try await call("/v1/admin/security/check", method: "POST", json: [:]) }
+
     private struct OK: Decodable { var ok: Bool? }
 
     func dashboard() async throws -> BetaDashboard { try await call("/v1/admin/beta/dashboard") }
@@ -216,6 +220,10 @@ struct BetaAdminView: View {
                         NavigationLink { BetaTestersView() } label: { Label(String(localized: "Testers"), systemImage: "person.3") }
                         NavigationLink { BetaFeedbackAdminView() } label: { Label(String(localized: "Feedback"), systemImage: "ladybug") }
                     }
+                    SCSection {
+                        NavigationLink { SecurityCenterView() } label: { Label(String(localized: "Security Center"), systemImage: "lock.shield") }
+                            .accessibilityIdentifier("securityCenterLink")
+                    }
                     if app.beta.isOwner {
                         SCSection {
                             NavigationLink { BetaSettingsView() } label: { Label(String(localized: "Beta settings & features"), systemImage: "slider.horizontal.3") }
@@ -239,7 +247,12 @@ struct BetaAdminView: View {
         .scScreen()
         .navigationTitle(String(localized: "Beta-Verwaltung"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await unlock() }
+        .adminConfirmation {}
+        .task {
+            await unlock()
+            // Asks the server right away, so the second factor is requested here and not in the middle of the work.
+            if unlocked { _ = try? await BetaAdminAPI(sync: app.sync).security() }
+        }
     }
 
     private func unlock() async {

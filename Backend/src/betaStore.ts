@@ -333,6 +333,12 @@ export class PgBetaStore {
     return this.access(userId);
   }
 
+  async resetTwoFactor(userId: string) {
+    await this.pool.query("UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL WHERE id = $1", [userId]);
+    await this.pool.query("DELETE FROM recovery_codes WHERE user_id = $1", [userId]);
+    await this.endSessions(userId);
+  }
+
   async endSessions(userId: string) {
     const { rowCount } = await this.pool.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     return rowCount ?? 0;
@@ -399,6 +405,12 @@ export class PgBetaStore {
     return { id: rows[0].id as string, createdAt: new Date(rows[0].created_at as string).toISOString() };
   }
 
+  async feedbackCount(userId: string) {
+    const { rows } = await this.pool.query(
+      "SELECT count(*)::int AS total, count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS day FROM feedback WHERE user_id = $1", [userId]);
+    return { total: Number(rows[0].total), day: Number(rows[0].day) };
+  }
+
   async feedbackList(status: string | null) {
     const { rows } = await this.pool.query(
       `SELECT f.id, f.kind, f.category, f.text, f.app_version, f.os, f.occurred_at, f.diagnostics, f.status, f.created_at,
@@ -419,6 +431,27 @@ export class PgBetaStore {
   async setFeedbackStatus(id: string, status: string) {
     const { rowCount } = await this.pool.query("UPDATE feedback SET status = $2 WHERE id = $1", [id, status]);
     return (rowCount ?? 0) > 0;
+  }
+
+  /** Security-relevant activity. No addresses, no contents. */
+  async securityActivity() {
+    const { rows } = await this.pool.query(`SELECT
+      (SELECT count(*)::int FROM audit_log WHERE action = 'account.login.failed' AND at > now() - interval '1 day') AS failed_logins,
+      (SELECT count(*)::int FROM audit_log WHERE action IN ('account.2fa.failed', 'admin.elevate.failed') AND at > now() - interval '1 day') AS failed_codes,
+      (SELECT count(*)::int FROM audit_log WHERE action = 'session.refresh.reuse' AND at > now() - interval '1 day') AS reuse,
+      (SELECT count(*)::int FROM audit_log WHERE action = 'admin.denied' AND at > now() - interval '1 day') AS denied,
+      (SELECT count(*)::int FROM users WHERE locked_until > now()) AS locked,
+      (SELECT count(*)::int FROM sessions WHERE COALESCE(refresh_expires_at, expires_at) > now()) AS sessions,
+      (SELECT count(*)::int FROM users WHERE role IS NOT NULL AND totp_enabled_at IS NULL) AS no2fa`);
+    const events = await this.pool.query(
+      `SELECT a.at, a.action, u.email FROM audit_log a LEFT JOIN users u ON a.actor = 'user:' || u.id::text
+       WHERE a.action LIKE 'admin.%' OR a.action LIKE 'owner.%' OR a.action LIKE 'security.%' OR a.action = 'session.refresh.reuse'
+          OR a.action LIKE 'account.2fa%' OR a.action LIKE 'account.link%' OR a.action LIKE 'password.%'
+       ORDER BY a.at DESC LIMIT 40`);
+    const r = rows[0] as Record<string, unknown>;
+    return { failedLogins24h: Number(r.failed_logins), failedCodes24h: Number(r.failed_codes), tokenReuse24h: Number(r.reuse), adminDenied24h: Number(r.denied),
+      lockedAccounts: Number(r.locked), activeSessions: Number(r.sessions), adminsWithoutTwoFactor: Number(r.no2fa),
+      events: events.rows.map((e) => ({ at: new Date(e.at as string).toISOString(), action: e.action as string, email: (e.email as string) ?? null })) };
   }
 
   // --- Dashboard ---

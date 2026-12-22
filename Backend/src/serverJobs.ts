@@ -11,6 +11,9 @@ export interface ServerJobDeps {
   /** Loaded per job, so a key rotation in the API is seen at once. */
   cipher: () => VaultCipher;
   allowPrivate: boolean;
+  /** Addresses of the machine SmartCode runs on, and who may connect to it (the owner only). */
+  ownAddresses?: () => Promise<string[]>;
+  isOwner?: (userId: string) => Promise<boolean>;
 }
 
 export const serverJobPayload = z.object({
@@ -51,6 +54,7 @@ export async function runServerJob(
   // The job's owner must own the server (jobs are only created by the server routes, but check anyway).
   if (!s || job.owner !== `user:${s.userId}`) throw new Error("Server not found");
   const cipher = deps.cipher();
+  const ownAddresses = deps.isOwner && (await deps.isOwner(s.userId)) ? [] : (await deps.ownAddresses?.()) ?? [];
 
   if (p.op === "action") {
     const a = p.actionId ? await deps.servers.actionById(p.actionId) : null;
@@ -61,7 +65,7 @@ export async function runServerJob(
     if (!(await deps.servers.startAction(a.id))) throw new Error(`Action is not approved (status ${a.status})`);
     await emit("server", { phase: "connecting", server: s.name });
     try {
-      const { client } = await connect(target(s, cipher), { allowPrivate: deps.allowPrivate, signal });
+      const { client } = await connect(target(s, cipher), { allowPrivate: deps.allowPrivate, ownAddresses, signal });
       try {
         let result: unknown;
         if (a.kind === "upload") {
@@ -100,7 +104,7 @@ export async function runServerJob(
   const op = p.op as ReadOp;
   if (op !== "check" && s.status !== "active") throw new Error("Server is not active");
   const attempt = async () => {
-    const { client, hostKey } = await connect(target(s, cipher), { allowPrivate: deps.allowPrivate, signal });
+    const { client, hostKey } = await connect(target(s, cipher), { allowPrivate: deps.allowPrivate, ownAddresses, signal });
     try {
       if (op === "files") return { hostKey, data: await sftpList(client, String(p.args.path ?? ".")) };
       if (op === "download") return { hostKey, data: await sftpRead(client, String(p.args.path ?? ""), READ_MAX) };

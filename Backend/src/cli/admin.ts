@@ -12,6 +12,7 @@ const HELP = `SmartCode Konsole
 
   smartcode owner-code                 Einmaligen Inhaber-Aktivierungscode erzeugen (nur solange es keinen Inhaber gibt)
   smartcode owner-recover <e-mail> [--yes]   Inhaber-Rolle auf ein anderes Konto übertragen (Wiederherstellung)
+  smartcode 2fa-reset <e-mail> [--yes] Zwei-Faktor-Schutz entfernen, wenn Handy und Ersatzcodes weg sind
   smartcode beta create --name <Name> [--uses N|unlimited] [--valid 24h|3d|7d|14d|30d|60d|90d|unlimited]
                         [--days N|unlimited] [--count N] [--group G] [--description T]
   smartcode beta list                  Alle Codes (maskiert) mit Status
@@ -79,6 +80,20 @@ export async function runCli(argv: string[], beta: PgBetaStore, log: Log, ask?: 
     await beta.updateAccess(target.userId, { status: "active", expiresAt: null });
     await audit("owner.recovered", target.userId);
     log(`${target.email} ist jetzt Inhaber.`);
+    return 0;
+  }
+
+  if (cmd === "2fa-reset") {
+    const email = sub?.toLowerCase();
+    const target = email ? (await beta.testers(email)).find((t) => t.email.toLowerCase() === email) : undefined;
+    if (!target) { log("Kein Konto mit dieser E-Mail-Adresse."); return email ? 1 : 2; }
+    if (!rest.includes("--yes")) {
+      const answer = ask ? await ask(`Zwei-Faktor-Schutz von ${target.email} entfernen und alle Geräte abmelden? (ja/nein) `) : "";
+      if (answer.trim().toLowerCase() !== "ja") { log("Abgebrochen."); return 1; }
+    }
+    await beta.resetTwoFactor(target.userId);
+    await audit("account.2fa.reset", target.userId);
+    log(`Zwei-Faktor-Schutz von ${target.email} entfernt. Bitte in der App sofort neu einrichten.`);
     return 0;
   }
 

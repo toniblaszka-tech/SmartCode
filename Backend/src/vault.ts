@@ -82,7 +82,7 @@ export class VaultCipher {
     if (v !== "vault1" || !id || !iv || !tag || data === undefined) throw new Error("unknown vault format");
     const key = this.keys.get(id);
     if (!key) throw new Error(`vault key ${id} is missing`);
-    const d = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+    const d = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), { authTagLength: 16 });
     d.setAAD(VaultCipher.aad(userId, name));
     d.setAuthTag(Buffer.from(tag, "base64url"));
     return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");

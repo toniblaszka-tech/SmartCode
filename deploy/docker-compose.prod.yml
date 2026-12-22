@@ -12,18 +12,27 @@ x-backend: &backend
   env_file: ${SMARTCODE_ENV_FILE:-/etc/smartcode/.env}
   environment: &backend-env
     DATABASE_URL: postgresql://smartcode:${POSTGRES_PASSWORD}@postgres:5432/smartcode
-    REDIS_URL: redis://redis:6379
+    REDIS_URL: redis://:${REDIS_PASSWORD:?set by deploy.sh}@redis:6379
+    HOST_STATUS_DIR: /var/lib/smartcode-status
     DATA_DIR: /var/lib/smartcode
     NODE_ENV: production
     # Release (git commit) of this deployment, shown in /v1/diagnostics.
     SMARTCODE_RELEASE: ${RELEASE:-unknown}
   volumes:
     - ${SMARTCODE_DATA_DIR:-/var/lib/smartcode}:/var/lib/smartcode
+    # Written by the host's security check (root), only read here.
+    - ${SMARTCODE_STATUS_DIR:-/var/lib/smartcode-status}:/var/lib/smartcode-status:ro
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=256m"]
+  # One tester must not be able to take the whole machine.
+  mem_limit: ${BACKEND_MEMORY:-2g}
+  cpus: ${BACKEND_CPUS:-2}
+  pids_limit: 512
   logging: &logging
     driver: json-file
     options: { max-size: "10m", max-file: "5" }
@@ -38,6 +47,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /etc/smartcode/.env}
       POSTGRES_DB: smartcode
     volumes: [pgdata:/var/lib/postgresql/data]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${POSTGRES_MEMORY:-2g}
+    pids_limit: 512
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U smartcode -d smartcode"]
       interval: 10s
@@ -48,10 +60,16 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     networks: [internal]
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set by deploy.sh}
+    # The password comes from the environment, not from the command line (which every process list shows).
+    command: ["sh", "-c", "umask 077; printf 'requirepass %s\\nappendonly yes\\nmaxmemory 512mb\\nmaxmemory-policy noeviction\\n' \"$$REDIS_PASSWORD\" > /tmp/redis.conf; chown redis /tmp/redis.conf; exec docker-entrypoint.sh redis-server /tmp/redis.conf"]
     volumes: [redisdata:/data]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 128
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 10s
       retries: 10
     logging: *logging
@@ -87,8 +105,14 @@ services:
     profiles: [blender]
     image: smartcode-blender:${RELEASE:-latest}
     build: { context: ../Backend, dockerfile: Dockerfile.blender }
+    # Runs AI-written scripts: gets no mail, OAuth or vault secrets and only its own folder.
+    env_file: []
+    volumes:
+      - ${SMARTCODE_DATA_DIR:-/var/lib/smartcode}/blender:/var/lib/smartcode/blender
     environment:
       <<: *backend-env
+      ACCOUNTS_ENABLED: "false"
+      WORKER_TOKEN_HASHES: "0000000000000000000000000000000000000000000000000000000000000000"
       ROLE: worker
       WORKER_QUEUES: blender
       BLENDER_MODE: local
@@ -109,6 +133,11 @@ services:
     restart: unless-stopped
     depends_on: [api]
     networks: [edge]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 512m
+    pids_limit: 256
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       API_DOMAIN: ${API_DOMAIN:-}   # caddy only starts when set (see lib.sh profiles)

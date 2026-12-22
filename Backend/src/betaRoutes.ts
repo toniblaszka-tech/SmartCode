@@ -77,6 +77,8 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     return cache.s;
   };
   const touched = new Map<string, number>();
+  /** Job requests in progress per account (one API process). */
+  const starting = new Map<string, number>();
 
   // --- The gate: runs for every /v1 request after authentication and body parsing ---------------
   app.addHook("preHandler", async (req, reply) => {
@@ -123,7 +125,12 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     }
     if (!privileged && method === "POST" && path === "/v1/jobs") {
       const lim = effectiveLimits(s, a);
+      // Requests that are being handled right now count too, otherwise parallel requests slip past the limit.
+      const pending = starting.get(user.id) ?? 0;
+      starting.set(user.id, pending + 1);
+      reply.raw.once("close", () => { const n = (starting.get(user.id) ?? 1) - 1; if (n > 0) starting.set(user.id, n); else starting.delete(user.id); });
       const use = await beta.jobUsage(user.id);
+      use.day += pending; use.running += pending;
       if (use.day >= lim.jobsPerDay) return reply.code(429).send({ error: "Tageslimit für Aufgaben erreicht.", reason: "limit_jobs_day" });
       if (use.running >= lim.parallelJobs) return reply.code(429).send({ error: "Zu viele gleichzeitige Aufgaben – warte, bis eine fertig ist.", reason: "limit_parallel" });
     }
@@ -141,6 +148,11 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     if (role !== "owner" && (ownerOnly || role !== "admin")) {
       await beta.audit(`user:${u.id}`, "admin.denied", `${req.method} ${req.url.split("?")[0]}`);
       await reply.code(403).send({ error: "Keine Berechtigung.", reason: "not_admin" });
+      return null;
+    }
+    // Role alone is not enough: a fresh second factor in this session (POST /v1/admin/elevate).
+    if (!(await deps.accounts.isElevated(u.sessionId))) {
+      await reply.code(403).send({ error: "Bitte bestätige dich mit deinem Zwei-Faktor-Code.", reason: u.twoFactor ? "reauth" : "2fa_required" });
       return null;
     }
     return { user: u, role: role! };
@@ -224,6 +236,8 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
       const png = shot.length > 8 && shot[0] === 0x89 && shot[1] === 0x50;
       if ((!jpeg && !png) || shot.length > 2_000_000) return reply.code(400).send({ error: "Der Screenshot muss ein Bild (JPEG/PNG, max. 2 MB) sein." });
     }
+    const sent = await beta.feedbackCount(u.id);
+    if (sent.day >= 20 || sent.total >= 200) return reply.code(429).send({ error: "Danke für das viele Feedback! Für heute ist die Grenze erreicht – bitte versuche es morgen wieder." });
     const r = await beta.addFeedback({ userId: u.id, kind: b.kind, category: b.category, text: b.text, appVersion: b.appVersion ?? null,
       os: b.os ?? null, occurredAt: b.occurredAt ? new Date(b.occurredAt) : null, diagnostics: b.diagnostics ?? null, screenshot: shot });
     await audit(`user:${u.id}`, "feedback.sent", b.kind);
@@ -353,7 +367,9 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     const id = (req.params as { id: string }).id;
     if (!z.string().uuid().safeParse(id).success) return reply.code(400).send({ error: "Ungültige ID." });
     const revokeAccess = (req.body as { revokeAccess?: boolean } | null)?.revokeAccess === true;
+    const affected = revokeAccess ? await beta.redeemers(id) : [];
     const r = await beta.revokeCode(id, revokeAccess);
+    for (const x of affected) if (!(await beta.role(x.userId))) await beta.endSessions(x.userId);
     if (!r.found) return reply.code(404).send({ error: "Code nicht gefunden." });
     await audit(`user:${a.user.id}`, "beta.code.revoked", `${id} access=${revokeAccess} (${r.revoked})`);
     return { ok: true, revokedTesters: r.revoked };
@@ -503,5 +519,5 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     return { ok: true };
   });
 
-  return { settings, invalidate: () => { cache = null; } };
+  return { settings, invalidate: () => { cache = null; }, requireAdmin };
 }

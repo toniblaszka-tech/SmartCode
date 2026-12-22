@@ -341,6 +341,24 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Security Center: measured values, and "not available" where nothing was measured.
+    func testCaptureSecurityCenter() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-beta-admin", "-open-security-center", "-force-dark", "-theme", "frese", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["1 Sicherheitsupdates sind verfügbar."].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["runSecurityCheck"].waitForExistence(timeout: 5), "owner can start the check")
+        XCTAssertTrue(app.staticTexts["Nicht verfügbar"].exists, "missing scan is shown as missing")
+        for n in 1...2 {
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-24-security-center-\(n)"
+            a.lifetime = .keepAlways
+            add(a)
+            app.swipeUp()
+        }
+    }
+
     /// The native Server Connect form (credentials never go into the chat).
     func testCaptureServerConnectForm() {
         for (variant, args) in [("frese-dark", ["-force-dark", "-theme", "frese"]), ("standard-light", ["-force-light", "-theme", "standard"])] {

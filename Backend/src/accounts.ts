@@ -162,8 +162,14 @@ export interface AccountStore {
   linkGoogle(userId: string, sub: string, resetPassword: boolean): Promise<void>;
   saveOAuthState(stateHash: string, verifier: string, client: string, expires: Date): Promise<void>;
   takeOAuthState(stateHash: string): Promise<{ verifier: string; client: string } | null>;
-  createLoginCode(codeHash: string, userId: string, expires: Date): Promise<void>;
-  takeLoginCode(codeHash: string): Promise<string | null>;
+  createLoginCode(codeHash: string, userId: string, expires: Date, appChallenge?: string | null): Promise<void>;
+  takeLoginCode(codeHash: string, verifierChallenge?: string | null): Promise<string | null>;
+  createPendingLink(codeHash: string, userId: string, provider: string, payload: string, expires: Date): Promise<void>;
+  takePendingLink(codeHash: string): Promise<{ userId: string; provider: string; payload: string } | null>;
+  adminRole(userId: string): Promise<"owner" | "admin" | null>;
+  elevate(sessionId: string, until: Date): Promise<void>;
+  isElevated(sessionId: string): Promise<boolean>;
+  isLocked(userId: string): Promise<boolean>;
   totpState(userId: string): Promise<{ secret: string | null; pending: string | null; enabled: boolean }>;
   setTotpPending(userId: string, sealed: string | null): Promise<void>;
   enableTotp(userId: string, sealedSecret: string, recoveryHashes: string[]): Promise<void>;
@@ -177,7 +183,8 @@ export interface AccountStore {
   peekChallenge(challengeHash: string, maxAttempts: number): Promise<{ userId: string; deviceName: string } | null>;
   dropChallenge(challengeHash: string): Promise<void>;
   deleteUser(userId: string): Promise<void>;
-  pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]): Promise<number>;
+  /** null: the storage quota is used up (nothing written). */
+  pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[], quotaBytes?: number): Promise<number | null>;
   /** Last-write-wins upsert of documents; false = storage quota exceeded (nothing written). */
   pushDocs(userId: string, docs: SyncDoc[], quotaBytes: number): Promise<{ ok: boolean; cursor: number; usedBytes: number }>;
   docsSince(userId: string, cursor: number, maxDocs: number, maxBytes: number): Promise<SyncDocChanges>;
@@ -230,7 +237,7 @@ export interface IdentityRow extends IdentityInput {
   id: string; userId: string; linkedAt: Date; lastLoginAt: Date | null; needsReauth: boolean;
 }
 export interface OAuthStateInput {
-  verifier: string; client: string; provider: string; intent: string; linkUserId: string | null; nonce: string | null;
+  verifier: string; client: string; provider: string; intent: string; linkUserId: string | null; nonce: string | null; appChallenge?: string | null;
 }
 
 export interface VaultRow { name: string; sealed: string; masked: string; updatedAt: Date }
@@ -410,6 +417,19 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS system_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   // --- Closed beta: roles, invitation codes, access per account, feedback ---
   ...BETA_MIGRATIONS,
+  // --- Security hardening ---
+  // Administration needs a fresh second factor in this very session.
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS elevated_until TIMESTAMPTZ`,
+  // A provider account is only connected after the signed-in app confirms it with this one-time code.
+  `CREATE TABLE IF NOT EXISTS pending_links (
+     code_hash TEXT PRIMARY KEY,
+     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     provider TEXT NOT NULL,
+     payload TEXT NOT NULL,
+     expires_at TIMESTAMPTZ NOT NULL)`,
+  // Sign-in codes are bound to the app that started the sign-in (PKCE between app and server).
+  `ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS app_challenge TEXT`,
+  `ALTER TABLE login_codes ADD COLUMN IF NOT EXISTS app_challenge TEXT`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -844,14 +864,50 @@ export class PgAccountStore implements AccountStore {
     return rows[0] ? { verifier: rows[0].verifier as string, client: rows[0].client as string } : null;
   }
 
-  async createLoginCode(codeHash: string, userId: string, expires: Date) {
-    await this.pool.query("INSERT INTO login_codes (code_hash, user_id, expires_at) VALUES ($1,$2,$3)", [codeHash, userId, expires]);
+  async createLoginCode(codeHash: string, userId: string, expires: Date, appChallenge: string | null = null) {
+    await this.pool.query("INSERT INTO login_codes (code_hash, user_id, expires_at, app_challenge) VALUES ($1,$2,$3,$4)", [codeHash, userId, expires, appChallenge]);
   }
 
-  async takeLoginCode(codeHash: string) {
+  /** Uses the code up. With a challenge, the matching verifier hash is required (a wrong one also uses it up). */
+  async takeLoginCode(codeHash: string, verifierChallenge: string | null = null) {
     const { rows } = await this.pool.query(
-      "UPDATE login_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id", [codeHash]);
-    return rows[0] ? (rows[0].user_id as string) : null;
+      "UPDATE login_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id, app_challenge", [codeHash]);
+    if (!rows[0] || (rows[0].app_challenge && rows[0].app_challenge !== verifierChallenge)) return null;
+    return rows[0].user_id as string;
+  }
+
+  async createPendingLink(codeHash: string, userId: string, provider: string, payload: string, expires: Date) {
+    await this.pool.query("DELETE FROM pending_links WHERE expires_at < now()");
+    await this.pool.query("INSERT INTO pending_links (code_hash, user_id, provider, payload, expires_at) VALUES ($1,$2,$3,$4,$5)", [codeHash, userId, provider, payload, expires]);
+  }
+
+  /** Always uses the code up – also when another account presents it. */
+  async takePendingLink(codeHash: string) {
+    const { rows } = await this.pool.query(
+      "DELETE FROM pending_links WHERE code_hash = $1 AND expires_at > now() RETURNING user_id, provider, payload", [codeHash]);
+    return rows[0] ? { userId: rows[0].user_id as string, provider: rows[0].provider as string, payload: rows[0].payload as string } : null;
+  }
+
+  // --- Administration: role and fresh second factor ---
+
+  async adminRole(userId: string) {
+    const { rows } = await this.pool.query("SELECT role FROM users WHERE id = $1", [userId]);
+    const r = rows[0]?.role as string | null | undefined;
+    return r === "owner" || r === "admin" ? r : null;
+  }
+
+  async elevate(sessionId: string, until: Date) {
+    await this.pool.query("UPDATE sessions SET elevated_until = $2 WHERE id = $1", [sessionId, until]);
+  }
+
+  async isElevated(sessionId: string) {
+    const { rows } = await this.pool.query("SELECT elevated_until > now() AS ok FROM sessions WHERE id = $1", [sessionId]);
+    return rows[0]?.ok === true;
+  }
+
+  async isLocked(userId: string) {
+    const { rows } = await this.pool.query("SELECT locked_until > now() AS locked FROM users WHERE id = $1", [userId]);
+    return rows[0]?.locked === true;
   }
 
   // --- Connected accounts ---------------------------------------------------
@@ -957,9 +1013,9 @@ export class PgAccountStore implements AccountStore {
   async saveOAuthStateV2(stateHash: string, s: OAuthStateInput, expires: Date) {
     await this.pool.query("DELETE FROM oauth_states WHERE expires_at < now()");
     await this.pool.query(
-      `INSERT INTO oauth_states (state_hash, verifier, client, provider, intent, link_user_id, nonce, expires_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [stateHash, s.verifier, s.client, s.provider, s.intent, s.linkUserId, s.nonce, expires]);
+      `INSERT INTO oauth_states (state_hash, verifier, client, provider, intent, link_user_id, nonce, expires_at, app_challenge)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [stateHash, s.verifier, s.client, s.provider, s.intent, s.linkUserId, s.nonce, expires, s.appChallenge ?? null]);
   }
 
   async takeOAuthStateV2(stateHash: string) {
@@ -967,7 +1023,7 @@ export class PgAccountStore implements AccountStore {
       "DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING *", [stateHash]);
     const r = rows[0];
     return r ? { verifier: r.verifier as string, client: r.client as string, provider: r.provider as string, intent: r.intent as string,
-      linkUserId: (r.link_user_id as string) ?? null, nonce: (r.nonce as string) ?? null } : null;
+      linkUserId: (r.link_user_id as string) ?? null, nonce: (r.nonce as string) ?? null, appChallenge: (r.app_challenge as string) ?? null } : null;
   }
 
   async createLinkTicket(ticketHash: string, userId: string, provider: string, intent: string, expires: Date) {
@@ -999,13 +1055,8 @@ export class PgAccountStore implements AccountStore {
   }
 
   async ownerId() {
-    const role = await this.pool.query("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
-    if (role.rows[0]) return role.rows[0].id as string;
-    // Set explicitly on the server (deploy/owner.sh); otherwise the oldest confirmed account.
-    const set = await this.pool.query(
-      `SELECT u.id FROM system_settings s JOIN users u ON u.id::text = s.value WHERE s.name = 'owner_user_id' AND u.email_verified_at IS NOT NULL`);
-    if (set.rows[0]) return set.rows[0].id as string;
-    const { rows } = await this.pool.query("SELECT id FROM users WHERE email_verified_at IS NOT NULL ORDER BY created_at, id LIMIT 1");
+    // Only the activated owner. (The oldest account or an old setting never counts.)
+    const { rows } = await this.pool.query("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
     return (rows[0]?.id as string) ?? null;
   }
 
@@ -1071,10 +1122,26 @@ export class PgAccountStore implements AccountStore {
   }
 
   /** Last-write-wins upsert. Rows owned by other users are never touched. */
-  async pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[]) {
+  /** Bytes an account uses for chats and documents (a thread or message counts at least 200 bytes). */
+  private async storageBytes(client: pg.PoolClient, userId: string) {
+    const { rows } = await client.query(
+      `SELECT (SELECT COALESCE(sum(octet_length(text) + 200), 0) FROM sync_messages WHERE user_id = $1)
+            + (SELECT count(*) * 200 FROM sync_threads WHERE user_id = $1)
+            + (SELECT COALESCE(sum(bytes), 0) FROM sync_docs WHERE user_id = $1 AND NOT deleted) AS n`, [userId]);
+    return Number(rows[0].n);
+  }
+
+  async pushChanges(userId: string, threads: SyncThread[], messages: SyncMessage[], quotaBytes?: number) {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      const incoming = threads.filter((t) => !t.deleted).length * 200
+        + messages.reduce((n, m) => n + (m.deleted ? 0 : Buffer.byteLength(m.text) + 200), 0);
+      // Deleting always works, also with a full account.
+      if (quotaBytes != null && incoming > 0) {
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [userId]);
+        if ((await this.storageBytes(client, userId)) + incoming > quotaBytes) { await client.query("ROLLBACK"); return null; }
+      }
       for (const t of threads) {
         await client.query(
           `INSERT INTO sync_threads (id, user_id, title, pinned, archived, selection, created_at, updated_at, deleted, project_id)

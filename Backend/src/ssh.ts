@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { isInternalAddress, sameAddress } from "./netPolicy.js";
 import ssh2, { type Client, type ConnectConfig, type SFTPWrapper } from "ssh2";
 
 // ssh2 is CommonJS: take the classes from the default export (named imports fail in Node's ESM loader).
@@ -35,39 +36,30 @@ export const fingerprint = (key: Buffer) => `SHA256:${createHash("sha256").updat
 
 // --- Network policy ------------------------------------------------------------------------------
 
-function ipv4Blocked(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number) as [number, number];
-  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-}
-function ipv6Blocked(ip: string): boolean {
-  const v = ip.toLowerCase();
-  if (v === "::" || v === "::1") return true;
-  if (v.startsWith("::ffff:")) return ipv4Blocked(v.slice(7));
-  return /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || v.startsWith("ff");
-}
-
 /** Resolves the host and returns the address to connect to (DNS answers are not trusted twice). */
-export async function resolveTarget(host: string, allowPrivate: boolean): Promise<string> {
+export async function resolveTarget(host: string, allowPrivate: boolean, ownAddresses: string[] = []): Promise<string> {
   const h = host.trim().replace(/^\[|\]$/g, "");
   let ip = h;
   if (!isIP(h)) {
     try { ip = (await lookup(h, { verbatim: true })).address; }
     catch { throw new SshError("network", `Die Adresse ${host} wurde nicht gefunden.`); }
   }
-  const blocked = isIP(ip) === 4 ? ipv4Blocked(ip) : ipv6Blocked(ip);
-  if (blocked && !allowPrivate) {
+  if (isInternalAddress(ip) && !allowPrivate) {
     throw new SshError("policy", "Interne, private und lokale Adressen sind für Server Connect gesperrt. Verwende die öffentliche Adresse des Servers.");
+  }
+  // The machine SmartCode itself runs on is only open to its owner (see serverJobs.ts).
+  if (ownAddresses.some((a) => sameAddress(a, ip))) {
+    throw new SshError("policy", "Der SmartCode-Server selbst kann hier nicht verbunden werden.");
   }
   return ip;
 }
 
 // --- Connection ----------------------------------------------------------------------------------
 
-export interface ConnectOptions { allowPrivate: boolean; timeoutMs?: number; signal?: AbortSignal }
+export interface ConnectOptions { allowPrivate: boolean; ownAddresses?: string[]; timeoutMs?: number; signal?: AbortSignal }
 
 export async function connect(t: SshTarget, o: ConnectOptions): Promise<{ client: Client; hostKey: string }> {
-  const address = await resolveTarget(t.host, o.allowPrivate);
+  const address = await resolveTarget(t.host, o.allowPrivate, o.ownAddresses);
   let observed = "";
   return await new Promise((resolve, reject) => {
     const client = new SshClient();

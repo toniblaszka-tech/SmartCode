@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { lookup } from "node:dns/promises";
 import { UserFolders } from "./userFolders.js";
 import { loadConfig } from "./config.js";
 import { PgJobStore } from "./store.js";
@@ -98,6 +99,9 @@ async function main() {
         servers: accounts.serverStore(),
         cipher: () => VaultCipher.fromEnvOrFile(config.VAULT_KEYS, config.DATA_DIR),
         allowPrivate: config.SERVER_CONNECT_ALLOW_PRIVATE === "true",
+        ownAddresses: async () => config.PUBLIC_URL
+          ? (await lookup(new URL(config.PUBLIC_URL).hostname, { all: true }).catch(() => [])).map((a) => a.address) : [],
+        isOwner: async (id) => (await accounts.adminRole(id)) === "owner",
       } : undefined,
       research: config.RESEARCH_ENABLED === "true"
         ? { providers: providersFromEnv(config), concurrency: config.RESEARCH_CONCURRENCY, maxPages: config.RESEARCH_MAX_PAGES }

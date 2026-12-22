@@ -14,6 +14,9 @@ on:
         description: "Git-Commit oder Tag (leer = dieser Commit)"
         required: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: server-${{ github.ref }}
   cancel-in-progress: false
@@ -23,19 +26,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Shellcheck
         run: |
           pip install -q shellcheck-py
           shellcheck -x -S warning deploy/*.sh deploy/test/*.sh
       - name: Compose file is valid
         run: |
-          printf 'POSTGRES_PASSWORD=x\nAPI_DOMAIN=example.org\nACME_EMAIL=a@example.org\n' > /tmp/check.env
+          printf 'POSTGRES_PASSWORD=x\nREDIS_PASSWORD=x\nAPI_DOMAIN=example.org\nACME_EMAIL=a@example.org\n' > /tmp/check.env
           SMARTCODE_ENV_FILE=/tmp/check.env docker compose -f deploy/docker-compose.prod.yml --env-file /tmp/check.env --profile https --profile blender config -q
           # Before the domain is set up (the state right after bootstrap): only the backend, no Caddy.
           printf 'POSTGRES_PASSWORD=x\nAPI_DOMAIN=\nACME_EMAIL=\n' > /tmp/nodomain.env
-          APP_DIR="$PWD" SMARTCODE_ENV_FILE=/tmp/nodomain.env bash -c '. deploy/lib.sh; compose config --services' | tee /tmp/services
+          APP_DIR="$PWD" STATE_DIR=/tmp/st SMARTCODE_ENV_FILE=/tmp/nodomain.env bash -c '. deploy/lib.sh; compose config --services' | tee /tmp/services
           ! grep -x caddy /tmp/services
       - name: bootstrap.sh check (read-only) on a fresh Ubuntu
         run: sudo bash deploy/bootstrap.sh check
@@ -47,7 +50,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - name: bootstrap.sh apply (twice – second run must change nothing and not fail)
         run: |
           sudo mkdir -p /root/.ssh && echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForCiOnly000000000000000000000 ci" | sudo tee /root/.ssh/authorized_keys >/dev/null
@@ -57,6 +61,11 @@ jobs:
           grep "== Fertig" /tmp/apply2.log
           sudo ufw status verbose
           systemctl list-timers 'smartcode-*' --no-pager
+          # Security setup: installs the check, works without a terminal, runs twice, and finds nothing critical but the missing backup.
+          sudo bash deploy/security-setup.sh </dev/null && sudo bash deploy/security-setup.sh </dev/null | tail -20
+          jq . /var/lib/smartcode-status/host.json
+          [ "$(jq .firewall /var/lib/smartcode-status/host.json)" = true ] && [ "$(jq .fail2ban /var/lib/smartcode-status/host.json)" = true ]
+          sudo systemctl start smartcode-security.service
           sudo -u smartcode docker version --format '{{.Server.Version}}'
 
   # Rolls out only when started by hand with "deploy" ticked AND approved in the "production" environment.
@@ -77,6 +86,8 @@ jobs:
           REF: ${{ inputs.ref || github.sha }}
         run: |
           [ -n "$HOST" ] && [ -n "$KEY" ] && [ -n "$KNOWN" ] || { echo "Deploy-Secrets fehlen"; exit 1; }
+          # Only a plain commit, tag or branch name may reach the remote shell.
+          [[ "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$ ]] || { echo "Ungültiger Git-Verweis"; exit 1; }
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts

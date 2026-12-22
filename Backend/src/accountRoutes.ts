@@ -280,6 +280,10 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     ? registerIdentityRoutes(app, {
         accounts, publicUrl: base, appScheme: deps.identity.appScheme, env: deps.identity.env, cipher: deps.identity.cipher,
         issueSession: sessionOrChallenge, requireUser, limit, audit: deps.audit, log, fetch: deps.fetch,
+        linked: (u, name) => notify(mails.securityNotice(mails.localeOf(u.locale), u.email, u.username,
+          { de: `${name} verknüpft`, en: `${name} connected` },
+          { de: `mit deinem SmartCode-Konto wurde gerade ${name} verknüpft. Warst du das nicht, entferne die Verknüpfung und ändere dein Passwort.`,
+            en: `${name} was just connected to your SmartCode account. If this was not you, remove the connection and change your password.` })),
         registrationOpen: async () => (await registrationState()) === "open",
       })
     : null;
@@ -363,7 +367,9 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       await deps.audit?.("anonymous", "account.login.failed");
       return reply.code(401).send(wrong);
     }
-    await accounts.clearLoginFailures(found.id);
+    // With two-factor on, only the second factor clears the counter – otherwise every correct password
+    // would hand out new guesses for the code.
+    if (!found.twoFactor) await accounts.clearLoginFailures(found.id);
     await deps.audit?.(`user:${found.id}`, "account.login");
     return { ...(await sessionOrChallenge(found, parsed.data.deviceName)), verificationRequired: !found.emailVerified };
   });
@@ -376,15 +382,44 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!parsed.success) return reply.code(400).send({ error: "Bitte gib den 6-stelligen Code ein." });
     const ch = await accounts.peekChallenge(sha256Hex(parsed.data.challenge), 5);
     if (!ch) return reply.code(401).send({ error: "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an.", reason: "expired" });
+    if (await accounts.isLocked(ch.userId)) {
+      return reply.code(429).send({ error: "Zu viele Fehlversuche. Bitte warte ein paar Minuten." });
+    }
     if (!(await checkSecondFactor(ch.userId, parsed.data.code, parsed.data.recoveryCode))) {
+      await accounts.recordLoginFailure(ch.userId, LOCK_AFTER, LOCK_MINUTES);
       await deps.audit?.(`user:${ch.userId}`, "account.2fa.failed");
       return reply.code(400).send({ error: parsed.data.recoveryCode ? "Dieser Wiederherstellungscode ist ungültig oder wurde schon benutzt." : "Der Code ist falsch." });
     }
     await accounts.dropChallenge(sha256Hex(parsed.data.challenge));
+    await accounts.clearLoginFailures(ch.userId);
     const user = await accounts.findUserById(ch.userId);
     if (!user) return reply.code(401).send({ error: "unauthorized" });
     await deps.audit?.(`user:${user.id}`, parsed.data.recoveryCode ? "account.2fa.recovery" : "account.2fa.ok");
     return { ...(await issueSession(user, ch.deviceName || undefined)), verificationRequired: !user.emailVerified };
+  });
+
+  // Administration (Beta-Verwaltung, Security Center, sign-in providers) needs a fresh second factor in
+  // this session. The role alone – or a stolen session – is not enough.
+  const ELEVATED_MINUTES = 15;
+  app.post("/v1/admin/elevate", limit(10, "5 minutes"), async (req, reply) => {
+    const user = await requireUser(req, reply); if (!user) return;
+    if (!(await accounts.adminRole(user.id))) return reply.code(403).send({ error: "Keine Berechtigung.", reason: "not_admin" });
+    if (!user.twoFactor) {
+      return reply.code(403).send({ reason: "2fa_required",
+        error: "Aktiviere zuerst die Zwei-Faktor-Authentifizierung (Einstellungen › Konto › Sicherheit). Ohne sie bleibt die Verwaltung gesperrt." });
+    }
+    if (await accounts.isLocked(user.id)) return reply.code(429).send({ error: "Zu viele Fehlversuche. Bitte warte ein paar Minuten." });
+    const b = (req.body ?? {}) as { code?: unknown; recoveryCode?: unknown };
+    if (!(await checkSecondFactor(user.id, b.code ? String(b.code) : undefined, b.recoveryCode ? String(b.recoveryCode) : undefined))) {
+      await accounts.recordLoginFailure(user.id, LOCK_AFTER, LOCK_MINUTES);
+      await deps.audit?.(`user:${user.id}`, "admin.elevate.failed");
+      return reply.code(400).send({ error: "Der Code ist falsch.", reason: "code" });
+    }
+    await accounts.clearLoginFailures(user.id);
+    const until = new Date(Date.now() + ELEVATED_MINUTES * 60_000);
+    await accounts.elevate(user.sessionId, until);
+    await deps.audit?.(`user:${user.id}`, "admin.elevated");
+    return { ok: true, until: until.toISOString() };
   });
 
   app.post("/v1/auth/refresh", limit(60, "1 minute"), async (req, reply) => {
@@ -759,7 +794,12 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid sync data", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
     }
-    const cursor = await accounts.pushChanges(user.id, parsed.data.threads, parsed.data.messages);
+    const quota = deps.quotaBytes ?? 1024 * 1024 * 1024;
+    const cursor = await accounts.pushChanges(user.id, parsed.data.threads, parsed.data.messages, quota);
+    if (cursor == null) {
+      return reply.code(413).send({ error: "Dein Cloud-Speicher ist voll. Lösche alte Chats, Projekte oder Dateien, damit wieder synchronisiert werden kann.",
+        reason: "quota", quotaBytes: quota });
+    }
     await accounts.touchSync(user.id);
     deps.userFolders?.schedule(user.id);
     return { ok: true, cursor };

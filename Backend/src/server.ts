@@ -20,6 +20,8 @@ import type { PgServerStore } from "./serverStore.js";
 import { MIGRATIONS } from "./accounts.js";
 import { registerBetaRoutes } from "./betaRoutes.js";
 import type { PgBetaStore } from "./betaStore.js";
+import { SecurityCounters, registerSecurityRoutes } from "./securityRoutes.js";
+import { clientKey } from "./netPolicy.js";
 import { registerAccountRoutes, sessionUser, type RegistrationMode } from "./accountRoutes.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -30,7 +32,7 @@ export interface ServerDeps {
   config: Pick<Config, "tokenHashes" | "RATE_LIMIT_PER_MINUTE" | "SANDBOX_RUNTIME" | "LLM_DAILY_BUDGET_USD" | "NODE_ENV">
     & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
         GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number;
-        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string; DATA_DIR?: string }
+        GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string; DATA_DIR?: string; HOST_STATUS_DIR?: string; SECURITY_REPORT_URL?: string; REDIS_URL?: string; SERVER_CONNECT_ALLOW_PRIVATE?: string }
     & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
@@ -71,11 +73,31 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   await app.register(rateLimit, {
     max: deps.config.RATE_LIMIT_PER_MINUTE,
     timeWindow: "1 minute",
+    // Sign-in routes count per address: the token header is free text there, and a new made-up token per
+    // request must not open a new limit. Elsewhere signed-in people behind one address do not share a limit.
     keyGenerator: (req) => {
       const t = bearer(req.headers.authorization);
-      return t ? sha256Hex(t).slice(0, 16) : req.ip;
+      const route = req.routeOptions.url ?? "";
+      const anonymous = !t || !/^sc[sw]_/.test(t) || route.startsWith("/v1/auth/") || !route.startsWith("/v1/");
+      return anonymous ? `ip:${clientKey(req.ip)}` : `t:${sha256Hex(t).slice(0, 24)}`;
     },
   });
+
+  // Ceiling per address over everything, whatever tokens are sent (counted before any database work).
+  const perAddress = new Map<string, { at: number; n: number }>();
+  const ceiling = deps.config.RATE_LIMIT_PER_MINUTE * 10;
+  app.addHook("onRequest", async (req, reply) => {
+    const key = clientKey(req.ip), now = Date.now();
+    const e = perAddress.get(key);
+    if (!e || now - e.at > 60_000) {
+      if (perAddress.size > 20_000) perAddress.clear();
+      perAddress.set(key, { at: now, n: 1 });
+    } else if (++e.n > ceiling) {
+      return reply.code(429).header("retry-after", "60").send({ error: "Zu viele Anfragen. Bitte warte eine Minute." });
+    }
+  });
+  const counters = new SecurityCounters();
+  app.addHook("onResponse", async (_req, reply) => { counters.count(reply.statusCode); });
 
   // Unauthenticated liveness probe for Docker; reveals nothing.
   app.get("/healthz", async () => ({ ok: true }));
@@ -94,9 +116,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   // Account/sync routes authenticate with user sessions themselves.
   const selfAuthenticated = (url: string) => url.startsWith("/v1/auth/") || url.startsWith("/v1/me") || url.startsWith("/v1/sync/")
     || url.startsWith("/v1/vault") || url.startsWith("/v1/identities") || url.startsWith("/v1/github/")
-    || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/auth-providers") || url.startsWith("/v1/servers")
+    || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/") || url.startsWith("/v1/servers")
     || url.startsWith("/v1/server-actions") || url.startsWith("/v1/diagnostics") || url.startsWith("/v1/beta/")
-    || url.startsWith("/v1/owner/") || url.startsWith("/v1/admin/beta") || url.startsWith("/v1/admin/feedback") || url.startsWith("/v1/feedback");
+    || url.startsWith("/v1/owner/") || url.startsWith("/v1/feedback");
   const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
@@ -146,7 +168,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     };
     const factor = deps.config.NODE_ENV === "test" ? 1000 : 1;
     if (deps.beta) {
-      registerBetaRoutes(app, { beta: deps.beta, accounts, release: deps.config.SMARTCODE_RELEASE ?? null, dataDir: deps.dataDir,
+      const { requireAdmin } = registerBetaRoutes(app, { beta: deps.beta, accounts, release: deps.config.SMARTCODE_RELEASE ?? null, dataDir: deps.dataDir,
+        limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
+      registerSecurityRoutes(app, { beta: deps.beta, accounts, counters, requireAdmin, release: deps.config.SMARTCODE_RELEASE ?? null,
+        dataDir: deps.dataDir, statusDir: deps.config.HOST_STATUS_DIR, reportUrl: deps.config.SECURITY_REPORT_URL, config: { ...deps.config, NODE_ENV: deps.config.NODE_ENV ?? "" },
+        migrations: async () => ({ applied: await accounts.appliedMigrations().catch(() => null), expected: MIGRATIONS.length }), fetch: deps.fetch,
         limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
     }
     if (deps.vault && deps.servers) {
@@ -251,6 +277,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     }
     const access = await accessOf(req);
     if (!access) return reply.code(401).send({ error: "unauthorized" });
+    // Edits continue from an earlier model – only from one of the caller's own jobs.
+    if (body.type === "blender.run" && body.payload.baseJobId && !(await ownJob(req, body.payload.baseJobId))) {
+      return reply.code(404).send({ error: "Das Ausgangsmodell wurde nicht gefunden." });
+    }
     const job = await deps.store.create(body.type, body.payload, access.owner);
     await deps.store.addEvent(job.id, "status", { status: "waiting" });
     await queue.add(job.id, body.type);
@@ -321,12 +351,20 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     return reply.send(createReadStream(file));
   });
 
+  const streams = new Map<string, number>();
   /** Server-sent events: backlog from the database, then live events via Redis. */
   app.get<{ Params: { id: string } }>("/v1/jobs/:id/events", async (req, reply) => {
     if (!queue || !bus) return jobsDisabled(reply);
     const found = await ownJob(req, req.params.id);
     if (!found) return reply.code(404).send({ error: "not found" });
     const job = found.job;
+    // Open streams per account are limited (each one holds a connection).
+    const streamKey = found.access.owner ?? "admin";
+    if ((streams.get(streamKey) ?? 0) >= 20) return reply.code(429).send({ error: "Zu viele offene Verbindungen." });
+    streams.set(streamKey, (streams.get(streamKey) ?? 0) + 1);
+    let counted = true;
+    const uncount = () => { if (!counted) return; counted = false; const n = (streams.get(streamKey) ?? 1) - 1; if (n > 0) streams.set(streamKey, n); else streams.delete(streamKey); };
+    reply.raw.once("close", uncount);
 
     reply.hijack();
     const res = reply.raw;
@@ -351,7 +389,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     const terminal = (st: unknown) => st === "completed" || st === "failed" || st === "cancelled";
     let keepAlive: NodeJS.Timeout | undefined;
     let ended = false;
-    const end = () => { if (ended) return; ended = true; if (keepAlive) clearInterval(keepAlive); unsubscribe(); res.end(); };
+    const end = () => { if (ended) return; ended = true; uncount(); if (keepAlive) clearInterval(keepAlive); unsubscribe(); res.end(); };
     for (const e of await deps.store.events(job.id, lastId)) send(e);
     replaying = false;
     for (const e of held.sort((a, b) => a.id - b.id)) send(e);

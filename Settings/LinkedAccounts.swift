@@ -86,7 +86,10 @@ extension SyncService {
         if let error = items.first(where: { $0.name == "error" })?.value {
             throw ServerError(status: 409, message: Self.providerError(error, provider: provider), reason: error, canReset: false)
         }
-        guard items.contains(where: { $0.name == "linked" }) else {
+        if let code = items.first(where: { $0.name == "link_code" })?.value {
+            // Only the signed-in app that started this can complete it (nobody can slip in a foreign account).
+            let _: Done = try await decoded("/v1/identities/link/confirm", method: "POST", json: ["code": code])
+        } else if !items.contains(where: { $0.name == "linked" }) {   // "linked": server before the hardening
             throw ServerError(status: 400, message: Self.providerError("provider", provider: provider), canReset: false)
         }
         await AuditLog.shared.record("account.link", provider)
@@ -132,7 +135,7 @@ extension SyncService {
     }
 
     /// Provider setup; only the instance owner gets an answer (403 otherwise).
-    func authProviderSetup() async throws -> AuthProviderSetup { try await decoded("/v1/admin/auth-providers") }
+    func authProviderSetup() async throws -> AuthProviderSetup { try await AdminConfirmation.watch { try await decoded("/v1/admin/auth-providers") } }
 
     func saveAuthProvider(_ id: String, clientId: String, clientSecret: String?) async throws {
         let _: Done = try await decoded("/v1/admin/auth-providers/\(id)", method: "PUT", json: ["clientId": clientId, "clientSecret": clientSecret])
@@ -555,7 +558,7 @@ struct LinkedAccountsView: View {
         defer { loading = false }
         do {
             data = try await app.sync.linkedAccounts()
-            if SyncService.demoLinkedAccounts == nil { isOwner = (try? await app.sync.authProviderSetup()) != nil }
+            if SyncService.demoLinkedAccounts == nil { isOwner = app.beta.isOwner }
         } catch let e as SyncService.ServerError where e.status == 404 {
             // The route does not exist: the SmartCode server runs an older version than this app.
             message = String(localized: "The SmartCode server runs an older version without linked accounts. It has to be updated (deploy) – then Apple, Google, GitHub, Discord and e-mail appear here.")
@@ -778,11 +781,12 @@ struct AuthProviderSetupView: View {
         .scScreen()
         .navigationTitle(String(localized: "Sign-in providers"))
         .navigationBarTitleDisplayMode(.inline)
+        .adminConfirmation { await load() }
         .task { await load() }
     }
 
     private func load() async {
-        do { setup = try await app.sync.authProviderSetup() } catch { self.error = (error as? SyncService.ServerError)?.message ?? error.localizedDescription }
+        do { setup = try await app.sync.authProviderSetup(); error = nil } catch { self.error = (error as? SyncService.ServerError)?.message ?? error.localizedDescription }
     }
 }
 

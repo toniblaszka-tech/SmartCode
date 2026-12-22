@@ -14,8 +14,11 @@ mv "$DB.part" "$DB"
 compose exec -T postgres pg_restore --list < "$DB" > /dev/null
 FILES="$BACKUP_DIR/files-$LABEL-$STAMP.tar.gz"
 if [ -d "$SMARTCODE_DATA_DIR" ]; then
-  tar -C "$SMARTCODE_DATA_DIR" --exclude='./blender/*/tmp' --exclude='./users' --exclude='./keys/vault.json' -czf "$FILES.part" . 2>/dev/null || true
-  [ -s "$FILES.part" ] && mv "$FILES.part" "$FILES" || rm -f "$FILES.part"
+  # Key files are readable by the service only, so they are missing here on purpose: a stolen backup cannot
+  # open the vault. They are part of backup-export.sh (encrypted). tar status 1 = "file changed while reading".
+  rc=0
+  tar -C "$SMARTCODE_DATA_DIR" --exclude='./blender/*/tmp' --exclude='./users' --exclude='./keys' -czf "$FILES.part" . 2>/dev/null || rc=$?
+  if [ "$rc" -le 1 ]; then mv "$FILES.part" "$FILES"; else rm -f "$FILES.part"; log "WARNUNG: Datei-Backup unvollständig (tar $rc)"; fi
 fi
 sha256sum "$DB" ${FILES:+$( [ -f "$FILES" ] && echo "$FILES")} > "$BACKUP_DIR/SHA256-$LABEL-$STAMP.txt"
 keep=$([ "$LABEL" = daily ] && echo 14 || echo 5)

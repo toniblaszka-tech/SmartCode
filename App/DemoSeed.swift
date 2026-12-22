@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import SwiftData
 import SmartCodeKit
@@ -285,7 +286,18 @@ extension DemoSeed {
          "server":{"load":[0.4,0.3,0.2],"cpus":4,"memTotal":8000000000,"memFree":5200000000,"disk":{"total":200000000000,"free":150000000000}},
          "errorRate":0.04,"warnings":[]}
         """
+        // The scan is missing on purpose: the screen must say so instead of inventing a result.
+        let security = """
+        {"release":"demo","uptimeSeconds":7200,"blocked":{"since":"\(iso(-0.1))","unauthorized":12,"forbidden":3,"rateLimited":5,"serverErrors":0},
+         "activity":{"failedLogins24h":4,"failedCodes24h":1,"tokenReuse24h":0,"adminDenied24h":0,"lockedAccounts":0,"activeSessions":6,"adminsWithoutTwoFactor":0,
+          "events":[{"at":"\(iso(-0.05))","action":"admin.elevated","email":"owner@example.org"}]},
+         "host":{"at":"\(iso(-0.1))","updates":3,"securityUpdates":1,"rebootRequired":false,"automaticUpdates":true,"sshPassword":false,"sshRoot":"without-password","sshKeys":2,
+          "sshFailures24h":41,"firewall":true,"unneededPorts":"","fail2ban":true,"bannedNow":2,"bannedTotal":17,"lastBackup":"\(iso(-0.3))",
+          "restoreTest":{"at":"\(iso(-2))","ok":true},"lastExport":null,"certificateDays":61,"diskPercent":21,"warnings":[]},
+         "scan":null,"selfCheck":null,"maintenance":false,"latestBuild":null,"warnings":[{"severity":"high","text":"1 Sicherheitsupdates sind verfügbar."}]}
+        """
         return ["/v1/admin/beta/codes": codes, "/v1/admin/beta/testers": testers, "/v1/admin/beta/dashboard": dashboard,
-                "/v1/admin/feedback": "{\"feedback\":[]}"]
+                "/v1/admin/feedback": "{\"feedback\":[]}", "/v1/admin/security": security]
     }
 }
+#endif

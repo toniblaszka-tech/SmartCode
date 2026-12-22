@@ -113,6 +113,7 @@ apply() {
     cat > "$ENV_DIR/.env" <<ENV
 # SmartCode Cloud Backend – Geheimnisse nur hier, niemals im Git-Repository.
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
+REDIS_PASSWORD=$(openssl rand -hex 24)
 REGISTRATION=first-user-only
 SESSION_DAYS=90
 WORKER_TOKEN_HASHES=

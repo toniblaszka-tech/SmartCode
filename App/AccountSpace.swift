@@ -236,10 +236,12 @@ final class AppHost {
             appState.sync.pendingImport = summary
         }
         appState.sync.attach(container)
+        #if DEBUG
         DemoSeed.applyIfRequested(app: appState, context: container.mainContext)
         // UI tests: open the sample chat right away – loading the models can take a while and must not
         // switch the chat underneath a running test.
         DemoSeed.openRequestedChat(app: appState)
+        #endif
         await appState.bootstrap()
         // Secure Vault: the account's API keys come back on a new install / device, then the providers reload.
         if space.syncsWithServer && !pinned {

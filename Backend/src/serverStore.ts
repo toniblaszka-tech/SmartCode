@@ -49,6 +49,11 @@ export class PgServerStore {
     return server(rows[0]);
   }
 
+  async count(userId: string) {
+    const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM servers WHERE user_id = $1", [userId]);
+    return Number(rows[0].n);
+  }
+
   async setSecret(id: string, sealed: string) {
     await this.pool.query("UPDATE servers SET secret = $2 WHERE id = $1", [id, sealed]);
   }

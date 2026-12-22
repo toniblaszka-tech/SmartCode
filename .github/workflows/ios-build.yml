@@ -5,20 +5,29 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Read only by default. Only the last jobs, which run none of our or foreign code, may write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: write
+      security-events: write
+      actions: read
+
   build:
     # macOS arm64 runners had no capacity on 21.12. (jobs not acquired); the Intel image builds the same IPA.
     runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 110
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
 
       - name: Select newest Xcode
         run: |
@@ -59,27 +68,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
 
-      - name: Publish error list to branch ci-results
-        if: failure()
-        run: |
-          cp errors.txt /tmp/errors.txt
-          tail -400 build.log | sed "s|$GITHUB_WORKSPACE/||" > /tmp/build-tail.txt
-          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
-          git checkout --orphan ci-results
-          git rm -rfq . && git clean -fdxq
-          cp /tmp/errors.txt /tmp/build-tail.txt .
-          echo "${{ github.sha }}" > commit.txt
-          git add errors.txt build-tail.txt commit.txt
-          git commit -qm "Build errors for ${{ github.sha }}"
-          git push -f origin ci-results
-
-      - name: Upload error list
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-errors
-          path: errors.txt
-
       - name: Kit tests (incl. live MCP servers)
         id: kittests
         continue-on-error: true
@@ -90,22 +78,17 @@ jobs:
           set -o pipefail
           swift test 2>&1 | tee kit-tests.log | tail -60
 
-      - name: Publish test log to branch ci-results
+      - name: Collect logs
         if: always()
-        continue-on-error: true
         run: |
-          [ -f kit-tests.log ] || exit 0
-          grep -E "error:|failed|passed|skipped|LIVE|Executed|XCTAssert|Test Case .* (failed)" kit-tests.log | sed "s|$GITHUB_WORKSPACE/||" | tail -300 > /tmp/tests.txt || true
-          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
-          git fetch -q origin ci-results || true
-          rm -rf /tmp/ci && git worktree add -q /tmp/ci origin/ci-results 2>/dev/null || { mkdir -p /tmp/ci; }
-          cd /tmp/ci
-          [ -d .git ] || [ -f .git ] || { git init -q; git checkout -q -b ci-results; }
-          cp /tmp/tests.txt tests.txt
-          echo "${{ github.sha }}" > tests-commit.txt
-          git add tests.txt tests-commit.txt
-          git commit -qm "Kit tests for ${{ github.sha }}" || true
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-results
+          mkdir -p logs
+          [ -f errors.txt ] && cp errors.txt logs/ || true
+          [ -f build.log ] && tail -400 build.log | sed "s|$GITHUB_WORKSPACE/||" > logs/build-tail.txt || true
+          [ -f kit-tests.log ] && grep -E "error:|failed|passed|skipped|LIVE|Executed|XCTAssert" kit-tests.log | sed "s|$GITHUB_WORKSPACE/||" | tail -300 > logs/tests.txt || true
+          echo "$GITHUB_SHA" > logs/commit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: logs, path: logs }
 
       - name: Package IPA
         run: |
@@ -127,19 +110,25 @@ jobs:
           [ "$V" = "${{ github.run_number }}" ] || { echo "::error::CFBundleVersion is $V, expected ${{ github.run_number }}"; exit 1; }
           # Release build: no debug dylib for previews.
           if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
+          # Test switches, sample data and debug symbols must not ship.
+          if grep -aqE -- '-seed-linked-accounts|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
+          if nm -a Payload/SmartCode.app/SmartCode 2>/dev/null | grep -qE ' (SO|OSO|FUN) '; then echo "::error::Debug symbols in release IPA"; exit 1; fi
+          find Payload -name '*.dSYM' -o -name '*.map' -o -name '*.xctest' | grep . && { echo "::error::Build leftovers in IPA"; exit 1; } || true
           echo "IPA check passed"
 
-      - name: Publish IPA as release (download on iPhone)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="build-${{ github.run_number }}"
-          SHA=$(cut -d' ' -f1 SmartCode.ipa.sha256)
-          gh release create "$TAG" SmartCode.ipa SmartCode.ipa.sha256 \
-            --title "SmartCode Build ${{ github.run_number }}" \
-            --notes "Unsigned IPA (commit ${{ github.sha }}). Install with SideStore or AltStore (they sign it with your Apple ID). SHA-256: $SHA" \
-            --prerelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: ipa, path: "SmartCode.ipa*", if-no-files-found: error }
 
+  ui-tests:
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prepare
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          brew install xcodegen && xcodegen generate
       - name: Pick simulators
         continue-on-error: true
         id: sims
@@ -183,8 +172,8 @@ jobs:
           if [ "$(uname -m)" = "x86_64" ]; then
             # Intel simulators are too slow for the whole suite: one device, the beta screens and the sign-in only.
             PAIRS=("${PAIRS[0]}")
-            TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/LoginTests)
-            echo "REDUCED suite (Intel runner)" > screens/logs/suite.txt
+            TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureSecurityCenter -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureLinkedAccountsAndSignIn -only-testing:SmartCodeUITests/LoginTests)
+            mkdir -p screens/logs; echo "REDUCED suite (Intel runner)" > screens/logs/suite.txt
           fi
           for pair in "${PAIRS[@]}"; do
             ID="${pair%%:*}"; NAME="${pair#*:}"
@@ -224,18 +213,65 @@ jobs:
           echo "devices: ${{ steps.sims.outputs.bigname }} ${{ steps.sims.outputs.smallname }}" > screens/logs/devices.txt
           ls screens | head -100
           for f in screens/*.png; do [ -f "$f" ] && sips -Z 1100 "$f" >/dev/null; done
-      - name: Publish screenshots to branch ci-screens
+      - name: Finish screenshots
         if: always()
-        continue-on-error: true
         run: |
           mkdir -p screens/logs
-          python3 -c "import json;d=json.load(open('devs.json'))['devices'];print('\n'.join(k+': '+', '.join(x['name'] for x in v) for k,v in d.items() if v))" > screens/logs/simulators.txt 2>&1 || true
-          cd screens
-          echo "${{ github.sha }}" > commit.txt
-          git init -q && git checkout -q -b ci-screens
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          git add . && git commit -qm "Screens for ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-screens
+          echo "$GITHUB_SHA" > screens/commit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: screens, path: screens }
+
+  # Publishes the IPA only when the scans, the build and all backend tests passed.
+  release:
+    needs: [security, build, backend-tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ipa }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: sbom }
+      - name: Checksum
+        run: sha256sum -c SmartCode.ipa.sha256
+      # Signed proof (Sigstore) that exactly this file came from this commit and workflow:
+      #   gh attestation verify SmartCode.ipa --repo toniblaszka-tech/SmartCode
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: SmartCode.ipa }
+      - name: Publish IPA as release (download on iPhone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          SHA=$(cut -d' ' -f1 SmartCode.ipa.sha256)
+          gh release create "$TAG" SmartCode.ipa SmartCode.ipa.sha256 sbom-backend.cdx.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "SmartCode Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned IPA (commit ${GITHUB_SHA}). Install with SideStore or AltStore (they sign it with your Apple ID). SHA-256: $SHA" \
+            --prerelease
+
+  # Logs and screenshots as branches (readable without a download).
+  results:
+    needs: [build, ui-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: all }
+      - name: Publish logs and screenshots
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          push() {
+            [ -d "all/$1" ] || return 0
+            (cd "all/$1" && git init -q && git checkout -q -b "$2" && git config user.name ci && git config user.email ci@users.noreply.github.com \
+              && git add . && git commit -qm "$2 for $GITHUB_SHA" && git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$2")
+          }
+          push logs ci-results; push screens ci-screens
 
   kit-tests:
     # Manual only: free accounts get few macOS runners and the app build has priority.
@@ -244,7 +280,8 @@ jobs:
     timeout-minutes: 30
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - name: Select newest Xcode
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
       - name: swift test (SmartCodeKit)
@@ -265,8 +302,9 @@ jobs:
       run:
         working-directory: Backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run typecheck

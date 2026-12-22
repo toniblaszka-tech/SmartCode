@@ -7,8 +7,23 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/smartcode}"
 STATE_DIR="${STATE_DIR:-$BACKUP_DIR}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8787/healthz}"
 export SMARTCODE_ENV_FILE SMARTCODE_DATA_DIR
+SMARTCODE_STATUS_DIR="${SMARTCODE_STATUS_DIR:-/var/lib/smartcode-status}"
+export SMARTCODE_STATUS_DIR
 
 env_value() { grep -E "^$1=" "$SMARTCODE_ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- ; }
+
+# Password of the internal queue (Redis). Created once; the deploy user cannot write /etc/smartcode/.env,
+# so it lives in its own file (600) unless REDIS_PASSWORD is set there.
+redis_password() {
+  local v f="$STATE_DIR/redis-password"
+  v="$(env_value REDIS_PASSWORD)"
+  if [ -z "$v" ]; then
+    mkdir -p "$STATE_DIR"
+    [ -s "$f" ] || (umask 077; openssl rand -hex 24 > "$f")
+    v="$(cat "$f")"
+  fi
+  printf '%s' "$v"
+}
 
 profiles() {
   local p=()
@@ -22,7 +37,7 @@ compose() {
   local args=() line
   # Only non-empty lines: an empty argument would become `docker compose ""` (unknown command).
   while IFS= read -r line; do [ -n "$line" ] && args+=("$line"); done < <(profiles)
-  docker compose -p smartcode -f "$APP_DIR/deploy/docker-compose.prod.yml" --env-file "$SMARTCODE_ENV_FILE" "${args[@]}" "$@"
+  REDIS_PASSWORD="$(redis_password)" docker compose -p smartcode -f "$APP_DIR/deploy/docker-compose.prod.yml" --env-file "$SMARTCODE_ENV_FILE" "${args[@]}" "$@"
 }
 
 # Healthy = three answers in a row, 3 s apart (a container in a restart loop can answer once by chance).

@@ -55,7 +55,7 @@ describe("beta codes (unit)", () => {
 describe.skipIf(!DB)("closed beta (Postgres)", () => {
   async function setup() {
     const pool = new pg.Pool({ connectionString: DB! });
-    await pool.query("DROP TABLE IF EXISTS feedback, beta_attempts, beta_redemptions, beta_access, beta_codes, system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
+    await pool.query("DROP TABLE IF EXISTS pending_links, feedback, beta_attempts, beta_redemptions, beta_access, beta_codes, system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
     const accounts = new PgAccountStore(pool);
     await accounts.migrate();
@@ -78,8 +78,11 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       expect((await app.inject({ method: "POST", url: "/v1/auth/verify", headers: auth(token), payload: { code } })).statusCode).toBe(200);
       return { token, id: user.id };
     };
-    const req = (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) =>
-      app.inject({ method, url, headers: auth(token), payload });
+    // Every session counts as freshly confirmed here; the second factor itself is tested in security.test.ts.
+    const req = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) => {
+      if (url.startsWith("/v1/admin/")) await pool.query("UPDATE sessions SET elevated_until = now() + interval '1 hour'");
+      return app.inject({ method, url, headers: auth(token), payload });
+    };
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
     return { app, pool, beta, accounts, auth, signUp, req, close };
   }
@@ -172,7 +175,10 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       const multi = (await t.req("POST", "/v1/admin/beta/codes", owner.token, { name: "Gruppe", maxUses: 5, accessDays: null })).json().codes[0];
       expect((await t.req("POST", "/v1/beta/redeem", other.token, { code: multi.code })).json()).toMatchObject({ ok: true, expiresAt: null });
       expect((await t.req("POST", `/v1/admin/beta/codes/${multi.id}/revoke`, owner.token, { revokeAccess: true })).json()).toMatchObject({ revokedTesters: 1 });
-      expect((await t.req("GET", "/v1/sync/changes?since=0", other.token)).json().reason).toBe("beta_revoked");
+      // Signed out at once, and still locked out after signing in again.
+      expect((await t.req("GET", "/v1/me", other.token)).statusCode).toBe(401);
+      const back = (await t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email: "otto@example.org", password: PW } })).json().token as string;
+      expect((await t.req("GET", "/v1/sync/changes?since=0", back)).json().reason).toBe("beta_revoked");
     } finally { await t.close(); }
   });
 
@@ -354,6 +360,8 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       expect(await runCli(["beta", "delete", id], t.beta, log)).toBe(0);
       expect(await t.beta.codeById(id)).toBeNull();
       expect(await runCli(["unknown"], t.beta, log)).toBe(2);
+      expect(await runCli(["2fa-reset", "a@example.org"], t.beta, log)).toBe(1); // needs a clear yes
+      expect(await runCli(["2fa-reset", "a@example.org", "--yes"], t.beta, log)).toBe(0);
       const audit = await t.pool.query("SELECT actor FROM audit_log WHERE actor = 'console'");
       expect(audit.rows.length).toBeGreaterThan(3);
       // Owner recovery from the console only (moves the role to a chosen account).

@@ -63,6 +63,29 @@ DUMP="$(ls -1t "$BACKUP_DIR"/db-daily-*.dump | head -1)"
 sha256sum -c "$(ls -1t "$BACKUP_DIR"/SHA256-daily-* | head -1)" >/dev/null
 ok "backup $(basename "$DUMP") checksum ok"
 
+"$ROOT/deploy/restore-test.sh"
+expect "$(jq -r .ok "$BACKUP_DIR/restore-test.json")" true "restore test into a separate database"
+expect "$(compose exec -T postgres psql -U smartcode -d smartcode -qAtc "SELECT count(*) FROM pg_database WHERE datname = 'smartcode_restore_test'")" 0 "restore test cleans up"
+# A damaged backup must be noticed.
+head -c 2000 "$DUMP" > "$BACKUP_DIR/db-broken-20000101-000000.dump"
+if "$ROOT/deploy/restore-test.sh" "$BACKUP_DIR/db-broken-20000101-000000.dump" >/dev/null 2>&1; then echo "damaged backup accepted"; exit 1; fi
+rm -f "$BACKUP_DIR/db-broken-20000101-000000.dump"; ok "damaged backup rejected"
+# Encrypted export: opens with the passphrase, holds the vault key, and shows nothing without it.
+sudo -E env EXPORT_PASSPHRASE='nur-fuer-den-ci-test' EXPORT_DIR="$BACKUP_DIR" "$ROOT/deploy/backup-export.sh"
+EXPORT="$(ls "$BACKUP_DIR"/smartcode-export-*.tar.gpg)"
+sudo -E env EXPORT_PASSPHRASE='nur-fuer-den-ci-test' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/opened" >/dev/null
+sudo test -s "$BACKUP_DIR/opened/keys/vault.json" && sudo sh -c "cd '$BACKUP_DIR/opened' && sha256sum -c --quiet SHA256SUMS"; ok "encrypted export opens and is complete"
+if sudo -E env EXPORT_PASSPHRASE='falsche-passphrase!' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/wrong" >/dev/null 2>&1; then echo "wrong passphrase accepted"; exit 1; fi
+if sudo grep -aq "POSTGRES_PASSWORD" "$EXPORT"; then echo "export not encrypted"; exit 1; fi
+sudo rm -rf "$BACKUP_DIR/opened" "$BACKUP_DIR/wrong" "$EXPORT"; ok "wrong passphrase rejected"
+
+# Containers: no root file system writes, limits set, queue needs its password, database not reachable from Caddy.
+expect "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.Privileged}}' smartcode-api-1)" "true false" "api container read-only and unprivileged"
+[ "$(docker inspect -f '{{.HostConfig.Memory}}' smartcode-worker-1)" -gt 0 ]; ok "worker has a memory limit"
+expect "$(compose exec -T redis redis-cli ping 2>&1 | grep -c NOAUTH)" 1 "redis refuses access without password"
+expect "$(compose exec -T redis ps -o user,args | grep '[r]edis-server' | awk '{print $1}' | sort -u)" redis "redis does not run as root"
+if compose exec -T caddy sh -c 'nc -z -w 2 postgres 5432' 2>/dev/null; then echo "caddy reaches postgres"; exit 1; fi; ok "database separated from the public network"
+
 # Change data after the backup (delete the account), then restore → account is back.
 TOKEN=$(api -d '{"email":"owner@example.org","password":"correct horse battery"}' http://127.0.0.1:8787/v1/auth/login | jq -r .token)
 curl -fsS -X DELETE -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"password":"correct horse battery"}' http://127.0.0.1:8787/v1/me >/dev/null
