@@ -370,7 +370,7 @@ struct BetaCodesView: View {
             ForEach(visible) { c in
                 NavigationLink { BetaCodeDetailView(code: c) { await load(api) } } label: { BetaCodeRow(code: c) }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) { deleting = c } label: { Label(String(localized: "Delete"), systemImage: "trash") }
+                        Button(role: .destructive) { deleting = c } label: { Label(String(localized: "Delete"), systemImage: "trash") }.tint(.red)
                         Button { newName = c.name; renaming = c } label: { Label(String(localized: "Rename"), systemImage: "pencil") }.tint(.blue)
                     }
                     .contextMenu {

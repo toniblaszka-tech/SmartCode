@@ -11,6 +11,10 @@
 - Die Web-Oberfläche des Backends hat kein Code-Eingabefeld; Tester lösen Codes in der App ein.
 - 2FA für Admin-Aktionen: es gilt die normale Zwei-Faktor-Anmeldung des Kontos (Einstellungen › Konto › Sicherheit); eine zusätzliche Re-Authentifizierung pro Admin-Aktion gibt es serverseitig noch nicht, in der App schützt Face ID/Gerätecode den Zugang zur Beta-Verwaltung.
 
+## Kleinigkeiten
+- `build-124`: Papierkorb-Symbol der Wischaktion im dunklen Frese-Theme kaum sichtbar (Beschriftung lesbar); im Code behoben, im nächsten Build.
+- Ein eigener Enddatum-/Mindest-Build-Wert wirkt sofort nach dem Speichern.
+
 ## Server
 - Nicht geprüft: ob die Contabo-Weboberfläche auf Port 9090 (vermutlich Cockpit) öffentlich erreichbar ist.
 - Rotieren beim Anbieter (Werte waren sichtbar): Discord-Client-Secret, Google-Client-Secret, altes Root-Passwort.

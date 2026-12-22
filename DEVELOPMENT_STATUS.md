@@ -702,7 +702,7 @@ Nur relevant, wenn `BLENDER_ON_VPS=true` gesetzt ist (Compose-Profil `blender`).
   beta create/list/inspect/rename/disable/enable/revoke/delete/users/stats, maintenance, interactive.
 - Tests: `test/beta.test.ts` 7/7; gesamt lokal 114 bestanden/1 übersprungen; CI backend-tests grün (`7d10968`, `74f0625`).
 
-**Umgesetzt (iOS), Build-Prüfung läuft:**
+**Umgesetzt (iOS), geprüft in `build-124` (Umfang siehe `TEST_RESULTS.md`):**
 - `Settings/Beta.swift`: Gate („Willkommen bei SmartCode Beta“, Anmeldung, Code-Feld mit Live-Formatierung und
   Einfügen, Fehlertexte, Abmelden, Info), Beta-Bedingungen (fehlende Rechtsangaben als fehlend markiert),
   Wartungs- und Update-Bildschirm, Konto › Beta › „Aktivierungscode einlösen“ (Beta- und Inhaber-Code),
@@ -744,6 +744,7 @@ nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D St
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `a2f4764` → `build-124` (Closed Beta; 197/197 Kit-Tests, reduzierte UI-Suite, IPA geprüft).
 - iOS: `a71660d` → `build-99` (Theme Engine, Frese, Chromium; 197/197 Kit-Tests; IPA heruntergeladen und geprüft).
 - iOS: Commit `773a83f` → Release `build-80`
   (https://github.com/toniblaszka-tech/SmartCode/releases/download/build-80/SmartCode.ipa, 7,5 MB).

@@ -40,12 +40,26 @@ CI-Job `backend-tests` für Commit `7d10968`: **grün**.
 
 Server-Workflow (Docker-Build der Images, shellcheck der Deploy-Skripte inkl. `deploy/smartcode`): **grün** für `7d10968`.
 
-## iOS
+## Sicherheitsfund beim Prüfen (behoben in `59c94b3`)
 
-Wird nach dem CI-Lauf ergänzt (Build, Kit-Tests, UI-Test `testCaptureBetaGateAndCodes` mit Screenshots
-von Gate, Code-Liste mit E-Mails und Wisch-Aktionen Umbenennen/Löschen).
+Der Anmelde-Hook und das neue Beta-Gate prüften die rohe URL. Prozentkodierte Pfade (`/%761/...`) erreichten dieselben
+Routen, ohne vom Hook erfasst zu werden. Jobs, Sync, Konto, Vault und Server prüfen die Anmeldung zusätzlich selbst;
+ohne Anmeldung lesbar war nach Durchsicht der Routen nur `/v1/health` (Serverauslastung, Dienste). Der Fehler steckt auch in älteren Releases,
+also bis zum Deploy auch in der Produktion. Jetzt zählt die zugeordnete Route; Regressionstests in
+`beta.test.ts` und `jobIsolation.test.ts`.
+
+## iOS (`build-124`, Commit `a2f4764`)
+
+- Kit-Tests: 197/197. IPA heruntergeladen: Bundle-ID, Build-Nummer 124, SHA-256 und Tag-Commit stimmen.
+- UI-Tests auf **einem** Simulator (iPhone 17 Pro Max): `testCaptureBetaGateAndCodes` und `LoginTests` bestanden.
+- Die Beta-UI-Tests nutzen feste Beispieldaten, keinen Server.
+- Nur **reduzierte** UI-Suite: GitHub hatte keine freien ARM-Runner, der Intel-Runner ist für alle Tests zu langsam.
+  Die übrigen Screenshot- und Tastaturtests liefen für diesen Build nicht.
+- Durch die Tests gefunden und behoben: unlesbarer Aktivieren-Knopf (Frese dunkel), vertauschte Zeichen beim
+  schnellen Tippen, Build-Nummer stand immer auf 1.
 
 ## Nicht getestet
 
 - Produktion: Das neue Backend ist **noch nicht** auf dem VPS deployt (wartet auf deine Freigabe).
+- Tester-Details, Dashboard, Feedback, globale Einstellungen und Bedingungen in der App: kompiliert, aber ohne UI-Test.
 - Echte Einlösung auf dem iPhone gegen den Produktionsserver.
