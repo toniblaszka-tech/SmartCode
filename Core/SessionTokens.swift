@@ -85,15 +85,16 @@ public final class SessionTokens {
         generation += 1
         running?.cancel(); running = nil
         memory = pair
-        try await write(pair)
-        unsaved = false
+        let own = generation
+        try await inOrder { if own == self.generation { try await self.write(pair); self.unsaved = false } }
     }
 
     public func clear() async {
         generation += 1
         running?.cancel(); running = nil
         memory = nil; unsaved = false
-        for k in [accessKey, refreshKey, renewKey] { try? await store.delete(k) }
+        // After a write that is still running, so nothing of it stays behind.
+        try? await inOrder { for k in [self.accessKey, self.refreshKey, self.renewKey] { try? await self.store.delete(k) } }
     }
 
     /// An access token to send now; renewed first when it is about to expire.
@@ -125,7 +126,19 @@ public final class SessionTokens {
     }
 
     private func persist(_ pair: Pair) async {
-        do { try await write(pair); unsaved = false } catch { unsaved = true }   // stays in memory, saved with the next request
+        let own = generation
+        do {
+            try await inOrder { if own == self.generation { try await self.write(pair); self.unsaved = false } }
+        } catch { if own == generation { unsaved = true } }   // stays in memory, saved with the next request
+    }
+
+    /// Changes of the secure storage run one after the other (a write consists of several steps).
+    private var lastChange: Task<Void, Error>?
+    private func inOrder(_ change: @escaping @MainActor () async throws -> Void) async throws {
+        let before = lastChange
+        let task = Task { @MainActor in _ = await before?.result; try await change() }
+        lastChange = task
+        try await task.value
     }
 
     /// The refresh token first: if the app ends in between, the newest refresh token is already safe.

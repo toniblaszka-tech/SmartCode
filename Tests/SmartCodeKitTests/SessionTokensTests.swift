@@ -119,14 +119,19 @@ final class SessionTokensTests: XCTestCase {
     }
 
     func testSignOutDuringARenewalWins() async throws {
-        let store = LockableStore(), server = RotatingServer(), tokens = make(store)
-        try await tokens.signIn(.init(access: "old", refresh: "R0"))
-        let renewing = Task { try await tokens.renew(rejected: "old", renewal: server.renew) }
-        try await Task.sleep(nanoseconds: 1_000_000)
-        await tokens.clear()
-        _ = try? await renewing.value
-        let pair = try await tokens.current()
-        XCTAssertNil(pair, "a renewal that finishes after signing out must not sign in again")
+        // At every moment of the renewal, including while its result is being saved.
+        for step in 0..<60 {
+            let store = LockableStore(), server = RotatingServer(), tokens = make(store)
+            try await tokens.signIn(.init(access: "old", refresh: "R0"))
+            let renewing = Task { try await tokens.renew(rejected: "old", renewal: server.renew) }
+            try await Task.sleep(nanoseconds: UInt64(step) * 150_000)
+            await tokens.clear()
+            _ = try? await renewing.value
+            let pair = try await tokens.current()
+            XCTAssertNil(pair, "a renewal that finishes after signing out must not sign in again (step \(step))")
+            let left = await store.values
+            XCTAssertTrue(left.isEmpty, "no token stays on the device")
+        }
     }
 
     func testRenewTimeIgnoresAWrongClock() {
