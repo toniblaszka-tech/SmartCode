@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p export/.intermediate export/preview
 if [ "${CUT:-}" = 30 ]; then COMP=SmartCodeBeta30; TAG=Beta_30s; WAV=public/audio/soundtrack_30.wav; TITLE="Beta Launch 30s"
-elif [ "${CUT:-}" = hook ]; then COMP=SmartCodeHook; TAG=Hook; WAV=public/audio/hook.wav; TITLE="Hook Trailer"
+elif [ "${CUT:-}" = hook ]; then COMP=SmartCodeHook; TAG=Hook; WAV=public/audio/hook.wav; TITLE="Hook Trailer"; GAIN=0dB; LIMIT=0.84
 else COMP=SmartCodeBeta; TAG=Beta; WAV=public/audio/soundtrack.wav; TITLE="Beta Launch"; fi
 if [ ! -f "$WAV" ]; then
   if [ "${CUT:-}" = hook ]; then python3 scripts/make_hook_audio.py; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
@@ -27,7 +27,7 @@ one() {
     --concurrency="${CONCURRENCY:-4}" --gl=swangle --log=error --props='{"withAudio":false}'
   ffmpeg -loglevel error -y -i "$raw" -i "$WAV" -map 0:v:0 -map 1:a:0 \
     -vf "$VF" -c:v libx264 -preset slow -crf 16 -profile:v high -level:v 5.2 -g 60 "${TAGS[@]}" \
-    -af "volume=4.5dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 320k -ar 48000 \
+    -af "volume=${GAIN:-4.5dB},alimiter=limit=${LIMIT:-0.89}:level=false" -c:a aac -b:a 320k -ar 48000 \
     -shortest -movflags +faststart -metadata title="SmartCode – ${TITLE} (${lang})" "export/${name}.mp4"
   local sc=1920:1080; [ "$fmt" = 9x16 ] && sc=1080:1920
   ffmpeg -loglevel error -y -i "export/${name}.mp4" -vf "fps=30,scale=${sc}:flags=lanczos" -c:v libx264 -preset medium -crf 19 -profile:v high -g 30 "${TAGS[@]}" \
