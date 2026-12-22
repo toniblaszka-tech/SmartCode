@@ -21,18 +21,34 @@ public struct ChatFollow: Equatable, Sendable {
     public static let pauseDistance: CGFloat = 32
     /// This close to the end, following continues.
     public static let resumeDistance: CGFloat = 24
+    /// After a stutter the chat catches up with what was written meanwhile instead of staying behind.
+    static let longestFrame = 0.1
     /// Markdown may shrink by a line while it streams ("| a |" becomes a table): the text stays where it is.
     public static let toleratedShrink: CGFloat = 64
+
+    /// Lowest point the user's finger has reached in the current touch (scroll position).
+    private var deepest: CGFloat?
+    /// The finger moved the text back at least this far: the user wants to read older text.
+    public static let intendedDistance: CGFloat = 12
 
     public init() {}
 
     /// The arrow back to the newest text.
     public func showsArrow(distance: CGFloat) -> Bool { !isFollowing && distance > Self.pauseDistance }
 
-    public mutating func touchBegan() { isTouched = true; isOpening = false }
+    public mutating func touchBegan(offset: CGFloat) { isTouched = true; isOpening = false; deepest = offset }
 
-    /// The user moved the chat; `distance` = how far the end is below the visible area.
-    public mutating func userScrolled(distance: CGFloat) {
+    /// The user moved the chat; `distance` = how far the end is below the visible area. Only the direction of the finger
+    /// counts: an answer that grows by a few lines during a touch also increases the distance, and must not pause.
+    public mutating func userScrolled(offset: CGFloat, distance: CGFloat) {
+        isOpening = false
+        let from = max(deepest ?? offset, offset)
+        deepest = from
+        if distance > Self.pauseDistance, from - offset > Self.intendedDistance { isFollowing = false }
+    }
+
+    /// The chat was moved away from the end without a finger (VoiceOver, status bar).
+    public mutating func movedAway(distance: CGFloat) {
         isOpening = false
         if distance > Self.pauseDistance { isFollowing = false }
     }
@@ -40,7 +56,8 @@ public struct ChatFollow: Equatable, Sendable {
     /// Finger lifted and the chat stands still.
     public mutating func touchEnded(distance: CGFloat) {
         isTouched = false
-        isFollowing = distance <= Self.resumeDistance || (isFollowing && distance <= Self.pauseDistance)
+        deepest = nil
+        if distance <= Self.resumeDistance { isFollowing = true }
     }
 
     /// The end came into view without a touch (VoiceOver, status bar, shorter content).
@@ -49,7 +66,7 @@ public struct ChatFollow: Equatable, Sendable {
     }
 
     /// New message sent, or arrow tapped.
-    public mutating func jumpToEnd() { isFollowing = true; isTouched = false; isOpening = false }
+    public mutating func jumpToEnd() { isFollowing = true; isTouched = false; isOpening = false; deepest = nil }
 
     /// The visible area changed (keyboard, input field, tab bar).
     public mutating func roomChanged() { isSettling = true }
@@ -70,7 +87,7 @@ public struct ChatFollow: Equatable, Sendable {
         // Very far away: start one screen before the end instead of racing through the whole chat.
         let from = viewport > 0 && abs(way) > viewport * 2 ? end - (way > 0 ? viewport : -viewport) : offset
         let rest = end - from
-        let step = rest * CGFloat(1 - exp(-15 * min(max(elapsed, 0.004), 1.0 / 30)))
+        let step = rest * CGFloat(1 - exp(-15 * min(max(elapsed, 0.004), Self.longestFrame)))
         let moved = abs(step) < 0.5 ? (rest > 0 ? min(0.5, rest) : max(-0.5, rest)) : step
         return from + moved
     }

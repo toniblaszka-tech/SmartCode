@@ -77,7 +77,8 @@ final class ChatScroll: NSObject {
         max(-v.adjustedContentInset.top, v.contentSize.height + v.adjustedContentInset.bottom - v.bounds.height)
     }
     private func distance(_ v: UIScrollView) -> CGFloat { end(v) - v.contentOffset.y }
-    private func isUserMoving(_ v: UIScrollView) -> Bool { v.isTracking || v.isDragging || v.isDecelerating }
+    /// Not `isTracking`: a tap (closing the keyboard, a button) is no scrolling.
+    private func isUserMoving(_ v: UIScrollView) -> Bool { v.isDragging || v.isDecelerating }
 
     private func changed() {
         guard let v = view, !moving else { return }
@@ -87,10 +88,10 @@ final class ChatScroll: NSObject {
         layout = now
         let d = distance(v)
         if isUserMoving(v) {
-            follow.userScrolled(distance: d)
+            follow.userScrolled(offset: v.contentOffset.y, distance: d)
         } else if !layoutMoved, link == nil, !follow.isTouched, d > ChatFollow.pauseDistance {
             // At rest, then moved without a finger and without a layout change: VoiceOver, or a tap on the status bar.
-            follow.userScrolled(distance: d)
+            follow.movedAway(distance: d)
         } else {
             follow.reachedEnd(distance: d)
         }
@@ -117,7 +118,7 @@ final class ChatScroll: NSObject {
     }
 
     @objc private func panned(_ g: UIPanGestureRecognizer) {
-        if g.state == .began { follow.touchBegan(); wake() }
+        if g.state == .began, let v = view { follow.touchBegan(offset: v.contentOffset.y); wake() }
     }
 
     // MARK: Frames
@@ -147,7 +148,7 @@ final class ChatScroll: NSObject {
         if framesSinceAttach > 20, v.contentSize.height > 0 { follow.opened() }
         let d = distance(v)
         if follow.isTouched {
-            if isUserMoving(v) { follow.userScrolled(distance: d); restingFrames = 0; updateArrow(d); return }
+            if isUserMoving(v) { follow.userScrolled(offset: v.contentOffset.y, distance: d); restingFrames = 0; updateArrow(d); return }
             follow.touchEnded(distance: d)
             updateArrow(d)
         }

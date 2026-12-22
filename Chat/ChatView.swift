@@ -98,7 +98,7 @@ struct ChatView: View {
             ChatSidePanel(vm: vm)
                 .inspectorColumnWidth(min: 300, ideal: 360, max: 460)
         }
-        .environment(\.codeAction, CodeActionHandler { action, code, language in
+        .environment(\.codeAction, CodeActionHandler(owner: ObjectIdentifier(vm)) { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })
         // smartui forms: the composed message is sent only after the user taps submit.

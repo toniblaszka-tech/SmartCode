@@ -49,21 +49,21 @@ final class ChatFollowTests: XCTestCase {
 
     func testScrollingUpPausesUntilTheEndIsReachedAgain() {
         var f = live()
-        f.touchBegan()
-        XCTAssertNil(f.next(offset: 0, end: 900, viewport: 700, elapsed: 1 / 60), "never moves under the finger")
-        f.userScrolled(distance: 200)
+        f.touchBegan(offset: 900)
+        XCTAssertNil(f.next(offset: 900, end: 960, viewport: 700, elapsed: 1 / 60), "never moves under the finger")
+        f.userScrolled(offset: 700, distance: 200)
         f.touchEnded(distance: 200)
         XCTAssertFalse(f.isFollowing)
         XCTAssertTrue(f.showsArrow(distance: 200))
         XCTAssertNil(f.next(offset: 0, end: 5_000, viewport: 700, elapsed: 1 / 60), "a growing answer does not interrupt reading")
-        f.touchBegan(); f.userScrolled(distance: 10); f.touchEnded(distance: 10)
+        f.touchBegan(offset: 700); f.userScrolled(offset: 890, distance: 10); f.touchEnded(distance: 10)
         XCTAssertTrue(f.isFollowing)
         XCTAssertFalse(f.showsArrow(distance: 10))
     }
 
     func testArrowAndSendingReturnToTheEnd() {
         var f = live()
-        f.touchBegan(); f.userScrolled(distance: 3_000); f.touchEnded(distance: 3_000)
+        f.touchBegan(offset: 9_000); f.userScrolled(offset: 6_000, distance: 3_000); f.touchEnded(distance: 3_000)
         f.jumpToEnd()
         let p = run(f, from: 0, frames: 180) { _ in 9_000 }
         XCTAssertEqual(p.last!, 9_000, accuracy: 0.5)
@@ -72,8 +72,44 @@ final class ChatFollowTests: XCTestCase {
 
     func testATouchWithoutScrollingDoesNotPause() {
         var f = live()
-        f.touchBegan(); f.touchEnded(distance: 5)
+        f.touchBegan(offset: 1_000); f.touchEnded(distance: 5)
         XCTAssertTrue(f.isFollowing)
+    }
+
+    /// Found on a slow machine: the answer grew while the finger was down, and following stopped for good.
+    func testAnAnswerThatGrowsDuringATouchDoesNotPause() {
+        var f = live()
+        f.touchBegan(offset: 1_000)
+        f.userScrolled(offset: 1_000, distance: 60)
+        f.userScrolled(offset: 994, distance: 240)
+        f.touchEnded(distance: 240)
+        XCTAssertTrue(f.isFollowing)
+        f.touchBegan(offset: 1_000)
+        f.userScrolled(offset: 1_180, distance: 60)      // towards the newest text
+        f.touchEnded(distance: 60)
+        XCTAssertTrue(f.isFollowing)
+        f.touchBegan(offset: 1_180)
+        f.userScrolled(offset: 1_240, distance: 40)
+        f.userScrolled(offset: 1_200, distance: 80)      // and back up again
+        f.touchEnded(distance: 80)
+        XCTAssertFalse(f.isFollowing)
+    }
+
+    func testScrollingDownWhileReadingDoesNotResumeBeforeTheEnd() {
+        var f = live()
+        f.touchBegan(offset: 2_000); f.userScrolled(offset: 1_000, distance: 1_000); f.touchEnded(distance: 1_000)
+        f.touchBegan(offset: 1_000); f.userScrolled(offset: 1_500, distance: 500); f.touchEnded(distance: 500)
+        XCTAssertFalse(f.isFollowing)
+    }
+
+    /// A busy device draws only a few frames per second: the chat still stays with the text.
+    func testCatchesUpWhenFramesAreLate() {
+        for fps in [5.0, 8, 15] {
+            let end: (Int) -> CGFloat = { 1_000 + CGFloat(Double($0) / fps * 600) }
+            let p = run(live(), from: 1_000, frames: Int(fps * 10), fps: fps, end: end)
+            XCTAssertLessThan(end(Int(fps * 10) - 1) - p.last!, 60, "\(fps) frames per second")
+            XCTAssertLessThanOrEqual(largestStepBack(p), 0)
+        }
     }
 
     func testOpeningIsNotAnimated() {

@@ -202,6 +202,7 @@ final class ChatScrollTests: XCTestCase {
             add(a)
             print("SCREENSHOT-DEBUG scroll theme \(theme) \(p)")
             assertCalm(p, theme, reversals: 2)
+            XCTAssertLessThan(abs(p.dist), 300, "\(theme): the chat stays with the growing answer")
             app.terminate()
         }
     }

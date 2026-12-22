@@ -17,7 +17,8 @@ jobs:
   simulator:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-15] }
+      # ARM machines are often not available for a while; Intel starts at once but is slow.
+      matrix: { os: "${{ fromJSON(github.ref_name == 'work/arm' && '[\"macos-26\",\"macos-15\"]' || '[\"macos-15-intel\"]') }}" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
