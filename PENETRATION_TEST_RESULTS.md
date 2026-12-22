@@ -7,7 +7,7 @@ Die Angriffe sind automatische Tests und laufen vor jeder Veröffentlichung. 13 
 |---|---|---|
 | Anfragen ohne Beta-Freigabe, auch mit veränderter Pfad-Schreibweise | abgelehnt | beta, jobIsolation |
 | Gefälschte Rolle in Kopfzeile oder Profil-Daten | wirkungslos | security |
-| Verwaltung ohne Rolle, ohne 2FA, mit abgelaufener oder fremder Bestätigung | abgelehnt | security |
+| Verwaltung ohne Rolle; mit `ADMIN_SECOND_FACTOR=true` auch ohne 2FA, mit abgelaufener oder fremder Bestätigung | abgelehnt | security |
 | Wiederholter Zwei-Faktor-Code | abgelehnt | security, accounts |
 | Zugriff auf fremde Aufgaben, Modelle, Server, Dateien | nicht gefunden (404) | jobIsolation, security, serverConnect |
 | Fremde Tresor-Einträge, vertauschte oder gekürzte Verschlüsselung | abgelehnt | vault, security |

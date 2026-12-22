@@ -13,7 +13,7 @@ Jede Änderung landet im Audit-Log des Servers (`audit_log`, Akteur `user:<id>` 
    ```
    Ausgabe: `SC-OWNER-XXXX-XXXX-XXXX-XXXX` – **einmalig, 24 Stunden gültig**, in der Datenbank nur als Hash.
 3. In der App: **Einstellungen › Konto (dein Name) › Beta › Aktivierungscode einlösen** → Code eingeben.
-4. **Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Ohne sie öffnet sich die Verwaltung nicht.
+4. **Empfohlen: Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Sie schützt die Anmeldung; die Beta-Verwaltung fragt keinen Code ab.
    Meldest du dich mit Google, GitHub oder Discord an, lege vorher über „Passwort vergessen?“ ein Passwort fest.
 5. Danach bist du Inhaber. Die Rolle hängt an deiner Konto-ID – sie bleibt nach Neuinstallation,
    Gerätewechsel oder Anmeldung mit Google/GitHub/Discord bestehen. Du brauchst keinen Beta-Code.

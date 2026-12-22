@@ -70,7 +70,7 @@ describe.skipIf(!DB)("attacks against the API (Postgres)", () => {
   beforeAll(async () => { dataDir = await mkdtemp(path.join(os.tmpdir(), "sc-sec-")); });
   afterAll(async () => { await rm(dataDir, { recursive: true, force: true }); });
 
-  async function setup(o: { factor?: "production" | "test"; quotaMB?: number } = {}) {
+  async function setup(o: { factor?: "production" | "test"; quotaMB?: number; secondFactor?: boolean } = {}) {
     const pool = new pg.Pool({ connectionString: DB! });
     await pool.query("DROP TABLE IF EXISTS pending_links, feedback, beta_attempts, beta_redemptions, beta_access, beta_codes, system_settings, server_actions, servers, system_secrets, link_tickets, user_identities, vault_secrets, login_challenges, recovery_codes, sync_docs, login_codes, oauth_states, email_tokens, sync_messages, sync_threads, sessions, users, schema_migrations CASCADE");
     await pool.query("DROP SEQUENCE IF EXISTS sync_version_seq");
@@ -95,7 +95,7 @@ describe.skipIf(!DB)("attacks against the API (Postgres)", () => {
     }) as typeof fetch;
     const app = await buildServer({
       config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 10_000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: o.factor === "production" ? "production" : "test",
-        REGISTRATION: "open", PUBLIC_URL: "https://api.example.org", SMARTCODE_RELEASE: "test", GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret", SYNC_QUOTA_MB: o.quotaMB ?? 1024 },
+        REGISTRATION: "open", PUBLIC_URL: "https://api.example.org", SMARTCODE_RELEASE: "test", GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret", SYNC_QUOTA_MB: o.quotaMB ?? 1024, ...(o.secondFactor ? { ADMIN_SECOND_FACTOR: "true" as const } : {}) },
       store, queue, bus: new MemoryBus(), accounts, mailer, beta, vault: cipher, servers: accounts.serverStore(), dataDir, fetch: http,
     });
     const auth = (t: string) => ({ authorization: `Bearer ${t}` });
@@ -246,8 +246,32 @@ describe.skipIf(!DB)("attacks against the API (Postgres)", () => {
     } finally { await t.close(); }
   });
 
-  it("opens the administration only with role AND a fresh second factor in this session", async () => {
+  it("opens the beta administration by role alone (default), also for an admin account without 2FA such as the Discord bot; provider credentials stay behind the second factor", async () => {
     const t = await setup();
+    try {
+      const o = await t.tester("chef@example.org", "chefin"), bot = await t.tester("bot@example.org", "bot"), n = await t.tester("normal@example.org", "normal");
+      await t.beta.setRole(o.id, "owner"); await t.beta.setRole(bot.id, "admin");
+      for (const url of ["/v1/admin/beta/codes", "/v1/admin/beta/testers", "/v1/admin/feedback", "/v1/admin/security"]) {
+        expect((await t.req("GET", url, o.token)).statusCode, url).toBe(200);
+        expect((await t.req("GET", url, bot.token)).statusCode, url).toBe(200);
+        expect((await t.req("GET", url, n.token)).json().reason, url).toBe("not_admin");
+        expect((await t.app.inject({ method: "GET", url })).statusCode, url).toBe(401);
+      }
+      const made = await t.req("POST", "/v1/admin/beta/codes", bot.token, { name: "Discord", maxUses: 1 });
+      expect(made.statusCode, made.body).toBeLessThan(300);
+      expect(made.json().codes[0].code).toMatch(/^SC-BETA(-[A-Z2-9]{4}){4}$/);
+      expect((await t.req("POST", "/v1/admin/beta/codes", n.token, { name: "x", maxUses: 1 })).statusCode).toBe(403);
+      // An admin cannot appoint admins or use what belongs to the owner.
+      expect((await t.req("PUT", `/v1/admin/beta/testers/${n.id}/role`, bot.token, { role: "admin" })).statusCode).toBe(403);
+      await t.req("PATCH", `/v1/admin/beta/testers/${n.id}`, bot.token, { role: "admin" }); // unknown field: must not have an effect
+      expect((await t.req("POST", "/v1/admin/security/check", bot.token, {})).statusCode).toBe(403);
+      expect(await t.beta.role(n.id)).toBeNull();
+      expect((await t.req("GET", "/v1/admin/auth-providers", o.token)).json().reason).toBe("2fa_required");
+    } finally { await t.close(); }
+  });
+
+  it("with ADMIN_SECOND_FACTOR=true: opens the administration only with role AND a fresh second factor in this session", async () => {
+    const t = await setup({ secondFactor: true });
     try {
       const o = await t.tester("chef@example.org", "chefin"), n = await t.tester("normal@example.org", "normal");
       await t.beta.setRole(o.id, "owner");

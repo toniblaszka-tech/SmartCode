@@ -725,7 +725,7 @@ nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D St
 
 20 Funde (0 kritisch, 2 hoch, 11 mittel, 6 niedrig, 1 Hinweis), alle im Code behoben und nachgetestet: `SECURITY_AUDIT.md`, `PENETRATION_TEST_RESULTS.md`.
 - Backend: eine Adressregel für alle ausgehenden Verbindungen (`netPolicy.ts`), Bestätigung beim Verknüpfen, PKCE App↔Server, 2FA-Sperre pro Konto,
-  frischer zweiter Faktor für die Verwaltung (`/v1/admin/elevate`), Limits gegen Überlastung, `securityRoutes.ts`.
+  zweiter Faktor für die Verwaltung (`/v1/admin/elevate`; seit 22.12. auf Wunsch aus, `ADMIN_SECOND_FACTOR`; sperrte auch den Discord-Bot aus), Limits gegen Überlastung, `securityRoutes.ts`.
 - App: Security Center (`Settings/SecurityCenter.swift`), Code-Abfrage vor der Verwaltung, Release ohne Test-Schalter und Beispieldaten.
 - Server: Redis-Passwort, Container mit Grenzen und schreibgeschützt, `security-setup.sh`, `security-check.sh`, `restore-test.sh`, `backup-export.sh`.
 - Pipeline: `security.yml` (Gitleaks, npm audit, OSV, Semgrep, CodeQL, Trivy, zizmor, SBOM) blockiert Veröffentlichungen; signierter Herkunftsnachweis.

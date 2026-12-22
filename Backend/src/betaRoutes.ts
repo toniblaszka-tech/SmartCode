@@ -17,6 +17,8 @@ export interface BetaDeps {
   accounts: AccountStore;
   release: string | null;
   dataDir?: string;
+  /** Ask for a fresh second factor in addition to the role (ADMIN_SECOND_FACTOR). */
+  secondFactor?: boolean;
   limit: (max: number, window: string) => object;
 }
 
@@ -150,8 +152,8 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
       await reply.code(403).send({ error: "Keine Berechtigung.", reason: "not_admin" });
       return null;
     }
-    // Role alone is not enough: a fresh second factor in this session (POST /v1/admin/elevate).
-    if (!(await deps.accounts.isElevated(u.sessionId))) {
+    // Optional: a fresh second factor in this session (POST /v1/admin/elevate).
+    if (deps.secondFactor && !(await deps.accounts.isElevated(u.sessionId))) {
       await reply.code(403).send({ error: "Bitte bestätige dich mit deinem Zwei-Faktor-Code.", reason: u.twoFactor ? "reauth" : "2fa_required" });
       return null;
     }

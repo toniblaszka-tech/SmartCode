@@ -9,7 +9,7 @@
 - Funktionsschalter ohne Server-Bezug (z. B. Bildgenerierung, Sprachmodus, Artefakte, Generative UI, Automationen) werden in dieser Version **noch nicht überall** in der App ausgeblendet. Ausgeblendet werden bisher: Server Connect, DeepSearch, 3D Studio (Einstellungen). Server-seitig erzwungen: Server Connect, GitHub, DeepSearch-Aufgaben, Blender, Code-Interpreter, Hintergrundaufgaben, Cloud-Sync.
 - „Max. Tester“ zählt Konten mit aktivem Zugang; Inhaber und Admins zählen nicht.
 - Die Web-Oberfläche des Backends hat kein Code-Eingabefeld; Tester lösen Codes in der App ein.
-- Verwaltung: braucht seit Dezember 2026 einen frischen zweiten Faktor; die Bestätigung gilt 15 Minuten pro Sitzung, nicht pro einzelner Aktion.
+- Verwaltung: kein zusätzlicher Zwei-Faktor-Code (einschaltbar mit `ADMIN_SECOND_FACTOR=true`; dann kann der Discord-Bot keine Codes erstellen).
 
 ## Kleinigkeiten
 - `build-124`: Papierkorb-Symbol der Wischaktion im dunklen Frese-Theme kaum sichtbar (Beschriftung lesbar); im Code behoben, im nächsten Build.

@@ -33,7 +33,7 @@ export interface ServerDeps {
     & { REGISTRATION?: RegistrationMode; SESSION_DAYS?: number; TRUST_PROXY?: string; ACCESS_TOKEN_MINUTES?: number; PUBLIC_URL?: string;
         GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; APP_URL_SCHEME?: string; SYNC_QUOTA_MB?: number;
         GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string; DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; APPLE_BUNDLE_ID?: string; SMARTCODE_RELEASE?: string; DATA_DIR?: string; HOST_STATUS_DIR?: string; SECURITY_REPORT_URL?: string; REDIS_URL?: string; SERVER_CONNECT_ALLOW_PRIVATE?: string }
-    & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL">>;
+    & Partial<Pick<Config, "RESEARCH_ENABLED" | "RESEARCH_MAX_PAGES" | "BRAVE_API_KEY" | "TAVILY_API_KEY" | "SEARXNG_URL" | "ADMIN_SECOND_FACTOR">>;
   store: JobStore;
   /** null when no Redis is configured (sync-only deployment): job routes answer 503. */
   queue: JobQueue | null;
@@ -169,6 +169,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     const factor = deps.config.NODE_ENV === "test" ? 1000 : 1;
     if (deps.beta) {
       const { requireAdmin } = registerBetaRoutes(app, { beta: deps.beta, accounts, release: deps.config.SMARTCODE_RELEASE ?? null, dataDir: deps.dataDir,
+        secondFactor: deps.config.ADMIN_SECOND_FACTOR === "true",
         limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
       registerSecurityRoutes(app, { beta: deps.beta, accounts, counters, requireAdmin, release: deps.config.SMARTCODE_RELEASE ?? null,
         dataDir: deps.dataDir, statusDir: deps.config.HOST_STATUS_DIR, reportUrl: deps.config.SECURITY_REPORT_URL, config: { ...deps.config, NODE_ENV: deps.config.NODE_ENV ?? "" },

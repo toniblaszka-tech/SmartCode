@@ -21,7 +21,7 @@ ausschließlich der Server über Identität, Rolle, Beta-Zugang, Funktionen und 
 | Internet → Anmeldung | Passwort-Raten, Code-Raten | Limits pro Adresse (IPv6 /64) und Konto, scrypt, Sperre auch für den zweiten Faktor | Ein Angreifer kann ein Konto 15 Min. sperren |
 | Browser → Verknüpfung | fremdes Konto unterschieben | Bestätigung mit Einmal-Code durch die angemeldete App, PKCE, State, Nonce | – |
 | Konto → Konto | Zugriff auf fremde Jobs, Modelle, Server, Tresor | Jede Abfrage mit Besitzer-Bedingung; Tresor an Konto und Eintrag gebunden | – |
-| Tester → Verwaltung | Rechteausweitung, gestohlene Sitzung | Serverrolle **und** frischer zweiter Faktor (15 Min., pro Sitzung), Protokoll | Schadsoftware auf dem Gerät des Inhabers |
+| Tester → Verwaltung | Rechteausweitung, gestohlene Sitzung | Serverrolle, Protokoll; frischer zweiter Faktor für Anbieter-Zugangsdaten, für die übrige Verwaltung einschaltbar | Übernommene Sitzung eines Verwaltungskontos; Schadsoftware auf dem Gerät des Inhabers |
 | Server → Netz (DeepSearch, SSH) | Zugriff auf interne Dienste, DNS-Rebinding | nur öffentliche Adressen, Prüfung beim Verbindungsaufbau, eigener Server gesperrt | – |
 | Webseite/Datei → KI | Prompt Injection | Inhalte gelten als Daten; Werkzeuge haben eigene Prüfungen; Serverbefehle nur nach Freigabe mit gebundenem Inhalt | Ein Modell kann falsche Texte liefern |
 | KI-Skript → Blender | Ausbruch aus dem Skript | Prüfung, eigener Container ohne Geheimnisse des Dienstes, kein Internet, Limits; standardmäßig aus | Der Worker kennt Datenbank- und Redis-Zugang |

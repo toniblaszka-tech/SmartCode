@@ -78,11 +78,9 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       expect((await app.inject({ method: "POST", url: "/v1/auth/verify", headers: auth(token), payload: { code } })).statusCode).toBe(200);
       return { token, id: user.id };
     };
-    // Every session counts as freshly confirmed here; the second factor itself is tested in security.test.ts.
-    const req = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) => {
-      if (url.startsWith("/v1/admin/")) await pool.query("UPDATE sessions SET elevated_until = now() + interval '1 hour'");
-      return app.inject({ method, url, headers: auth(token), payload });
-    };
+    // Default setup: the role decides, no second factor is asked for (optional mode: security.test.ts).
+    const req = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) =>
+      app.inject({ method, url, headers: auth(token), payload });
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
     return { app, pool, beta, accounts, auth, signUp, req, close };
   }

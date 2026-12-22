@@ -55,6 +55,8 @@ const schema = z.object({
   APP_URL_SCHEME: z.string().regex(/^[a-z][a-z0-9+.-]*$/).default("smartcode"),
   /** Public HTTPS base URL of this server, used in e-mail links (e.g. https://api.example.com). */
   PUBLIC_URL: z.string().url().optional(),
+  /** "true": the beta administration and the Security Center also need a fresh second factor (15 minutes per session). Default: the role decides. */
+  ADMIN_SECOND_FACTOR: z.enum(["true", "false"]).default("false"),
   ACCOUNTS_ENABLED: z.enum(["true", "false"]).default("true"),
   DATA_DIR: z.string().default("/var/lib/smartcode"),
   /** Readable copy of every user's data in DATA_DIR/users/<username>/ (no secrets). "false" turns it off. */

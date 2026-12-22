@@ -59,7 +59,10 @@ Getestet in `Backend/test/beta.test.ts` (echte Postgres-Datenbank).
 ## Rollen
 
 - Rolle `owner`/`admin` in `users.role`, an die Konto-ID gebunden (übersteht Neuinstallation und Anbieterwechsel)
-- Jeder Zugriff auf die Verwaltung braucht zusätzlich einen **frischen zweiten Faktor** in genau dieser Sitzung (15 Minuten); ohne eingerichtete 2FA bleibt sie zu
+- Beta-Verwaltung und Security Center: Die Serverrolle entscheidet, ein zusätzlicher Code wird nicht verlangt (Entscheidung des Inhabers vom 22.12.2026).
+  Mit `ADMIN_SECOND_FACTOR=true` in der Server-Konfiguration verlangt der Server zusätzlich einen frischen zweiten Faktor pro Sitzung (15 Minuten).
+  Restrisiko ohne den Schalter: Wer eine angemeldete Sitzung eines Verwaltungskontos übernimmt, kann Codes und Tester verwalten. 2FA bei der Anmeldung bleibt davon unberührt
+- Zugangsdaten der Anmeldeanbieter (Google, GitHub, Discord) ändert nur der Inhaber und immer mit frischem zweitem Faktor
 - Nur der Inhaber ändert globale Einstellungen und Admin-Rollen; Admins können Inhaber und andere Admins nicht ändern; niemand kann sich selbst befördern
 - Normale Einladungscodes geben nie Rechte
 - In der App zusätzlich Face ID/Gerätecode vor der Beta-Verwaltung (lokaler Schutz, die Entscheidung trifft der Server)

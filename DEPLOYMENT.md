@@ -24,7 +24,7 @@ Daten `/var/lib/smartcode`. Details zur Ersteinrichtung: `deploy/README.md`.
    ```
 4. In der App: Einstellungen › Konto › Aktivierungscode einlösen.
    Das Gate zeigt ebenfalls ein Code-Feld – dort kannst du den `SC-OWNER-…`-Code direkt eingeben.
-5. **Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Ohne sie öffnen sich Beta-Verwaltung und Security Center nicht.
+5. **Empfohlen: Zwei-Faktor-Authentifizierung einrichten** (Einstellungen › dein Name). Sie schützt die Anmeldung.
 6. **Sicherheitsprüfung auf dem Server einrichten** (fragt vor jeder Änderung, fasst SSH-Zugang und Firewall-Regeln nicht an):
    ```
    ssh -t -i ~/Documents/.ssh/id_ed25519 root@169.58.161.45 /opt/smartcode/deploy/security-setup.sh
