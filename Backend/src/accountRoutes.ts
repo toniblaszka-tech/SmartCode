@@ -437,6 +437,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
       return reply.code(401).send({ error: "session revoked", reason: "reuse" });
     }
     if (r.kind === "invalid") return reply.code(401).send({ error: "session expired", reason: "expired" });
+    if (r.recovered) await deps.audit?.(`user:${r.user.id}`, "session.refresh.repeated");
     return { token: access.token, expiresAt: accessExpires.toISOString(), refreshToken: refresh.token,
       refreshExpiresAt: refreshExpires.toISOString(), sessionId: r.sessionId, user: profileOf(r.user) };
   });

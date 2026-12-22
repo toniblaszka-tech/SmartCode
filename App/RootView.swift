@@ -97,7 +97,7 @@ struct RootView: View {
         // Sign-in is required: the app opens only with a SmartCode account (UI tests skip it unless they ask
         // for the login screen with -show-login).
         .fullScreenCover(isPresented: Binding(
-            get: { (!app.sync.isSignedIn || app.sync.needsVerification) && !app.isLocked && (!SmartCodeApp.isUITestingShared || SmartCodeApp.showLoginInTests) },
+            get: { (app.sync.phase.needsSignIn || app.sync.needsVerification) && !app.isLocked && (!SmartCodeApp.isUITestingShared || SmartCodeApp.showLoginInTests) },
             set: { _ in })) {
             WelcomeView()
         }

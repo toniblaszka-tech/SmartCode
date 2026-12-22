@@ -188,6 +188,9 @@ final class AppHost {
         #endif
         pinned = uiTesting
         if !uiTesting {
+            let session = KeychainStore(service: AccountSpace.sessionKeychainService)
+            SyncService.repairStoredSession(sameInstall: ProtectedStorage.isKnownInstall, read: session.readNow)
+            ProtectedStorage.markInstall()
             AccountSpace.migrateSessionTokens()
             AccountSpace.migrateLegacyOwnership()
         }
@@ -233,7 +236,10 @@ final class AppHost {
             NotificationRouter.shared.start()
         }
         NotificationRouter.shared.onOpenThread = { [weak self] id in self?.state.openThread(id) }
-        NetworkMonitor.shared.onReconnect = { [weak self] in self?.state.resumeInterruptedChats() }
+        NetworkMonitor.shared.onReconnect = { [weak self] in
+            self?.state.resumeInterruptedChats()
+            Task { await self?.state.sync.restoreSession() }
+        }
         if space.kind == .account, let id = appState.sync.profile?.id,
            !UserDefaults.standard.bool(forKey: Self.askedKey(id)), let summary = AccountSpace.unclaimedLegacySummary() {
             appState.sync.pendingImport = summary

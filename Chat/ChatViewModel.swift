@@ -148,6 +148,8 @@ final class ChatViewModel {
 
     /// When the current answer started (drives the running timer).
     var generationStartedAt: Date?
+    /// Counts what the user sent (message, edit, new answer): the chat then returns to the newest text.
+    private(set) var sentCount = 0
 
     /// What the AI is doing right now – only real states, no invented progress.
     func workPhase(elapsed: TimeInterval) -> String {
@@ -286,6 +288,9 @@ final class ChatViewModel {
 
     func send() {
         guard canSend else { return }
+        #if DEBUG
+        ScrollProbe.shared.reset()
+        #endif
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = pendingAttachments.map(\.part)
         input = ""
@@ -303,6 +308,7 @@ final class ChatViewModel {
         thread.updatedAt = Date()
         try? context.save()
         Haptics.tap()
+        sentCount += 1
         startGeneration()
     }
 
@@ -348,6 +354,7 @@ final class ChatViewModel {
 
     func regenerate() {
         guard !isGenerating, let thread else { return }
+        sentCount += 1
         errorMessage = nil
         if let last = thread.sortedMessages.last, last.role == .assistant {
             // Reuse the message instead of deleting it while it is on screen.
@@ -395,6 +402,7 @@ final class ChatViewModel {
         message.text = newText
         message.promptInfoRaw = nil   // the old optimisation belongs to the old text
         try? context.save()
+        sentCount += 1
         startGeneration()
     }
 
@@ -1036,6 +1044,8 @@ final class ChatViewModel {
                     self?.trackStreaming(text, checkFiles: ticks % 10 == 0)
                 }
                 ticks += 1
+                // Very long answers: fewer, larger updates (each one lays out the last paragraph again).
+                if text.utf8.count > 60_000 { try? await Task.sleep(nanoseconds: 80_000_000) }
                 // Persist partial text regularly so an app termination loses almost nothing.
                 if ticks % 25 == 0 { try? ctx.save() }
             }

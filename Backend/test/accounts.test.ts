@@ -172,6 +172,45 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     await t.close();
   });
 
+  it("repeats a rotation whose answer was lost, but never lets two holders of a token live side by side", async () => {
+    const t = await setup();
+    const refresh = (refreshToken: string) => t.app.inject({ method: "POST", url: "/v1/auth/refresh", payload: { refreshToken } });
+    const me = async (token: string) => (await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(token) })).statusCode;
+    const later = (id: string) => t.pool.query("UPDATE sessions SET rotated_at = now() - interval '1 minute' WHERE user_id = $1", [id]);
+
+    // The app sent R0, the server answered with R1, but the answer never arrived (tunnel, change from Wi-Fi to mobile data).
+    const reg = await t.register("lost@example.com", "lost");
+    const lost = (await refresh(reg.refreshToken)).json();
+    expect((await refresh(reg.refreshToken)).statusCode).toBe(409);           // within the grace time: try again later
+    await later(reg.user.id);
+    const again = await refresh(reg.refreshToken);
+    expect(again.statusCode).toBe(200);                                       // still signed in
+    expect(await me(again.json().token)).toBe(200);
+    expect(await me(lost.token)).toBe(401);                                   // the lost tokens are dead
+    // Somebody who has the lost tokens after all ends the session for everybody.
+    expect((await refresh(lost.refreshToken)).json().reason).toBe("reuse");
+    expect(await me(again.json().token)).toBe(401);
+
+    // The new tokens were used: the old one is a replay, not a lost answer.
+    const b = await t.register("theft@example.com", "theft");
+    const used = (await refresh(b.refreshToken)).json();
+    expect(await me(used.token)).toBe(200);
+    await later(b.user.id);
+    expect((await refresh(b.refreshToken)).json().reason).toBe("reuse");
+    expect(await me(used.token)).toBe(401);
+
+    // A thief repeats the rotation before the owner uses the tokens: the owner's next refresh reveals it – also after more rotations.
+    const c = await t.register("chain@example.com", "chain");
+    const owner = (await refresh(c.refreshToken)).json();
+    await later(c.user.id);
+    const thief = (await refresh(c.refreshToken)).json();
+    const thief2 = (await refresh(thief.refreshToken)).json();
+    expect(await me(thief2.token)).toBe(200);
+    expect((await refresh(owner.refreshToken)).json().reason).toBe("reuse");
+    expect(await me(thief2.token)).toBe(401);
+    await t.close();
+  });
+
   it("resets a forgotten password by code or link, without revealing which e-mails exist", async () => {
     const t = await setup();
     const reg = await t.register("reset@example.com", "resetter");

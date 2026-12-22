@@ -100,6 +100,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
+        # Allows 120 Hz on iPhones with ProMotion.
+        CADisableMinimumFrameDurationOnPhone: true
         SmartCodeServerURL: $(SMARTCODE_SERVER_URL)
         # YES only in builds signed with the "Sign in with Apple" capability (paid Apple Developer account).
         SmartCodeSignInWithApple: $(SMARTCODE_SIGN_IN_WITH_APPLE)

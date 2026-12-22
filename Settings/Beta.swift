@@ -89,7 +89,8 @@ enum BetaFeature: String, CaseIterable, Identifiable {
 @Observable
 @MainActor
 final class BetaGate {
-    enum Screen: Equatable { case open, signIn, code, terms, maintenance(String), update }
+    /// `checking`: a session exists, the first answer about its access is still on the way.
+    enum Screen: Equatable { case open, checking, signIn, code, terms, maintenance(String), update }
 
     private let sync: SyncService
     private(set) var status: BetaStatus?
@@ -99,12 +100,19 @@ final class BetaGate {
     private(set) var lastError: String?
     private static let cacheKey = "smartcode.beta.status.v1"
     private static let cacheDateKey = "smartcode.beta.status.date.v1"
+    private static let cacheAccountKey = "smartcode.beta.status.account.v1"
+    /// The server was asked at least once in this run (or could not be reached).
+    private(set) var asked = false
     /// UI tests only (`-beta-gate`, `-beta-admin`): fixed states without a server.
     static var demo: BetaStatus?
 
     init(sync: SyncService) {
         self.sync = sync
-        if let d = UserDefaults.standard.data(forKey: Self.cacheKey) { status = try? JSONDecoder().decode(BetaStatus.self, from: d) }
+        let d = UserDefaults.standard
+        let owner = d.string(forKey: Self.cacheAccountKey)
+        // Only this account's answer counts, and "nobody is signed in" is not an answer about an account.
+        if owner == nil || owner == sync.profile?.id, let data = d.data(forKey: Self.cacheKey),
+           let s = try? JSONDecoder().decode(BetaStatus.self, from: data), s.signedIn { status = s }
     }
 
     var isPrivileged: Bool { status?.isPrivileged == true }
@@ -119,9 +127,14 @@ final class BetaGate {
     var screen: Screen {
         if legacyServer { return .open }
         if SmartCodeApp.isUITestingShared && Self.demo == nil { return .open }
-        guard let s = status else { return sync.isSignedIn ? .open : .signIn }
-        let signedIn = Self.demo != nil || (sync.isSignedIn && !sync.needsVerification)
-        if !signedIn || !s.signedIn { return .signIn }
+        if Self.demo != nil { return Self.screen(status: status, session: .signedIn, needsVerification: false, asked: true) }
+        return Self.screen(status: status, session: sync.phase, needsVerification: sync.needsVerification, asked: asked)
+    }
+
+    /// The session decides about signing in, the server's answer about access. A missing answer is never "signed out".
+    static func screen(status: BetaStatus?, session: AuthPhase, needsVerification: Bool, asked: Bool) -> Screen {
+        if session.needsSignIn || needsVerification { return .signIn }
+        guard session != .initializing, let s = status, s.signedIn else { return asked ? .open : .checking }
         if s.isPrivileged { return s.termsAccepted == false ? .terms : .open }
         if s.maintenance.enabled { return .maintenance(s.maintenance.message) }
         if let min = s.versions.minimum, let build = Int(SyncService.appBuild), build < min { return .update }
@@ -134,10 +147,19 @@ final class BetaGate {
     func refresh() async {
         if let demo = Self.demo { status = demo; return }
         loading = true
-        defer { loading = false }
+        defer { loading = false; asked = true }
+        let account = sync.profile?.id
         do {
-            let data = try await sync.optionallyAuthedData("/v1/beta/status")
-            let s = try JSONDecoder().decode(BetaStatus.self, from: data)
+            var s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData("/v1/beta/status"))
+            if !s.signedIn, sync.isSignedIn {
+                // Older servers answer an expired access token with "nobody is signed in": a checked request
+                // renews it (or ends the session), then the answer counts.
+                await sync.restoreSession()
+                guard sync.isSignedIn else { return }
+                s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData("/v1/beta/status"))
+            }
+            // Signed out or switched meanwhile, or still no statement about this account: keep what is known.
+            guard account == sync.profile?.id, s.signedIn == sync.isSignedIn else { return }
             legacyServer = false
             lastError = nil
             apply(s)
@@ -154,12 +176,15 @@ final class BetaGate {
         status = s
         if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Self.cacheKey) }
         UserDefaults.standard.set(Date(), forKey: Self.cacheDateKey)
+        UserDefaults.standard.set(sync.profile?.id, forKey: Self.cacheAccountKey)
     }
 
     /// Forgets the answer (sign-out, account switch).
     func reset() {
         status = nil
+        asked = false
         UserDefaults.standard.removeObject(forKey: Self.cacheKey)
+        UserDefaults.standard.removeObject(forKey: Self.cacheAccountKey)
     }
 
     /// Redeems a beta invitation (SC-BETA-…) or the owner activation code (SC-OWNER-…).
@@ -256,6 +281,7 @@ struct BetaGateView: View {
         ZStack {
             theme.pageBackground.ignoresSafeArea()
             switch screen {
+            case .checking: BetaCheckingScreen()
             case .signIn: BetaSignInScreen()
             case .code: BetaCodeScreen()
             case .terms: BetaTermsScreen()
@@ -281,6 +307,19 @@ private struct BetaHeader: View {
             Text(subtitle).font(.subheadline).foregroundStyle(theme.textSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Quiet start screen while the first answer of the server is on the way.
+private struct BetaCheckingScreen: View {
+    var body: some View {
+        VStack(spacing: DS.Spacing.l) {
+            SmartCodeLogo(size: 64)
+            ProgressView()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Checking your session"))
+        .accessibilityIdentifier("sessionChecking")
     }
 }
 

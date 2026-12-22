@@ -111,7 +111,7 @@ jobs:
           # Release build: no debug dylib for previews.
           if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
           # Test switches, sample data and debug symbols must not ship.
-          if grep -aqE -- '-seed-linked-accounts|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
+          if grep -aqE -- '-seed-linked-accounts|-session-test|SessionTestServer|StreamDemoProvider|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
           if nm -a Payload/SmartCode.app/SmartCode 2>/dev/null | grep -qE ' (SO|OSO|FUN) '; then echo "::error::Debug symbols in release IPA"; exit 1; fi
           find Payload -name '*.dSYM' -o -name '*.map' -o -name '*.xctest' | grep . && { echo "::error::Build leftovers in IPA"; exit 1; } || true
           echo "IPA check passed"

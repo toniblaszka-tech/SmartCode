@@ -19,10 +19,13 @@ struct MarkdownView: View {
         let blocks = streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)
         VStack(alignment: .leading, spacing: 14) {
             if selectable {
-                ForEach(Array(Self.segments(blocks).enumerated()), id: \.offset) { _, segment in
+                let segments = Self.segments(blocks)
+                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                     switch segment {
                     case .text(let group):
-                        SelectableTextView(text: MarkdownAttributed.build(group, style: attributedStyle), linkColor: UIColor(theme.accent))
+                        // Only the paragraph being written changes; everything before it is the same object as last time.
+                        SelectableTextView(text: MarkdownAttributed.text(group, style: attributedStyle, keep: !streaming || index < segments.count - 1),
+                                           linkColor: UIColor(theme.accent))
                     case .block(let block):
                         view(for: block)
                     }
@@ -126,7 +129,7 @@ private struct WholeTextSelection: ViewModifier {
     }
 }
 
-enum MarkdownBlock: Equatable {
+enum MarkdownBlock: Hashable {
     case heading(Int, String)
     case paragraph(String)
     case bullet([String], ordered: Bool)
@@ -352,7 +355,7 @@ struct CodeBlockView: View {
                 Menu {
                     Toggle(String(localized: "Line numbers"), isOn: $showLineNumbers)
                     Toggle(String(localized: "Wrap lines"), isOn: $wrap)
-                    if let url = CodeFile.temporaryURL(code: code, language: lang) {
+                    if highlight, let url = CodeFile.temporaryURL(code: code, language: lang) {
                         ShareLink(item: url) { Label(String(localized: "Save as file"), systemImage: "square.and.arrow.down") }
                     }
                 } label: { Image(systemName: "ellipsis") }

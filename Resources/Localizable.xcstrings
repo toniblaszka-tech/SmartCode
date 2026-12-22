@@ -23349,6 +23349,26 @@
           }
         }
       }
+    },
+    "Your session is being restored. Please try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sitzung wird wiederhergestellt. Bitte versuche es gleich noch einmal."
+          }
+        }
+      }
+    },
+    "Checking your session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung wird geprüft"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

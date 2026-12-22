@@ -10,6 +10,10 @@ struct SelectableTextView: UIViewRepresentable {
     /// Size to the text (chat bubbles) instead of the full available width.
     var hugsContent = false
 
+    /// The last measured size: layout asks for it often, the text rarely changes.
+    final class Coordinator { var shown: NSAttributedString?; var text: NSAttributedString?; var width: CGFloat = 0; var category: UIContentSizeCategory?; var size: CGSize = .zero }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.isEditable = false
@@ -26,11 +30,14 @@ struct SelectableTextView: UIViewRepresentable {
         view.attributedText = text
         view.linkTextAttributes = [.foregroundColor: linkColor]
         view.accessibilityTraits = .staticText
+        context.coordinator.shown = text
         return view
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
         view.linkTextAttributes = [.foregroundColor: linkColor]
+        guard context.coordinator.shown !== text else { return }
+        context.coordinator.shown = text
         guard !view.attributedText.isEqual(to: text) else { return }
         let old = view.attributedText.string
         if view.selectedRange.length > 0, text.length > view.attributedText.length, text.string.hasPrefix(old) {
@@ -47,20 +54,25 @@ struct SelectableTextView: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         var width = proposal.width.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? (uiView.window?.bounds.width ?? 390) - 40
+        let known = context.coordinator, asked = width, category = uiView.traitCollection.preferredContentSizeCategory
+        if known.text === text, known.width == asked, known.category == category { return known.size }
         if hugsContent {
             let natural = text.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
                                             options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).width
             width = min(width, ceil(natural) + 2)
         }
         let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        return CGSize(width: width, height: ceil(size.height))
+        let result = CGSize(width: width, height: ceil(size.height))
+        guard known.shown === text else { return result }
+        known.text = text; known.width = asked; known.category = category; known.size = result
+        return result
     }
 }
 
 /// Builds the attributed text of consecutive Markdown text blocks (headings, paragraphs, lists, quotes) with the
 /// app's typography, so one selection can span all of them.
 enum MarkdownAttributed {
-    struct Style {
+    struct Style: Hashable {
         var serif = false
         var primary: UIColor = .label
         var secondary: UIColor = .secondaryLabel
@@ -74,6 +86,26 @@ enum MarkdownAttributed {
         var f = UIFont.systemFont(ofSize: size, weight: weight)
         if serif, let d = f.fontDescriptor.withDesign(.serif) { f = UIFont(descriptor: d, size: size) }
         return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: f)
+    }
+
+    private final class CacheKey: NSObject {
+        let blocks: [MarkdownBlock], style: Style, category: UIContentSizeCategory
+        init(_ b: [MarkdownBlock], _ s: Style, _ c: UIContentSizeCategory) { blocks = b; style = s; category = c }
+        override var hash: Int { var h = Hasher(); h.combine(blocks); h.combine(style); h.combine(category); return h.finalize() }
+        override func isEqual(_ o: Any?) -> Bool {
+            guard let o = o as? CacheKey else { return false }
+            return o.category == category && o.style == style && o.blocks == blocks
+        }
+    }
+    @MainActor private static let cache: NSCache<CacheKey, NSAttributedString> = { let c = NSCache<CacheKey, NSAttributedString>(); c.countLimit = 400; return c }()
+
+    /// `build`, remembered for finished text (`keep`), so a streaming answer does not format its beginning again.
+    @MainActor static func text(_ blocks: [MarkdownBlock], style: Style, keep: Bool) -> NSAttributedString {
+        let key = CacheKey(blocks, style, UIApplication.shared.preferredContentSizeCategory)
+        if let hit = cache.object(forKey: key) { return hit }
+        let made = build(blocks, style: style)
+        if keep { cache.setObject(made, forKey: key) }
+        return made
     }
 
     static func build(_ blocks: [MarkdownBlock], style: Style) -> NSAttributedString {
