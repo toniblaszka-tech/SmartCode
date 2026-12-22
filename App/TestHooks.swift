@@ -199,15 +199,23 @@ final class SessionTestServer: URLProtocol {
 
 /// Streams a long, varied answer (headings, lists, a table, code, native components) at a realistic speed.
 struct StreamDemoProvider: AIProvider {
+    /// Model and thinking level of the last real request.
+    @MainActor static var sent = "-"
     var id: ProviderID { .openAI }
     func connectionStatus() async -> ConnectionStatus { .connected(accountLabel: "Test") }
     func availableModels() async throws -> [AIModel] {
-        [CapabilityRegistry.shared.model(slug: "gpt-5", displayName: "Test-Modell", provider: .openAI, accessMode: .subscription)]
+        // One model with thinking levels and one without; `-demo-model <slug>` selects one of them at launch.
+        [CapabilityRegistry.shared.model(slug: "gpt-5", displayName: "Test-Modell", provider: .openAI, accessMode: .subscription),
+         CapabilityRegistry.shared.model(slug: "gpt-4.1", displayName: "Test-Modell ohne Stufen", provider: .openAI, accessMode: .subscription)]
     }
     func usageInfo() async -> UsageSnapshot? { nil }
 
     func stream(_ request: ChatRequest) -> AsyncThrowingStream<StreamEvent, Error> {
         let short = (request.maxOutputTokens ?? 8_000) < 8_000   // helper requests (titles, prompt check)
+        if !short {
+            let level = request.model.thinkingLevel(for: request.reasoningEffort)?.rawValue ?? "-"
+            Task { @MainActor in Self.sent = "\(request.model.slug)/\(level)" }
+        }
         return AsyncThrowingStream { c in
             let task = Task {
                 if short { c.yield(.textDelta("OK")); c.yield(.completed(stopReason: "stop")); c.finish(); return }

@@ -289,6 +289,10 @@ final class AppState {
                 }
             }
         }
+        // Thinking levels the user entered for a model of their own server.
+        for i in all.indices {
+            if let levels = settings.data.thinkingOverrides?[all[i].id] { all[i].thinking = ThinkingSupport(levels.compactMap(ReasoningEffort.init(rawValue:))) }
+        }
         models = all
         modelErrors = result.failures
     }

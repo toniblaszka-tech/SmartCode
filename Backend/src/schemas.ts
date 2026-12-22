@@ -26,6 +26,8 @@ export const llmCompletePayload = z.object({
     .min(1)
     .max(200),
   maxOutputTokens: z.number().int().min(1).max(32_000).default(4_000),
+  /** Thinking level (same names as in the app). A level the model does not have becomes the next lower one it has. */
+  reasoningEffort: z.enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"]).optional(),
   /** Hard cost cap for this job (USD). */
   maxCostUSD: z.number().min(0).max(100).default(1),
 });

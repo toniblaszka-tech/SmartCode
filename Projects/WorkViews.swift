@@ -149,7 +149,7 @@ final class WorkSessionViewModel {
     private func executor(app: AppState, project: Project?) -> SmartEngineAgentExecutor {
         let models = app.usableModels
         return SmartEngineAgentExecutor(engine: app.engine, candidates: { models }, preferences: app.settings.routingPreferences,
-                                        limits: app.settings.data.costLimits, projectID: project?.id)
+                                        limits: app.settings.data.costLimits, projectID: project?.id, tier: app.settings.intensity(for: .work).tier)
     }
 
     private func fail(_ error: Error) {

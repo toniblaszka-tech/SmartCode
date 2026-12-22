@@ -22,6 +22,7 @@ extension SyncService {
         "profileName", "themeID", "customTheme", "readingSerif", "promptModeRaw", "promptCustomInstructions", "promptConfirm",
         "personalInstructions", "memoryEnabled", "favoriteModelIDs", "defaultSelection", "appearance", "showRoutingExplanation",
         "preferSubscription", "speedBias", "maxParallelAgents", "maxAgentTasks", "costLimits", "reasoningEffortRaw",
+        "thinkingByModel", "smartTierRaw", "thinkingOverrides",
         "dynamicUIEnabled", "researchModeRaw", "completedTutorials", "scene3DQuality", "blenderQuality", "blenderRenderQuality",
         "blenderMaxSeconds",
         // Own model IDs and research choices (the keys themselves are in the Secure Vault; paid-usage consents stay per device).

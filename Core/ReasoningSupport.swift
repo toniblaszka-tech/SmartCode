@@ -5,31 +5,15 @@ import Foundation
 /// retry one level lower (see `isEffortRejection`).
 public enum ReasoningSupport {
 
-    // MARK: OpenAI (Responses API `reasoning.effort`)
-
     /// Effort to send for an OpenAI model, or nil when the model has no reasoning control.
     public static func openAI(_ effort: ReasoningEffort, slug: String) -> ReasoningEffort? {
-        let s = slug.lowercased()
-        if s.hasPrefix("o1") || s.hasPrefix("o3") || s.hasPrefix("o4") {
-            return min(effort, .high)
-        }
-        guard s.hasPrefix("gpt-") else { return nil }
-        guard let version = version(after: "gpt-", in: s) else { return nil }
-        switch version.major {
-        case ..<5: return nil                                   // gpt-4.x: no reasoning
-        case 5: return version.minor >= 2 ? min(effort, .xhigh) : min(effort, .high)
-        default: return effort                                   // gpt-6+ (Astra, Sol, Luna …)
-        }
+        ThinkingCatalog.support(provider: .openAI, slug: slug).nearest(effort)
     }
-
-    // MARK: Anthropic (`output_config.effort` + adaptive thinking)
 
     /// Effort to send for a Claude model, or nil when effort/adaptive thinking isn't supported.
     public static func anthropic(_ effort: ReasoningEffort, slug: String) -> ReasoningEffort? {
-        guard let v = claudeVersion(slug) else { return nil }
-        if v.major < 4 || (v.major == 4 && v.minor < 6) { return nil }
-        if v.major == 4 && v.minor == 6 && effort == .xhigh { return .high }  // 4.6 has max but no xhigh
-        return effort
+        let s = ThinkingCatalog.support(provider: .anthropic, slug: slug)
+        return s.control == .effort ? s.nearest(effort) : nil
     }
 
     /// "claude-opus-4-6", "claude-sonnet-4-5-20250929", "claude-fable-5-2" → (4,6), (4,5), (5,2).
@@ -42,10 +26,10 @@ public enum ReasoningSupport {
         return (major, minor)
     }
 
-    // MARK: Compatible providers (`reasoning_effort`)
-
-    public static func compatible(_ effort: ReasoningEffort) -> String {
-        min(effort, .high).rawValue
+    /// Shown when a model refuses a level that its documentation or model list names.
+    static func rejectedNotice(_ effort: ReasoningEffort, now: ReasoningEffort?) -> String {
+        now.map { String(localized: "The model does not accept thinking level “\(effort.rawValue)” – using “\($0.rawValue)”.") }
+            ?? String(localized: "The model does not accept thinking level “\(effort.rawValue)” – using its default.")
     }
 
     /// True for a 400 response that complains about the effort/thinking settings.

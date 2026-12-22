@@ -661,6 +661,8 @@ final class ChatViewModel {
 
     private func startGeneration(reusing: StoredMessage? = nil, continuing: StoredMessage? = nil) {
         guard let thread else { return }
+        // Fixed for this answer: changing the level later applies to the next message only.
+        let intensity = self.intensity
         generationTask?.cancel()
         isGenerating = true
         generationStartedAt = Date()
@@ -685,14 +687,17 @@ final class ChatViewModel {
             if let continuing {
                 // A server-side background job continues from its last event – no second request.
                 if continuing.backgroundCheckpoint != nil, await self.resumeBackgroundJob(thread: thread, workID: workID, reply: continuing) { return }
-                await self.runChat(thread: thread, workID: workID, reply: continuing, continuing: true)
+                await self.runChat(thread: thread, workID: workID, reply: continuing, continuing: true, intensity: intensity)
                 return
             }
             switch self.selection {
             case .agent, .multiAgent, .work:
-                await self.runAgents(thread: thread)
+                await self.runAgents(thread: thread, mode: self.selection, intensity: intensity)
+            case .auto where reusing == nil && self.handsOverToAgents(thread, intensity):
+                self.logActivity(.update, String(localized: "Max: several agents work on this task"))
+                await self.runAgents(thread: thread, mode: .multiAgent, intensity: intensity)
             case .auto, .model, .deepResearch:
-                await self.runChat(thread: thread, workID: workID, reply: reusing, continuing: false)
+                await self.runChat(thread: thread, workID: workID, reply: reusing, continuing: false, intensity: intensity)
             }
         }
     }
@@ -800,7 +805,7 @@ final class ChatViewModel {
         return parts.joined(separator: "\n\n")
     }
 
-    private func runChat(thread: ChatThread, workID: UUID, reply existing: StoredMessage?, continuing: Bool) async {
+    private func runChat(thread: ChatThread, workID: UUID, reply existing: StoredMessage?, continuing: Bool, intensity: RunIntensity) async {
         var history = thread.sortedMessages
             .filter { $0.id != existing?.id && ($0.isComplete || $0.role == .user) }
             .filter { !($0.role == .assistant && $0.text.isEmpty) }
@@ -863,7 +868,7 @@ final class ChatViewModel {
                 let cloud = readable.filter { $0.provider != .apple }
                 let capable = cloud.isEmpty ? readable : cloud
                 let plan = try await app.engine.plan(messages: history, candidates: capable.isEmpty ? app.usableModels : capable,
-                                                     preferences: app.settings.routingPreferences)
+                                                     preferences: intensity.tier?.apply(to: app.settings.routingPreferences) ?? app.settings.routingPreferences)
                 model = plan.decision.model
                 decision = plan.decision
                 lastRoutingExplanation = plan.decision.reasons.joined(separator: " ")
@@ -1010,12 +1015,10 @@ final class ChatViewModel {
                 prompt += "\n\n" + ResearchPrompts.synthesisInstructions
             }
         }
-        var effort: ReasoningEffort?
-        if model.capabilities.contains(.reasoning) {
-            effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:)) ?? (deep ? .high : .medium)
-        }
+        let effort = intensity.effort(for: model, task: app.engine.classifier.classify(messages: history), deep: deep)
+        let sentLevel = model.thinkingLevel(for: effort)
         var request = ChatRequest(model: model, messages: history, systemPrompt: prompt,
-                                  maxOutputTokens: max(deep ? 16_000 : 8_000, effort?.outputTokenBudget ?? 0),
+                                  maxOutputTokens: max(deep ? 16_000 : 8_000, sentLevel?.outputTokenBudget ?? 0),
                                   reasoningEffort: effort,
                                   tools: tools,
                                   webSearch: providerWebSearch)
@@ -1028,6 +1031,7 @@ final class ChatViewModel {
         if let opt = thread.sortedMessages.last(where: { $0.role == .user })?.promptOptimization, opt.outcome != .skipped {
             report.promptOptimizer = opt.modelName
         }
+        report.thinkingLevel = sentLevel?.rawValue
         reply.sendReport = report
         let buffer = TextCollector()
         if !prefix.isEmpty { await buffer.append(prefix) }
@@ -1165,6 +1169,9 @@ final class ChatViewModel {
                 }
                 extra.append(ChatMessage(role: .tool, parts: results))
                 statusText = nil
+            }
+            if intensity.tier?.checksAnswer == true, !continuing {
+                await reviewAnswer(buffer: buffer, thread: thread, answeredBy: finalModel, workID: workID)
             }
             flusher.cancel()
             let finalText = await buffer.text
@@ -1575,7 +1582,58 @@ final class ChatViewModel {
     }
 
     /// Agent / Multi-Agent run inside the chat; Work mode additionally stores a Work session.
-    private func runAgents(thread: ChatThread) async {
+    /// The level of the next message.
+    var intensity: RunIntensity { app.settings.intensity(for: selection) }
+
+    /// SmartCode Max: tasks with several parts go to a team of agents (attachments are answered directly).
+    private func handsOverToAgents(_ thread: ChatThread, _ intensity: RunIntensity) -> Bool {
+        guard let tier = intensity.tier, let last = thread.sortedMessages.last(where: { $0.role == .user }), last.attachments.isEmpty else { return false }
+        let task = app.engine.classifier.classify(messages: [ChatMessage(role: .user, text: last.text)])
+        return tier.usesAgents(recommended: app.engine.planner.recommend(for: task).mode)
+    }
+
+    /// Pro and Max: a second request checks the finished answer. It stays with providers this chat already uses, never moves
+    /// from a plan to paid usage, and the cost limits apply. If anything goes wrong, the answer stays as it is.
+    private func reviewAnswer(buffer: TextCollector, thread: ChatThread, answeredBy model: AIModel, workID: UUID) async {
+        let whole = await buffer.text
+        let marker = "\n\n**" + String(localized: "Sources") + "**\n"
+        let cut = whole.range(of: marker, options: .backwards)?.lowerBound ?? whole.endIndex
+        let draft = String(whole[..<cut]), sources = String(whole[cut...])
+        guard !draft.isEmpty, draft.count <= AnswerReview.maxDraftCharacters, model.provider != .apple, !Task.isCancelled,
+              let question = thread.sortedMessages.last(where: { $0.role == .user })?.text else { return }
+        let allowed = thread.consentedProviders.union([model.provider])
+        let others = app.usableModels.filter {
+            $0.id != model.id && allowed.contains($0.provider) && $0.accessMode == model.accessMode && $0.provider != .perplexity
+                && CapabilityRegistry.shared.profile(for: $0).quality >= 0.85
+        }
+        let messages = [ChatMessage(role: .user, text: AnswerReview.prompt(question: question, draft: draft))]
+        var preferences = app.settings.routingPreferences
+        preferences.focus = .depth
+        let reviewer = others.isEmpty ? model : ((try? await app.engine.plan(messages: messages, candidates: others, preferences: preferences))?.decision.model ?? model)
+        statusText = String(localized: "Checking the answer…")
+        let step = logActivity(.update, String(localized: "Quality check by \(reviewer.displayName)"))
+        let review = TextCollector()
+        let request = ChatRequest(model: reviewer, messages: messages, systemPrompt: AnswerReview.system,
+                                  maxOutputTokens: max(ReasoningEffort.high.outputTokenBudget, draft.count / 2), reasoningEffort: .high)
+        do {
+            _ = try await app.engine.execute(request, decision: nil, limits: app.settings.data.costLimits, projectID: thread.projectID,
+                                             agentName: "Quality check", onEvent: { [activityClock] event in
+                                                 activityClock.touch()
+                                                 if case .textDelta(let t) = event { await review.append(t) }
+                                             })
+            if let better = AnswerReview.corrected(await review.text, draft: draft) {
+                await buffer.replace(with: better + sources)
+                updateActivity(step, detail: String(localized: "Corrected"), failed: false)
+            } else {
+                updateActivity(step, detail: String(localized: "Nothing to correct"), failed: false)
+            }
+        } catch {
+            updateActivity(step, detail: error.localizedDescription, failed: true)
+        }
+        statusText = nil
+    }
+
+    private func runAgents(thread: ChatThread, mode: ModelSelection, intensity: RunIntensity) async {
         guard let goalMessage = thread.sortedMessages.last(where: { $0.role == .user }), !goalMessage.text.isEmpty else { return }
         var goal = goalMessage.text
         // Prompt Intelligence for the agents' goal, with a fast model of a provider the user already uses.
@@ -1589,22 +1647,26 @@ final class ChatViewModel {
         agentProgress = []
         let customAgents = ((try? context.fetch(FetchDescriptor<CustomAgent>())) ?? []).compactMap(\.definition)
         let agents = BuiltInAgents.all + customAgents
-        let pipeline = WorkPipeline(agents: agents, limits: app.settings.orchestratorLimits)
-        let cloudModels = app.usableModels.filter { $0.provider != .apple }
-        let models = cloudModels.isEmpty ? app.usableModels : cloudModels
+        let agentLimits = intensity.tier?.apply(to: app.settings.orchestratorLimits) ?? app.settings.orchestratorLimits
+        let pipeline = WorkPipeline(agents: agents, limits: agentLimits)
+        // Max chose the agents on its own: this chat's content then stays with the providers it already uses.
+        let chosenByUser = mode == selection || used.isEmpty
+        let permitted = app.usableModels.filter { chosenByUser || used.contains($0.provider) || thread.consentedProviders.contains($0.provider) }
+        let cloudModels = permitted.filter { $0.provider != .apple }
+        let models = cloudModels.isEmpty ? permitted : cloudModels
         let executor = SmartEngineAgentExecutor(engine: app.engine, candidates: { models },
                                                 preferences: app.settings.routingPreferences,
-                                                limits: app.settings.data.costLimits, projectID: thread.projectID)
+                                                limits: app.settings.data.costLimits, projectID: thread.projectID, tier: intensity.tier)
         let reply = StoredMessage(role: .assistant, text: "", modelName: selectionTitle)
         reply.thread = thread
         context.insert(reply)
 
-        let record: WorkSessionRecord? = selection == .work ? WorkSessionRecord(goal: goal, projectID: thread.projectID) : nil
+        let record: WorkSessionRecord? = mode == .work ? WorkSessionRecord(goal: goal, projectID: thread.projectID) : nil
         if let record { context.insert(record) }
 
         do {
             let plan: ExecutionPlan
-            if selection == .agent {
+            if mode == .agent {
                 let profile = app.engine.classifier.classify(messages: [ChatMessage(role: .user, text: goal)])
                 let role = agents.first { $0.kind == profile.dominantKind && $0.role != "manager" }?.role ?? "coding"
                 plan = ExecutionPlan.singleTask(goal: goal, role: role)
@@ -1613,7 +1675,7 @@ final class ChatViewModel {
                 logActivity(.update, String(localized: "Manager is planning…"))
                 plan = try await pipeline.makePlan(goal: goal, executor: executor)
             }
-            let orchestrator = AgentOrchestrator(limits: app.settings.orchestratorLimits)
+            let orchestrator = AgentOrchestrator(limits: agentLimits)
             let titles = Dictionary(uniqueKeysWithValues: plan.tasks.map { ($0.id, $0.title) })
             let progressTask = Task { @MainActor [weak self] in
                 for await event in orchestrator.events {

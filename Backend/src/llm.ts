@@ -32,17 +32,53 @@ export function estimateInputTokens(payload: LlmCompletePayload): number {
   return Math.ceil(chars / 4) + 16 * payload.messages.length;
 }
 
+const LEVELS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+export type Effort = (typeof LEVELS)[number];
+
+/** Levels a model accepts (providers' documentation, December 2026; same table as Core/ThinkingSupport.swift). Unknown = none. */
+export function effortLevels(provider: "openai" | "anthropic", model: string): Effort[] {
+  const m = model.toLowerCase();
+  const up = (from: Effort, to: Effort): Effort[] => LEVELS.slice(LEVELS.indexOf(from), LEVELS.indexOf(to) + 1);
+  if (provider === "anthropic") {
+    const v = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-|$)/.exec(m);
+    if (!v) return [];
+    const major = Number(v[2]), minor = Number(v[3] ?? 0);
+    if (major < 4 || (major === 4 && minor < 6)) return [];
+    return major === 4 && minor === 6 ? ["low", "medium", "high", "max"] : up("low", "max");
+  }
+  if (/deep-research|-chat|^o1-(preview|mini)/.test(m)) return [];
+  if (/^o[134]/.test(m)) return up("low", "high");
+  const v = /^gpt-(\d+)(?:\.(\d+))?/.exec(m);
+  if (!v) return [];
+  const major = Number(v[1]), minor = Number(v[2] ?? 0), codex = m.includes("codex"), pro = /-pro(-|$)/.test(m);
+  if (major < 5) return [];
+  if (major === 5 && minor === 0) return pro ? [] : codex ? up("low", "high") : up("minimal", "high");
+  if (major === 5 && minor === 1) return codex ? up("low", m.includes("max") ? "xhigh" : "high") : ["none", ...up("low", "high")];
+  if (major === 5) return pro ? up("medium", "xhigh") : [...(codex ? [] : ["none" as const]), ...up("low", minor >= 6 ? "max" : "xhigh")];
+  return [...(/luna|terra/.test(m) || (m.includes("sol") && major === 6 && minor === 0) ? ["none" as const] : []), ...up("low", "max")];
+}
+
+/** The level to send: the wanted one, else the next lower, else the lowest. undefined = send nothing. */
+export function nearestEffort(wanted: Effort | undefined, levels: Effort[]): Effort | undefined {
+  if (!wanted || levels.length < 2) return undefined;
+  if (levels.includes(wanted)) return wanted;
+  const thinking = levels.filter((l) => l !== "none");
+  return thinking.filter((l) => LEVELS.indexOf(l) < LEVELS.indexOf(wanted)).at(-1) ?? thinking[0];
+}
+
 export interface LlmKeys { anthropic?: string | undefined; openai?: string | undefined }
 
 export async function complete(payload: LlmCompletePayload, keys: LlmKeys, signal: AbortSignal,
                                fetchImpl: typeof fetch = fetch): Promise<LlmResult> {
+  const effort = nearestEffort(payload.reasoningEffort, effortLevels(payload.provider, payload.model));
   if (payload.provider === "anthropic") {
     if (!keys.anthropic) throw new Error("ANTHROPIC_API_KEY is not configured on this server");
     const res = await fetchImpl("https://api.anthropic.com/v1/messages", {
       method: "POST",
       signal,
       headers: { "x-api-key": keys.anthropic, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: payload.model, max_tokens: payload.maxOutputTokens, system: payload.system, messages: payload.messages }),
+      body: JSON.stringify({ model: payload.model, max_tokens: payload.maxOutputTokens, system: payload.system, messages: payload.messages,
+        ...(effort ? { thinking: { type: "adaptive" }, output_config: { effort } } : {}) }),
     });
     const json = (await res.json()) as any;
     if (!res.ok) throw new Error(`Anthropic ${res.status}: ${json?.error?.message ?? "error"}`);
@@ -61,6 +97,7 @@ export async function complete(payload: LlmCompletePayload, keys: LlmKeys, signa
       max_output_tokens: payload.maxOutputTokens,
       store: false,
       input: payload.messages.map((m) => ({ role: m.role, content: m.content })),
+      ...(effort ? { reasoning: { effort } } : {}),
     }),
   });
   const json = (await res.json()) as any;

@@ -38,7 +38,7 @@ jobs:
       - name: Logic tests
         run: |
           set -o pipefail
-          swift test --filter "SessionTokensTests|ChatFollowTests" 2>&1 | grep -E "error:|failed|Executed|passed"
+          swift test --filter "SessionTokens|ChatFollow|Thinking|Reasoning|ToolTurn|Router|Provider|Agent|Orchestrator|Resilien|PromptEngine|CostAndContext" 2>&1 | grep -E "error:|failed|Executed|passed"
       - name: Build
         run: |
           set -o pipefail
@@ -75,5 +75,5 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd \
-            -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
+            -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
             | tee test.log | grep -E "Test Case.*(passed|failed|skipped)|error:|SCREENSHOT-DEBUG|Executed|TEST "

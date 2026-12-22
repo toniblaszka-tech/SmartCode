@@ -226,14 +226,17 @@ public struct SmartEngineAgentExecutor: AgentExecutor {
     let preferences: RoutingPreferences
     let limits: CostLimits
     let projectID: UUID?
+    /// Performance level of the run (nil = as before: the models' defaults).
+    let tier: SmartTier?
 
     public init(engine: SmartEngine, candidates: @escaping @Sendable () async -> [AIModel],
-                preferences: RoutingPreferences, limits: CostLimits, projectID: UUID?) {
+                preferences: RoutingPreferences, limits: CostLimits, projectID: UUID?, tier: SmartTier? = nil) {
         self.engine = engine
         self.candidates = candidates
-        self.preferences = preferences
+        self.preferences = tier?.apply(to: preferences) ?? preferences
         self.limits = limits
         self.projectID = projectID
+        self.tier = tier
     }
 
     /// Pauses before restarting a step after a transient network error.
@@ -252,8 +255,12 @@ public struct SmartEngineAgentExecutor: AgentExecutor {
             model = plan.decision.model
             decision = plan.decision
         }
+        let effort = tier.map { $0.effort(for: engine.classifier.classify(messages: messages)) }
+        // Thinking counts towards the output. More room only where it costs nothing extra; paid requests keep the agent's limit.
+        let room = model.accessMode == .subscription ? max(agent.maxOutputTokens, model.thinkingLevel(for: effort)?.outputTokenBudget ?? 0)
+                                                     : agent.maxOutputTokens
         let request = ChatRequest(model: model, messages: messages, systemPrompt: agent.systemPrompt,
-                                  maxOutputTokens: agent.maxOutputTokens)
+                                  maxOutputTokens: room, reasoningEffort: effort)
         let worstCase = CostManager().estimateCost(model: model, inputTokens: ContextManager.estimateTokens(messages),
                                                    outputTokens: agent.maxOutputTokens)
         if worstCase > agent.costLimitUSD {
@@ -293,4 +300,5 @@ public actor TextCollector {
     public var isEmpty: Bool { text.isEmpty }
     public init() {}
     public func append(_ s: String) { text += s }
+    public func replace(with s: String) { text = s }
 }

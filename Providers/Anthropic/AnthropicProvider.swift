@@ -69,7 +69,8 @@ public struct AnthropicProvider: AIProvider {
         (json["data"] as? [[String: Any]] ?? []).compactMap { m in
             guard let slug = m["id"] as? String else { return nil }
             return registry.model(slug: slug, displayName: m["display_name"] as? String ?? slug,
-                                  provider: .anthropic, accessMode: .api)
+                                  provider: .anthropic, accessMode: .api,
+                                  thinking: ThinkingCatalog.reported(m, provider: .anthropic, slug: slug))
         }
     }
 
@@ -90,6 +91,7 @@ public struct AnthropicProvider: AIProvider {
                         // A model that rejects the effort level is retried one level lower, then without.
                         if let effort = attempt.reasoningEffort, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
                             attempt.reasoningEffort = effort.lower
+                            continuation.yield(.status(ReasoningSupport.rejectedNotice(effort, now: effort.lower)))
                             continue
                         }
                         throw Self.error(status: response.statusCode, body: body)
@@ -264,9 +266,23 @@ public struct AnthropicProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["system"] = systemText }
-        if let requested = request.reasoningEffort, let effort = ReasoningSupport.anthropic(requested, slug: request.model.slug) {
-            body["thinking"] = ["type": "adaptive"]
-            body["output_config"] = ["effort": effort.rawValue]
+        if let effort = request.model.thinkingLevel(for: request.reasoningEffort) {
+            let support = request.model.thinkingSupport
+            switch (support.control, effort) {
+            case (.budget, .off): break                     // these models think only when asked to
+            case (.budget, _):
+                // At least 1,024 tokens, and room for the answer itself below max_tokens.
+                let wanted = effort == .low ? 4_096 : effort == .medium ? 10_000 : 24_000
+                let budget = min(wanted, request.maxOutputTokens - 2_048)
+                if budget >= 1_024 { body["thinking"] = ["type": "enabled", "budget_tokens": budget] }
+            case (.effort, .off):
+                // Claude 5 thinks unless it is switched off; Claude 4.6–4.8 only think when asked to.
+                if (ReasoningSupport.claudeVersion(request.model.slug)?.major ?? 5) >= 5 { body["thinking"] = ["type": "disabled"] }
+                body["output_config"] = ["effort": "low"]
+            default:
+                body["thinking"] = ["type": "adaptive"]
+                body["output_config"] = ["effort": effort.rawValue]
+            }
         }
         var tools: [[String: Any]] = request.tools.map { ["name": $0.name, "description": $0.description,
                                                           "input_schema": JSON.object($0.inputSchemaJSON) ?? ["type": "object"]] }

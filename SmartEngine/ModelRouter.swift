@@ -8,6 +8,9 @@ public struct RoutingPreferences: Sendable, Equatable {
     public var excludedProviders: Set<ProviderID> = []
     /// -1 … +1: negative favours quality, positive favours speed.
     public var speedBias: Double = 0
+    /// Chosen performance level of the automatic selection.
+    public enum Focus: String, Sendable { case balanced, speed, depth }
+    public var focus: Focus = .balanced
     public init() {}
 }
 
@@ -124,6 +127,12 @@ public struct ModelRouter: Sendable {
         if m.capabilities.contains(.reasoning) && (task.weight(.math) > 0.2 || task.complexity > 0.65) {
             score += 0.1
             reasons.append((0.8, String(localized: "Supports extended reasoning.")))
+        }
+
+        switch preferences.focus {
+        case .balanced: break
+        case .speed: score += 0.8 * p.speed
+        case .depth: score += 0.9 * p.quality + 0.6 * p.reasoning + (m.thinkingSupport.isAdjustable ? 0.1 : 0)
         }
 
         switch m.accessMode {

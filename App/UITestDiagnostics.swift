@@ -15,7 +15,7 @@ final class UITestDiagnostics {
     @ObservationIgnored var probe: (() -> String)?
 
     #if DEBUG
-    private var scroll: String { " " + ScrollProbe.shared.summary }
+    private var scroll: String { " " + ScrollProbe.shared.summary + " sent=" + StreamDemoProvider.sent }
     #else
     private var scroll: String { "" }
     #endif

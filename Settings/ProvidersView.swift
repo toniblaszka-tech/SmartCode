@@ -236,6 +236,10 @@ struct ProviderDetailView: View {
                             Text(m.displayName)
                             HStack(spacing: 4) { ForEach(m.capabilities.labels, id: \.self) { Tag(text: $0) } }
                         }
+                        // Own models: SmartCode cannot ask the server what they support.
+                        if EndpointURL.modelIDs(settings.data.customModelIDs?[provider.rawValue] ?? "").contains(m.slug) || !savedBaseURL.isEmpty {
+                            ThinkingOverrideEditor(model: m)
+                        }
                     }
                 }
             }

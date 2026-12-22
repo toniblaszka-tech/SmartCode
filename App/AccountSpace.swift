@@ -256,6 +256,10 @@ final class AppHost {
         if TestHooks.streamDemo {
             await appState.providers.register(StreamDemoProvider(), mode: .subscription)
             await appState.refreshModels()
+            if let i = TestHooks.arguments.firstIndex(of: "-demo-model"), TestHooks.arguments.indices.contains(i + 1) {
+                appState.chatViewModel(threadID: appState.selectedThreadID, context: container.mainContext)
+                    .setSelection(.model("openai:subscription:" + TestHooks.arguments[i + 1]))
+            }
             TestHooks.autoSend(appState, context: container.mainContext)
             TestHooks.switchChats(appState, context: container.mainContext)
         }
