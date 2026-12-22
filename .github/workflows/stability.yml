@@ -52,7 +52,7 @@ jobs:
             local name="$1" prof="$2"; shift 2
             (xcrun simctl launch --console --terminate-running-process "$ID" app.smartcode.ios -uitesting -seed-demo -stream-demo -AppleLanguages "(de)" "$@" > "$name.log" 2>&1) &
             if [ "$prof" = 1 ]; then
-              for _ in $(seq 1 25); do grep -q "PROBE 4 " "$name.log" && break; sleep 1; done
+              for _ in $(seq 1 25); do grep -q "PROBE 2 " "$name.log" && break; sleep 1; done
               sample "$(pgrep -n -x SmartCode)" 4 -mayDie -file "$name.sample.txt" || true
             fi
             for _ in $(seq 1 70); do grep -q "PROBE end" "$name.log" && break; sleep 1; done
@@ -62,7 +62,7 @@ jobs:
             grep -q "PROBE end" "$name.log" || { echo "::error::$name: the app did not answer"; HUNG=1; }
           }
           HUNG=0
-          run long 1 -open-long-chat -auto-send
+          run long 1 -open-long-chat -stream-long -auto-send
           run short 1 -open-demo-chat -stream-long -auto-send
           run keyboard 0 -open-demo-chat -stream-long -auto-send -auto-keyboard
           run switch 0 -switch-chats

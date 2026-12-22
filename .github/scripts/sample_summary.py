@@ -4,9 +4,12 @@ import sys
 
 lines = open(sys.argv[1], errors="replace").read().split("\n")
 top = int(sys.argv[2]) if len(sys.argv) > 2 else 70
-start = next((i for i, l in enumerate(lines) if "com.apple.main-thread" in l), None)
-if start is None:
-    sys.exit("no main thread in the sample")
+threads = [i for i, l in enumerate(lines) if re.match(r"^\s+\d+ Thread_", l)]
+if not threads:
+    sys.exit("no threads in the sample:\n" + "\n".join(lines[:40]))
+# A busy main thread belongs to several queues in the sample; it is always the first one.
+start = next((i for i in threads if "main-thread" in lines[i] or "Main Thread" in lines[i]), threads[0])
+print(lines[start].strip())
 total = int(re.search(r"(\d+) Thread", lines[start]).group(1))
 inclusive, stack, nodes = {}, [], []
 for line in lines[start + 1:]:
