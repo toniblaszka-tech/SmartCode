@@ -80,7 +80,7 @@ final class ChatScrollTests: XCTestCase {
     private var stopButton: XCUIElement { app.buttons["stopButton"] }
     private var downButton: XCUIElement { app.buttons["scrollToBottom"] }
 
-    private struct Probe { var rev = -1, up = -1, jump = -1, swing = -1, worst = -1, gaps = -1, dist = -1, off = -1, height = -1 }
+    private struct Probe { var rev = -1, up = -1, jump = -1, swing = -1, worst = -1, gaps = -1, dist = -1, off = -1, height = -1, side = -1, chat = -1 }
     /// The next value of the measurement label (written once per second).
     private func probe() -> Probe {
         let label = app.staticTexts["uiDiagnostics"].label
@@ -91,7 +91,7 @@ final class ChatScrollTests: XCTestCase {
             guard kv.count == 2, let v = Int(kv[1]) else { continue }
             switch kv[0] {
             case "rev": p.rev = v; case "up": p.up = v; case "jump": p.jump = v; case "swing": p.swing = v; case "worst": p.worst = v
-            case "gaps": p.gaps = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; default: break
+            case "gaps": p.gaps = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; case "side": p.side = v; case "chat": p.chat = v; default: break
             }
         }
         return p
@@ -140,6 +140,10 @@ final class ChatScrollTests: XCTestCase {
         print("SCREENSHOT-DEBUG scroll follow \(p) \(app.staticTexts["uiDiagnostics"].label)")
         XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
         assertCalm(p, "follow", reversals: 2)
+        // About 190 pieces of text arrived. The chat list and the screen around the messages must not follow them
+        // (the list once wrote every chat to a file with each piece).
+        XCTAssertLessThan(p.side, 25, "the chat list is rebuilt with the text")
+        XCTAssertLessThan(p.chat, 40, "the whole screen is rebuilt with the text")
         XCTAssertFalse(downButton.exists)
     }
 

@@ -314,7 +314,7 @@ final class ScrollProbe: NSObject {
         }
     }
 
-    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil; gaps = 0; worst = 0; lastTime = 0; ignoreUntil = 0; frames = 0; longest = 0; Self.rows = 0 }
+    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil; gaps = 0; worst = 0; lastTime = 0; ignoreUntil = 0; frames = 0; longest = 0; Self.rows = 0; UITestDiagnostics.sidebarRenders = 0; UITestDiagnostics.chatRenders = 0 }
 
     static func focusComposer() {
         func find(_ v: UIView) -> UIView? {
@@ -356,7 +356,7 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 

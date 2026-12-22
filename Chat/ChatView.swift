@@ -12,6 +12,7 @@ struct ChatView: View {
     @State private var editing: StoredMessage?
     @State private var editText = ""
     @State private var showSummary = false
+    @State private var sharing: SharedItem?
     @State private var showPanel = false
     @Environment(\.appTheme) private var theme
     @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
@@ -38,6 +39,7 @@ struct ChatView: View {
     @ViewBuilder
     private func content(_ vm: ChatViewModel) -> some View {
         @Bindable var vm = vm
+        let _ = SmartCodeApp.isUITestingShared ? (UITestDiagnostics.chatRenders += 1) : ()
         Group {
             if vm.messages.isEmpty {
                 EmptyChatView(hasConnection: app.hasAnyConnection) { suggestion, errorHelp in
@@ -177,7 +179,8 @@ struct ChatView: View {
                         Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
                     }
                     if let thread = vm.thread {
-                        ShareLink(item: ChatExporter.markdown(thread)) {
+                        // Built when tapped – otherwise the whole screen depends on the text of every message.
+                        Button { sharing = SharedItem(ChatExporter.markdown(thread)) } label: {
                             Label(String(localized: "Share chat"), systemImage: "square.and.arrow.up")
                         }
                     }
@@ -198,6 +201,7 @@ struct ChatView: View {
             NavigationStack { ServerConnectForm { vm.finishServerForm($0) } }
                 .presentationDetents([.large])
         }
+        .sheet(item: $sharing) { ActivityShareSheet(items: [$0.content]) }
         .sheet(isPresented: $showModelPicker) {
             ModelPickerSheet(selection: vm.selection) { vm.setSelection($0) }
                 .presentationDetents([.medium, .large])

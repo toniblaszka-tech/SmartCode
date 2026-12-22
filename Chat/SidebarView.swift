@@ -10,13 +10,15 @@ struct SidebarView: View {
     @State private var renaming: ChatThread?
     @State private var renameText = ""
     @State private var deleting: ChatThread?
+    @State private var sharing: SharedItem?
     let onSelect: () -> Void
 
     @FocusState private var searchFocused: Bool
 
     var body: some View {
         @Bindable var app = app
-        VStack(spacing: 0) {
+        if SmartCodeApp.isUITestingShared { UITestDiagnostics.sidebarRenders += 1 }
+        return VStack(spacing: 0) {
             // Wordmark top left.
             HStack {
                 Text("SmartCode")
@@ -80,6 +82,7 @@ struct SidebarView: View {
             bottomBar
         }
         .background(theme.sidebarBackground.ignoresSafeArea())
+        .sheet(item: $sharing) { ActivityShareSheet(items: [$0.content]) }
         .alert(String(localized: "Rename chat"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(String(localized: "Title"), text: $renameText)
             Button(String(localized: "Save")) {
@@ -293,9 +296,11 @@ struct SidebarView: View {
         Button { t.isArchived.toggle(); try? context.save() } label: {
             Label(t.isArchived ? String(localized: "Unarchive") : String(localized: "Archive"), systemImage: "archivebox")
         }
-        ShareLink(item: ChatExporter.markdown(t)) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
-        if let url = try? ChatExporter.fileURL(for: t) {
-            ShareLink(item: url) { Label(String(localized: "Export as Markdown"), systemImage: "doc.text") }
+        // Built when tapped. A ShareLink wants its content up front: every row then depended on the text of its chat, and each
+        // piece of a streaming answer rebuilt this list and wrote every chat to a file.
+        Button { sharing = SharedItem(ChatExporter.markdown(t)) } label: { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
+        Button { sharing = (try? ChatExporter.fileURL(for: t)).map(SharedItem.init) } label: {
+            Label(String(localized: "Export as Markdown"), systemImage: "doc.text")
         }
         Divider()
         Button(role: .destructive) { deleting = t } label: { Label(String(localized: "Delete"), systemImage: "trash") }

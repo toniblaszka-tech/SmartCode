@@ -9,6 +9,9 @@ final class UITestDiagnostics {
     /// Updated once per second: "lagMax=…ms rootRenders=…/s".
     private(set) var summary = "starting"
     @ObservationIgnored nonisolated(unsafe) static var rootRenders = 0
+    /// Built since the last message was sent: nothing of this may follow the text of a streaming answer.
+    @ObservationIgnored nonisolated(unsafe) static var sidebarRenders = 0
+    @ObservationIgnored nonisolated(unsafe) static var chatRenders = 0
     @ObservationIgnored private var maxLag: Double = 0
     @ObservationIgnored private var started = false
     /// Extra state for the label (theme in use), set by the test seed.
