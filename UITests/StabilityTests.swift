@@ -65,10 +65,11 @@ final class SessionStartTests: XCTestCase {
 final class ChatScrollTests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUp() {
-        continueAfterFailure = true
+    override func setUp() { continueAfterFailure = true }
+
+    private func launch(_ chat: [String] = ["-open-long-chat"], long: Bool = false) {
         app = XCUIApplication()
-        app.launchArguments = ["-uitesting", "-seed-demo", "-stream-demo", "-open-long-chat", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchArguments = ["-uitesting", "-seed-demo", "-stream-demo", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + chat + (long ? ["-stream-long"] : [])
         app.launch()
     }
 
@@ -76,7 +77,7 @@ final class ChatScrollTests: XCTestCase {
     private var stopButton: XCUIElement { app.buttons["stopButton"] }
     private var downButton: XCUIElement { app.buttons["scrollToBottom"] }
 
-    private struct Probe { var rev = -1, up = -1, dist = -1, off = -1, height = -1 }
+    private struct Probe { var rev = -1, up = -1, jump = -1, swing = -1, dist = -1, off = -1, height = -1 }
     /// The next value of the measurement label (written once per second).
     private func probe() -> Probe {
         let label = app.staticTexts["uiDiagnostics"].label
@@ -85,7 +86,7 @@ final class ChatScrollTests: XCTestCase {
         for part in label[r.upperBound...].split(separator: " ")[0].split(separator: ",") {
             let kv = part.split(separator: ":")
             guard kv.count == 2, let v = Int(kv[1]) else { continue }
-            switch kv[0] { case "rev": p.rev = v; case "up": p.up = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; default: break }
+            switch kv[0] { case "rev": p.rev = v; case "up": p.up = v; case "jump": p.jump = v; case "swing": p.swing = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; default: break }
         }
         return p
     }
@@ -98,7 +99,29 @@ final class ChatScrollTests: XCTestCase {
     }
     private func waitForEnd() { XCTAssertTrue(stopButton.waitForNonExistence(timeout: 120), "the answer ends") }
 
+    /// What a person sees as jumping, measured on every frame since the message was sent.
+    private func assertCalm(_ p: Probe, _ step: String, reversals: Int) {
+        XCTAssertLessThanOrEqual(p.rev, reversals, "\(step): the chat moved up and down")
+        XCTAssertLessThanOrEqual(p.up, 90, "\(step): sudden move upwards")
+        XCTAssertLessThanOrEqual(p.jump, 260, "\(step): sudden move")
+        XCTAssertLessThanOrEqual(p.swing, 900, "\(step): the length of the chat was only an estimate")
+    }
+
+    func testFirstMessagesOfANewChat() {
+        launch([])
+        for i in 1...2 {
+            send("Frage \(i)")
+            waitForEnd()
+            sleep(2)
+            let p = probe()
+            print("SCREENSHOT-DEBUG scroll new-chat \(i) \(p)")
+            XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
+            assertCalm(p, "message \(i)", reversals: 2)
+        }
+    }
+
     func testChatFollowsTheAnswerWithoutJumping() {
+        launch()
         XCTAssertTrue(composer.waitForExistence(timeout: 20))
         sleep(2)
         let start = probe()
@@ -108,14 +131,14 @@ final class ChatScrollTests: XCTestCase {
         sleep(2)
         let end = probe()
         print("SCREENSHOT-DEBUG scroll follow start=\(start) end=\(end) \(app.staticTexts["uiDiagnostics"].label)")
-        XCTAssertGreaterThan(end.height, start.height + 1_000, "the answer made the chat longer")
+        XCTAssertTrue(app.textViews.containing(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the whole answer is there")
         XCTAssertLessThan(abs(end.dist), 40, "the end of the answer is visible")
-        // Opening the keyboard, sending and the end of the answer may each move the content back once; more is jumping.
-        XCTAssertLessThanOrEqual(end.rev - start.rev, 6, "the chat jumped up and down")
+        assertCalm(end, "follow", reversals: 2)
         XCTAssertFalse(downButton.exists)
     }
 
     func testScrollingUpPausesAndTheArrowReturns() {
+        launch(long: true)
         send("Lange Antwort bitte")
         sleep(3)
         let list = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
@@ -131,11 +154,15 @@ final class ChatScrollTests: XCTestCase {
         downButton.tap()
         XCTAssertTrue(downButton.waitForNonExistence(timeout: 5), "back at the newest text")
         sleep(3)
-        XCTAssertLessThan(abs(probe().dist), 60, "following continues")
-        waitForEnd()
+        let c = probe()
+        print("SCREENSHOT-DEBUG scroll pause reading=\(a) later=\(b) back=\(c)")
+        XCTAssertLessThan(abs(c.dist), 60, "following continues")
+        XCTAssertLessThanOrEqual(c.swing, 900, "the length of the chat was only an estimate")
+        stopButton.tap()
     }
 
     func testKeyboardDuringAnAnswer() {
+        launch(long: true)
         send("Noch eine Frage")
         let before = probe()
         for _ in 0..<3 {
@@ -148,7 +175,8 @@ final class ChatScrollTests: XCTestCase {
         let after = probe()
         print("SCREENSHOT-DEBUG scroll keyboard before=\(before) after=\(after)")
         XCTAssertLessThan(abs(after.dist), 60, "the newest text stays visible")
-        XCTAssertLessThanOrEqual(after.rev - before.rev, 8, "the keyboard made the chat jump")
-        waitForEnd()
+        // Opening moves the text up once, closing moves it back once: two changes of direction per round.
+        assertCalm(after, "keyboard", reversals: 8)
+        stopButton.tap()
     }
 }

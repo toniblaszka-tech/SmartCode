@@ -194,7 +194,8 @@ struct StreamDemoProvider: AIProvider {
 
 
         """ }
-        return "Hier ist die Antwort.\n\n" + (1...7).map(section).joined(separator: "\n") + "\nStreaming-Ende erreicht."
+        let count = ProcessInfo.processInfo.arguments.contains("-stream-long") ? 30 : 7
+        return "Hier ist die Antwort.\n\n" + (1...count).map(section).joined(separator: "\n") + "\nStreaming-Ende erreicht."
     }()
 }
 
@@ -213,6 +214,10 @@ final class ScrollProbe: NSObject {
     private(set) var reversals = 0
     private(set) var largestUp: CGFloat = 0
     private(set) var travelUp: CGFloat = 0
+    /// Largest move and largest change of the content height between two frames without a touch.
+    private(set) var jump: CGFloat = 0
+    private(set) var swing: CGFloat = 0
+    private var lastHeight: CGFloat?
 
     func attach(_ s: UIScrollView) {
         guard scroll !== s else { return }
@@ -225,7 +230,7 @@ final class ScrollProbe: NSObject {
         }
     }
 
-    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0 }
+    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil }
 
     static func distance(_ s: UIScrollView) -> CGFloat {
         s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height - s.contentOffset.y
@@ -234,8 +239,10 @@ final class ScrollProbe: NSObject {
     @objc private func tick() {
         guard let s = scroll, s.window != nil else { return }
         let y = s.contentOffset.y
-        defer { last = y }
+        defer { last = y; lastHeight = s.contentSize.height }
+        if let h = lastHeight { swing = max(swing, abs(s.contentSize.height - h)) }
         guard let l = last, !s.isTracking, !s.isDecelerating else { extreme = y; direction = 0; return }
+        jump = max(jump, abs(y - l))
         if y < l { largestUp = max(largestUp, l - y); travelUp += l - y }
         // A change of direction counts once the content moved 6 pt the other way.
         if direction >= 0 {
@@ -247,7 +254,7 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 

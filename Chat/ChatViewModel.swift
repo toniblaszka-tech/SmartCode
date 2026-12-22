@@ -286,6 +286,9 @@ final class ChatViewModel {
 
     func send() {
         guard canSend else { return }
+        #if DEBUG
+        ScrollProbe.shared.reset()
+        #endif
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = pendingAttachments.map(\.part)
         input = ""
