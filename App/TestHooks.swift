@@ -44,6 +44,8 @@ enum TestHooks {
         Task { @MainActor in
             let all = ((try? context.fetch(FetchDescriptor<ChatThread>())) ?? []).filter { !$0.messages.isEmpty }.prefix(3)
             for t in all {
+                // Sample chats of another provider would (rightly) ask before their content goes to this one.
+                t.consentedProviders.insert(.openAI)
                 app.openThread(t.id)
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 let vm = app.chatViewModel(threadID: t.id, context: context)
@@ -54,7 +56,13 @@ enum TestHooks {
                 app.openThread(all[all.startIndex + i % all.count].id)
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
-            UITestDiagnostics.shared.probe = { "switched=\(all.count)" }
+            UITestDiagnostics.shared.probe = {
+                let done = all.filter { t in
+                    let vm = app.chatViewModel(threadID: t.id, context: context)
+                    return !vm.isGenerating && vm.messages.last?.text.hasSuffix("Streaming-Ende erreicht.") == true
+                }.count
+                return "switched=\(all.count) done=\(done)"
+            }
             for t in all {
                 let vm = app.chatViewModel(threadID: t.id, context: context)
                 print("PROBE chat \(t.title) shown=\(app.selectedThreadID == t.id) live=\(vm.isGenerating) messages=\(vm.messages.count) text=\(vm.messages.last?.text.count ?? -1) error=\(vm.errorMessage ?? vm.messages.last?.errorMessage ?? "-")")
@@ -322,12 +330,13 @@ final class ScrollProbe: NSObject {
         if lastTime > 0 { longest = max(longest, now - lastTime) }
         if lastTime > 0, now - lastTime > 0.1 { gaps += 1; ignoreUntil = now + 0.6 }
         lastTime = now
-        if now < ignoreUntil { last = y; lastHeight = s.contentSize.height; extreme = y; direction = 0; return }
-        worst = max(worst, abs(Self.distance(s)))
+        let measuresSpeed = now >= ignoreUntil
+        if measuresSpeed { worst = max(worst, abs(Self.distance(s))) }
         defer { last = y; lastHeight = s.contentSize.height }
-        if let h = lastHeight { swing = max(swing, abs(s.contentSize.height - h)) }
+        if measuresSpeed, let h = lastHeight { swing = max(swing, abs(s.contentSize.height - h)) }
         guard let l = last, !s.isTracking, !s.isDecelerating else { extreme = y; direction = 0; return }
-        jump = max(jump, abs(y - l))
+        // Up and down counts always, also right after a gap.
+        if measuresSpeed { jump = max(jump, abs(y - l)) }
         if y < l { largestUp = max(largestUp, l - y); travelUp += l - y }
         // A change of direction counts once the content moved 6 pt the other way.
         if direction >= 0 {

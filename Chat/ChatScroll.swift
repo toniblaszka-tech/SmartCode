@@ -97,8 +97,8 @@ final class ChatScroll: NSObject {
         }
         updateArrow(d)
         guard layoutMoved else { return }
-        // A chat that opens is in place before its first frame is visible.
-        if follow.isOpening, let y = follow.next(offset: v.contentOffset.y, end: end(v), viewport: v.bounds.height, elapsed: 0) { move(v, to: y) }
+        // Never move the chat from here: this runs inside the layout. Moving loads other rows, which changes the height again –
+        // a long chat then laid itself out forever. The next display frame moves it, once.
         wake()
     }
 
@@ -242,6 +242,7 @@ struct MessageListView: View, Equatable {
             .background(ScrollProbeView())
             #endif
         }
+        .modifier(OpensAtEnd())
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .bottom) { ScrollArrow(scroll: scroll) }
         .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.bottom } action: { _ in scroll.roomChanged() }
@@ -274,6 +275,13 @@ struct MessageListView: View, Equatable {
         }
         .equatable()
         .id(message.id)
+    }
+}
+
+/// The first position of a chat (iOS 18: known to the scroll view itself, so the newest rows are the first ones built).
+private struct OpensAtEnd: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.defaultScrollAnchor(.bottom, for: .initialOffset) } else { content }
     }
 }
 
