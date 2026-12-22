@@ -4,6 +4,7 @@
 #   ./render.sh all       → all four versions (EN/DE × 16:9/9:16)
 #   CUT=30 ./render.sh all → the 30 s cut (SmartCode_Beta_30s_<LANG>_<FMT>.mp4)
 #   CUT=hook ./render.sh all → the 16 s hook trailer (SmartCode_Hook_<LANG>_<FMT>.mp4)
+#   CUT=hook2 FORMATS=9x16 ./render.sh all → the 17.5 s "POV" hook for TikTok (SmartCode_Hook2_POV_<LANG>_9x16.mp4)
 # The exports carry music + sound effects, no voice; add the ElevenLabs voice with scripts/add_voice_scenes.py.
 # Set REMOTION_BROWSER to a local Chrome headless shell if Remotion cannot download its own.
 set -euo pipefail
@@ -11,9 +12,11 @@ cd "$(dirname "$0")"
 mkdir -p export/.intermediate export/preview
 if [ "${CUT:-}" = 30 ]; then COMP=SmartCodeBeta30; TAG=Beta_30s; WAV=public/audio/soundtrack_30.wav; TITLE="Beta Launch 30s"
 elif [ "${CUT:-}" = hook ]; then COMP=SmartCodeHook; TAG=Hook; WAV=public/audio/hook.wav; TITLE="Hook Trailer"; GAIN=0dB; LIMIT=0.84
+elif [ "${CUT:-}" = hook2 ]; then COMP=SmartCodeHook2; TAG=Hook2_POV; WAV=public/audio/hook2.wav; TITLE="Hook Trailer POV"; GAIN=0dB; LIMIT=0.84
 else COMP=SmartCodeBeta; TAG=Beta; WAV=public/audio/soundtrack.wav; TITLE="Beta Launch"; fi
 if [ ! -f "$WAV" ]; then
-  if [ "${CUT:-}" = hook ]; then python3 scripts/make_hook_audio.py; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
+  if [ "${CUT:-}" = hook ]; then python3 scripts/make_hook_audio.py
+  elif [ "${CUT:-}" = hook2 ]; then VARIANT=v2 python3 scripts/make_hook_audio.py; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
 fi
 
 VF="scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p"

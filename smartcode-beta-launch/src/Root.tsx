@@ -1,6 +1,6 @@
 import { Composition } from "remotion";
 import { Beta, DURATION, DURATION_30, FPS } from "./Beta";
-import { Hook, HOOK_DURATION } from "./Hook";
+import { Hook, HOOK_DURATION, hookDuration } from "./Hook";
 
 // Laid out at 1920×1080 / 1080×1920 and rendered with --scale=2: text, UI and WebGL are rasterised natively at 4K.
 const V = [["EN", "en"], ["DE", "de"]] as const;
@@ -29,6 +29,10 @@ export const RemotionRoot: React.FC = () => (
     {V.map(([id, lang]) => (
       <Composition key={`hook-${id}-16x9`} id={`SmartCodeHook-${id}-16x9`} component={Hook} durationInFrames={HOOK_DURATION} fps={FPS} width={1920} height={1080}
         defaultProps={{ layout: "landscape" as const, lang, withAudio: true }} />
+    ))}
+    {V.map(([id, lang]) => (
+      <Composition key={`hook2-${id}-9x16`} id={`SmartCodeHook2-${id}-9x16`} component={Hook} durationInFrames={hookDuration("v2")} fps={FPS} width={1080} height={1920}
+        defaultProps={{ layout: "portrait" as const, lang, withAudio: true, variant: "v2" as const }} />
     ))}
   </>
 );

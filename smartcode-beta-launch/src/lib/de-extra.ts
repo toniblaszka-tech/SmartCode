@@ -1,5 +1,18 @@
 // German translations for marketing lines, demo content and film-only labels (UI strings come from the app: de-app.json).
 export const DE_EXTRA: Record<string, string> = {
+  // Hook trailer v2
+  "POV:": "POV:",
+  "1 task. 5 AI apps.": "1 Aufgabe. 5 KI-Apps.",
+  "Or…": "Oder…",
+  "…just one.": "…nur eine.",
+  "Just ask.": "Einfach fragen.",
+  "8 AI agents.": "8 KI-Agenten.",
+  "Search.": "Suchen.",
+  "Code.": "Coden.",
+  "Remember.": "Merken.",
+  "Compare sources …": "Quellen vergleichen …",
+  "Meeting notes, draft 3": "Meeting-Notizen, Entwurf 3",
+  "Every Monday, 9:00": "Jeden Montag, 9:00",
   // Hook trailer
   "Too many AI apps?": "Zu viele KI-Apps?",
   "Stop switching.": "Schluss mit App-Hopping.",

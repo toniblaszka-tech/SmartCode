@@ -34,6 +34,13 @@ Musik: `python3 scripts/make_hook_audio.py` (→ `public/audio/hook.wav`). Expor
 Sprechertexte: `voiceover_hook_en.txt` / `voiceover_hook_de.txt`; einmischen mit `CUT=hook python3 scripts/add_voice_scenes.py …`.
 Die Werkzeug-Fenster in der Chaos-Szene tragen nur allgemeine Bezeichnungen (Chat, Code, Notes …), keine echten Produkte.
 
+## Hook-Trailer 2 „POV“ (17,5 s, TikTok 9:16)
+App-Umschalter wischt durch fünf KI-Tools („POV: 1 task. 5 AI apps.“) → „Or…“ → Logo-Slam „…just one.“ → Montage
+(„Just ask.“, „Your models.“, „8 AI agents.“, Search/Code/Create/Remember, Windows-Teaser als Konzeptvorschau) → Beta-Reveal.
+Variante `v2` in `src/Hook.tsx`, Intro `src/hook/V2Switch.tsx`, Musik `VARIANT=v2 python3 scripts/make_hook_audio.py` (→ `hook2.wav`),
+Export `CUT=hook2 FORMATS=9x16 ./render.sh all` → `export/SmartCode_Hook2_POV_{EN|DE}_9x16.mp4`.
+Sprechertexte: `voiceover_hook2_en.txt` / `voiceover_hook2_de.txt`.
+
 ## Ehrlichkeit / Datenschutz
 * UI-Texte stammen aus `Resources/Localizable.xcstrings` (EN und die offiziellen deutschen Übersetzungen), nachgebaut nach den SwiftUI-Views.
 * Nur neutrale Demodaten: Beispielprojekte und -chats, `*.example.com`, maskierte Schlüssel. Keine Namen, E-Mail-Adressen, echten Chats, Server oder Zugangsdaten.

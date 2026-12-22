@@ -8,7 +8,7 @@ import { Kinetic } from "./Kinetic";
 
 // Hook 2 (2.5–4 s): out of the flash the mark slams in — "Meet SmartCode."
 export const H2_DUR = 90;
-export const H2Meet: React.FC = () => {
+export const H2Meet: React.FC<{ text?: string }> = ({ text = "Meet SmartCode." }) => {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const portrait = useLayout() === "portrait";
@@ -22,7 +22,7 @@ export const H2Meet: React.FC = () => {
         <LogoScene width={width} height={h} sweep={prog(f, 0, 80, easeInOut)} env={0.6} camZ={lerp(5.4, 7.6, slam) + prog(f, 16, 80) * 0.5} rotY={lerp(-0.7, 0, slam)}
           scale={portrait ? 0.6 : 0.62} />
       </div>
-      <Kinetic text="Meet SmartCode." start={8} end={H2_DUR - 3} y={portrait ? height * 0.78 : height * 0.88} size={portrait ? 96 : 92} />
+      <Kinetic text={text} start={8} end={H2_DUR - 3} y={portrait ? height * 0.78 : height * 0.88} size={portrait ? 96 : 92} />
     </AbsoluteFill>
   );
 };

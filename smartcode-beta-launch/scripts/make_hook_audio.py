@@ -4,7 +4,8 @@
 120 BPM: tense ticking pulse under the tool-window chaos, a suck-out into silence, the logo slam, a full drop for the
 montage (kick, clap, hats, bass, arpeggio, a hit on every cut), dead silence on the black frame, the impact on
 "THE WAIT IS OVER.", the peak on "SMARTCODE BETA" and a ringing end chord. Event frames mirror src/Hook.tsx.
-Writes public/audio/hook.wav (48 kHz, 16-bit stereo).
+Writes public/audio/hook.wav (48 kHz, 16-bit stereo). VARIANT=v2 → public/audio/hook2.wav for the "POV" hook
+(app-switcher swipes in the intro, Windows teaser in the montage, 17.5 s).
 """
 import os
 import wave
@@ -12,7 +13,9 @@ import numpy as np
 from scipy.signal import lfilter
 
 SR, FPS = 48000, 60.0
-DUR = 960 / FPS
+VARIANT = os.environ.get("VARIANT", "v1")
+V2 = VARIANT == "v2"
+DUR = (1050 if V2 else 960) / FPS
 N = int(SR * DUR)
 t = np.arange(N) / SR
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio")
@@ -21,6 +24,10 @@ rng = np.random.default_rng(7)
 def sec(fr): return fr / FPS
 # key frames (src/Hook.tsx): chaos → logo → drop → black → hit → beta → end card
 SUCK, LOGO, DROP, BLACK, END = 74, 150, 240, 690, 840
+CUTS = [330, 420, 510, 555, 600, 645]
+if V2:   # src/hook/V2Switch.tsx: swipes every 22 frames from 10, "Or…" at 116; montage gains the Windows teaser
+    SUCK, BLACK, END = 120, 780, 930
+    CUTS = [330, 420, 510, 555, 600, 645, 690]
 SP5 = (580 - 296) / 150
 HIT, BETA, OPEN = BLACK + (340 - 296) / SP5, BLACK + (458 - 296) / SP5, BLACK + (504 - 296) / SP5
 BEAT = 0.5
@@ -85,10 +92,18 @@ for k in range(int(sec(SUCK) / 0.25)):
     sfx.place(hat(200 + k), k * 0.25, 0.32, 0.3 if k % 2 else -0.3)
 sfx.place(boom(1.6, 90, 32), 0.0, 0.9)                       # hard open
 sfx.place(hp(noise(int(0.3 * SR), 3), 1500) * env_exp(int(0.3 * SR), 18), 0.0, 0.25)
-for i in range(16):                                           # every window pops
-    at = sec(2 + i * 2.6)
-    sfx.place(blip(1200 + 90 * (i % 6), 0.12, 30), at, 0.12, -0.7 + 0.09 * i)
-    sfx.place(blip(2400, 0.05, 60, 0), at + 0.13, 0.05, 0.7 - 0.09 * i)   # notification badge
+if not V2:
+    for i in range(16):                                       # every window pops
+        at = sec(2 + i * 2.6)
+        sfx.place(blip(1200 + 90 * (i % 6), 0.12, 30), at, 0.12, -0.7 + 0.09 * i)
+        sfx.place(blip(2400, 0.05, 60, 0), at + 0.13, 0.05, 0.7 - 0.09 * i)   # notification badge
+else:
+    sfx.place(boom(0.8, 140, 50, 5), sec(2), 0.5)             # "POV:"
+    for k in range(4):                                        # app-switcher swipes + counter tick
+        at = sec(10 + k * 22)
+        sfx.place(whoosh(0.28, 20 + k), at - 0.04, 0.32, 0.5 if k % 2 else -0.5)
+        sfx.place(blip(1600 + 200 * k, 0.08, 40, 0.1), at + 0.2, 0.12)
+    sfx.place(boom(1.2, 110, 36, 3), sec(116), 0.7)           # "Or…"
 sfx.place(whoosh(sec(LOGO - 6) - sec(SUCK), 11, rev=True), sec(SUCK), 0.35)  # suck-in
 # 0.1 s of silence on the flash, then the slam
 # ── 2 · logo slam ──
@@ -128,7 +143,7 @@ for b in range(int((tb - tdrop) / 2) + 1):
     if m_ > 0: pad[i:i + m_] += seg[:m_]
 music.place(pad / (np.max(np.abs(pad)) + 1e-9), 0, 0.12)
 sfx.place(boom(2.0, 95, 30, 2.2), tdrop, 0.9)                # the drop
-for c in (330, 420, 510, 555, 600, 645):                      # every cut / word
+for c in CUTS:                                                # every cut / word
     sfx.place(whoosh(0.35, 70 + c, rev=True), sec(c) - 0.35, 0.22)
     sfx.place(boom(0.7, 120, 40, 6), sec(c), 0.45)
 sfx.place(whoosh(0.4, 99, rev=True), tb - 0.4, 0.3)           # suck-out into black
@@ -170,12 +185,12 @@ gate = np.interp(t, [0, sec(LOGO - 6) - 0.001, sec(LOGO - 6), sec(LOGO) - 0.001,
                     [1, 1, 0, 0, 1, 1, 0, 0, 1, 1])           # hard silences: flash, black frame
 L = (music.L + 0.22 * reverb(music.L, seed=5) + sfx.L + 0.25 * reverb(sfx.L, seed=6)) * gate
 R = (music.R + 0.22 * reverb(music.R, seed=7) + sfx.R + 0.25 * reverb(sfx.R, seed=8)) * gate
-L, R = hp(L, 25), hp(R, 25)
+L, R = hp(L, 25) * gate, hp(R, 25) * gate
 fade = np.interp(t, [0, 0.003, DUR - 0.8, DUR], [0, 1, 1, 0])
 L, R = np.tanh(L * fade * 1.3), np.tanh(R * fade * 1.3)
 g = 10 ** (-1 / 20) / max(np.max(np.abs(L)), np.max(np.abs(R)))
 os.makedirs(OUT, exist_ok=True)
-path = os.path.join(OUT, "hook.wav")
+path = os.path.join(OUT, "hook2.wav" if V2 else "hook.wav")
 with wave.open(path, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(np.stack([L * g, R * g], 1), -1, 1) * 32767).astype("<i2").tobytes())
