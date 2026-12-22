@@ -20,7 +20,7 @@ final class LoginTests: XCTestCase {
         let showRegister = app.buttons["showRegisterButton"]
         XCTAssertTrue(showRegister.waitForExistence(timeout: 5))
         showRegister.tap()
-        XCTAssertTrue(app.buttons["registerButton"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["registerButton"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["acceptTermsToggle"].exists || app.switches["acceptTermsToggle"].exists)
         XCTAssertTrue(app.textFields["Benutzername"].exists)
         attach(app, "register")

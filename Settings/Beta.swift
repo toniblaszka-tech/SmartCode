@@ -228,6 +228,22 @@ enum BetaCodeFormat {
     }
 }
 
+/// Filled button: background and label come from the same theme pair, so the label is readable in every theme.
+struct BetaPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(theme.filledButtonForeground)
+            .tint(theme.filledButtonForeground)
+            .padding(.vertical, 14).padding(.horizontal, DS.Spacing.xl)
+            .background(theme.filledButtonStyle, in: Capsule())
+            .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.75 : 1)
+            .contentShape(Capsule())
+    }
+}
+
 // MARK: - Gate screens
 
 /// Covers the app while the account has no beta access (or during maintenance / when an update is needed).
@@ -346,8 +362,12 @@ struct BetaCodeForm: View {
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
                     .onChange(of: code) { _, new in
-                        let f = BetaCodeFormat.live(new)
-                        if f != new { code = f }
+                        // Dashes only once the code is complete: rewriting the text while someone types
+                        // fast loses or swaps characters.
+                        if BetaCodeFormat.isComplete(new) {
+                            let f = BetaCodeFormat.live(new)
+                            if f != new { code = f }
+                        }
                         error = nil
                     }
                     .accessibilityIdentifier("betaCodeField")
@@ -369,8 +389,7 @@ struct BetaCodeForm: View {
             } label: {
                 HStack { if working { ProgressView() }; Text(String(localized: "Activate")) }.frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(BetaPrimaryButtonStyle())
             .disabled(working || !BetaCodeFormat.isComplete(code))
             .accessibilityIdentifier("betaActivateButton")
 
@@ -401,7 +420,7 @@ private struct BetaTermsScreen: View {
                         working = false
                     }
                 } label: { Text(String(localized: "Continue")).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                .buttonStyle(BetaPrimaryButtonStyle())
                 .disabled(!agreed || working)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }

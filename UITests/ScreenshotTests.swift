@@ -328,9 +328,11 @@ final class ScreenshotTests: XCTestCase {
             b.lifetime = .keepAlways
             add(b)
             // Rename and delete are offered on every code.
-            admin.staticTexts["Lena"].swipeLeft()
+            let row = admin.cells.containing(.staticText, identifier: "lena.beispiel@example.org").firstMatch
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)))
             XCTAssertTrue(admin.buttons["Umbenennen"].waitForExistence(timeout: 5) || admin.buttons["Rename"].exists, "rename action")
-            XCTAssertTrue(admin.buttons["Löschen"].exists || admin.buttons["Delete"].exists, "delete action")
+            XCTAssertTrue(admin.buttons["Löschen"].waitForExistence(timeout: 5), "delete action")
             let c = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             c.name = "\(device)-\(variant)-23-beta-code-actions"
             c.lifetime = .keepAlways

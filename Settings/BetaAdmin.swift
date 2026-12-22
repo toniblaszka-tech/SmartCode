@@ -231,7 +231,7 @@ struct BetaAdminView: View {
                     Image(systemName: "lock.shield").font(.system(size: 44))
                     Text(String(localized: "Beta-Verwaltung is protected")).font(.headline)
                     if failed { Text(String(localized: "Authentication failed.")).foregroundStyle(.red).font(.footnote) }
-                    Button(String(localized: "Unlock with \(BiometricLock.biometryName)")) { Task { await unlock() } }.buttonStyle(.borderedProminent)
+                    Button(String(localized: "Unlock with \(BiometricLock.biometryName)")) { Task { await unlock() } }.buttonStyle(BetaPrimaryButtonStyle())
                 }
                 .padding()
             }
