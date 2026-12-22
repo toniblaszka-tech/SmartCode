@@ -242,7 +242,7 @@ struct MessageListView: View, Equatable {
                 WorkingSection(vm: vm, onSummary: onSummary)
             }
             .padding(.horizontal, DS.Spacing.l)
-            .padding(.vertical, DS.Spacing.l)
+            .padding(.top, DS.Spacing.l)
             .frame(maxWidth: DS.maxReadableWidth)
             .frame(maxWidth: .infinity)
             .background(ChatScrollConnector(scroll: scroll))
@@ -298,18 +298,28 @@ private struct MessageRow: View, Equatable {
 private struct WorkingSection: View {
     let vm: ChatViewModel
     let onSummary: () -> Void
+    /// Room the status needed. It closes smoothly after the answer – removing it at once would pull the text down.
+    @State private var room: CGFloat = 0
 
     var body: some View {
-        if vm.isGenerating {
-            VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                WorkingStatusView(start: vm.generationStartedAt ?? Date(),
-                                  phase: { vm.workPhase(elapsed: $0) },
-                                  onCancel: { vm.stop() })
-                // Live steps (thinking, tools >_, files); tap for the full summary.
-                LiveActivityView(entries: vm.activity, onOpen: onSummary)
-                    .padding(.leading, DS.Spacing.xs)
+        // Always part of the list, also when empty: starting and ending an answer adds no extra gap.
+        ZStack(alignment: .topLeading) {
+            Color.clear.frame(height: vm.isGenerating ? 0 : room)
+            if vm.isGenerating {
+                VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                    WorkingStatusView(start: vm.generationStartedAt ?? Date(),
+                                      phase: { vm.workPhase(elapsed: $0) },
+                                      onCancel: { vm.stop() })
+                    // Live steps (thinking, tools >_, files); tap for the full summary.
+                    LiveActivityView(entries: vm.activity, onOpen: onSummary)
+                        .padding(.leading, DS.Spacing.xs)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             }
-            .transition(.opacity)
+        }
+        .onChange(of: vm.isGenerating) { _, live in
+            guard !live else { return }
+            withAnimation(AnimationManager.animation(.build)) { room = 0 }
         }
     }
 }

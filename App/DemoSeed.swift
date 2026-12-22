@@ -127,6 +127,9 @@ enum DemoSeed {
         if args.contains("-open-generative-chat") { demoChatID = generative }
         // UI tests of a chat with messages (keyboard, selection) open the first sample chat directly.
         if args.contains("-open-demo-chat"), let t = first { demoChatID = t.id }
+        if args.contains("-long-prompt"), let t = first {
+            Drafts.save(String(repeating: "Dies ist ein sehr langer Prompt mit vielen Sätzen. ", count: 240), for: t.id)
+        }
         // A long chat with messages of very different heights (scroll tests).
         if args.contains("-open-long-chat") {
             let t = ChatThread(title: "Langer Chat")

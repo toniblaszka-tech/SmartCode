@@ -292,7 +292,7 @@ struct BetaGateView: View {
             case .open: EmptyView()
             }
         }
-        .accessibilityIdentifier("betaGate")
+        .accessibilityIdentifier(screen == .checking ? "sessionChecking" : "betaGate")
     }
 }
 
@@ -319,7 +319,6 @@ private struct BetaCheckingScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Checking your session"))
-        .accessibilityIdentifier("sessionChecking")
     }
 }
 

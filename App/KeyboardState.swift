@@ -54,7 +54,8 @@ final class KeyboardState {
         let visible = overlap > 100
         guard visible != isVisible || abs(overlap - height) > 1 else { return }
         // The spring iOS itself uses for the keyboard: tab bar and input field move as one, not on two curves.
-        let animation = Animation.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)
+        // (UIKit: mass 3, stiffness 1000, critically damped = response 0.344 s.)
+        let animation = Animation.spring(response: 0.344, dampingFraction: 1)
         withAnimation(animation) {
             isVisible = visible
             height = visible ? overlap : 0

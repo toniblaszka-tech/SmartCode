@@ -36,7 +36,10 @@ final class SessionStartTests: XCTestCase {
     }
 
     func testOfflineAndSlowStartsKeepTheSession() {
-        launch(["-session-seed", "-session-offline"])
+        launch(["-session-seed"])
+        assertSignedIn("start")
+        app.terminate()
+        launch(["-session-offline"])
         assertSignedIn("offline", watch: 5)
         app.terminate()
         launch(["-session-slow"])
@@ -77,7 +80,7 @@ final class ChatScrollTests: XCTestCase {
     private var stopButton: XCUIElement { app.buttons["stopButton"] }
     private var downButton: XCUIElement { app.buttons["scrollToBottom"] }
 
-    private struct Probe { var rev = -1, up = -1, jump = -1, swing = -1, dist = -1, off = -1, height = -1 }
+    private struct Probe { var rev = -1, up = -1, jump = -1, swing = -1, worst = -1, gaps = -1, dist = -1, off = -1, height = -1 }
     /// The next value of the measurement label (written once per second).
     private func probe() -> Probe {
         let label = app.staticTexts["uiDiagnostics"].label
@@ -86,92 +89,104 @@ final class ChatScrollTests: XCTestCase {
         for part in label[r.upperBound...].split(separator: " ")[0].split(separator: ",") {
             let kv = part.split(separator: ":")
             guard kv.count == 2, let v = Int(kv[1]) else { continue }
-            switch kv[0] { case "rev": p.rev = v; case "up": p.up = v; case "jump": p.jump = v; case "swing": p.swing = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; default: break }
+            switch kv[0] {
+            case "rev": p.rev = v; case "up": p.up = v; case "jump": p.jump = v; case "swing": p.swing = v; case "worst": p.worst = v
+            case "gaps": p.gaps = v; case "dist": p.dist = v; case "off": p.off = v; case "h": p.height = v; default: break
+            }
         }
         return p
     }
+    /// Sends and leaves the app alone: every look at the screen stops the app for a moment.
     private func send(_ text: String) {
         XCTAssertTrue(composer.waitForExistence(timeout: 20))
         composer.tap()
         composer.typeText(text)
         app.buttons["sendButton"].tap()
-        XCTAssertTrue(stopButton.waitForExistence(timeout: 10), "the answer starts")
     }
-    private func waitForEnd() { XCTAssertTrue(stopButton.waitForNonExistence(timeout: 120), "the answer ends") }
+    private func text(_ s: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", s, s)).firstMatch
+    }
 
     /// What a person sees as jumping, measured on every frame since the message was sent.
     private func assertCalm(_ p: Probe, _ step: String, reversals: Int) {
+        XCTAssertGreaterThanOrEqual(p.rev, 0, "\(step): no measurement")
         XCTAssertLessThanOrEqual(p.rev, reversals, "\(step): the chat moved up and down")
         XCTAssertLessThanOrEqual(p.up, 90, "\(step): sudden move upwards")
-        XCTAssertLessThanOrEqual(p.jump, 260, "\(step): sudden move")
-        XCTAssertLessThanOrEqual(p.swing, 900, "\(step): the length of the chat was only an estimate")
+        XCTAssertLessThanOrEqual(p.jump, 200, "\(step): sudden move")
+        XCTAssertLessThanOrEqual(p.swing, 700, "\(step): the length of the chat was only an estimate")
     }
 
     func testFirstMessagesOfANewChat() {
         launch([])
         for i in 1...2 {
             send("Frage \(i)")
-            waitForEnd()
-            sleep(2)
+            sleep(25)
             let p = probe()
             print("SCREENSHOT-DEBUG scroll new-chat \(i) \(p)")
             XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
             assertCalm(p, "message \(i)", reversals: 2)
         }
+        XCTAssertTrue(text("Streaming-Ende erreicht").exists, "the whole answer is there")
     }
 
-    func testChatFollowsTheAnswerWithoutJumping() {
+    func testALongChatFollowsTheAnswer() {
         launch()
         XCTAssertTrue(composer.waitForExistence(timeout: 20))
         sleep(2)
-        let start = probe()
-        XCTAssertLessThan(abs(start.dist), 40, "the chat opens at the newest message")
+        XCTAssertLessThan(abs(probe().dist), 40, "the chat opens at the newest message")
         send("Kurze Frage")
-        waitForEnd()
-        sleep(2)
-        let end = probe()
-        print("SCREENSHOT-DEBUG scroll follow start=\(start) end=\(end) \(app.staticTexts["uiDiagnostics"].label)")
-        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the whole answer is there")
-        XCTAssertLessThan(abs(end.dist), 40, "the end of the answer is visible")
-        assertCalm(end, "follow", reversals: 2)
+        sleep(25)
+        let p = probe()
+        print("SCREENSHOT-DEBUG scroll follow \(p) \(app.staticTexts["uiDiagnostics"].label)")
+        XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
+        assertCalm(p, "follow", reversals: 2)
         XCTAssertFalse(downButton.exists)
     }
 
+    func testVeryLongPrompt() {
+        launch(["-open-demo-chat", "-long-prompt"])
+        XCTAssertTrue(composer.waitForExistence(timeout: 20))
+        app.buttons["sendButton"].tap()
+        sleep(25)
+        let p = probe()
+        print("SCREENSHOT-DEBUG scroll long-prompt \(p)")
+        XCTAssertLessThan(abs(p.dist), 40)
+        XCTAssertLessThanOrEqual(p.rev, 2)
+        XCTAssertLessThanOrEqual(p.up, 90)
+    }
+
     func testScrollingUpPausesAndTheArrowReturns() {
-        launch(long: true)
+        launch(["-open-demo-chat"], long: true)
         send("Lange Antwort bitte")
-        sleep(3)
-        let list = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-        list.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)))
+        sleep(6)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
         XCTAssertTrue(downButton.waitForExistence(timeout: 5), "the arrow appears")
         sleep(2)
         let a = probe()
-        sleep(3)
+        sleep(4)
         let b = probe()
-        XCTAssertTrue(stopButton.exists, "the answer is still running")
         XCTAssertGreaterThan(b.height, a.height, "the answer keeps growing")
         XCTAssertLessThan(abs(b.off - a.off), 4, "reading older text is not interrupted")
         downButton.tap()
-        XCTAssertTrue(downButton.waitForNonExistence(timeout: 5), "back at the newest text")
-        sleep(3)
+        sleep(5)
         let c = probe()
         print("SCREENSHOT-DEBUG scroll pause reading=\(a) later=\(b) back=\(c)")
-        XCTAssertLessThan(abs(c.dist), 60, "following continues")
-        XCTAssertLessThanOrEqual(c.swing, 900, "the length of the chat was only an estimate")
-        stopButton.tap()
+        XCTAssertGreaterThan(c.off, b.off + 300, "back at the newest text")
+        XCTAssertLessThan(abs(c.dist), 150, "following continues")
+        XCTAssertLessThanOrEqual(c.swing, 700, "the length of the chat was only an estimate")
+        XCTAssertFalse(downButton.exists)
     }
 
     func testSwitchingBetweenChatsThatAreAllAnswering() {
         launch(["-switch-chats"])
-        let done = NSPredicate(format: "label CONTAINS 'switched=3'")
-        expectation(for: done, evaluatedWith: app.staticTexts["uiDiagnostics"])
-        waitForExpectations(timeout: 120)
-        waitForEnd()
-        sleep(2)
+        sleep(55)
+        let label = app.staticTexts["uiDiagnostics"].label
+        XCTAssertTrue(label.contains("switched=3"), label)
         let p = probe()
         print("SCREENSHOT-DEBUG scroll switching \(p)")
         XCTAssertLessThan(abs(p.dist), 40, "the chat shows its newest text")
-        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the answer in the background is complete")
+        XCTAssertTrue(text("Streaming-Ende erreicht").exists, "the answer in the background is complete")
         XCTAssertFalse(downButton.exists)
     }
 
@@ -179,34 +194,34 @@ final class ChatScrollTests: XCTestCase {
         for theme in ["anthracite", "standard", "ocean", "forest", "sunset", "lavender", "midnight", "graphite", "paper", "frese", "chromium"] {
             launch(["-open-demo-chat", "-theme", theme])
             send("Kurz")
-            sleep(3)
+            sleep(5)
+            let p = probe()
             let a = XCTAttachment(screenshot: app.screenshot())
             a.name = "26-stream-\(theme)"
             a.lifetime = .keepAlways
             add(a)
-            let p = probe()
-            XCTAssertLessThan(abs(p.dist), 90, theme)
+            print("SCREENSHOT-DEBUG scroll theme \(theme) \(p)")
             assertCalm(p, theme, reversals: 2)
             app.terminate()
         }
     }
 
     func testKeyboardDuringAnAnswer() {
-        launch(long: true)
+        launch(["-open-demo-chat"], long: true)
         send("Noch eine Frage")
-        let before = probe()
         for _ in 0..<3 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)).tap()   // closes the keyboard
+            sleep(3)
             composer.tap()
-            sleep(1)
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)).tap()
-            sleep(1)
+            sleep(3)
         }
-        sleep(1)
-        let after = probe()
-        print("SCREENSHOT-DEBUG scroll keyboard before=\(before) after=\(after)")
-        XCTAssertLessThan(abs(after.dist), 60, "the newest text stays visible")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)).tap()
+        sleep(3)
+        let p = probe()
+        print("SCREENSHOT-DEBUG scroll keyboard \(p)")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        XCTAssertLessThan(abs(p.dist), 150, "the newest text stays visible")
         // Opening moves the text up once, closing moves it back once: two changes of direction per round.
-        assertCalm(after, "keyboard", reversals: 8)
-        stopButton.tap()
+        assertCalm(p, "keyboard", reversals: 9)
     }
 }

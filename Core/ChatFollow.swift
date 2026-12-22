@@ -70,7 +70,7 @@ public struct ChatFollow: Equatable, Sendable {
         // Very far away: start one screen before the end instead of racing through the whole chat.
         let from = viewport > 0 && abs(way) > viewport * 2 ? end - (way > 0 ? viewport : -viewport) : offset
         let rest = end - from
-        let step = rest * CGFloat(1 - exp(-13 * min(max(elapsed, 0.004), 0.05)))
+        let step = rest * CGFloat(1 - exp(-15 * min(max(elapsed, 0.004), 1.0 / 30)))
         let moved = abs(step) < 0.5 ? (rest > 0 ? min(0.5, rest) : max(-0.5, rest)) : step
         return from + moved
     }

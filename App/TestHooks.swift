@@ -247,6 +247,12 @@ final class ScrollProbe: NSObject {
     private(set) var jump: CGFloat = 0
     private(set) var swing: CGFloat = 0
     private var lastHeight: CGFloat?
+    /// Frames later than 0.1 s after the one before: the main thread was busy (also when the test reads the screen).
+    private(set) var gaps = 0
+    private var lastTime: CFTimeInterval = 0
+    private var ignoreUntil: CFTimeInterval = 0
+    /// Largest distance to the newest text while following.
+    private(set) var worst: CGFloat = 0
 
     func attach(_ s: UIScrollView) {
         guard scroll !== s else { return }
@@ -259,7 +265,7 @@ final class ScrollProbe: NSObject {
         }
     }
 
-    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil }
+    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0; jump = 0; swing = 0; lastHeight = nil; gaps = 0; worst = 0; lastTime = 0; ignoreUntil = 0 }
 
     static func distance(_ s: UIScrollView) -> CGFloat {
         s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height - s.contentOffset.y
@@ -268,6 +274,12 @@ final class ScrollProbe: NSObject {
     @objc private func tick() {
         guard let s = scroll, s.window != nil else { return }
         let y = s.contentOffset.y
+        let now = CACurrentMediaTime()
+        // After such a gap the text of the whole pause arrives at once; that says nothing about the scrolling.
+        if lastTime > 0, now - lastTime > 0.1 { gaps += 1; ignoreUntil = now + 0.6 }
+        lastTime = now
+        if now < ignoreUntil { last = y; lastHeight = s.contentSize.height; extreme = y; direction = 0; return }
+        worst = max(worst, abs(Self.distance(s)))
         defer { last = y; lastHeight = s.contentSize.height }
         if let h = lastHeight { swing = max(swing, abs(s.contentSize.height - h)) }
         guard let l = last, !s.isTracking, !s.isDecelerating else { extreme = y; direction = 0; return }
@@ -283,7 +295,7 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 
@@ -292,6 +304,7 @@ struct ScrollProbeView: UIViewRepresentable {
     final class Finder: UIView {
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            guard window != nil else { return }
             var v: UIView? = superview
             while let cur = v { if let s = cur as? UIScrollView { ScrollProbe.shared.attach(s); return }; v = cur.superview }
         }
