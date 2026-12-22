@@ -1,0 +1,22 @@
+[
+  {
+    "rule": "js/clear-text-logging",
+    "file": "Backend/src/index.ts",
+    "reason": "Logged are only the mail provider's name, the vault key ID (not the key), the Blender status and error texts without values from the configuration."
+  },
+  {
+    "rule": "js/insecure-temporary-file",
+    "file": "Backend/src/index.ts",
+    "reason": "Heartbeat for the container health check: private tmpfs of the container, a time stamp, no other user."
+  },
+  {
+    "rule": "js/user-controlled-bypass",
+    "file": "Backend/src/identityRoutes.ts",
+    "reason": "An error parameter only ends the sign-in. The one-time state is checked and used up before it."
+  },
+  {
+    "rule": "js/incomplete-multi-character-sanitization",
+    "file": "Backend/src/emailTemplates.ts",
+    "reason": "Builds the text/plain part of e-mails from our own template; the result is never shown as HTML."
+  }
+]

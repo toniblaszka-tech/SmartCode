@@ -26,7 +26,7 @@ ${l.after ? `<p style="margin:0;color:#6e6e73;font-size:14px">${l.after}</p>` : 
 </div>
 <p style="max-width:520px;margin:16px auto 0;text-align:center;color:#8e8e93;font:12px/1.5 -apple-system,Segoe UI,Roboto,sans-serif">${l.footer}</p>
 </body></html>`;
-  const strip = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const strip = (s: string) => s.replace(/<[^<>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
   const text = [`SmartCode – ${l.title}`, "", strip(l.intro), l.code ? `\n${l.code}\n` : "", l.button ? `${l.button.label}: ${l.button.url}` : "",
     l.after ? `\n${strip(l.after)}` : "", "", strip(l.footer)].join("\n").replace(/\n{3,}/g, "\n\n");
   return { html, text };

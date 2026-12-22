@@ -19,8 +19,10 @@ export function verifyToken(token: string | undefined, allowedHashes: string[]):
 
 export function bearer(header: string | undefined): string | undefined {
   if (!header) return undefined;
-  const m = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return m?.[1];
+  // No regular expression over the whole header: its length is chosen by the sender.
+  const h = header.trim();
+  if (h.length > 4096 || h.slice(0, 7).toLowerCase() !== "bearer ") return undefined;
+  return h.slice(7).trim() || undefined;
 }
 
 export function createToken(): { token: string; hash: string } {

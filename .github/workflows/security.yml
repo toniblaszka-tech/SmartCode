@@ -34,7 +34,11 @@ jobs:
       - name: Secrets in the whole history (Gitleaks)
         id: gitleaks
         continue-on-error: true
-        run: gitleaks git --no-banner --redact --report-format json --report-path "$OUT/gitleaks.json" .
+        run: |
+          rc=0; gitleaks git --no-banner --redact --report-format json --report-path "$OUT/gitleaks.json" . || rc=$?
+          # Where, never what: reviewed false alarms go into .gitleaksignore by this fingerprint.
+          python3 -c "import json;[print(x['Fingerprint']) for x in json.load(open('$OUT/gitleaks.json'))]"
+          exit "$rc"
       - name: Known vulnerabilities in shipped packages (npm audit)
         id: audit
         continue-on-error: true
@@ -150,6 +154,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, glob, sys
+          ok = {(a["rule"], a["file"]) for a in json.load(open(".github/codeql-accepted.json"))}   # reviewed one by one, with reasons
           bad = []
           for f in glob.glob("codeql/*.sarif"):
               for run in json.load(open(f))["runs"]:
@@ -158,7 +163,7 @@ jobs:
                       sev = float(rules.get(r["ruleId"], {}).get("properties", {}).get("security-severity", 0))
                       loc = r["locations"][0]["physicalLocation"]
                       print(sev, r["ruleId"], loc["artifactLocation"]["uri"], loc.get("region", {}).get("startLine"))
-                      if sev >= 7 and not r.get("suppressions"): bad.append(r)
+                      if sev >= 7 and (r["ruleId"], loc["artifactLocation"]["uri"]) not in ok: bad.append(r)
           sys.exit(1 if bad else 0)
           PY
 

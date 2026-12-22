@@ -70,12 +70,13 @@ expect "$(compose exec -T postgres psql -U smartcode -d smartcode -qAtc "SELECT 
 head -c 2000 "$DUMP" > "$BACKUP_DIR/db-broken-20000101-000000.dump"
 if "$ROOT/deploy/restore-test.sh" "$BACKUP_DIR/db-broken-20000101-000000.dump" >/dev/null 2>&1; then echo "damaged backup accepted"; exit 1; fi
 rm -f "$BACKUP_DIR/db-broken-20000101-000000.dump"; ok "damaged backup rejected"
+KEEP=("APP_DIR=$APP_DIR" "SMARTCODE_ENV_FILE=$SMARTCODE_ENV_FILE" "SMARTCODE_DATA_DIR=$SMARTCODE_DATA_DIR" "BACKUP_DIR=$BACKUP_DIR")
 # Encrypted export: opens with the passphrase, holds the vault key, and shows nothing without it.
-sudo -E env EXPORT_PASSPHRASE='nur-fuer-den-ci-test' EXPORT_DIR="$BACKUP_DIR" "$ROOT/deploy/backup-export.sh"
-EXPORT="$(ls "$BACKUP_DIR"/smartcode-export-*.tar.gpg)"
-sudo -E env EXPORT_PASSPHRASE='nur-fuer-den-ci-test' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/opened" >/dev/null
+sudo env "${KEEP[@]}" EXPORT_PASSPHRASE='nur-fuer-den-ci-test' EXPORT_DIR="$BACKUP_DIR" "$ROOT/deploy/backup-export.sh"
+EXPORT="$(sudo ls "$BACKUP_DIR"/smartcode-export-*.tar.gpg)"
+sudo env "${KEEP[@]}" EXPORT_PASSPHRASE='nur-fuer-den-ci-test' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/opened" >/dev/null
 sudo test -s "$BACKUP_DIR/opened/keys/vault.json" && sudo sh -c "cd '$BACKUP_DIR/opened' && sha256sum -c --quiet SHA256SUMS"; ok "encrypted export opens and is complete"
-if sudo -E env EXPORT_PASSPHRASE='falsche-passphrase!' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/wrong" >/dev/null 2>&1; then echo "wrong passphrase accepted"; exit 1; fi
+if sudo env "${KEEP[@]}" EXPORT_PASSPHRASE='falsche-passphrase!' "$ROOT/deploy/backup-export.sh" open "$EXPORT" "$BACKUP_DIR/wrong" >/dev/null 2>&1; then echo "wrong passphrase accepted"; exit 1; fi
 if sudo grep -aq "POSTGRES_PASSWORD" "$EXPORT"; then echo "export not encrypted"; exit 1; fi
 sudo rm -rf "$BACKUP_DIR/opened" "$BACKUP_DIR/wrong" "$EXPORT"; ok "wrong passphrase rejected"
 

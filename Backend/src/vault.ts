@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -31,11 +31,11 @@ export class VaultCipher {
     }
     const dir = path.join(dataDir, "keys");
     const file = path.join(dir, "vault.json");
-    if (!existsSync(file)) {
-      mkdirSync(dir, { recursive: true, mode: 0o700 });
-      const id = VaultCipher.newKeyId();
-      writeFileSync(file, JSON.stringify({ current: id, keys: { [id]: randomBytes(32).toString("hex") } }), { mode: 0o600, flag: "wx" });
-    }
+    // "wx" creates the key only when there is none – also when two processes start at the same moment.
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const id = VaultCipher.newKeyId();
+    try { writeFileSync(file, JSON.stringify({ current: id, keys: { [id]: randomBytes(32).toString("hex") } }), { mode: 0o600, flag: "wx" }); }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
     const raw = JSON.parse(readFileSync(file, "utf8")) as { current: string; keys: Record<string, string> };
     const keys = new Map(Object.entries(raw.keys).map(([id, hex]) => [id, Buffer.from(hex, "hex")] as [string, Buffer]));
     if (!keys.has(raw.current)) throw new Error("vault.json: current key missing");

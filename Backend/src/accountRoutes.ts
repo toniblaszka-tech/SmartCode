@@ -574,7 +574,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const user = await requireUser(req, reply); if (!user) return;
     const type = String(req.headers["content-type"] ?? "").split(";")[0]!.trim();
     const body = req.body as Buffer;
-    const check = AVATAR_TYPES[type];
+    const check = Object.hasOwn(AVATAR_TYPES, type) ? AVATAR_TYPES[type] : undefined;
     if (!check || !Buffer.isBuffer(body) || !check(body)) return reply.code(400).send({ error: "Bitte ein PNG- oder JPEG-Bild bis 1 MB." });
     await accounts.setAvatar(user.id, body, type);
     deps.userFolders?.schedule(user.id);

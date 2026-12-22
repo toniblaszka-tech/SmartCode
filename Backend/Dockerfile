@@ -9,7 +9,9 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-alpine
 # docker CLI is only needed by the worker role (sandbox execution).
-RUN apk add --no-cache docker-cli tini
+# npm, corepack and yarn are build tools: they stay out of the running image (less to attack, less to patch).
+RUN apk upgrade --no-cache && apk add --no-cache docker-cli tini \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules

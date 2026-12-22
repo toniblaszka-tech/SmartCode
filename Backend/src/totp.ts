@@ -2,7 +2,7 @@
 // as used by Apple Passwords, Google Authenticator, 1Password and others. The shared secret is stored
 // encrypted (AES-256-GCM, Node's crypto) with a server-side key.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -78,10 +78,10 @@ export class SecretBox {
     }
     const dir = path.join(dataDir, "keys");
     const file = path.join(dir, "data.key");
-    if (!existsSync(file)) {
-      mkdirSync(dir, { recursive: true, mode: 0o700 });
-      writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600, flag: "wx" });
-    }
+    // "wx" creates the key only when there is none – also when two processes start at the same moment.
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    try { writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600, flag: "wx" }); }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
     return new SecretBox(Buffer.from(readFileSync(file, "utf8").trim(), "hex"));
   }
 
