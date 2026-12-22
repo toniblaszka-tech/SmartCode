@@ -269,6 +269,9 @@ struct ChatView: View {
                 .motion(.quick, value: vm.isGenerating)
                 .frame(maxWidth: DS.maxReadableWidth)
                 .frame(maxWidth: .infinity)
+                #if DEBUG
+                .background(ScrollProbeView())
+                #endif
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)

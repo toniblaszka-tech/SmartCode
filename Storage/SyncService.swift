@@ -62,7 +62,18 @@ final class SyncService {
     let spaceDefaults: UserDefaults
     let spaceDirectory: URL
     private let syncEnabled: Bool
-    private let session = URLSession(configuration: .ephemeral)
+    private let session = SyncService.makeSession()
+    #if DEBUG
+    /// Automated tests: a small server inside the app (TestHooks.swift).
+    nonisolated(unsafe) static var testProtocol: URLProtocol.Type?
+    #endif
+    private static func makeSession() -> URLSession {
+        let c = URLSessionConfiguration.ephemeral
+        #if DEBUG
+        if let testProtocol { c.protocolClasses = [testProtocol] }
+        #endif
+        return URLSession(configuration: c)
+    }
     private(set) var container: ModelContainer?
     private var pending: Task<Void, Never>?
     private var loop: Task<Void, Never>?

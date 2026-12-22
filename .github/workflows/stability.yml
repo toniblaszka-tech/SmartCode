@@ -1,0 +1,44 @@
+name: Session and chat stability
+
+# Fast check for work in progress: real app in the simulator, no release.
+on:
+  push:
+    branches: ["work/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prepare
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          brew install xcodegen && xcodegen generate
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,re,sys
+          d=json.load(sys.stdin)['devices']; ios=sorted([(k,v) for k,v in d.items() if 'iOS' in k and v], key=lambda kv:[int(x) for x in re.findall(r'\d+',kv[0])])
+          devs=ios[-1][1]; print(next((x for x in devs if re.fullmatch(r'iPhone \d+ Pro',x['name'])),devs[0])['udid'])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+          xcrun simctl boot "$ID" || true
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode SMARTCODE_SERVER_URL=https://api.aloune.com \
+            -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|TEST BUILD" | sort -u
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd \
+            -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ChatScrollTests 2>&1 \
+            | tee test.log | grep -E "Test Case|error:|SCREENSHOT-DEBUG|Executed|TEST "

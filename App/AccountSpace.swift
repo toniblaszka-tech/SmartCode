@@ -183,6 +183,9 @@ final class AppHost {
     @ObservationIgnored private var servicesStarted = false
 
     init(uiTesting: Bool) {
+        #if DEBUG
+        TestHooks.prepare()
+        #endif
         pinned = uiTesting
         if !uiTesting {
             AccountSpace.migrateSessionTokens()
@@ -243,6 +246,12 @@ final class AppHost {
         DemoSeed.openRequestedChat(app: appState)
         #endif
         await appState.bootstrap()
+        #if DEBUG
+        if TestHooks.streamDemo {
+            await appState.providers.register(StreamDemoProvider(), mode: .subscription)
+            await appState.refreshModels()
+        }
+        #endif
         // Secure Vault: the account's API keys come back on a new install / device, then the providers reload.
         if space.syncsWithServer && !pinned {
             appState.vault.onRestored = { [weak appState] in

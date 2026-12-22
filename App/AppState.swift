@@ -207,7 +207,11 @@ final class AppState {
         self.accounts = AccountManager(store: credentials, registry: providers, defaults: space.defaults)
         self.worker = WorkerClient(store: credentials, defaults: space.defaults)
         let sessionStore = KeychainStore(service: space.kind == .uiTests ? space.keychainService : AccountSpace.sessionKeychainService)
+        #if DEBUG
+        let sync = SyncService(store: TestHooks.sessionTest ? FileCredentialStore.session : sessionStore, space: space)
+        #else
         let sync = SyncService(store: sessionStore, space: space)
+        #endif
         self.sync = sync
         self.beta = BetaGate(sync: sync)
         self.plugins = PluginStore(directory: space.directory)

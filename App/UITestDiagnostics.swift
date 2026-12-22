@@ -14,6 +14,12 @@ final class UITestDiagnostics {
     /// Extra state for the label (theme in use), set by the test seed.
     @ObservationIgnored var probe: (() -> String)?
 
+    #if DEBUG
+    private var scroll: String { " " + ScrollProbe.shared.summary }
+    #else
+    private var scroll: String { "" }
+    #endif
+
     func start() {
         guard !started else { return }
         started = true
@@ -21,7 +27,7 @@ final class UITestDiagnostics {
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             Task { @MainActor in
                 let s = UITestDiagnostics.shared
-                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s" + (s.probe.map { " " + $0() } ?? "")
+                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s" + (s.probe.map { " " + $0() } ?? "") + s.scroll
                 s.maxLag = 0
                 UITestDiagnostics.rootRenders = 0
             }

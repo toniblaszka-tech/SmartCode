@@ -1,0 +1,266 @@
+#if DEBUG
+import Foundation
+import SwiftUI
+import UIKit
+import SmartCodeKit
+
+// Automated tests only (debug builds). Nothing in this file is part of the released app; CI checks the IPA for it.
+
+/// Launch arguments of the session tests:
+/// `-session-test` runs the real app start (real account space, real gate) against a small server inside the app;
+/// `-session-seed` signs a test account in first; the access token is always expired when the app starts.
+/// `-session-offline`, `-session-slow`, `-session-revoked`, `-session-locked` choose the situation.
+enum TestHooks {
+    static let arguments = ProcessInfo.processInfo.arguments
+    static let sessionTest = arguments.contains("-session-test")
+    static var streamDemo: Bool { arguments.contains("-stream-demo") }
+
+    /// Runs before any state exists.
+    static func prepare() {
+        guard sessionTest else { return }
+        SessionTestServer.situation = arguments.contains("-session-offline") ? .offline : arguments.contains("-session-slow") ? .slow
+            : arguments.contains("-session-revoked") ? .revoked : .normal
+        SyncService.testProtocol = SessionTestServer.self
+        guard arguments.contains("-session-seed") else { return }
+        SessionTestServer.seed(store: FileCredentialStore.session)
+    }
+}
+
+/// Credentials in a file: the Keychain is not available in unsigned simulator builds.
+final class FileCredentialStore: CredentialStore, @unchecked Sendable {
+    static let session = FileCredentialStore(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("test-session.json"))
+    private let url: URL
+    private let lock = NSLock()
+    init(_ url: URL) {
+        self.url = url
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    }
+    private func load() -> [String: Data] { (try? JSONDecoder().decode([String: Data].self, from: Data(contentsOf: url))) ?? [:] }
+    func set(_ data: Data?, _ key: String) {
+        lock.withLock { var all = load(); all[key] = data; try? JSONEncoder().encode(all).write(to: url, options: .atomic) }
+    }
+    func get(_ key: String) -> Data? { lock.withLock { load()[key] } }
+    func read(_ key: String) async throws -> Data? { get(key) }
+    func write(_ data: Data, for key: String) async throws { set(data, key) }
+    func delete(_ key: String) async throws { set(nil, key) }
+}
+
+/// Answers the account requests like the SmartCode server does (token rotation included), without a network.
+final class SessionTestServer: URLProtocol {
+    enum Situation { case normal, offline, slow, revoked }
+    nonisolated(unsafe) static var situation = Situation.normal
+    /// Valid access token of this process. nil at launch: every stored access token has expired by then.
+    nonisolated(unsafe) static var access: String?
+    /// The refresh token the server accepts next.
+    nonisolated(unsafe) static var refresh: String? { didSet { UserDefaults.standard.set(refresh, forKey: refreshKey) } }
+    nonisolated(unsafe) static var refreshCount = 0
+    nonisolated(unsafe) static var log: [String] = []
+    /// Behaviour of servers before December 22, 2026: an expired token looks like "nobody is signed in" on /v1/beta/status.
+    nonisolated(unsafe) static var oldBetaStatus = true
+    static let refreshKey = "test.server.refresh"
+    private static let lock = NSLock()
+
+    static let profile = #"{"id":"11111111-2222-4333-8444-555555555555","email":"tester@example.org","username":"tester","emailVerified":true,"createdAt":"2026-12-01T10:00:00.000Z","locale":"de","avatarUpdatedAt":null,"twoFactor":false}"#
+
+    static func seed(store: FileCredentialStore) {
+        let d = UserDefaults.standard
+        d.set("https://session-test.invalid", forKey: "smartcode.sync.url")
+        d.set("tester@example.org", forKey: "smartcode.sync.email")
+        d.set(Data(profile.utf8), forKey: "smartcode.account.profile")
+        d.removeObject(forKey: "smartcode.beta.status.v1")
+        refresh = "scr_seed"
+        store.set(Data("scs_expired".utf8), SyncService.tokenKey)
+        store.set(Data("scr_seed".utf8), SyncService.refreshKey)
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let work = { [self] in
+            if Self.situation == .offline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
+            let (status, body) = Self.lock.withLock { Self.answer(request, body: Self.body(of: request)) }
+            let r = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+            client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + (Self.situation == .slow ? 4 : 0.05), execute: work)
+    }
+
+    private static func body(of r: URLRequest) -> Data {
+        if let b = r.httpBody { return b }
+        guard let s = r.httpBodyStream else { return Data() }
+        s.open(); defer { s.close() }
+        var out = Data(); var buffer = [UInt8](repeating: 0, count: 65_536)
+        while true { let n = s.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; out.append(buffer, count: n) }
+        return out
+    }
+
+    private static func answer(_ r: URLRequest, body: Data) -> (Int, String) {
+        let path = r.url?.path ?? ""
+        log.append("\(r.httpMethod ?? "GET") \(path)")
+        let bearer = r.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "")
+        let valid = bearer != nil && bearer == access
+        if refresh == nil { refresh = UserDefaults.standard.string(forKey: refreshKey) }
+        switch path {
+        case "/v1/auth/status":
+            return (200, #"{"registration":"open","emailVerification":true,"passwordReset":true,"providers":{"apple":false,"google":true,"passkeys":false,"github":true,"discord":true}}"#)
+        case "/v1/auth/refresh":
+            let sent = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["refreshToken"] as? String
+            guard situation != .revoked, let sent, sent == refresh else { return (401, #"{"error":"session expired","reason":"expired"}"#) }
+            refreshCount += 1
+            access = "scs_\(UUID().uuidString)"
+            refresh = "scr_\(UUID().uuidString)"
+            let expires = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))
+            return (200, #"{"token":"\#(access!)","expiresAt":"\#(expires)","refreshToken":"\#(refresh!)","user":\#(profile)}"#)
+        case "/v1/beta/status":
+            let base = #""phase":"active","betaRequired":true,"maintenance":{"enabled":false,"message":"","until":null},"versions":{"minimum":null,"recommended":null,"latest":null,"notes":"","critical":false},"termsVersion":1"#
+            if !valid {
+                return bearer != nil && !oldBetaStatus ? (401, #"{"error":"session expired","reason":"expired"}"#) : (200, "{\(base),\"signedIn\":false}")
+            }
+            return (200, "{\(base),\"signedIn\":true,\"role\":\"owner\",\"access\":{\"status\":\"active\",\"expiresAt\":null,\"grantedAt\":null,\"label\":\"owner\"},\"hasAccess\":true,\"features\":{},\"limits\":{\"jobsPerDay\":50,\"parallelJobs\":2},\"termsAccepted\":true}")
+        case "/v1/auth/logout": return (200, #"{"ok":true}"#)
+        default: break
+        }
+        guard valid else { return (401, #"{"error":"unauthorized"}"#) }
+        switch path {
+        case "/v1/me": return (200, profile)
+        case "/v1/sync/push": return (200, #"{"ok":true}"#)
+        case "/v1/sync/changes": return (200, #"{"threads":[],"messages":[],"cursor":1,"hasMore":false}"#)
+        case "/v1/sync/docs/push": return (200, #"{"ok":true}"#)
+        case "/v1/sync/docs": return (200, #"{"docs":[],"cursor":1,"hasMore":false}"#)
+        case "/v1/vault/secrets", "/v1/vault": return (200, #"{"items":[],"unreadable":0}"#)
+        default: return (404, #"{"error":"not found"}"#)
+        }
+    }
+}
+
+// MARK: - Streaming answers without an AI provider
+
+/// Streams a long, varied answer (headings, lists, a table, code, native components) at a realistic speed.
+struct StreamDemoProvider: AIProvider {
+    var id: ProviderID { .openAI }
+    func connectionStatus() async -> ConnectionStatus { .connected(accountLabel: "Test") }
+    func availableModels() async throws -> [AIModel] {
+        [CapabilityRegistry.shared.model(slug: "gpt-5", displayName: "Test-Modell", provider: .openAI, accessMode: .subscription)]
+    }
+    func usageInfo() async -> UsageSnapshot? { nil }
+
+    func stream(_ request: ChatRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        let short = (request.maxOutputTokens ?? 8_000) < 8_000   // helper requests (titles, prompt check)
+        return AsyncThrowingStream { c in
+            let task = Task {
+                if short { c.yield(.textDelta("OK")); c.yield(.completed(stopReason: "stop")); c.finish(); return }
+                var rest = Substring(Self.answer)
+                while !rest.isEmpty {
+                    if Task.isCancelled { c.finish(throwing: CancellationError()); return }
+                    c.yield(.textDelta(String(rest.prefix(14))))
+                    rest = rest.dropFirst(14)
+                    try? await Task.sleep(nanoseconds: 25_000_000)
+                }
+                c.yield(.completed(stopReason: "stop"))
+                c.finish()
+            }
+            c.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    static let answer: String = {
+        let section = { (n: Int) in """
+        ## Abschnitt \(n)
+
+        Dies ist ein längerer Absatz mit **fettem Text**, `Code` und genug Wörtern, damit er auf dem iPhone über mehrere Zeilen läuft und die Antwort dabei gleichmäßig wächst.
+
+        - erster Punkt mit etwas Text
+        - zweiter Punkt, der ein wenig länger ist und deshalb umbricht
+        - dritter Punkt
+
+        ```swift
+        struct Beispiel\(n): View {
+            @State private var wert = 0
+            var body: some View {
+                Text("Wert \\(wert)")
+                    .onTapGesture { wert += 1 }
+            }
+        }
+        ```
+
+        | Name | Wert |
+        |---|---|
+        | Alpha | \(n) |
+        | Beta | \(n * 2) |
+
+
+        """ }
+        return "Hier ist die Antwort.\n\n" + (1...7).map(section).joined(separator: "\n") + "\nStreaming-Ende erreicht."
+    }()
+}
+
+// MARK: - Scroll measurement
+
+/// Watches the real scroll view of the chat on every display frame and counts what a person would see as jumping:
+/// changes of direction and upward jumps while nobody touches the screen.
+@MainActor
+final class ScrollProbe: NSObject {
+    static let shared = ScrollProbe()
+    private weak var scroll: UIScrollView?
+    private var link: CADisplayLink?
+    private var last: CGFloat?
+    private var extreme: CGFloat = 0
+    private var direction = 0
+    private(set) var reversals = 0
+    private(set) var largestUp: CGFloat = 0
+    private(set) var travelUp: CGFloat = 0
+
+    func attach(_ s: UIScrollView) {
+        guard scroll !== s else { return }
+        scroll = s
+        reset()
+        if link == nil {
+            let l = CADisplayLink(target: self, selector: #selector(tick))
+            l.add(to: .main, forMode: .common)
+            link = l
+        }
+    }
+
+    func reset() { last = nil; direction = 0; reversals = 0; largestUp = 0; travelUp = 0 }
+
+    static func distance(_ s: UIScrollView) -> CGFloat {
+        s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height - s.contentOffset.y
+    }
+
+    @objc private func tick() {
+        guard let s = scroll, s.window != nil else { return }
+        let y = s.contentOffset.y
+        defer { last = y }
+        guard let l = last, !s.isTracking, !s.isDecelerating else { extreme = y; direction = 0; return }
+        if y < l { largestUp = max(largestUp, l - y); travelUp += l - y }
+        // A change of direction counts once the content moved 6 pt the other way.
+        if direction >= 0 {
+            if y > extreme { extreme = y; direction = 1 } else if extreme - y > 6 { if direction == 1 { reversals += 1 }; direction = -1; extreme = y }
+        } else {
+            if y < extreme { extreme = y } else if y - extreme > 6 { reversals += 1; direction = 1; extreme = y }
+        }
+    }
+
+    var summary: String {
+        guard let s = scroll else { return "scroll=none" }
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+    }
+}
+
+/// Placed inside the chat's scroll content; finds the enclosing scroll view.
+struct ScrollProbeView: UIViewRepresentable {
+    final class Finder: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var v: UIView? = superview
+            while let cur = v { if let s = cur as? UIScrollView { ScrollProbe.shared.attach(s); return }; v = cur.superview }
+        }
+    }
+    func makeUIView(context: Context) -> Finder { let f = Finder(); f.isUserInteractionEnabled = false; return f }
+    func updateUIView(_ v: Finder, context: Context) {}
+}
+#endif
