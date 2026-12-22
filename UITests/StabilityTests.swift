@@ -131,7 +131,7 @@ final class ChatScrollTests: XCTestCase {
         sleep(2)
         let end = probe()
         print("SCREENSHOT-DEBUG scroll follow start=\(start) end=\(end) \(app.staticTexts["uiDiagnostics"].label)")
-        XCTAssertTrue(app.textViews.containing(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the whole answer is there")
+        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the whole answer is there")
         XCTAssertLessThan(abs(end.dist), 40, "the end of the answer is visible")
         assertCalm(end, "follow", reversals: 2)
         XCTAssertFalse(downButton.exists)
@@ -171,7 +171,7 @@ final class ChatScrollTests: XCTestCase {
         let p = probe()
         print("SCREENSHOT-DEBUG scroll switching \(p)")
         XCTAssertLessThan(abs(p.dist), 40, "the chat shows its newest text")
-        XCTAssertTrue(app.textViews.containing(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the answer in the background is complete")
+        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS 'Streaming-Ende erreicht'")).firstMatch.exists, "the answer in the background is complete")
         XCTAssertFalse(downButton.exists)
     }
 

@@ -82,6 +82,7 @@ final class ChatScroll: NSObject {
         guard let v = view, !moving else { return }
         let now = layout(of: v)
         let layoutMoved = now != layout
+        if now.height != layout.height || now.top != layout.top || now.bottom != layout.bottom { follow.roomChanged() }
         layout = now
         let d = distance(v)
         if isUserMoving(v) {
@@ -162,6 +163,7 @@ final class ChatScroll: NSObject {
             return
         }
         if d < 1 { returning = false }
+        if d > -1 { follow.settled() }
         // VoiceOver reads at its own pace: only sending and the arrow move the chat.
         if follow.isLive, !returning, UIAccessibility.isVoiceOverRunning { return }
         if let y = follow.next(offset: v.contentOffset.y, end: end(v), viewport: v.bounds.height, elapsed: elapsed, reduceMotion: AnimationManager.reduceMotion) {

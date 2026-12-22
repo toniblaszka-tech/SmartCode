@@ -14,6 +14,9 @@ public struct ChatFollow: Equatable, Sendable {
     /// An answer is being written.
     public var isLive = false
 
+    /// The visible area became larger (keyboard closed): the gap below the text is closed completely.
+    public private(set) var isSettling = false
+
     /// Further away than this, a user who scrolls up is reading.
     public static let pauseDistance: CGFloat = 32
     /// This close to the end, following continues.
@@ -48,6 +51,12 @@ public struct ChatFollow: Equatable, Sendable {
     /// New message sent, or arrow tapped.
     public mutating func jumpToEnd() { isFollowing = true; isTouched = false; isOpening = false }
 
+    /// The visible area changed (keyboard, input field, tab bar).
+    public mutating func roomChanged() { isSettling = true }
+
+    /// The end is at or below the bottom edge again.
+    public mutating func settled() { isSettling = false }
+
     /// The opened chat has its final layout.
     public mutating func opened() { isOpening = false }
 
@@ -57,7 +66,7 @@ public struct ChatFollow: Equatable, Sendable {
         let way = end - offset
         guard abs(way) > 0.4 else { return nil }
         if isOpening || reduceMotion { return end }
-        if isLive, way < 0, -way <= Self.toleratedShrink { return nil }
+        if isLive, !isSettling, way < 0, -way <= Self.toleratedShrink { return nil }
         // Very far away: start one screen before the end instead of racing through the whole chat.
         let from = viewport > 0 && abs(way) > viewport * 2 ? end - (way > 0 ? viewport : -viewport) : offset
         let rest = end - from

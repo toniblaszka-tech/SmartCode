@@ -179,7 +179,7 @@ struct StreamDemoProvider: AIProvider {
                     if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                     c.yield(.textDelta(String(rest.prefix(14))))
                     rest = rest.dropFirst(14)
-                    try? await Task.sleep(nanoseconds: 25_000_000)
+                    try? await Task.sleep(nanoseconds: TestHooks.arguments.contains("-stream-long") ? 70_000_000 : 25_000_000)
                 }
                 c.yield(.completed(stopReason: "stop"))
                 c.finish()

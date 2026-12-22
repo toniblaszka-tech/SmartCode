@@ -35,9 +35,16 @@ final class ChatFollowTests: XCTestCase {
     }
 
     func testKeyboardClosingMovesOnceInOneDirection() {
-        let p = run(live(), from: 1_300, frames: 120) { _ in 1_000 }      // 300 pt more room
+        var f = live(); f.roomChanged()
+        let p = run(f, from: 1_300, frames: 120) { _ in 1_000 }      // 300 pt more room
         XCTAssertEqual(p.last!, 1_000, accuracy: 0.5)
         XCTAssertTrue(zip(p, p.dropFirst()).allSatisfy { $1 <= $0 })
+    }
+
+    func testAShortShrinkOfTheTextDoesNotMoveTheChat() {
+        XCTAssertNil(live().next(offset: 1_040, end: 1_000, viewport: 700, elapsed: 1 / 60))
+        var finished = live(); finished.isLive = false
+        XCTAssertNotNil(finished.next(offset: 1_040, end: 1_000, viewport: 700, elapsed: 1 / 60))
     }
 
     func testScrollingUpPausesUntilTheEndIsReachedAgain() {
