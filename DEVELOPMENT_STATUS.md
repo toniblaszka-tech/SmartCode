@@ -730,7 +730,8 @@ nicht-serverseitigen Funktionsschalter (bisher Server Connect, DeepSearch, 3D St
 - Server: Redis-Passwort, Container mit Grenzen und schreibgeschützt, `security-setup.sh`, `security-check.sh`, `restore-test.sh`, `backup-export.sh`.
 - Pipeline: `security.yml` (Gitleaks, npm audit, OSV, Semgrep, CodeQL, Trivy, zizmor, SBOM) blockiert Veröffentlichungen; signierter Herkunftsnachweis.
 
-- Upgrade vom alten Produktionsstand (`ff2798e`) samt Rückfall wird bei jeder Server-Änderung echt getestet: `deploy/test/upgrade-test.sh`.
+- Produktion am 22.12., 09:22 Uhr: Closed-Beta-Backend läuft (`/v1/beta/status` antwortet), die Härtung (ab `6d7acce`) noch nicht.
+- Upgrade von `ff2798e` und von der ersten Beta (`de55d9a`) samt Rückfall wird bei jeder Server-Änderung echt getestet: `deploy/test/upgrade-test.sh`.
 
 **Offen, braucht den Inhaber:** Deployment (Befehl in `DEPLOYMENT.md`), 2FA einrichten, `security-setup.sh` auf dem VPS, Geheimnisse erneuern, Schutz des Zweigs `main` in den
 GitHub-Einstellungen (von hier nicht erlaubt), Entscheidung zu Verantwortlichem und Datenschutzkontakt.
