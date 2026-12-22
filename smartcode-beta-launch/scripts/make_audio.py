@@ -18,9 +18,8 @@ FPS = 60.0
 # SPEED > 1 plays the story timeline faster (German cut: SPEED=1.09375 → 96 s); SUFFIX names the output files.
 SPEED = float(os.environ.get("SPEED", "1"))
 SUFFIX = os.environ.get("SUFFIX", "")
+CUT = os.environ.get("CUT", "")  # "30" → 30 s cut, timing from src/cut30.json
 DUR = 3900 / FPS / SPEED
-N = int(SR * DUR)
-t = np.arange(N) / SR
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio")
 
 # scene starts (frames)
@@ -33,12 +32,47 @@ def sec(frame):
     return frame / FPS / SPEED
 
 
+if CUT == "30":
+    # Map story frames to the 30 s cut: each scene starts at story frame `off` and plays at `speed`.
+    # Events that fall before a scene's cut-in are dropped (NaN), Bus.place skips them.
+    import json
+    _cut = json.load(open(os.path.join(os.path.dirname(__file__), "..", "src", "cut30.json")))["scenes"]
+    _at, CUTMAP = 0, {}
+    for c in _cut:
+        ln = round((c["dur"] - c["off"]) / c["speed"])
+        CUTMAP[c["id"]] = (_at, c["off"], c["speed"], ln)
+        _at += ln
+    DUR = _at / FPS
+    _story = S.copy()
+
+    def sec(frame):  # noqa: F811
+        name = max((k for k in _story if _story[k] <= frame), key=lambda k: _story[k])
+        at, off, sp, ln = CUTMAP[name]
+        local = frame - _story[name]
+        if local < off - 1:
+            return float("nan")
+        return (at + (local - off) / sp) / FPS
+
+    def scene_start(name):
+        return CUTMAP[name][0] / FPS
+    SUFFIX = SUFFIX or "_30"
+else:
+    def scene_start(name):
+        return sec(S[name])
+
+
+N = int(SR * DUR)
+t = np.arange(N) / SR
+
+
 class Bus:
     def __init__(self):
         self.L = np.zeros(N)
         self.R = np.zeros(N)
 
     def place(self, sig, at_s, gain=1.0, pan=0.0):
+        if at_s != at_s:  # NaN: event cut away in the 30 s version
+            return
         i = int(at_s * SR)
         if i >= N:
             return
@@ -195,7 +229,7 @@ def sequence(step, start, end, make):
         k += 1
     return out
 
-s = {k_: sec(v) for k_, v in S.items()}
+s = {k_: scene_start(k_) for k_ in S}
 tBLACK, tHIT, tBETA = sec(BLACK), sec(HIT), sec(BETA)
 
 pattern = [0, 2, 1, 3, 2, 1, 3, 2]
@@ -209,7 +243,7 @@ def curve(points):
 
 gap = lambda v: [(tBLACK - 0.05, v), (tBLACK, 0), (tBETA - 0.02, 0)]  # silence between black and the beta impact
 pad_env = curve([(0, 0), (2, 0.45), (s["b3"], 0.6), (s["b5"], 0.7), (tBLACK - 1, 0.85)] + gap(0.85) + [(tBETA, 1.0), (s["b6"], 0.8), (s["b7"], 0.7), (s["b8"], 0.85), (DUR - 2.5, 0.6), (DUR, 0)])
-hi_env = curve([(0, 0), (s["b4"], 0), (s["b5"], 0.3), (tBLACK - 0.5, 0.55)] + gap(0.55) + [(tBETA, 0.9), (tBETA + 4, 0.5), (s["b6"], 0.35), (s["b8"], 0.4), (DUR - 2, 0), (DUR, 0)])
+hi_env = curve([(0, 0), (s["b4"], 0), (s["b5"], 0.3), (tBLACK - 0.5, 0.55)] + gap(0.55) + [(tBETA, 0.9), (tBETA + 4 if CUT != "30" else min(tBETA + 4, s["b6"] - 0.3), 0.5), (s["b6"], 0.35), (s["b8"], 0.4), (DUR - 2, 0), (DUR, 0)])
 sub_env = curve([(0, 0), (4, 0.3), (s["b3"], 0.45), (tBLACK - 0.1, 0.6)] + gap(0.6) + [(tBETA, 0.75), (s["b6"], 0.5), (DUR - 2.5, 0.45), (DUR, 0)])
 arp_env = curve([(0, 0), (s["b2"], 0), (s["b2"] + 2, 0.45), (s["b3"], 0.6), (s["b4"], 0.8), (tBLACK - 0.1, 0.9)] + gap(0.9) + [(tBETA + 1.5, 0), (s["b6"], 0.6), (s["b8"], 0.6), (s["b8"] + 3, 0), (DUR, 0)])
 kick_env = curve([(0, 0), (s["b3"], 0.25), (s["b4"], 0.55), (s["b5"], 0.7), (s["b5"] + 2.5, 0.0), (tBETA, 0), (tBETA + 0.01, 0.8), (s["b6"], 0.45), (s["b7"], 0.4), (s["b8"], 0), (DUR, 0)])
@@ -229,13 +263,12 @@ sfx.place(bell([220.0, 277.18, 329.63, 440.0], 5, 0.8), sec(190), 0.2)
 
 # scene transitions: whoosh + low impact
 for i, name in enumerate(["b2", "b3", "b4", "b6", "b7", "b8"]):
-    fr = S[name]
-    sfx.place(whoosh(1.0, 0.62, 220, 7000, 30 + i), sec(fr) - 0.62, 0.28, -0.4 + 0.15 * i)
-    sfx.place(bass_hit(1.4, 70, 36), sec(fr) + 0.05, 0.28)
+    sfx.place(whoosh(1.0, 0.62, 220, 7000, 30 + i), s[name] - 0.62, 0.28, -0.4 + 0.15 * i)
+    sfx.place(bass_hit(1.4, 70, 36), s[name] + 0.05, 0.28)
 
 # 2 · phone rises, UI elements lift off
 b = S["b2"]
-sfx.place(whoosh(1.6, 0.6, 150, 3000, 40), sec(b), 0.16)
+sfx.place(whoosh(1.6, 0.6, 150, 3000, 40), s["b2"], 0.16)
 for j, at in enumerate([96, 130, 214, 318]):
     sfx.place(whoosh(0.5, 0.35, 800, 6000, 41 + j), sec(b + at), 0.08, [-0.6, 0.6, -0.6, 0.6][j])
     sfx.place(blip([1318.5, 1567.98, 1174.66, 1760.0][j], 0.25, 0.2), sec(b + at + 20), 0.05, [-0.6, 0.6, -0.6, 0.6][j])
@@ -298,8 +331,8 @@ sfx.place(bell([659.25, 880.0], 1.8, 1.8), sec(b + 104), 0.08)
 
 # 8 · final logo
 b = S["b8"]
-sfx.place(bass_hit(4.0, 58, 27), sec(b) + 0.1, 0.6)
-sfx.place(bell([110.0, 220.0, 277.18, 329.63, 440.0, 659.25], 6.0, 0.55), sec(b) + 0.1, 0.3)
+sfx.place(bass_hit(4.0, 58, 27), s["b8"] + 0.1, 0.6)
+sfx.place(bell([110.0, 220.0, 277.18, 329.63, 440.0, 659.25], 6.0, 0.55), s["b8"] + 0.1, 0.3)
 sfx.place(shimmer(3.0, 12), sec(b + 20), 0.05)
 sfx.place(blip(1318.5, 0.6, 0.2), sec(b + 210), 0.07)
 

@@ -1,11 +1,13 @@
 import { createContext, useContext } from "react";
 import { useCurrentFrame as useRawFrame } from "remotion";
 
-// Playback speed of the film's timeline. 1 = authored timing; the German cut runs at 6300/5760 (1:45 → 1:36).
-// Scenes are authored in "story frames"; this maps output frames to story frames (fractional values are fine,
-// all animation is interpolated).
+// Scenes are authored in "story frames". SpeedCtx / OffsetCtx map output frames to story frames
+// (story = output × speed + offset); used by the 30 s cut, which starts scenes later and plays them faster.
+// Fractional values are fine — all animation is interpolated.
 export const SpeedCtx = createContext(1);
+export const OffsetCtx = createContext(0);
 export const useCurrentFrame = () => {
   const speed = useContext(SpeedCtx);
-  return useRawFrame() * speed;
+  const offset = useContext(OffsetCtx);
+  return useRawFrame() * speed + offset;
 };

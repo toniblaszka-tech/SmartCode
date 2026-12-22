@@ -1,0 +1,40 @@
+SmartCode – Beta Launch · 30-second cut · ElevenLabs voice-over (English)
+=====================================================================
+
+Settings: Eleven Multilingual v2 (or v3) · calm, deep narrator · Stability 55–60 % · Similarity 75 %
+          Style 15–25 % · Speaker Boost on · Speed 0.95 (lines 05, 07, 08: Speed 1.0)
+No subtitles are burned in.
+
+One generation per line → 01.mp3 … 09.mp3, then:
+       CUT=30 python3 scripts/add_voice_scenes.py <folder> EN 16x9
+       CUT=30 python3 scripts/add_voice_scenes.py <folder> EN 9x16
+"Window" = start of the line and the latest moment it must end. The script tightens by at most 8 %.
+
+01 · The Beginning · window 0:00.4 – 0:03.2 (max 2.8 s)
+One place for intelligence.
+
+02 · Introducing SmartCode · window 0:03.6 – 0:06.6 (max 3.0 s)
+One app. <break time="0.3s" /> Multiple AI models.
+
+03 · Connected Intelligence · window 0:06.9 – 0:09.9 (max 3.0 s)
+Your models. <break time="0.3s" /> An entire AI team.
+
+04 · Discover More · window 0:10.3 – 0:14.3 (max 4.0 s)
+Research deeper. <break time="0.4s" /> Build smarter. <break time="0.4s" /> Create more.
+
+   (0:14.6 – 0:16.7: no voice – collapse into the logo, black screen, silence, impact)
+
+05 · The Beta Is Here (1) · window 0:16.8 – 0:18.2 (max 1.4 s)
+The wait is over.
+
+06 · The Beta Is Here (2) · window 0:18.4 – 0:20.6 (max 2.2 s)
+SmartCode Beta. <break time="0.2s" /> Now open.
+
+07 · Shape the Future · window 0:20.8 – 0:23.2 (max 2.4 s)
+Explore. Test. Shape the future.
+
+08 · Windows – Coming Soon · window 0:23.4 – 0:25.5 (max 2.1 s)
+Windows. <break time="0.2s" /> Coming soon.
+
+09 · Final Reveal · window 0:25.8 – 0:29.6 (max 3.8 s)
+SmartCode. <break time="0.4s" /> Intelligence without limits. <break time="0.4s" /> Join the Beta.

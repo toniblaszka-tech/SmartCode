@@ -1,0 +1,42 @@
+SmartCode – Beta-Launch · 30-Sekunden-Fassung · ElevenLabs-Sprechertext (Deutsch)
+=====================================================================
+
+Einstellungen: Eleven Multilingual v2 (oder v3) · ruhige, tiefe Erzählerstimme · Stability 55–60 %
+               Similarity 75 % · Style 15–25 % · Speaker Boost an · Speed 0.95 (Zeilen 05, 07, 08: Speed 1.0)
+Es werden keine Untertitel eingeblendet.
+
+Eine Generierung pro Zeile → 01.mp3 … 09.mp3, danach:
+       CUT=30 python3 scripts/add_voice_scenes.py <Ordner> DE 16x9
+       CUT=30 python3 scripts/add_voice_scenes.py <Ordner> DE 9x16
+„Fenster“ = Beginn der Zeile und spätestes Ende. Das Skript strafft höchstens um 8 %.
+
+01 · Der Anfang · Fenster 0:00,4 – 0:03,2 (max. 2,8 s)
+Ein Ort für künstliche Intelligenz.
+
+02 · SmartCode stellt sich vor · Fenster 0:03,6 – 0:06,6 (max. 3,0 s)
+Eine App. <break time="0.3s" /> Viele KI-Modelle.
+
+03 · Vernetzte Intelligenz · Fenster 0:06,9 – 0:09,9 (max. 3,0 s)
+Deine Modelle. <break time="0.3s" /> Ein ganzes KI-Team.
+
+04 · Mehr entdecken · Fenster 0:10,3 – 0:14,3 (max. 4,0 s)
+Tiefer recherchieren. <break time="0.3s" /> Intelligenter entwickeln. <break time="0.3s" /> Mehr erschaffen.
+
+   (0:14,6 – 0:16,7: keine Stimme – Logo, Schwarzbild, Stille, Einschlag)
+
+05 · Die Beta ist da (1) · Fenster 0:16,8 – 0:18,2 (max. 1,4 s)
+Das Warten hat ein Ende.
+
+06 · Die Beta ist da (2) · Fenster 0:18,4 – 0:20,6 (max. 2,2 s)
+SmartCode Beta. <break time="0.2s" /> Jetzt eröffnet.
+
+07 · Gestalte die Zukunft · Fenster 0:20,8 – 0:23,2 (max. 2,4 s)
+Entdecke. Teste. Gestalte die Zukunft.
+
+08 · Windows – demnächst · Fenster 0:23,4 – 0:25,5 (max. 2,1 s)
+Windows. <break time="0.2s" /> Demnächst verfügbar.
+
+09 · Finale · Fenster 0:25,8 – 0:29,6 (max. 3,8 s)
+SmartCode. <break time="0.4s" /> Intelligenz ohne Grenzen. <break time="0.4s" /> Werde Beta-Tester.
+
+Tipp: Ist eine Zeile zu lang, meldet das Skript es – dann mit Speed 1.0–1.05 neu erzeugen.

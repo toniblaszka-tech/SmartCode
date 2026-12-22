@@ -3,6 +3,7 @@
 (see voiceover_en.txt / voiceover_de.txt).
 
   python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16]
+  CUT=30 python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16]   (30 s version, voiceover_30s_*.txt)
   VOICE_DIR holds 01.mp3 … 09.mp3 (.wav/.m4a also work; missing lines are skipped).
   → export/SmartCode_Beta_<LANG>_<FMT>_Voice.mp4
 
@@ -24,6 +25,22 @@ CUES = [
     (52.8, 56.7),  # 08 Windows – Coming Soon
     (58.3, 64.5),  # 09 Final Reveal
 ]
+# 30 s cut. Scene starts: 0 · 3.4 · 6.75 · 10.1 · 14.6 · 20.1 · 23.2 · 25.5 s, end 30 s.
+CUES_30 = [
+    (0.4, 3.2),    # 01 The Beginning
+    (3.6, 6.6),    # 02 Introducing SmartCode
+    (6.9, 9.9),    # 03 Connected Intelligence
+    (10.3, 14.3),  # 04 Discover More
+    (16.8, 18.2),  # 05 "The wait is over."  – after the impact
+    (18.4, 20.6),  # 06 "SmartCode Beta. Now open."
+    (20.8, 23.2),  # 07 Shape the Future
+    (23.4, 25.5),  # 08 Windows – Coming Soon
+    (25.8, 29.6),  # 09 Final Reveal
+]
+CUT = os.environ.get("CUT", "")
+if CUT == "30":
+    CUES = CUES_30
+TAG = "Beta_30s" if CUT == "30" else "Beta"
 MAX_TEMPO = 1.08
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -31,11 +48,11 @@ if len(sys.argv) < 3 or sys.argv[2].upper() not in ("EN", "DE"):
     sys.exit(__doc__)
 vdir, lang = sys.argv[1], sys.argv[2].upper()
 fmt = sys.argv[3] if len(sys.argv) > 3 else "16x9"
-src = os.environ.get("SRC", f"export/SmartCode_Beta_{lang}_{fmt}.mp4")
-out = os.environ.get("OUT", f"export/SmartCode_Beta_{lang}_{fmt}_Voice.mp4")
-music = os.environ.get("MUSIC", "public/audio/soundtrack.wav")
+src = os.environ.get("SRC", f"export/SmartCode_{TAG}_{lang}_{fmt}.mp4")
+out = os.environ.get("OUT", f"export/SmartCode_{TAG}_{lang}_{fmt}_Voice.mp4")
+music = os.environ.get("MUSIC", "public/audio/soundtrack_30.wav" if CUT == "30" else "public/audio/soundtrack.wav")
 if not os.path.exists(music):
-    subprocess.check_call([sys.executable, "scripts/make_audio.py"])
+    subprocess.check_call([sys.executable, "scripts/make_audio.py"], env={**os.environ, "CUT": CUT})
 
 def dur(p):
     return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).decode())

@@ -20,6 +20,12 @@ Der App-Quellcode von SmartCode wurde nicht verändert.
 3900 Frames @ 60 fps. Szenentabelle: `src/Beta.tsx`, Kompositionen: `src/Root.tsx`
 (`SmartCodeBeta-EN-16x9`, `SmartCodeBeta-EN-9x16`, `SmartCodeBeta-DE-16x9`, `SmartCodeBeta-DE-9x16`).
 
+## 30-Sekunden-Fassung
+`src/cut30.json` legt pro Szene fest, ab welchem Bild sie einsteigt (`off`) und wie schnell sie läuft (`speed`).
+Kompositionen `SmartCodeBeta30-{EN|DE}-{16x9|9x16}` (1800 Frames), Musik `CUT=30 python3 scripts/make_audio.py`
+(→ `soundtrack_30.wav`), Export `CUT=30 ./render.sh all` → `export/SmartCode_Beta_30s_*.mp4`.
+Sprechertexte: `voiceover_30s_en.txt` / `voiceover_30s_de.txt`; einmischen mit `CUT=30 python3 scripts/add_voice_scenes.py …`.
+
 ## Ehrlichkeit / Datenschutz
 * UI-Texte stammen aus `Resources/Localizable.xcstrings` (EN und die offiziellen deutschen Übersetzungen), nachgebaut nach den SwiftUI-Views.
 * Nur neutrale Demodaten: Beispielprojekte und -chats, `*.example.com`, maskierte Schlüssel. Keine Namen, E-Mail-Adressen, echten Chats, Server oder Zugangsdaten.
