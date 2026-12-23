@@ -1,0 +1,91 @@
+SmartCode – Long Hook on "two faced" (TikTok 9:16, 58 s) · ElevenLabs voice-over (English, in sync)
+=====================================================================================
+Style: confident TikTok creator energy – punchy, rhythmic, short words on the beat. The song is loud:
+keep the voice dry, close and clear (no reverb). Each line starts exactly with its cut.
+Settings: Eleven Multilingual v2 (or v3) · Stability 35 % · Similarity 75 % · Style 45 % · Speaker Boost on · Speed 1.1
+No subtitles are burned in. Silence 0:29.16 – 0:29.59 (black frame) – the voice must be silent there too.
+
+-------------------------------------------------------------------------------------
+BEST SYNC (recommended): one clip per line (01.mp3 … 37.mp3), each placed at its start time.
+Send me the clips and I lay them in exactly – or place them in CapCut at the times below.
+-------------------------------------------------------------------------------------
+01  0:00.06 – 0:02.37   Too many AI apps?
+02  0:02.46 – 0:03.21   Watch this.
+03  0:03.31 – 0:04.80   Meet SmartCode.
+04  0:04.93 – 0:06.42   One app. Many AI models.
+05  0:06.55 – 0:08.04   Just ask.
+06  0:08.17 – 0:09.66   Your own API keys.
+07  0:09.79 – 0:11.29   Eight AI agents.
+08  0:11.42 – 0:12.91   DeepSearch.
+09  0:13.04 – 0:14.53   SmartCode Engine.
+10  0:14.66 – 0:16.15   Prompt Intelligence.
+11  0:16.28 – 0:17.77   Memory.
+12  0:17.90 – 0:19.39   Developer tools.
+13  0:19.52 – 0:21.02   Projects.
+14  0:21.15 – 0:22.64   Plugins and skills.
+15  0:22.77 – 0:24.26   Connectors.
+16  0:24.39 – 0:25.88   3D Studio.
+17  0:26.01 – 0:27.50   Scheduled work.
+18  0:27.63 – 0:29.11   But the best part…
+    (0:29.16 – 0:29.59: black frame, silence)
+19  0:29.64 – 0:30.78   The wait is over.
+20  0:30.84 – 0:31.59   SmartCode Beta.
+21  0:31.69 – 0:33.99   Explore it. Test it. Shape it.
+22  0:34.07 – 0:34.83   Ask.
+23  0:34.88 – 0:35.64   Search.
+24  0:35.69 – 0:36.45   Code.
+25  0:36.50 – 0:37.26   Create.
+26  0:37.31 – 0:38.08   Remember.
+27  0:38.12 – 0:38.89   Plan.
+28  0:38.94 – 0:39.70   Connect.
+29  0:39.75 – 0:40.51   Extend.
+30  0:40.56 – 0:41.32   Your models.
+31  0:41.37 – 0:42.13   Your team.
+32  0:42.23 – 0:45.34   SmartCode for Windows? <break time="0.3s" /> Coming soon.
+33  0:45.47 – 0:46.96   Ten AI providers.
+34  0:47.09 – 0:48.58   Eight agents.
+35  0:48.71 – 0:50.21   One app.
+36  0:51.08 – 0:53.27   SmartCode. <break time="0.3s" /> Intelligence without limits.
+37  0:53.38 – 0:55.46   Join the Beta.
+
+-------------------------------------------------------------------------------------
+COPY-PASTE: ONE FILE (about 56 s – the breaks hold the timing; check the length is ~56–57 s)
+-------------------------------------------------------------------------------------
+
+Too many AI apps? <break time="1.0s" />
+Watch this. <break time="0.1s" />
+Meet SmartCode. <break time="0.9s" />
+One app. Many AI models. <break time="0.3s" />
+Just ask. <break time="0.9s" />
+Your own API keys. <break time="0.3s" />
+Eight AI agents. <break time="0.6s" />
+DeepSearch. <break time="1.2s" />
+SmartCode Engine. <break time="0.9s" />
+Prompt Intelligence. <break time="0.9s" />
+Memory. <break time="1.2s" />
+Developer tools. <break time="0.9s" />
+Projects. <break time="1.2s" />
+Plugins and skills. <break time="0.6s" />
+Connectors. <break time="1.2s" />
+3D Studio. <break time="0.9s" />
+Scheduled work. <break time="0.9s" />
+But the best part… <break time="0.6s" />
+The wait is over. <break time="0.1s" />
+SmartCode Beta. <break time="0.1s" />
+Explore it. Test it. Shape it. <break time="0.4s" />
+Ask. <break time="0.4s" />
+Search. <break time="0.4s" />
+Code. <break time="0.4s" />
+Create. <break time="0.4s" />
+Remember. <break time="0.4s" />
+Plan. <break time="0.4s" />
+Connect. <break time="0.4s" />
+Extend. <break time="0.4s" />
+Your models. <break time="0.1s" />
+Your team. <break time="0.1s" />
+SmartCode for Windows? <break time="0.3s" /> Coming soon. <break time="1.3s" />
+Ten AI providers. <break time="0.6s" />
+Eight agents. <break time="0.9s" />
+One app. <break time="1.6s" />
+SmartCode. <break time="0.3s" /> Intelligence without limits. <break time="0.6s" />
+Join the Beta.
