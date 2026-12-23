@@ -767,6 +767,8 @@ Beim Messen zusätzlich gefunden und behoben:
 - **Jeder Text wurde pro Änderung mehrfach umbrochen:** Bei Größenfragen ohne Breite maß `SelectableTextView` mit einer anderen Breite. Jetzt zählt die echte Breite,
   und ein wachsender Text ersetzt nur seine letzten Absätze (`changedFrom`, getestet in `StreamingTextTests`).
 
+**Gemessen** (Simulator, 26 s Antwort): 138 → 1037 Bilder, Aussetzer 114 → 18, Neuaufbauten der Seitenleiste 244 → 18. Ergebnisse: `TEST_RESULTS.md`.
+
 **Tests:** `SessionTokensTests`, `ChatFollowTests`, `SessionAppTests`, `UITests/StabilityTests.swift` (echte App, Test-Server und Test-KI nur im Debug-Build), `accounts.test.ts`, `beta.test.ts`.
 
 ## 4n. Denkstärke pro Modell und SmartCode-Stufen (Auftrag „Dynamic Model Intelligence & Thinking Selector“, 22.12.)

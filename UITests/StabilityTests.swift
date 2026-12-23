@@ -124,7 +124,7 @@ final class ChatScrollTests: XCTestCase {
             let p = probe()
             print("SCREENSHOT-DEBUG scroll new-chat \(i) \(p)")
             XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
-            assertCalm(p, "message \(i)", reversals: 2, up: 130)
+            assertCalm(p, "message \(i)", reversals: 2, up: 90)
         }
         XCTAssertTrue(text("Streaming-Ende erreicht").exists, "the whole answer is there")
     }
@@ -140,7 +140,7 @@ final class ChatScrollTests: XCTestCase {
         print("SCREENSHOT-DEBUG scroll follow \(p) \(app.staticTexts["uiDiagnostics"].label)")
         XCTAssertLessThan(abs(p.dist), 40, "the end of the answer is visible")
         // At the end the status row closes; on a slow machine within one or two frames.
-        assertCalm(p, "follow", reversals: 2, up: 130)
+        assertCalm(p, "follow", reversals: 2, up: 90)
         // About 190 pieces of text arrived. The chat list and the screen around the messages must not follow them
         // (the list once wrote every chat to a file with each piece).
         XCTAssertLessThan(p.side, 25, "the chat list is rebuilt with the text")
@@ -157,7 +157,7 @@ final class ChatScrollTests: XCTestCase {
         print("SCREENSHOT-DEBUG scroll long-prompt \(p)")
         XCTAssertLessThan(abs(p.dist), 40)
         XCTAssertLessThanOrEqual(p.rev, 2)
-        XCTAssertLessThanOrEqual(p.up, 130)
+        XCTAssertLessThanOrEqual(p.up, 90)
     }
 
     func testScrollingUpPausesAndTheArrowReturns() {
