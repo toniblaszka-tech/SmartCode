@@ -1,10 +1,23 @@
 import SwiftUI
 import SwiftData
 
+/// The chat list. The query reports every change in the database, also each piece of a streaming answer; the list below is
+/// only built again when chats are added, removed or change their order (titles, pins … update their rows by themselves).
 struct SidebarView: View {
+    @Query(sort: \ChatThread.updatedAt, order: .reverse) private var threads: [ChatThread]
+    let onSelect: () -> Void
+
+    var body: some View {
+        SidebarContent(key: threads.map(\.id), threads: threads, onSelect: onSelect).equatable()
+    }
+}
+
+private struct SidebarContent: View, Equatable {
     @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
-    @Query(sort: \ChatThread.updatedAt, order: .reverse) private var threads: [ChatThread]
+    let key: [UUID]
+    let threads: [ChatThread]
+    nonisolated static func == (a: SidebarContent, b: SidebarContent) -> Bool { a.key == b.key }
     @State private var search = ""
     @Environment(\.appTheme) private var theme
     @State private var renaming: ChatThread?
@@ -205,6 +218,8 @@ struct SidebarView: View {
     /// Search over titles and message contents.
     private var filtered: [ChatThread] {
         let q = search.trimmingCharacters(in: .whitespaces)
+        // A chat that was just deleted must not be read any more (SwiftData crashes); it leaves the list with the next query result.
+        let threads = self.threads.filter { !$0.isDeleted && $0.modelContext != nil }
         guard !q.isEmpty else { return threads }
         // Titles always; full-text search from 3 characters on (keeps typing fast in long histories).
         return threads.filter { t in

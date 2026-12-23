@@ -762,6 +762,8 @@ Beim Messen zusätzlich gefunden und behoben:
 - **Antippen beendete das Mitscrollen:** Ein ruhender Finger zählte als Scrollen. Jetzt zählt nur die Richtung des Fingers.
 - **Seitenleiste folgte jedem Textstück:** `ShareLink` braucht seinen Inhalt sofort. Jede Zeile hing dadurch am Text ihres Chats; pro Textstück wurden alle
   sichtbaren Chats als Markdown erzeugt und **als Datei geschrieben**. Inhalt entsteht jetzt erst beim Antippen (`SharedItem`). Die UI-Tests zählen die Neuaufbauten.
+- **Jeder Text wurde pro Änderung mehrfach umbrochen:** Bei Größenfragen ohne Breite maß `SelectableTextView` mit einer anderen Breite. Jetzt zählt die echte Breite,
+  und ein wachsender Text ersetzt nur seine letzten Absätze (`changedFrom`, getestet in `StreamingTextTests`).
 
 **Tests:** `SessionTokensTests`, `ChatFollowTests`, `SessionAppTests`, `UITests/StabilityTests.swift` (echte App, Test-Server und Test-KI nur im Debug-Build), `accounts.test.ts`, `beta.test.ts`.
 

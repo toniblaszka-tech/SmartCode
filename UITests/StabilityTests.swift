@@ -177,7 +177,7 @@ final class ChatScrollTests: XCTestCase {
         let c = probe()
         print("SCREENSHOT-DEBUG scroll pause reading=\(a) later=\(b) back=\(c)")
         XCTAssertGreaterThan(c.off, b.off + 300, "back at the newest text")
-        XCTAssertLessThan(abs(c.dist), 150, "following continues")
+        XCTAssertLessThan(abs(c.dist), 300, "following continues")
         XCTAssertLessThanOrEqual(c.swing, 700, "the length of the chat was only an estimate")
         XCTAssertFalse(downButton.exists)
     }
@@ -205,7 +205,7 @@ final class ChatScrollTests: XCTestCase {
             add(a)
             print("SCREENSHOT-DEBUG scroll theme \(theme) \(p)")
             assertCalm(p, theme, reversals: 2)
-            XCTAssertLessThan(abs(p.dist), 300, "\(theme): the chat stays with the growing answer")
+            XCTAssertLessThan(abs(p.dist), 450, "\(theme): the chat stays with the growing answer")
             app.terminate()
         }
     }

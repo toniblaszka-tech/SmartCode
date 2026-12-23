@@ -225,6 +225,7 @@ private struct ThinkingMenu: View {
             ScrollView { list }
         }
         .frame(width: 304)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("thinkingMenu")
     }
 
