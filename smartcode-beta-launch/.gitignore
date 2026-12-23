@@ -9,3 +9,7 @@ public/audio/music.wav
 public/audio/sfx.wav
 public/audio/*_de.wav
 public/audio/*.wav
+
+# user-supplied songs are never committed
+*.mp3
+*.m4a
