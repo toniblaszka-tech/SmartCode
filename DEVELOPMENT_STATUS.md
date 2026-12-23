@@ -762,6 +762,8 @@ Beim Messen zusätzlich gefunden und behoben:
 - **Antippen beendete das Mitscrollen:** Ein ruhender Finger zählte als Scrollen. Jetzt zählt nur die Richtung des Fingers.
 - **Seitenleiste folgte jedem Textstück:** `ShareLink` braucht seinen Inhalt sofort. Jede Zeile hing dadurch am Text ihres Chats; pro Textstück wurden alle
   sichtbaren Chats als Markdown erzeugt und **als Datei geschrieben**. Inhalt entsteht jetzt erst beim Antippen (`SharedItem`). Die UI-Tests zählen die Neuaufbauten.
+- **Jedes Textstück ging sofort in die Datenbank** und weckte alle Ansichten mit Chats. Laufender Text liegt jetzt in `LiveAnswer`, gespeichert wird alle zwei Sekunden,
+  im Hintergrund sofort und am Ende.
 - **Jeder Text wurde pro Änderung mehrfach umbrochen:** Bei Größenfragen ohne Breite maß `SelectableTextView` mit einer anderen Breite. Jetzt zählt die echte Breite,
   und ein wachsender Text ersetzt nur seine letzten Absätze (`changedFrom`, getestet in `StreamingTextTests`).
 

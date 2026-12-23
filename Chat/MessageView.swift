@@ -13,6 +13,9 @@ struct MessageView: View {
     var onContinue: () -> Void = {}
     var project: Project? = nil
     var isGenerating = false
+    /// Set while this answer is written.
+    var live: LiveAnswer? = nil
+    private var shownText: String { live?.text(for: message.id) ?? message.text }
     @State private var showSendReport = false
     @State private var showPrompt = false
     @State private var showSummary = false
@@ -113,12 +116,13 @@ struct MessageView: View {
             let research = message.research
             if let research {
                 // DeepSearch: live progress while it runs, then a compact summary with details.
-                ResearchCard(progress: research, answerText: message.text, live: !message.isComplete && isLast && isGenerating)
+                ResearchCard(progress: research, answerText: shownText, live: !message.isComplete && isLast && isGenerating)
                     .transition(AnimationManager.appearTransition)
             }
             // While the answer is still empty, the chat's "AI is working…" row shows the status.
-            if !message.text.isEmpty {
-                MarkdownView(text: research.map { ResearchCitations.linkify(message.text, sources: $0.sources) } ?? message.text,
+            let answer = shownText
+            if !answer.isEmpty {
+                MarkdownView(text: research.map { ResearchCitations.linkify(answer, sources: $0.sources) } ?? answer,
                              streaming: !message.isComplete, selectable: true)
                     .fontDesign(readingSerif ? .serif : .default)
                 if message.isComplete, let research, !research.sources.isEmpty {

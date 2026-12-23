@@ -88,6 +88,14 @@ final class ChatViewModel {
         }
     }
 
+    /// Text of the answer being written.
+    let live = LiveAnswer()
+    /// The newest answer, also while it is written.
+    var currentAnswerText: String {
+        guard let last = messages.last else { return "" }
+        return live.text(for: last.id) ?? last.text
+    }
+
     /// Live steps of the running prompt (summary timeline).
     var activity: [ActivityEntry] = []
     @ObservationIgnored private var codeFenceOpen = false
@@ -1042,16 +1050,19 @@ final class ChatViewModel {
                 try? await Task.sleep(nanoseconds: 80_000_000) // ~12 fps UI updates
                 let text = await buffer.text
                 guard !Task.isCancelled, let reply, reply.isAlive else { return }
-                if reply.text != text {
-                    reply.text = text
+                if let self, self.live.show(text, for: reply.id) {
                     BackgroundActivity.shared.report(workID, amount: text.count)
-                    self?.trackStreaming(text, checkFiles: ticks % 10 == 0)
+                    self.trackStreaming(text, checkFiles: ticks % 10 == 0)
                 }
                 ticks += 1
                 // Very long answers: fewer, larger updates (each one lays out the last paragraph again).
                 if text.utf8.count > 60_000 { try? await Task.sleep(nanoseconds: 80_000_000) }
-                // Persist partial text regularly so an app termination loses almost nothing.
-                if ticks % 25 == 0 { try? ctx.save() }
+                // Into the chat itself every two seconds (at once in the background), so an app termination loses almost nothing.
+                // Not with every piece: each write wakes every view that shows chats, also the closed sidebar.
+                if ticks % 25 == 0 || UIApplication.shared.applicationState != .active, reply.text != text {
+                    reply.text = text
+                    try? ctx.save()
+                }
             }
         }
         defer { flusher.cancel() }
@@ -1177,6 +1188,7 @@ final class ChatViewModel {
             let finalText = await buffer.text
             guard reply.isAlive else { return }
             reply.text = finalText
+            live.end()
             trackStreaming(finalText, checkFiles: true)
             if let started = generationStartedAt {
                 logActivity(.update, String(localized: "Done in \(Int(Date().timeIntervalSince(started))) s"))
@@ -1208,6 +1220,7 @@ final class ChatViewModel {
             let partial = await buffer.text
             guard reply.isAlive else { return }
             reply.text = partial
+            live.end()
             logActivity(.update, error.localizedDescription)
             reply.activity = activity
             if interruptedBySystem && !userStopped {
@@ -1250,12 +1263,15 @@ final class ChatViewModel {
         request.resumeFrom = checkpoint
         let buffer = TextCollector()
         await buffer.append(reply.text)
-        let flusher = Task { @MainActor [weak reply] in
+        let flusher = Task { @MainActor [weak reply, weak self] in
+            var ticks = 0
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 120_000_000)
+                try? await Task.sleep(nanoseconds: 80_000_000)
                 let text = await buffer.text
                 guard !Task.isCancelled, let reply, reply.isAlive else { return }
-                if reply.text != text { reply.text = text; BackgroundTaskManager.shared.report(workID, amount: text.count) }
+                if let self, self.live.show(text, for: reply.id) { BackgroundTaskManager.shared.report(workID, amount: text.count) }
+                ticks += 1
+                if ticks % 25 == 0 || UIApplication.shared.applicationState != .active, reply.text != text { reply.text = text }
             }
         }
         do {
@@ -1278,6 +1294,7 @@ final class ChatViewModel {
             flusher.cancel()
             guard reply.isAlive else { return true }
             reply.text = await buffer.text
+            live.end()
             reply.isComplete = true
             reply.backgroundCheckpoint = nil
             if var research = reply.research, research.isRunning {
@@ -1296,6 +1313,7 @@ final class ChatViewModel {
             flusher.cancel()
             guard reply.isAlive else { return true }
             reply.text = await buffer.text
+            live.end()
             if case AIProviderError.cancelled = error, userStopped {
                 reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
@@ -1759,6 +1777,24 @@ final class ChatViewModel {
 
 extension SettingsData {
     var selectionUsesAutoSpeak: Bool { autoSpeakResponses }
+}
+
+/// The text of an answer while it is written. Only the message on the screen reads it; the stored chat gets it now and then.
+@Observable
+@MainActor
+final class LiveAnswer {
+    private var id: UUID?
+    private var text = ""
+
+    /// false = nothing new.
+    func show(_ new: String, for message: UUID) -> Bool {
+        guard id != message || text != new else { return false }
+        text = new
+        if id != message { id = message }
+        return true
+    }
+    func text(for message: UUID) -> String? { id == message ? text : nil }
+    func end() { id = nil; text = "" }
 }
 
 /// Collects one model turn: text, tool calls and provider items to echo back.

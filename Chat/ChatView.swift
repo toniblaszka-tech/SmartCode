@@ -93,7 +93,7 @@ struct ChatView: View {
             PromptReviewSheet(request: review) { decision in vm.resolvePromptReview(decision) }
         }
         .sheet(isPresented: $showSummary) {
-            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.messages.last?.text ?? "" },
+            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.currentAnswerText },
                                 isLive: { vm.isGenerating })
         }
         .inspector(isPresented: $showPanel) {

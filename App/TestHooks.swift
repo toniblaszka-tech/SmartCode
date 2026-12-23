@@ -30,7 +30,7 @@ enum TestHooks {
                     if KeyboardState.shared.isVisible { KeyboardState.dismiss() } else { ScrollProbe.focusComposer() }
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
-                print("PROBE \(second) live=\(vm.isGenerating) text=\(vm.messages.last?.text.count ?? -1) kb=\(KeyboardState.shared.isVisible) \(ScrollProbe.shared.summary)")
+                print("PROBE \(second) live=\(vm.isGenerating) text=\(vm.currentAnswerText.count) kb=\(KeyboardState.shared.isVisible) \(ScrollProbe.shared.summary)")
                 fflush(stdout)
             }
             print("PROBE end")

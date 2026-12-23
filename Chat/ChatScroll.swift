@@ -271,7 +271,8 @@ struct MessageListView: View, Equatable {
                         onRemember: { vm.remember(message.text) },
                         onContinue: { vm.continueAnswer() },
                         project: project,
-                        isGenerating: live)
+                        isGenerating: live,
+                        live: live ? vm.live : nil)
         }
         .equatable()
         .id(message.id)
