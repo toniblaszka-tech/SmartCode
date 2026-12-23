@@ -94,7 +94,7 @@ jobs:
           for t in json.load(open("att/manifest.json")):
               for a in t.get("attachments", []):
                   n = re.sub(r"_\d+_[0-9A-Fa-f-]{36}.*", "", a.get("suggestedHumanReadableName", ""))
-                  if not n.startswith(("28-work", "29-")): continue
+                  if not re.search(r"(^|-)(28-work|29-)", n): continue
                   subprocess.run(["sips", "-Z", "820", "-s", "format", "jpeg", "-s", "formatOptions", "45", "att/" + a["exportedFileName"], "--out", "/tmp/p.jpg"], stdout=subprocess.DEVNULL)
                   d = base64.b64encode(open("/tmp/p.jpg", "rb").read()).decode()
                   for i in range(0, len(d), 8000): print("PICTURE", n, i // 8000, d[i:i + 8000])

@@ -375,7 +375,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(terms.staticTexts["Nutzungsbedingungen für die Beta"].waitForExistence(timeout: 15))
         shot("terms-1")
         for _ in 0..<6 where !terms.switches["betaTermsToggle"].isHittable { terms.swipeUp() }
-        XCTAssertFalse(terms.buttons["Weiter"].isEnabled)
+        XCTAssertFalse(terms.buttons["Fortsetzen"].isEnabled, "nothing continues without agreeing")
         shot("terms-2")
         terms.terminate()
 
