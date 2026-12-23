@@ -241,7 +241,7 @@ struct StreamDemoProvider: AIProvider {
                     if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                     c.yield(.textDelta(String(rest.prefix(14))))
                     rest = rest.dropFirst(14)
-                    try? await Task.sleep(nanoseconds: has("-stream-slow") ? 400_000_000 : has("-stream-long") ? 70_000_000 : 25_000_000)
+                    try? await Task.sleep(nanoseconds: has("-stream-slow") ? 1_500_000_000 : has("-stream-long") ? 70_000_000 : 25_000_000)
                 }
                 if has("-demo-search") {
                     c.yield(.sources([SourceRef(title: "Eins", url: "https://example.org/1"), SourceRef(title: "Zwei", url: "https://example.org/2")]))
@@ -319,6 +319,17 @@ final class ScrollProbe: NSObject {
     private var longest: CFTimeInterval = 0
     /// Rows of the chat built since the message was sent.
     static var rows = 0
+    static var lists = 0
+    private static var keys: [UUID: [AnyHashable]] = [:]
+    /// Which part of a row's key changed (m l g r p), n = first time, s = nothing: the row itself was made again.
+    private static var why: [String: Int] = [:]
+    static func built(_ id: UUID, key: [AnyHashable]) {
+        rows += 1
+        let old = keys[id]
+        keys[id] = key
+        let changed = old.map { o in zip("mlgrp", zip(o, key)).compactMap { $1.0 == $1.1 ? nil : String($0) }.joined() } ?? "n"
+        why[changed.isEmpty ? "s" : changed, default: 0] += 1
+    }
     private var ignoreUntil: CFTimeInterval = 0
     /// Largest distance to the newest text while following.
     private(set) var worst: CGFloat = 0
@@ -376,7 +387,7 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),lists:\(Self.lists),why:\(Self.why.map { "\($0)=\($1)" }.sorted().joined(separator: "/")),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 

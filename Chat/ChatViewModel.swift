@@ -161,6 +161,7 @@ final class ChatViewModel {
 
     /// Files and code blocks while the answer streams.
     func trackStreaming(_ text: String, checkFiles: Bool) {
+        guard !text.isEmpty else { return }
         let now = StreamingText.current(text)
         log { $0.writing(now) }
         guard checkFiles else { return }

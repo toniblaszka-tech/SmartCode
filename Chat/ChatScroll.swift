@@ -276,6 +276,9 @@ struct MessageListView: View, Equatable {
     nonisolated static func == (a: MessageListView, b: MessageListView) -> Bool { a.key == b.key }
 
     var body: some View {
+        #if DEBUG
+        let _ = (ScrollProbe.lists += 1)
+        #endif
         let messages = vm.messages
         let lazy = lazyIDs ?? Set(messages.dropLast(Self.exactCount).map(\.id))
         let lastID = messages.last?.id
@@ -365,9 +368,12 @@ private struct MessageRow: View, Equatable {
     nonisolated static func == (a: MessageRow, b: MessageRow) -> Bool { a.key == b.key }
     var body: some View {
         #if DEBUG
-        ScrollProbe.rows += 1
-        #endif
+        let view = content()
+        ScrollProbe.built(view.message.id, key: [AnyHashable(key.message), key.isLast, key.isGenerating, key.showRouting, key.project])
+        return view
+        #else
         return content()
+        #endif
     }
 }
 

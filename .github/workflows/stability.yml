@@ -64,6 +64,9 @@ jobs:
             grep -q "PROBE end" "$name.log" || { echo "::error::$name: the app did not answer"; HUNG=1; }
           }
           HUNG=0
+          # The first start after the installation is slow on fresh machines.
+          xcrun simctl launch "$ID" app.smartcode.ios -uitesting >/dev/null 2>&1 || true
+          sleep 20; xcrun simctl terminate "$ID" app.smartcode.ios || true
           run long 1 -open-long-chat -stream-long -auto-send
           run short 1 -open-demo-chat -stream-long -auto-send
           run keyboard 0 -open-demo-chat -stream-long -auto-send -auto-keyboard

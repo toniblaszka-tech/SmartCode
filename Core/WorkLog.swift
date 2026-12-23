@@ -152,6 +152,7 @@ public struct WorkLog: Codable, Hashable, Sendable {
     public mutating func skip(agent key: String, now: Date = Date()) {
         guard let i = steps.lastIndex(where: { $0.stage == .agent && $0.key == key }) else { return }
         steps[i].state = .cancelled
+        steps[i].date = now                 // never began: no working time
         steps[i].endedAt = now
     }
 
@@ -189,6 +190,7 @@ public struct WorkLog: Codable, Hashable, Sendable {
         if outcome == .done { finishSequential(now: now, keepsAnswer: true, keepsThought: true) }
         let failing = outcome == .failed ? steps.lastIndex(where: { $0.current == .running || $0.current == .approval }) : nil
         for i in steps.indices where steps[i].current.isOpen {
+            if outcome != .interrupted, steps[i].current == .waiting, steps[i].endedAt == nil { steps[i].date = now }
             switch outcome {
             case .done: steps[i].state = steps[i].current == .waiting ? .cancelled : .done
             case .failed: steps[i].state = i == failing ? .failed : .cancelled

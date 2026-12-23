@@ -73,6 +73,7 @@ final class WorkLogTests: XCTestCase {
         w.skip(agent: "c", now: at(7))
         XCTAssertEqual(w.steps.map(\.current), [.done, .done, .failed, .cancelled])
         XCTAssertEqual(w.steps[1].seconds, 2, "waiting is not working time")
+        XCTAssertEqual(w.steps[3].seconds, 0, "never began")
         XCTAssertEqual(w.agents.done, 3)
     }
 

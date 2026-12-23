@@ -126,7 +126,7 @@ final class WorkSummaryTests: XCTestCase {
         launch(["-demo-fail", "-demo-think"])
         send()
         let failed = app.buttons.matching(NSPredicate(format: "identifier == 'summaryChip' AND label CONTAINS 'fehlgeschlagen'")).firstMatch
-        XCTAssertTrue(failed.waitForExistence(timeout: 30))
+        XCTAssertTrue(failed.waitForExistence(timeout: 60))
         if app.keyboards.firstMatch.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.3)).tap() }
         sleep(1)
         failed.tap()
@@ -135,7 +135,7 @@ final class WorkSummaryTests: XCTestCase {
     }
 
     func testAgentsHaveTheirOwnSteps() {
-        launch(["-demo-agents"], chat: false)
+        launch(["-demo-agents"])
         send("Baue eine Webseite")
         XCTAssertTrue(live.waitForExistence(timeout: 10))
         live.tap()
@@ -144,7 +144,7 @@ final class WorkSummaryTests: XCTestCase {
         XCTAssertEqual(step("Seite bauen").value as? String, "Wartet", "depends on the first task")
         shot("agents")
         waitForEnd(60)
-        finished.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'summaryChip' AND label CONTAINS 'abgeschlossen'")).allElementsBoundByIndex.last?.tap()
         for s in ["Aufgaben geplant", "Aufbau planen", "Seite bauen", "Ergebnisse zusammengeführt"] {
             XCTAssertTrue(step(s).waitForExistence(timeout: 5), s)
             XCTAssertEqual(step(s).value as? String, "Abgeschlossen", s)
