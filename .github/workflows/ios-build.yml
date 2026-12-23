@@ -126,6 +126,8 @@ jobs:
         with: { name: ipa, path: "SmartCode.ipa*", if-no-files-found: error }
 
   ui-tests:
+    # After the build: with few free machines the IPA goes first, and a build without a machine can be repeated at once.
+    needs: [build]
     runs-on: ${{ vars.IOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 90
     steps:

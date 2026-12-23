@@ -4,7 +4,7 @@ Nur, was tatsächlich gelaufen ist.
 
 ## 23.12.2026 (Nachmittag) – Theme der Denkstärke und neue Arbeitsanzeige
 
-iPhone-Simulator (macOS 15, ARM), Lauf `51343888105`, Inhalt = Commit `46da63c`: **alles bestanden**, ein Test übersprungen (Textauswahl per Geste, im Simulator nicht prüfbar).
+iPhone-Simulator: Lauf `51343888105` (macOS 15, Commit `46da63c`) und Lauf `51358923033` (macOS 26, Commit `43231dc`, Inhalt des Releases): beide **alles bestanden**, je ein Test übersprungen (Textauswahl per Geste, im Simulator nicht prüfbar).
 Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprungen**. Die Schritte kommen im Test aus Ereignissen einer Test-KI, die nur im Debug-Build steckt, durch denselben Code wie bei echten Anbietern.
 
 | Fall | Ergebnis |
@@ -19,6 +19,7 @@ Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprun
 | Denkstärke-Menü nach Theme-Wechsel ohne Neustart | ✓ |
 | Markierungen sichtbar in allen Themes und in eigenen Themes mit ungünstigen Farben | ✓ |
 | Gespeichert, nach Neustart lesbar; Zeit läuft weiter statt neu zu beginnen (Logik- und Speichertest) | ✓ |
+| Zusammenfassung kommt auf dem zweiten Gerät an, ohne die Ergebnisse der Werkzeuge | ✓ |
 | Server speichert die Zusammenfassung, begrenzt die Größe, ältere Apps löschen sie nicht | ✓ |
 | Alle Scroll-, Tastatur-, Sitzungs- und Denkstärke-Tests von heute Morgen | ✓ |
 
