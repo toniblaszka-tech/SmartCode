@@ -40,3 +40,20 @@ export const Flash: React.FC<{ at: number; dur?: number; strength?: number }> = 
   const o = f < at ? 0 : strength * (1 - prog(f, at, dur, easeOut));
   return o > 0.003 ? <div style={{ position: "absolute", inset: 0, background: "#fff", opacity: o, mixBlendMode: "screen" }} /> : null;
 };
+
+/** Listicle counter ("#4") that slams in on the bar. */
+export const Counter: React.FC<{ text: string; start: number; end: number; y?: number; size?: number }> = ({ text, start, end, y, size }) => {
+  const f = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  if (f < start - 1 || f > end + 1) return null;
+  const inP = prog(f, start, 6, easeOut);
+  const outP = prog(f, end - 4, 4, easeIn);
+  const fs = size ?? 92;
+  return (
+    <div data-notr style={{ position: "absolute", left: width / 2, top: y ?? height * 0.05, transform: `translate(-50%,-50%) scale(${lerp(1.8, 1, inP)}) rotate(${lerp(-8, -3, inP)}deg)`,
+      opacity: inP * (1 - outP), fontFamily: SANS, fontWeight: 900, fontSize: fs, letterSpacing: -fs * 0.03, color: "#000", background: "#fff",
+      padding: `${fs * 0.04}px ${fs * 0.22}px`, borderRadius: fs * 0.16, lineHeight: 1.05, boxShadow: "0 0 50px rgba(255,255,255,0.35)", whiteSpace: "nowrap" }}>
+      {text}
+    </div>
+  );
+};

@@ -17,14 +17,29 @@ import { B8Final } from "./scenes/B8Final";
 import { H1Chaos, H1_DUR } from "./hook/H1Chaos";
 import { H2Meet, H2_DUR } from "./hook/H2Meet";
 import { V2Switch, V2_DUR } from "./hook/V2Switch";
-import { Flash, Kinetic } from "./hook/Kinetic";
+import { V3Intro, V3Ten, V3_INTRO } from "./hook/V3Intro";
+import { B6Shape } from "./scenes/B6Shape";
+import { useCurrentFrame as useRawFrame } from "remotion";
+import { Counter, Flash, Kinetic } from "./hook/Kinetic";
 import { useTr } from "./lib/i18n";
 
 // Hook trailer (16 s, 60 fps): problem → logo slam → beat-cut montage with kinetic words → beta reveal → call to action.
 // Cuts sit on a 120 BPM grid (30 frames per beat). Snippets reuse the trailer's scenes at a story offset and speed.
 type Snip = { C: React.FC<{ dur: number }>; dur: number; off: number; to: number; len: number; flash?: boolean;
-  words: { text: string; sub?: string; at: number; end: number }[] };
-type Variant = { Intro: React.FC; introDur: number; meet: string; snips: Snip[] };
+  words: { text: string; sub?: string; at: number; end: number }[]; counter?: { text: string; at: number } };
+type Variant = { Intro: React.FC; introDur: number; meet: string; meetDur?: number; snips: Snip[];
+  /** output-frame ranges where every kick (every `beat` frames) punches the picture */
+  pulse?: { beat: number; ranges: [number, number][] } };
+const DummyScene: React.FC<{ dur: number }> = () => null;
+
+/** TikTok-edit punch: the picture zooms in a few percent on every kick and settles before the next one. */
+const Pulse: React.FC<{ cfg?: Variant["pulse"]; children: React.ReactNode }> = ({ cfg, children }) => {
+  const f = useRawFrame();
+  const on = cfg?.ranges.some(([a, b]) => f >= a && f < b);
+  const ph = cfg ? f % cfg.beat : 0;
+  const k = on ? Math.exp(-ph / 4.5) : 0;
+  return <AbsoluteFill style={{ transform: `scale(${1 + 0.045 * k}) rotate(${(Math.floor(f / (cfg?.beat ?? 1)) % 2 ? 1 : -1) * 0.5 * k}deg)` }}>{children}</AbsoluteFill>;
+};
 
 const REVEAL: Snip[] = [
   { C: B5Beta, dur: 600, off: 296, to: 580, len: 150, words: [] },
@@ -34,7 +49,7 @@ const FEATURE_RUN = (w: [string, string, string, string]): Snip => ({ C: B4Disco
   { text: w[0], at: 2, end: 44 }, { text: w[1], at: 46, end: 89 }, { text: w[2], at: 91, end: 134 }, { text: w[3], at: 136, end: 178 }] });
 
 // v1 "Too many AI apps?" (16 s) · v2 "POV: 1 task. 5 AI apps." (17.5 s) — every cut on the 120 BPM grid.
-export const VARIANTS: Record<"v1" | "v2", Variant> = {
+export const VARIANTS: Record<"v1" | "v2" | "v3", Variant> = {
   v1: { Intro: H1Chaos, introDur: H1_DUR, meet: "Meet SmartCode.", snips: [
     { C: B2Introducing, dur: 480, off: 60, to: 240, len: 90, flash: true, words: [{ text: "One app.", sub: "Multiple AI models.", at: 2, end: 88 }] },
     { C: B3Connected, dur: 540, off: 40, to: 220, len: 90, flash: true, words: [{ text: "Your providers.", at: 2, end: 88 }] },
@@ -48,13 +63,30 @@ export const VARIANTS: Record<"v1" | "v2", Variant> = {
     FEATURE_RUN(["Search.", "Code.", "Create.", "Remember."]),
     { C: B7Windows, dur: 300, off: 40, to: 300, len: 90, flash: true, words: [] },
     ...REVEAL] },
+  v3: undefined as unknown as Variant, // set below
 };
+// v3 "10 things. ONE app." (28.3 s, 144 BPM = 25 frames per beat, 100 per bar) — every item lands on a bar.
+const TILE = (i: number, label: string, n: number): Snip => ({ C: B4Discover, dur: 660, off: 3 + 54 * i, to: 57 + 54 * i, len: 100, flash: true,
+  words: [{ text: label, at: 3, end: 97 }], counter: { text: `#${n}`, at: 0 } });
+const V3: Variant = { Intro: V3Intro, introDur: V3_INTRO, meet: "(wait for #10)", meetDur: 100, pulse: { beat: 25, ranges: [[200, 1100], [1300, 1550]] }, snips: [
+  { C: B2Introducing, dur: 480, off: 60, to: 240, len: 100, flash: true, words: [{ text: "Pick your model.", at: 3, end: 97 }], counter: { text: "#1", at: 0 } },
+  { C: B3Connected, dur: 540, off: 40, to: 220, len: 100, flash: true, words: [{ text: "Use your own API keys.", at: 3, end: 97 }], counter: { text: "#2", at: 0 } },
+  { C: B3Connected, dur: 540, off: 300, to: 480, len: 100, flash: true, words: [{ text: "8 AI agents.", at: 3, end: 97 }], counter: { text: "#3", at: 0 } },
+  TILE(0, "DeepSearch", 4), TILE(4, "Developer Tools", 5), TILE(8, "3D Studio", 6), TILE(3, "Memory", 7), TILE(6, "Plugins & Skills", 8), TILE(10, "Scheduled work", 9),
+  { C: DummyScene, dur: 100, off: 0, to: 100, len: 100, words: [] },                          // #10 build-up (V3Ten overlay)
+  { C: B5Beta, dur: 600, off: 300.67, to: 536.67, len: 150, words: [], counter: { text: "#10", at: 25 } },  // HIT on the beat, BETA on the bar
+  { C: B6Shape, dur: 420, off: 130, to: 400, len: 100, flash: true, words: [{ text: "Explore. Test. Shape it.", at: 3, end: 97 }] },
+  { C: B7Windows, dur: 300, off: 40, to: 300, len: 100, flash: true, words: [] },
+  { C: B8Final, dur: 480, off: 150, to: 480, len: 150, words: [] },
+] };
+VARIANTS.v3 = V3;
+
 const timing = (v: Variant) => {
-  const t0 = v.introDur + H2_DUR;
+  const t0 = v.introDur + (v.meetDur ?? H2_DUR);
   const starts = v.snips.reduce<number[]>((a, s, i) => [...a, i === 0 ? t0 : a[i - 1] + v.snips[i - 1].len], []);
   return { starts, total: starts[starts.length - 1] + v.snips[v.snips.length - 1].len };
 };
-export const hookDuration = (v: "v1" | "v2") => timing(VARIANTS[v]).total; // v1 960 · v2 1050
+export const hookDuration = (v: "v1" | "v2" | "v3") => timing(VARIANTS[v]).total; // v1 960 · v2 1050 · v3 1700
 export const HOOK_DURATION = hookDuration("v1");
 
 const BetaNote: React.FC = () => {
@@ -69,7 +101,7 @@ const BetaNote: React.FC = () => {
   );
 };
 
-export type HookProps = { layout: Layout; lang?: Lang; withAudio?: boolean; audioFile?: string; logUntranslated?: boolean; variant?: "v1" | "v2" };
+export type HookProps = { layout: Layout; lang?: Lang; withAudio?: boolean; audioFile?: string; logUntranslated?: boolean; variant?: "v1" | "v2" | "v3" };
 
 export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = true, audioFile, logUntranslated = false, variant = "v1" }) => {
   const v = VARIANTS[variant];
@@ -81,8 +113,9 @@ export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = tru
       <CaptionsOffCtx.Provider value={true}>
         <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
           <Background />
+          <Pulse cfg={v.pulse}>
           <Sequence durationInFrames={v.introDur} name="Intro"><Intro /></Sequence>
-          <Sequence from={v.introDur} durationInFrames={H2_DUR} name="Logo slam"><H2Meet text={v.meet} /></Sequence>
+          <Sequence from={v.introDur} durationInFrames={v.meetDur ?? H2_DUR} name="Logo slam"><H2Meet text={v.meet} dur={v.meetDur ?? H2_DUR} /></Sequence>
           {v.snips.map((s, i) => {
             const speed = (s.to - s.off) / s.len;
             return (
@@ -94,13 +127,16 @@ export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = tru
                     </OffsetCtx.Provider>
                   </SpeedCtx.Provider>
                 </SceneFade>
-                {s.words.map((w, k) => <Kinetic key={k} text={w.text} sub={w.sub} start={w.at} end={w.end} />)}
+                {s.C === DummyScene && <V3Ten />}
+                {s.words.map((w, k) => <Kinetic key={k} text={w.text} sub={w.sub} start={w.at} end={w.end} y={s.counter ? (layout === "portrait" ? 1920 * 0.122 : 1080 * 0.15) : undefined} />)}
+                {s.counter && <Counter text={s.counter.text} start={s.counter.at} end={s.len - 2} />}
                 {s.flash && <Flash at={0} dur={8} strength={0.5} />}
                 {i === v.snips.length - 1 && <BetaNote />}
               </Sequence>
             );
           })}
-          {withAudio && <Html5Audio src={staticFile(audioFile ?? (variant === "v2" ? "audio/hook2.wav" : "audio/hook.wav"))} />}
+          </Pulse>
+          {withAudio && <Html5Audio src={staticFile(audioFile ?? `audio/${{ v1: "hook", v2: "hook2", v3: "hook3" }[variant]}.wav`)} />}
           {lang !== "en" && <DomTranslate log={logUntranslated} />}
         </AbsoluteFill>
       </CaptionsOffCtx.Provider>

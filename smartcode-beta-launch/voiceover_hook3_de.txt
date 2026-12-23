@@ -1,0 +1,48 @@
+SmartCode – „10 Dinge“-Hook (TikTok, 28 s, Phonk-Beat) · ElevenLabs-Sprechertext (Deutsch)
+=====================================================================
+Stil: TikTok-Creator-Energie – knackig, selbstbewusst, rhythmisch. Jede Nummer landet auf dem Beat.
+Einstellungen: Eleven Multilingual v2 (oder v3) · Stability 35–40 % · Similarity 75 % · Style 45 % · Speaker Boost an · Speed 1.1
+Es werden keine Untertitel eingeblendet.
+
+---------------------------------------------------------------------
+COPY-PASTE: EINE DATEI (ca. 27–28 s)
+---------------------------------------------------------------------
+
+Zehn Dinge. Eine App. <break time="0.1s" />
+Warte auf Nummer zehn. <break time="0.2s" />
+Eins. Wähle dein Modell. <break time="0.1s" />
+Zwei. Eigene API-Schlüssel. <break time="0.5s" />
+Drei. Acht KI-Agenten. <break time="0.5s" />
+Vier. DeepSearch. <break time="0.8s" />
+Fünf. Entwickler-Tools. <break time="0.8s" />
+Sechs. 3D-Studio. <break time="0.8s" />
+Sieben. Gedächtnis. <break time="0.8s" />
+Acht. Plugins und Skills. <break time="0.1s" />
+Neun. Geplante Aufgaben. <break time="0.5s" />
+Und Nummer zehn… <break time="0.9s" />
+Es ist so weit. <break time="0.1s" />
+SmartCode Beta. Jetzt da. <break time="0.3s" /> Gestalte sie mit. <break time="0.1s" />
+Windows? <break time="0.2s" /> Kommt bald. <break time="0.6s" />
+Werde Beta-Tester.
+
+---------------------------------------------------------------------
+BESTE SYNCHRONITÄT: eine Datei pro Zeile (01.mp3 … 16.mp3), danach
+       CUT=hook3 python3 scripts/add_voice_scenes.py <Ordner> DE 9x16
+---------------------------------------------------------------------
+01 · Fenster 0:00,05 – 0:01,60   Zehn Dinge. Eine App.
+02 · Fenster 0:01,70 – 0:03,25   Warte auf Nummer zehn.
+03 · Fenster 0:03,38 – 0:04,92   Eins. Wähle dein Modell.
+04 · Fenster 0:05,05 – 0:06,59   Zwei. Eigene API-Schlüssel.
+05 · Fenster 0:06,72 – 0:08,25   Drei. Acht KI-Agenten.
+06 · Fenster 0:08,38 – 0:09,92   Vier. DeepSearch.
+07 · Fenster 0:10,05 – 0:11,59   Fünf. Entwickler-Tools.
+08 · Fenster 0:11,72 – 0:13,25   Sechs. 3D-Studio.
+09 · Fenster 0:13,38 – 0:14,92   Sieben. Gedächtnis.
+10 · Fenster 0:15,05 – 0:16,59   Acht. Plugins und Skills.
+11 · Fenster 0:16,72 – 0:18,25   Neun. Geplante Aufgaben.
+12 · Fenster 0:18,40 – 0:19,90   Und Nummer zehn…
+     (0:19,97 – 0:20,42: Stille im Schwarzbild – keine Stimme)
+13 · Fenster 0:20,45 – 0:21,60   Es ist so weit.
+14 · Fenster 0:21,70 – 0:24,10   SmartCode Beta. Jetzt da. <break time="0.3s" /> Gestalte sie mit.
+15 · Fenster 0:24,20 – 0:25,75   Windows? <break time="0.2s" /> Kommt bald.
+16 · Fenster 0:26,00 – 0:27,90   Werde Beta-Tester.

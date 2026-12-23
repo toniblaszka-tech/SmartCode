@@ -1,0 +1,48 @@
+SmartCode – "10 things" Hook (TikTok, 28 s, phonk beat) · ElevenLabs voice-over (English)
+=====================================================================
+Style: hype TikTok creator energy – punchy, confident, rhythmic. Each number lands on the beat.
+Settings: Eleven Multilingual v2 (or v3) · Stability 35–40 % · Similarity 75 % · Style 45 % · Speaker Boost on · Speed 1.05
+No subtitles are burned in.
+
+---------------------------------------------------------------------
+COPY-PASTE: ONE FILE (about 27–28 s)
+---------------------------------------------------------------------
+
+Ten things. One app. <break time="0.2s" />
+Wait for number ten. <break time="0.2s" />
+One. Pick your model. <break time="0.2s" />
+Two. Your own API keys. <break time="0.1s" />
+Three. Eight AI agents. <break time="0.2s" />
+Four. DeepSearch. <break time="0.8s" />
+Five. Developer tools. <break time="0.5s" />
+Six. 3D Studio. <break time="0.5s" />
+Seven. Memory. <break time="0.8s" />
+Eight. Plugins and skills. <break time="0.2s" />
+Nine. Scheduled tasks. <break time="0.5s" />
+And number ten… <break time="0.9s" />
+The wait is over. <break time="0.1s" />
+SmartCode Beta. Now open. <break time="0.3s" /> Shape it with us. <break time="0.1s" />
+Windows? <break time="0.2s" /> Coming soon. <break time="0.7s" />
+Join the Beta.
+
+---------------------------------------------------------------------
+BEST SYNC: one file per line (01.mp3 … 16.mp3), then
+       CUT=hook3 python3 scripts/add_voice_scenes.py <folder> EN 9x16
+---------------------------------------------------------------------
+01 · window 0:00.05 – 0:01.60   Ten things. One app.
+02 · window 0:01.70 – 0:03.25   Wait for number ten.
+03 · window 0:03.38 – 0:04.92   One. Pick your model.
+04 · window 0:05.05 – 0:06.59   Two. Your own API keys.
+05 · window 0:06.72 – 0:08.25   Three. Eight AI agents.
+06 · window 0:08.38 – 0:09.92   Four. DeepSearch.
+07 · window 0:10.05 – 0:11.59   Five. Developer tools.
+08 · window 0:11.72 – 0:13.25   Six. 3D Studio.
+09 · window 0:13.38 – 0:14.92   Seven. Memory.
+10 · window 0:15.05 – 0:16.59   Eight. Plugins and skills.
+11 · window 0:16.72 – 0:18.25   Nine. Scheduled tasks.
+12 · window 0:18.40 – 0:19.90   And number ten…
+     (0:19.97 – 0:20.42: silence on the black frame – no voice)
+13 · window 0:20.45 – 0:21.60   The wait is over.
+14 · window 0:21.70 – 0:24.10   SmartCode Beta. Now open. <break time="0.3s" /> Shape it with us.
+15 · window 0:24.20 – 0:25.75   Windows? <break time="0.2s" /> Coming soon.
+16 · window 0:26.00 – 0:27.90   Join the Beta.

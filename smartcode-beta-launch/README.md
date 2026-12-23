@@ -41,6 +41,15 @@ Variante `v2` in `src/Hook.tsx`, Intro `src/hook/V2Switch.tsx`, Musik `VARIANT=v
 Export `CUT=hook2 FORMATS=9x16 ./render.sh all` → `export/SmartCode_Hook2_POV_{EN|DE}_9x16.mp4`.
 Sprechertexte: `voiceover_hook2_en.txt` / `voiceover_hook2_de.txt`.
 
+## Hook-Trailer 3 „10 Dinge. EINE App.“ (28 s, TikTok 9:16, Phonk-Beat)
+Listicle mit Köder „(warte auf #10)“: #1 Modellwahl, #2 eigene API-Schlüssel, #3 8 KI-Agenten, #4–#9 DeepSearch, Entwickler-Tools,
+3D-Studio, Gedächtnis, Plugins & Skills, Geplante Aufgaben → Build-up „#10 – Gleich…“ → Schwarzbild → Beta-Reveal (#10)
+→ Entdecken/Testen/Mitgestalten (mit „Fehler möglich“) → Windows-Teaser (Konzeptvorschau) → „Werde Beta-Tester.“
+144 BPM (25 Frames pro Schlag), jede Nummer landet auf einem Takt, Zoom-Puls auf jedem Kick.
+Variante `v3` in `src/Hook.tsx`, Intro/Build-up `src/hook/V3Intro.tsx`, Beat `python3 scripts/make_phonk_audio.py` (→ `hook3.wav`),
+Export `CUT=hook3 FORMATS=9x16 ./render.sh all` → `export/SmartCode_Hook3_10Things_{EN|DE}_9x16.mp4`.
+Sprechertexte: `voiceover_hook3_en.txt` / `voiceover_hook3_de.txt`.
+
 ## Ehrlichkeit / Datenschutz
 * UI-Texte stammen aus `Resources/Localizable.xcstrings` (EN und die offiziellen deutschen Übersetzungen), nachgebaut nach den SwiftUI-Views.
 * Nur neutrale Demodaten: Beispielprojekte und -chats, `*.example.com`, maskierte Schlüssel. Keine Namen, E-Mail-Adressen, echten Chats, Server oder Zugangsdaten.

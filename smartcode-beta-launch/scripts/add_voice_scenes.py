@@ -6,6 +6,7 @@
   CUT=30 python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16]   (30 s version, voiceover_30s_*.txt)
   CUT=hook python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE [16x9|9x16] (hook trailer, voiceover_hook_*.txt, 01–10)
   CUT=hook2 python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE 9x16     ("POV" hook, voiceover_hook2_*.txt, 01–10)
+  CUT=hook3 python3 scripts/add_voice_scenes.py VOICE_DIR EN|DE 9x16     ("10 things" hook, voiceover_hook3_*.txt, 01–16)
   VOICE_DIR holds 01.mp3 … 09.mp3 (.wav/.m4a also work; missing lines are skipped).
   → export/SmartCode_Beta_<LANG>_<FMT>_Voice.mp4
 
@@ -45,14 +46,19 @@ CUES_HOOK = [(0.1, 1.25), (1.3, 2.38), (2.55, 3.95), (4.05, 5.45), (5.55, 6.95),
 # 17.5 s "POV" hook (voiceover_hook2_*.txt), 10 lines.
 CUES_HOOK2 = [(0.05, 1.9), (1.95, 2.4), (2.55, 3.95), (4.05, 5.45), (5.55, 6.95), (7.05, 8.45),
               (8.55, 11.45), (11.55, 12.95), (13.45, 14.4), (14.5, 17.3)]
+# 28.3 s "10 things" phonk hook (voiceover_hook3_*.txt), 16 lines — items land on the bars (every 1.667 s).
+CUES_HOOK3 = [(0.05, 1.6), (1.7, 3.25)] + [((200 + 100 * k) / 60 + 0.05, (300 + 100 * k) / 60 - 0.08) for k in range(9)] + \
+             [(18.4, 19.9), (20.45, 21.6), (21.7, 24.1), (24.2, 25.75), (26.0, 27.9)]
 CUT = os.environ.get("CUT", "")
-if CUT == "hook2":
+if CUT == "hook3":
+    CUES = CUES_HOOK3
+elif CUT == "hook2":
     CUES = CUES_HOOK2
 elif CUT == "30":
     CUES = CUES_30
 elif CUT == "hook":
     CUES = CUES_HOOK
-TAG = {"30": "Beta_30s", "hook": "Hook", "hook2": "Hook2_POV"}.get(CUT, "Beta")
+TAG = {"30": "Beta_30s", "hook": "Hook", "hook2": "Hook2_POV", "hook3": "Hook3_10Things"}.get(CUT, "Beta")
 MAX_TEMPO = 1.08
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -62,9 +68,9 @@ vdir, lang = sys.argv[1], sys.argv[2].upper()
 fmt = sys.argv[3] if len(sys.argv) > 3 else "16x9"
 src = os.environ.get("SRC", f"export/SmartCode_{TAG}_{lang}_{fmt}.mp4")
 out = os.environ.get("OUT", f"export/SmartCode_{TAG}_{lang}_{fmt}_Voice.mp4")
-music = os.environ.get("MUSIC", {"30": "public/audio/soundtrack_30.wav", "hook": "public/audio/hook.wav", "hook2": "public/audio/hook2.wav"}.get(CUT, "public/audio/soundtrack.wav"))
+music = os.environ.get("MUSIC", {"30": "public/audio/soundtrack_30.wav", "hook": "public/audio/hook.wav", "hook2": "public/audio/hook2.wav", "hook3": "public/audio/hook3.wav"}.get(CUT, "public/audio/soundtrack.wav"))
 if not os.path.exists(music):
-    script = "scripts/make_hook_audio.py" if CUT in ("hook", "hook2") else "scripts/make_audio.py"
+    script = {"hook": "scripts/make_hook_audio.py", "hook2": "scripts/make_hook_audio.py", "hook3": "scripts/make_phonk_audio.py"}.get(CUT, "scripts/make_audio.py")
     subprocess.check_call([sys.executable, script], env={**os.environ, "CUT": CUT, "VARIANT": "v2" if CUT == "hook2" else "v1"})
 
 def dur(p):

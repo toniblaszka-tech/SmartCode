@@ -34,5 +34,9 @@ export const RemotionRoot: React.FC = () => (
       <Composition key={`hook2-${id}-9x16`} id={`SmartCodeHook2-${id}-9x16`} component={Hook} durationInFrames={hookDuration("v2")} fps={FPS} width={1080} height={1920}
         defaultProps={{ layout: "portrait" as const, lang, withAudio: true, variant: "v2" as const }} />
     ))}
+    {V.map(([id, lang]) => (
+      <Composition key={`hook3-${id}-9x16`} id={`SmartCodeHook3-${id}-9x16`} component={Hook} durationInFrames={hookDuration("v3")} fps={FPS} width={1080} height={1920}
+        defaultProps={{ layout: "portrait" as const, lang, withAudio: true, variant: "v3" as const }} />
+    ))}
   </>
 );
