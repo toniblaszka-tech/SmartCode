@@ -327,8 +327,16 @@ final class ScrollProbe: NSObject {
         rows += 1
         let old = keys[id]
         keys[id] = key
-        let changed = old.map { o in zip("mlgrp", zip(o, key)).compactMap { $1.0 == $1.1 ? nil : String($0) }.joined() } ?? "n"
-        why[changed.isEmpty ? "s" : changed, default: 0] += 1
+        var changed = ""
+        if let old {
+            let names: [String] = ["m", "l", "g", "r", "p"]
+            for i in names.indices where old[i] != key[i] { changed += names[i] }
+            if changed.isEmpty { changed = "s" }
+        } else {
+            changed = "n"
+        }
+        let count: Int = why[changed] ?? 0
+        why[changed] = count + 1
     }
     private var ignoreUntil: CFTimeInterval = 0
     /// Largest distance to the newest text while following.
@@ -387,7 +395,9 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),lists:\(Self.lists),why:\(Self.why.map { "\($0)=\($1)" }.sorted().joined(separator: "/")),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        let reasons: [String] = Self.why.keys.sorted().map { $0 + "=" + String(Self.why[$0] ?? 0) }
+        let why = "lists:\(Self.lists),why:" + reasons.joined(separator: "/")
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),\(why),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 
