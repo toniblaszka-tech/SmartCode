@@ -19,6 +19,7 @@ import { registerServerRoutes } from "./serverRoutes.js";
 import type { PgServerStore } from "./serverStore.js";
 import { MIGRATIONS } from "./accounts.js";
 import { registerBetaRoutes } from "./betaRoutes.js";
+import { registerAccessHelpRoutes } from "./accessHelp.js";
 import type { PgBetaStore } from "./betaStore.js";
 import { SecurityCounters, registerSecurityRoutes } from "./securityRoutes.js";
 import { clientKey } from "./netPolicy.js";
@@ -133,7 +134,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   });
 
   if (deps.accounts) {
-    registerAccountRoutes(app, {
+    const account = registerAccountRoutes(app, {
       accounts: deps.accounts,
       registration: deps.config.REGISTRATION ?? "first-user-only",
       betaRegistrations: deps.beta ? async () => (await deps.beta!.settings()).registrations : undefined,
@@ -171,6 +172,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       const { requireAdmin } = registerBetaRoutes(app, { beta: deps.beta, accounts, release: deps.config.SMARTCODE_RELEASE ?? null, dataDir: deps.dataDir,
         secondFactor: deps.config.ADMIN_SECOND_FACTOR === "true",
         limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
+      if (deps.config.PUBLIC_URL) {
+        registerAccessHelpRoutes(app, { accounts, publicUrl: deps.config.PUBLIC_URL, mail: deps.mailer != null, requireAdmin, ...account,
+          audit: (actor, action, detail) => deps.beta!.audit(actor, action, detail ?? ""),
+          limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
+      }
       registerSecurityRoutes(app, { beta: deps.beta, accounts, counters, requireAdmin, release: deps.config.SMARTCODE_RELEASE ?? null,
         dataDir: deps.dataDir, statusDir: deps.config.HOST_STATUS_DIR, reportUrl: deps.config.SECURITY_REPORT_URL, config: { ...deps.config, NODE_ENV: deps.config.NODE_ENV ?? "" },
         migrations: async () => ({ applied: await accounts.appliedMigrations().catch(() => null), expected: MIGRATIONS.length }), fetch: deps.fetch,

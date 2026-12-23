@@ -107,7 +107,8 @@ export interface StoredUser extends User { passwordHash: string; failedLogins: n
 
 export interface SessionInfo { id: string; label: string; createdAt: string; lastUsedAt: string; expiresAt: string }
 
-export type TokenPurpose = "verify" | "reset" | "email_change";
+/** `…_help`: links the owner hands over to someone who cannot sign in any more (accessHelp.ts). */
+export type TokenPurpose = "verify" | "reset" | "email_change" | "reset_help" | "email_help" | "2fa_help";
 
 export interface NewSession {
   accessHash: string; accessExpires: Date; refreshHash: string; refreshExpires: Date; label: string;
@@ -154,6 +155,10 @@ export interface AccountStore {
   createEmailToken(userId: string, purpose: TokenPurpose, linkHash: string, codeHash: string, expires: Date, newEmail?: string): Promise<void>;
   emailTokenStats(userId: string, purpose: TokenPurpose): Promise<{ lastCreatedAt: Date | null; lastHour: number }>;
   consumeLinkToken(purpose: TokenPurpose, linkHash: string): Promise<{ userId: string; newEmail: string | null } | null>;
+  /** The same check without using the link up. */
+  peekLinkToken(purpose: TokenPurpose, linkHash: string): Promise<{ userId: string } | null>;
+  /** Every open link and code that could change an account stops working (confirming an address stays possible). */
+  revokeTokens(userId: string): Promise<void>;
   consumeCode(userId: string, purpose: TokenPurpose, codeHash: string, maxAttempts: number):
     Promise<{ ok: true; newEmail: string | null } | { ok: false; reason: "invalid" | "expired" | "locked" }>;
   stats(userId: string): Promise<AccountStats>;
@@ -683,6 +688,16 @@ export class PgAccountStore implements AccountStore {
        WHERE purpose = $1 AND link_hash = $2 AND used_at IS NULL AND expires_at > now()
        RETURNING user_id, new_email`, [purpose, linkHash]);
     return rows[0] ? { userId: rows[0].user_id as string, newEmail: (rows[0].new_email as string | null) ?? null } : null;
+  }
+
+  async peekLinkToken(purpose: TokenPurpose, linkHash: string) {
+    const { rows } = await this.pool.query(
+      "SELECT user_id FROM email_tokens WHERE purpose = $1 AND link_hash = $2 AND used_at IS NULL AND expires_at > now()", [purpose, linkHash]);
+    return rows[0] ? { userId: rows[0].user_id as string } : null;
+  }
+
+  async revokeTokens(userId: string) {
+    await this.pool.query("UPDATE email_tokens SET used_at = now() WHERE user_id = $1 AND purpose <> 'verify' AND used_at IS NULL", [userId]);
   }
 
   async consumeCode(userId: string, purpose: TokenPurpose, hash: string, maxAttempts: number) {

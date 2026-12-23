@@ -28,6 +28,12 @@ enum DemoSeed {
         }
         if args.contains("-seed-linked-accounts") { SyncService.demoLinkedAccounts = Self.linkedAccountsDemo }
         if args.contains("-beta-gate") { BetaGate.demo = Self.betaStatus(role: nil, access: false) }
+        if args.contains("-beta-terms") {
+            var s = Self.betaStatus(role: nil, access: true)
+            s.termsAccepted = false
+            BetaGate.demo = s
+        }
+        if args.contains("-open-settings") { app.showSettings = true }
         if args.contains("-beta-admin") {
             BetaGate.demo = Self.betaStatus(role: "owner", access: true)
             BetaAdminAPI.demo = Self.betaAdminDemo
@@ -320,10 +326,12 @@ extension DemoSeed {
         {"testers":[
          {"userId":"u1","email":"lena.beispiel@example.org","username":"lena","createdAt":"\(iso(-3))","role":null,"lastSeenAt":"\(iso(-0.01))","appVersion":"130","os":"iOS 26.1",
           "beta":{"status":"active","grantedAt":"\(iso(-0.5))","expiresAt":"\(iso(29))","label":null,"group":null,"features":null,"limits":null,"codeId":"c1","codeName":"Lena"},
-          "jobs":12,"storageBytes":524288,"feedback":1,"signIn":["google"]},
+          "jobs":12,"storageBytes":524288,"feedback":1,"signIn":["google"],"emailVerified":true,"twoFactor":false,"lockedUntil":null},
          {"userId":"u2","email":"max.muster@example.org","username":"max","createdAt":"\(iso(-2))","role":null,"lastSeenAt":"\(iso(-1))","appVersion":"128","os":"iOS 26.0",
           "beta":{"status":"active","grantedAt":"\(iso(-1))","expiresAt":"\(iso(59))","label":"Max (Cousin)","group":"Gruppe A","features":null,"limits":null,"codeId":"c2","codeName":"Testgruppe Mai"},
-          "jobs":3,"storageBytes":10240,"feedback":0,"signIn":["password"]}
+          "jobs":3,"storageBytes":10240,"feedback":0,"signIn":["password"],"emailVerified":true,"twoFactor":true,"lockedUntil":"\(iso(0.01))"},
+         {"userId":"u3","email":"sara@example.org","username":"sara","createdAt":"\(iso(-1))","role":null,"lastSeenAt":null,"appVersion":null,"os":null,
+          "beta":null,"jobs":0,"storageBytes":0,"feedback":0,"signIn":["password"],"emailVerified":false,"twoFactor":false,"lockedUntil":null}
         ]}
         """
         let dashboard = """
@@ -343,7 +351,8 @@ extension DemoSeed {
          "scan":null,"selfCheck":null,"maintenance":false,"latestBuild":null,"warnings":[{"severity":"high","text":"1 Sicherheitsupdates sind verfügbar."}]}
         """
         return ["/v1/admin/beta/codes": codes, "/v1/admin/beta/testers": testers, "/v1/admin/beta/dashboard": dashboard,
-                "/v1/admin/feedback": "{\"feedback\":[]}", "/v1/admin/security": security]
+                "/v1/admin/feedback": "{\"feedback\":[]}",
+                "/v1/admin/accounts/": "{\"ok\":true,\"url\":\"https://demo.invalid/auth/reset?t=demo\",\"expiresAt\":\"\(iso(0.04))\"}", "/v1/admin/security": security]
     }
 }
 #endif

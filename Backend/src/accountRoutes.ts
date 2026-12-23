@@ -465,18 +465,28 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     return reply.code(202).send({ ok: true, message: "Wenn ein Konto mit dieser Adresse existiert, ist eine E-Mail unterwegs." });
   });
 
-  async function completeReset(userId: string, password: string) {
+  /** `mailbox`: the link came by e-mail, so using it proves control of the address. A link handed over by the owner does not. */
+  async function completeReset(userId: string, password: string, mailbox = true) {
     const user = await accounts.findUserById(userId);
     if (!user) return { error: "Konto nicht gefunden." };
     const problem = passwordProblem(password, [user.username, user.email.split("@")[0]!]);
     if (problem) return { error: problem };
     await accounts.setPassword(user.id, await hashPassword(password));
-    await accounts.markVerified(user.id); // the reset proved control of the mailbox
+    if (mailbox) await accounts.markVerified(user.id);
+    await accounts.revokeTokens(user.id);
     deps.userFolders?.schedule(user.id);
     const revoked = await accounts.deleteOtherSessions(user.id, null);
     await deps.audit?.(`user:${user.id}`, "password.reset", `revoked ${revoked} sessions`);
     notify(mails.passwordChanged(mails.localeOf(user.locale), user.email, user.username));
     return { ok: true };
+  }
+
+  /** The old mailbox is told, and links that were sent there stop working. */
+  async function emailWasChanged(before: User | null) {
+    if (!before) return;
+    await accounts.revokeTokens(before.id);
+    deps.userFolders?.schedule(before.id);
+    if (before.emailVerified) notify(mails.emailChanged(mails.localeOf(before.locale), before.email, before.username));
   }
 
   app.post("/v1/auth/password/reset", limit(10, "10 minutes"), async (req, reply) => {
@@ -529,9 +539,11 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const t = String((req.body as { t?: string } | undefined)?.t ?? "");
     const r = t ? await accounts.consumeLinkToken("email_change", sha256Hex(t)) : null;
     if (!r?.newEmail) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt.", false));
+    const before = await accounts.findUserById(r.userId);
     if (!(await accounts.setEmail(r.userId, r.newEmail))) {
       return reply.code(409).type("text/html").send(authPage("Adresse vergeben", "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto.", false));
     }
+    await emailWasChanged(before);
     await deps.audit?.(`user:${r.userId}`, "account.email.changed", "link");
     return reply.type("text/html").send(authPage("E-Mail geändert", "Deine neue E-Mail-Adresse ist bestätigt und aktiv.", true));
   });
@@ -545,9 +557,16 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     if (pw !== String(body.confirm ?? "")) return reply.code(400).type("text/html").send(resetForm(t, "Die Passwörter stimmen nicht überein."));
     const problem = passwordProblem(pw);
     if (problem) return reply.code(400).type("text/html").send(resetForm(t, problem));
-    const r = t ? await accounts.consumeLinkToken("reset", sha256Hex(t)) : null;
+    const hash = sha256Hex(t);
+    const purpose = (await accounts.peekLinkToken("reset", hash)) ? "reset" as const : "reset_help" as const;
+    const open = await accounts.peekLinkToken(purpose, hash);
+    const owner = open ? await accounts.findUserById(open.userId) : null;
+    // Checked before the link is used up, so another password can be tried right away.
+    const personal = owner && passwordProblem(pw, [owner.username, owner.email.split("@")[0]!]);
+    if (personal) return reply.code(400).type("text/html").send(resetForm(t, personal));
+    const r = await accounts.consumeLinkToken(purpose, hash);
     if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen an.", false));
-    const done = await completeReset(r.userId, pw);
+    const done = await completeReset(r.userId, pw, purpose === "reset");
     if ("error" in done) return reply.code(400).type("text/html").send(authPage("Nicht möglich", done.error ?? "", false));
     return reply.type("text/html").send(authPage("Passwort geändert", "Dein neues Passwort ist aktiv. Alle Geräte wurden abgemeldet – melde dich in der App mit dem neuen Passwort an.", true));
   });
@@ -687,6 +706,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const r = await accounts.consumeCode(user.id, "email_change", codeHash(user.id, "email_change", parsed.data.code), MAX_CODE_ATTEMPTS);
     if (!r.ok || !r.newEmail) return reply.code(400).send({ error: r.ok ? "Kein Wechsel angefordert." : r.reason === "expired" ? "Der Code ist abgelaufen." : "Der Code ist falsch." });
     if (!(await accounts.setEmail(user.id, r.newEmail))) return reply.code(409).send({ error: "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto." });
+    await emailWasChanged(user);
     await deps.audit?.(`user:${user.id}`, "account.email.changed");
     deps.userFolders?.schedule(user.id);
     return profileOf((await accounts.findUserById(user.id))!);
@@ -807,4 +827,6 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     deps.userFolders?.schedule(user.id);
     return { ok: true, cursor };
   });
+
+  return { sendToken, notify };
 }

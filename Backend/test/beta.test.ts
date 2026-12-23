@@ -4,7 +4,7 @@ import { MIGRATIONS, PgAccountStore } from "../src/accounts.js";
 import { CaptureMailer } from "../src/mailer.js";
 import { PgJobStore } from "../src/store.js";
 import { buildServer } from "../src/server.js";
-import { codeHash, codeStatus, newCode, newOwnerCode, normaliseCode, type CodeRow } from "../src/betaStore.js";
+import { codeHash, codeStatus, newCode, newOwnerCode, normaliseCode, mergeSettings, TERMS_VERSION, type CodeRow } from "../src/betaStore.js";
 import { betaExempt, featureOf } from "../src/betaRoutes.js";
 import { ownerCode, runCli } from "../src/cli/admin.js";
 
@@ -82,7 +82,7 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
     const req = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) =>
       app.inject({ method, url, headers: auth(token), payload });
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
-    return { app, pool, beta, accounts, auth, signUp, req, close };
+    return { app, pool, beta, accounts, auth, signUp, req, close, mailer };
   }
 
   it("activates the owner once with a console code; owner manages codes; testers need a code; e-mails shown; rename and delete", { timeout: 60_000 }, async () => {
@@ -294,6 +294,118 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       expect(dash.warnings.join(" ")).toMatch(/beendet/);
       const audit = await t.pool.query("SELECT action FROM audit_log WHERE action LIKE 'beta.%'");
       expect(audit.rows.map((r) => r.action)).toEqual(expect.arrayContaining(["beta.codes.created", "beta.code.updated", "beta.tester.updated", "beta.settings.changed", "beta.role.changed"]));
+    } finally { await t.close(); }
+  });
+
+  it("access help: the owner gives one-time links for password, e-mail and two-factor; nobody else can; the person is told", { timeout: 60_000 }, async () => {
+    const t = await setup();
+    try {
+      const owner = await t.signUp("owner@example.org", "owner");
+      const lena = await t.signUp("lena@example.org", "lena");
+      const admin = await t.signUp("adam@example.org", "adam");
+      await t.beta.setRole(owner.id, "owner");
+      await t.beta.setRole(admin.id, "admin");
+      const help = (id: string, payload: object, token = owner.token) => t.req("POST", `/v1/admin/accounts/${id}/help`, token, payload);
+      const form = (path: string, fields: Record<string, string>) => t.app.inject({ method: "POST", url: path,
+        headers: { "content-type": "application/x-www-form-urlencoded" }, payload: new URLSearchParams(fields).toString() });
+      const login = (email: string, password: string) => t.app.inject({ method: "POST", url: "/v1/auth/login", payload: { email, password, deviceName: "iPhone" } });
+      const tokenOf = (url: string) => new URL(url).searchParams.get("t")!;
+      const mailed = (kind: string, to: string) => t.mailer.sent.filter((m) => m.kind === kind && m.to === to);
+
+      // Owner only: not the person, not an administrator, not anonymous. Never for the owner's own account.
+      expect((await help(lena.id, { action: "password" }, lena.token)).statusCode).toBe(403);
+      expect((await help(lena.id, { action: "password" }, admin.token)).statusCode).toBe(403);
+      expect((await t.app.inject({ method: "POST", url: `/v1/admin/accounts/${lena.id}/help`, payload: { action: "password" } })).statusCode).toBe(401);
+      expect((await help(owner.id, { action: "password" })).statusCode).toBe(403);
+      expect((await help(lena.id, { action: "delete" })).statusCode).toBe(400);
+      expect((await help("00000000-0000-4000-8000-000000000000", { action: "password" })).statusCode).toBe(404);
+
+      // Password: a newer link replaces the older one, a bad password does not use it up, afterwards it is spent.
+      const first = (await help(lena.id, { action: "password" })).json();
+      const second = (await help(lena.id, { action: "password" })).json();
+      expect(second.url).toMatch(/^https:\/\/api\.example\.org\/auth\/reset\?t=/);
+      expect(new Date(second.expiresAt).getTime()).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+      expect(mailed("access-help", "lena@example.org").length).toBe(2);
+      expect(JSON.stringify(t.mailer.sent)).not.toContain(tokenOf(second.url));      // the notice does not contain the link
+      expect((await t.pool.query("SELECT count(*)::int AS n FROM email_tokens WHERE link_hash = $1", [tokenOf(second.url)])).rows[0].n).toBe(0);
+      const NEW = "Neues-Kennwort-4711!";
+      expect((await form("/auth/reset", { t: tokenOf(first.url), password: NEW, confirm: NEW })).statusCode).toBe(400);
+      expect((await form("/auth/reset", { t: tokenOf(second.url), password: "lena-ist-toll-99", confirm: "lena-ist-toll-99" })).statusCode).toBe(400);
+      expect((await form("/auth/reset", { t: tokenOf(second.url), password: NEW, confirm: NEW })).statusCode).toBe(200);
+      expect((await form("/auth/reset", { t: tokenOf(second.url), password: PW, confirm: PW })).statusCode).toBe(400);
+      expect((await login("lena@example.org", PW)).statusCode).toBe(401);
+      expect((await login("lena@example.org", NEW)).statusCode).toBe(200);
+      expect((await t.req("GET", "/v1/me", lena.token)).statusCode).toBe(401);       // old devices are signed out
+
+      // By e-mail: goes to the address of the account, and the link is not shown to the owner.
+      const mail = (await help(lena.id, { action: "password", deliver: "mail" })).json();
+      expect(mail).toEqual({ ok: true, sentTo: "lena@example.org" });
+      expect((await help(lena.id, { action: "password", deliver: "mail" })).statusCode).toBe(429);
+      expect(mailed("reset", "lena@example.org").length).toBe(1);
+
+      // E-mail: the new mailbox has to confirm; until then the old address stays. The old mailbox is told.
+      expect((await help(lena.id, { action: "email", deliver: "mail" })).statusCode).toBe(400);
+      const change = (await help(lena.id, { action: "email" })).json();
+      const ct = tokenOf(change.url);
+      expect((await t.app.inject({ method: "GET", url: `/auth/change-email?t=${ct}` })).statusCode).toBe(200);
+      expect((await form("/auth/change-email", { t: ct, email: "neu@example.org", confirm: "anders@example.org" })).statusCode).toBe(400);
+      expect((await form("/auth/change-email", { t: ct, email: "adam@example.org", confirm: "adam@example.org" })).statusCode).toBe(409);
+      expect((await form("/auth/reset", { t: ct, password: NEW, confirm: NEW })).statusCode).toBe(400);    // a link does only its own job
+      expect((await form("/auth/change-email", { t: ct, email: "Neu@Example.org", confirm: "neu@example.org" })).statusCode).toBe(200);
+      expect((await form("/auth/change-email", { t: ct, email: "x@example.org", confirm: "x@example.org" })).statusCode).toBe(400);
+      expect((await login("neu@example.org", NEW)).statusCode).toBe(401);
+      const confirm = mailed("email-change", "neu@example.org")[0]!.text.match(/auth\/email\?t=([\w-]+)/)![1]!;
+      expect((await form("/auth/email", { t: confirm })).statusCode).toBe(200);
+      expect((await login("neu@example.org", NEW)).statusCode).toBe(200);
+      expect(mailed("email-changed", "lena@example.org").length).toBe(1);
+      // The reset link from before, still in the lost mailbox, no longer works.
+      const oldReset = mailed("reset", "lena@example.org")[0]!.text.match(/auth\/reset\?t=([\w-]+)/)![1]!;
+      expect((await form("/auth/reset", { t: oldReset, password: PW, confirm: PW })).statusCode).toBe(400);
+
+      // Two-factor: only with the password.
+      expect((await help(lena.id, { action: "twoFactor" })).statusCode).toBe(409);
+      await t.pool.query("UPDATE users SET totp_secret = 'x', totp_enabled_at = now() WHERE id = $1", [lena.id]);
+      const off = tokenOf((await help(lena.id, { action: "twoFactor" })).json().url);
+      expect((await form("/auth/2fa-off", { t: off, password: "falsch-falsch-1" })).statusCode).toBe(403);
+      expect((await login("neu@example.org", NEW)).json().twoFactorRequired).toBe(true);
+      expect((await form("/auth/2fa-off", { t: off, password: NEW })).statusCode).toBe(200);
+      expect((await login("neu@example.org", NEW)).json().token).toMatch(/^scs_/);
+
+      // Login lock, overview, taking links back, and an address nobody confirmed stays unconfirmed.
+      await t.pool.query("UPDATE users SET locked_until = now() + interval '10 minutes', email_verified_at = NULL WHERE id = $1", [lena.id]);
+      const row = async () => (await t.req("GET", "/v1/admin/beta/testers?q=lena", owner.token)).json().testers[0];
+      expect(await row()).toMatchObject({ emailVerified: false, twoFactor: false, lockedUntil: expect.any(String) });
+      expect((await help(lena.id, { action: "unlock" })).statusCode).toBe(200);
+      expect((await row()).lockedUntil).toBeNull();
+      const back = tokenOf((await help(lena.id, { action: "password" })).json().url);
+      expect((await help(lena.id, { action: "revokeLinks" })).statusCode).toBe(200);
+      expect((await form("/auth/reset", { t: back, password: PW, confirm: PW })).statusCode).toBe(400);
+      const last = tokenOf((await help(lena.id, { action: "password" })).json().url);
+      expect((await form("/auth/reset", { t: last, password: PW, confirm: PW })).statusCode).toBe(200);
+      expect((await row()).emailVerified).toBe(false);
+      await t.pool.query("UPDATE email_tokens SET created_at = created_at - interval '2 minutes'");
+      expect((await help(lena.id, { action: "verify" })).json()).toEqual({ ok: true, sentTo: "neu@example.org" });
+
+      const log = (await t.pool.query("SELECT action, detail FROM audit_log WHERE action LIKE 'access.help.%'")).rows;
+      expect(log.map((r) => r.action)).toEqual(expect.arrayContaining(["access.help.password.link", "access.help.password.mail", "access.help.email.link", "access.help.twoFactor.link", "access.help.unlock"]));
+      expect(JSON.stringify(log)).not.toContain(last);
+    } finally { await t.close(); }
+  });
+
+  it("asks everyone again when the terms change, also with settings saved earlier", { timeout: 60_000 }, async () => {
+    const t = await setup();
+    try {
+      const u = await t.signUp("tina@example.org", "tina");
+      await t.pool.query("UPDATE users SET terms_version = 1 WHERE id = $1", [u.id]);
+      expect(mergeSettings({ termsVersion: 1 }).termsVersion).toBe(TERMS_VERSION);
+      const status = async (terms = `?terms=${TERMS_VERSION}`) => (await t.req("GET", `/v1/beta/status${terms}`, u.token)).json();
+      // An app with the old text keeps working, but cannot agree to a text it does not show.
+      expect(await status("")).toMatchObject({ termsVersion: 1, termsAccepted: true });
+      expect((await t.req("POST", "/v1/beta/terms", u.token, { version: TERMS_VERSION })).statusCode).toBe(409);
+      expect(await status()).toMatchObject({ termsVersion: TERMS_VERSION, termsAccepted: false });
+      expect((await t.req("POST", "/v1/beta/terms", u.token, { version: 1, text: TERMS_VERSION })).statusCode).toBe(409);
+      expect((await t.req("POST", "/v1/beta/terms", u.token, { version: TERMS_VERSION, text: TERMS_VERSION })).statusCode).toBe(200);
+      expect((await status()).termsAccepted).toBe(true);
     } finally { await t.close(); }
   });
 

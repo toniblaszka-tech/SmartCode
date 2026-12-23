@@ -34,6 +34,8 @@ struct BetaTester: Codable, Equatable, Identifiable {
     var lastSeenAt: String?; var appVersion: String?; var os: String?
     var beta: BetaTesterAccess?
     var jobs: Int; var storageBytes: Int; var feedback: Int; var signIn: [String]
+    /// Missing on servers older than December 23, 2026.
+    var emailVerified: Bool?; var twoFactor: Bool?; var lockedUntil: String?
     var id: String { userId }
     var displayName: String { beta?.label?.ifEmpty(username) ?? username }
 }
@@ -131,6 +133,14 @@ struct BetaAdminAPI {
     func endSessions(_ id: String) async throws { let _: [String: JSONValue] = try await call("/v1/admin/beta/testers/\(id)/sessions/end", method: "POST", json: [:]) }
     func setRole(_ id: String, admin: Bool) async throws { let _: OK = try await call("/v1/admin/beta/testers/\(id)/role", method: "PUT", json: ["role": admin ? "admin" : nil]) }
 
+    // Access help (owner only)
+    func help(_ id: String, _ action: AccessHelpAction, mail: Bool = false) async throws {
+        let _: OK = try await call("/v1/admin/accounts/\(id)/help", method: "POST", json: ["action": action.rawValue, "deliver": mail ? "mail" : "link"])
+    }
+    func helpLink(_ id: String, _ action: AccessHelpAction) async throws -> AccessHelpLink {
+        try await call("/v1/admin/accounts/\(id)/help", method: "POST", json: ["action": action.rawValue, "deliver": "link"])
+    }
+
     func settings() async throws -> BetaSettingsModel {
         struct R: Decodable { var settings: BetaSettingsModel }
         let r: R = try await call("/v1/admin/beta/settings")
@@ -206,38 +216,51 @@ private struct BetaBadge: View {
 
 struct BetaAdminView: View {
     @Environment(AppState.self) private var app
+
+    var body: some View {
+        AdminLock(title: String(localized: "Beta-Verwaltung")) {
+            Form {
+                SCSection {
+                    NavigationLink { BetaDashboardView() } label: { Label(String(localized: "Overview"), systemImage: "chart.bar.xaxis") }
+                    NavigationLink { BetaCodesView() } label: { Label(String(localized: "Invitation codes"), systemImage: "ticket") }
+                        .accessibilityIdentifier("betaCodesLink")
+                    NavigationLink { BetaTestersView() } label: { Label(String(localized: "Testers"), systemImage: "person.3") }
+                    NavigationLink { BetaFeedbackAdminView() } label: { Label(String(localized: "Feedback"), systemImage: "ladybug") }
+                }
+                SCSection {
+                    NavigationLink { SecurityCenterView() } label: { Label(String(localized: "Security Center"), systemImage: "lock.shield") }
+                        .accessibilityIdentifier("securityCenterLink")
+                }
+                if app.beta.isOwner {
+                    SCSection {
+                        NavigationLink { BetaSettingsView() } label: { Label(String(localized: "Beta settings & features"), systemImage: "slider.horizontal.3") }
+                    } footer: { Text("Global settings can only be changed by the owner.") }
+                }
+                SCSection {
+                    Text("Every change is recorded in the server's audit log. Private chats, files and API keys of testers are never shown here.")
+                        .font(.footnote)
+                }
+            }
+        }
+    }
+}
+
+/// Face ID in front of the pages for owner and admins.
+struct AdminLock<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: () -> Content
+    @Environment(AppState.self) private var app
     @State private var unlocked = false
     @State private var failed = false
 
     var body: some View {
         Group {
             if unlocked {
-                Form {
-                    SCSection {
-                        NavigationLink { BetaDashboardView() } label: { Label(String(localized: "Overview"), systemImage: "chart.bar.xaxis") }
-                        NavigationLink { BetaCodesView() } label: { Label(String(localized: "Invitation codes"), systemImage: "ticket") }
-                            .accessibilityIdentifier("betaCodesLink")
-                        NavigationLink { BetaTestersView() } label: { Label(String(localized: "Testers"), systemImage: "person.3") }
-                        NavigationLink { BetaFeedbackAdminView() } label: { Label(String(localized: "Feedback"), systemImage: "ladybug") }
-                    }
-                    SCSection {
-                        NavigationLink { SecurityCenterView() } label: { Label(String(localized: "Security Center"), systemImage: "lock.shield") }
-                            .accessibilityIdentifier("securityCenterLink")
-                    }
-                    if app.beta.isOwner {
-                        SCSection {
-                            NavigationLink { BetaSettingsView() } label: { Label(String(localized: "Beta settings & features"), systemImage: "slider.horizontal.3") }
-                        } footer: { Text("Global settings can only be changed by the owner.") }
-                    }
-                    SCSection {
-                        Text("Every change is recorded in the server's audit log. Private chats, files and API keys of testers are never shown here.")
-                            .font(.footnote)
-                    }
-                }
+                content()
             } else {
                 VStack(spacing: DS.Spacing.l) {
                     Image(systemName: "lock.shield").font(.system(size: 44))
-                    Text(String(localized: "Beta-Verwaltung is protected")).font(.headline)
+                    Text(String(localized: "\(title) is protected")).font(.headline)
                     if failed { Text(String(localized: "Authentication failed.")).foregroundStyle(.red).font(.footnote) }
                     Button(String(localized: "Unlock with \(BiometricLock.biometryName)")) { Task { await unlock() } }.buttonStyle(BetaPrimaryButtonStyle())
                 }
@@ -245,7 +268,7 @@ struct BetaAdminView: View {
             }
         }
         .scScreen()
-        .navigationTitle(String(localized: "Beta-Verwaltung"))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .adminConfirmation {}
         .task {
@@ -260,7 +283,7 @@ struct BetaAdminView: View {
         // Local protection on top of the server-side role check (the server decides what is allowed).
         let ctx = LAContextAvailability.canAuthenticate
         if !ctx { unlocked = true; return }
-        unlocked = await BiometricLock.authenticate(reason: String(localized: "Open Beta-Verwaltung"))
+        unlocked = await BiometricLock.authenticate(reason: String(localized: "Open \(title)"))
         failed = !unlocked
     }
 }
@@ -816,6 +839,7 @@ private struct BetaTesterRow: View {
 struct BetaTesterDetailView: View {
     @Environment(AppState.self) private var app
     @State var tester: BetaTester
+    var showsHelp = true
     var changed: () async -> Void
     @State private var error: String?
     @State private var renaming = false
@@ -852,6 +876,11 @@ struct BetaTesterDetailView: View {
                 LabeledContent(String(localized: "Cloud storage"), value: ByteCountFormatter.string(fromByteCount: Int64(tester.storageBytes), countStyle: .file))
                 LabeledContent(String(localized: "Feedback sent"), value: "\(tester.feedback)")
             } header: { Text("Beta") } footer: { Text("Private chats, files and API keys are not visible here.") }
+            if showsHelp && app.beta.isOwner && tester.role != "owner" {
+                SCSection {
+                    NavigationLink { AccessHelpDetailView(tester: tester, showsBetaAccess: false, changed: changed) } label: { Label(String(localized: "Access help"), systemImage: "lifepreserver") }
+                } footer: { Text("Links for a new password or e-mail address if this person cannot sign in any more.") }
+            }
             if editable {
                 SCSection {
                     Button(String(localized: "Rename")) { newLabel = tester.beta?.label ?? ""; renaming = true }

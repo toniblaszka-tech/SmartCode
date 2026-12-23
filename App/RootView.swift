@@ -19,6 +19,7 @@ struct RootView: View {
     @State private var serverFormShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-server-form")
     @State private var securityShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-security-center")
     @State private var betaCodesShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-beta-codes")
+    @State private var accessHelpShown = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-access-help")
     /// Central keyboard state (tab bar visibility follows the real keyboard frame).
     private var keyboard: KeyboardState { KeyboardState.shared }
 
@@ -87,6 +88,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $betaCodesShown) {
             NavigationStack { BetaCodesView() }
+        }
+        .sheet(isPresented: $accessHelpShown) {
+            NavigationStack { AccessHelpView() }
         }
         .sheet(isPresented: $serverFormShown) {
             NavigationStack { ServerConnectForm { _ in serverFormShown = false } }

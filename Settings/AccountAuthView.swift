@@ -14,6 +14,7 @@ struct SmartCodeAuthView: View {
     @State private var confirm = ""
     @State private var code = ""
     @State private var acceptTerms = false
+    @State private var showTerms = false
     @State private var showPassword = false
     @State private var working = false
     @State private var error: String?
@@ -150,6 +151,14 @@ struct SmartCodeAuthView: View {
             }
             .toggleStyle(CheckboxToggleStyle())
             .accessibilityIdentifier("acceptTermsToggle")
+            Button(String(localized: "Read the terms of use")) { showTerms = true }
+                .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("readTermsButton")
+                .sheet(isPresented: $showTerms) {
+                    NavigationStack {
+                        BetaTermsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: "Done")) { showTerms = false } } }
+                    }
+                }
             messages
             PrimaryButton(String(localized: "Create account"), working: working, enabled: registerValid, action: register)
                 .accessibilityIdentifier("registerButton")

@@ -81,7 +81,7 @@ jobs:
           set -o pipefail
           rm -rf r.xcresult
           xcodebuild test-without-building -resultBundlePath r.xcresult -project SmartCode.xcodeproj -scheme SmartCode -destination "platform=iOS Simulator,id=$ID" -derivedDataPath /tmp/dd \
-            -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/WorkSummaryTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
+            -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureAccessHelp -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/WorkSummaryTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
             | tee test.log | grep -E "Test Case.*(passed|failed|skipped)|error:|SCREENSHOT-DEBUG|Executed|TEST "
 
       - name: Pictures of the working line in the log
@@ -93,7 +93,7 @@ jobs:
           for t in json.load(open("att/manifest.json")):
               for a in t.get("attachments", []):
                   n = re.sub(r"_\d+_[0-9A-Fa-f-]{36}.*", "", a.get("suggestedHumanReadableName", ""))
-                  if not n.startswith("28-work"): continue
+                  if not n.startswith(("28-work", "29-")): continue
                   subprocess.run(["sips", "-Z", "820", "-s", "format", "jpeg", "-s", "formatOptions", "45", "att/" + a["exportedFileName"], "--out", "/tmp/p.jpg"], stdout=subprocess.DEVNULL)
                   d = base64.b64encode(open("/tmp/p.jpg", "rb").read()).decode()
                   for i in range(0, len(d), 8000): print("PICTURE", n, i // 8000, d[i:i + 8000])

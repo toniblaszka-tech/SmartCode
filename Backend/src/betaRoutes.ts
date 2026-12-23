@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { AccountStore, SessionUser } from "./accounts.js";
 import { sessionUser } from "./accountRoutes.js";
 import {
-  FEATURES, SERVER_FEATURES, accessValid, betaEnded, codeHash, codeStatus, maskCode, mergeSettings, newCode, normaliseCode,
+  FEATURES, SERVER_FEATURES, TERMS_VERSION, accessValid, betaEnded, codeHash, codeStatus, maskCode, mergeSettings, newCode, normaliseCode,
   type AccessRow, type BetaSettings, type CodeRow, type Feature, type Limits, type PgBetaStore,
 } from "./betaStore.js";
 
@@ -163,6 +163,10 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
 
   // --- Tester endpoints ---------------------------------------------------------------------------
 
+  /** Apps before the terms of 23 December 2026 do not say which text they contain. They keep working with version 1
+   *  and are never recorded as having agreed to a text they cannot show. */
+  const requiredTerms = (s: BetaSettings, shown: unknown) => (Number(shown) >= TERMS_VERSION ? s.termsVersion : 1);
+
   /** Everything the app needs at start: maintenance, versions, beta state, role, features, terms. */
   app.get("/v1/beta/status", async (req, reply) => {
     const s = await settings();
@@ -170,9 +174,10 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
     // A session token that is not valid (any more) is an error, not "nobody is signed in": the app renews its access
     // token and asks again. Answering 200 here made signed-in people see the sign-in screen once the token was 60 minutes old.
     if (!u && req.headers.authorization) return reply.code(401).send({ error: "session expired", reason: "expired" });
+    const required = requiredTerms(s, (req.query as { terms?: string }).terms);
     const base = {
       phase: betaEnded(s) ? "ended" : "active", betaRequired: true, maintenance: s.maintenance,
-      versions: s.versions, termsVersion: s.termsVersion,
+      versions: s.versions, termsVersion: required,
     };
     if (!u) return { ...base, signedIn: false };
     const role = await beta.role(u.id);
@@ -185,7 +190,7 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
           grantedAt: a.grantedAt.toISOString(), label: a.label } : null,
       hasAccess: privileged || (!betaEnded(s) && accessValid(a)),
       features: effectiveFeatures(s, a, privileged), limits: effectiveLimits(s, a),
-      termsAccepted: (await beta.termsVersion(u.id)) === s.termsVersion,
+      termsAccepted: ((await beta.termsVersion(u.id)) ?? 0) >= required,
     };
   });
 
@@ -212,9 +217,9 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
 
   app.post("/v1/beta/terms", async (req, reply) => {
     const u = await requireUser(req, reply); if (!u) return;
-    const v = Number((req.body as { version?: number } | null)?.version);
-    const s = await settings();
-    if (v !== s.termsVersion) return reply.code(409).send({ error: "Die Bedingungen wurden aktualisiert. Bitte lade sie neu." });
+    const b = (req.body ?? {}) as { version?: number; text?: number };
+    const v = Number(b.version);
+    if (v !== requiredTerms(await settings(), b.text)) return reply.code(409).send({ error: "Die Bedingungen wurden aktualisiert. Bitte lade sie neu." });
     await beta.acceptTerms(u.id, v);
     await audit(`user:${u.id}`, "beta.terms.accepted", String(v));
     return { ok: true };

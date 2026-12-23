@@ -180,7 +180,7 @@ jobs:
           if [ "$(uname -m)" = "x86_64" ]; then
             # Intel simulators are too slow for the whole suite: one device, the beta screens and the sign-in only.
             PAIRS=("${PAIRS[0]}")
-            TESTS=(-only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/WorkSummaryTests -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureSecurityCenter -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureLinkedAccountsAndSignIn -only-testing:SmartCodeUITests/LoginTests)
+            TESTS=(-only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/WorkSummaryTests -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureSecurityCenter -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureAccessHelp -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureLinkedAccountsAndSignIn -only-testing:SmartCodeUITests/LoginTests)
             mkdir -p screens/logs; echo "REDUCED suite (Intel runner)" > screens/logs/suite.txt
           fi
           for pair in "${PAIRS[@]}"; do

@@ -121,6 +121,30 @@ export function accountDeleted(loc: Locale, to: string, name: string): MailMessa
         footer: footer(loc) });
 }
 
+/** The owner created a help link for this account and hands it over personally. */
+export function accessHelp(loc: Locale, to: string, name: string, what: { de: string; en: string }, minutes: number): MailMessage {
+  const n = escapeHtml(name);
+  return loc === "de"
+    ? mail("access-help", to, "Hilfe-Link für dein SmartCode-Konto", { title: "Hilfe-Link erstellt",
+        intro: `Hallo ${n}, das SmartCode-Team hat gerade einen Link für ${escapeHtml(what.de)} erstellt. Du bekommst ihn persönlich. Er gilt ${minutes} Minuten und nur einmal.`,
+        after: "Hast du nicht um Hilfe gebeten? Dann melde dich bitte beim SmartCode-Team. Solange niemand den Link benutzt, ändert sich nichts.", footer: footer(loc) })
+    : mail("access-help", to, "Help link for your SmartCode account", { title: "Help link created",
+        intro: `Hi ${n}, the SmartCode team just created a link for ${escapeHtml(what.en)}. You will receive it personally. It works once and for ${minutes} minutes.`,
+        after: "Did you not ask for help? Then please contact the SmartCode team. Nothing changes as long as nobody uses the link.", footer: footer(loc) });
+}
+
+/** To the old address: from now on the account belongs to another mailbox. */
+export function emailChanged(loc: Locale, to: string, name: string): MailMessage {
+  const n = escapeHtml(name);
+  return loc === "de"
+    ? mail("email-changed", to, "Deine SmartCode-E-Mail-Adresse wurde geändert", { title: "E-Mail-Adresse geändert",
+        intro: `Hallo ${n}, dein SmartCode-Konto nutzt ab jetzt eine andere E-Mail-Adresse. Diese Adresse hier ist nicht mehr damit verbunden.`,
+        after: "Warst du das nicht? Dann melde dich bitte sofort beim SmartCode-Team.", footer: footer(loc) })
+    : mail("email-changed", to, "Your SmartCode e-mail address was changed", { title: "E-mail address changed",
+        intro: `Hi ${n}, your SmartCode account now uses another e-mail address. This address is no longer connected to it.`,
+        after: "Was this not you? Then please contact the SmartCode team right away.", footer: footer(loc) });
+}
+
 /** Generic security notice (2FA switched on/off, …). */
 export function securityNotice(loc: Locale, to: string, name: string, title: { de: string; en: string }, text: { de: string; en: string }): MailMessage {
   const n = escapeHtml(name);

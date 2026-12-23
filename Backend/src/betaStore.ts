@@ -52,13 +52,16 @@ export interface BetaSettings {
   termsVersion: number;
 }
 
+/** Version of the text in the app (Settings/BetaTerms.swift). A higher number asks everyone to agree again. */
+export const TERMS_VERSION = 2;
+
 export const DEFAULT_SETTINGS: BetaSettings = {
   phase: "active", registrations: true, maxTesters: 25, betaEndsAt: null, defaultAccessDays: 30,
   maintenance: { enabled: false, message: "", until: null },
   versions: { minimum: null, recommended: null, latest: null, notes: "", critical: false },
   features: Object.fromEntries(FEATURES.map((f) => [f, f !== "experimental"])) as Record<Feature, boolean>,
   limits: { jobsPerDay: 300, parallelJobs: 3 },
-  termsVersion: 1,
+  termsVersion: TERMS_VERSION,
 };
 
 export function mergeSettings(stored: Partial<BetaSettings> | null): BetaSettings {
@@ -69,6 +72,7 @@ export function mergeSettings(stored: Partial<BetaSettings> | null): BetaSetting
     versions: { ...DEFAULT_SETTINGS.versions, ...(s.versions ?? {}) },
     features: { ...DEFAULT_SETTINGS.features, ...(s.features ?? {}) },
     limits: { ...DEFAULT_SETTINGS.limits, ...(s.limits ?? {}) },
+    termsVersion: Math.max(TERMS_VERSION, s.termsVersion ?? 0),
   };
 }
 
@@ -354,7 +358,8 @@ export class PgBetaStore {
               (SELECT COALESCE(sum(bytes), 0)::bigint FROM sync_docs d WHERE d.user_id = u.id AND NOT d.deleted) AS bytes,
               (SELECT count(*)::int FROM feedback f WHERE f.user_id = u.id) AS feedback,
               (SELECT string_agg(provider, ',') FROM user_identities i WHERE i.user_id = u.id) AS providers,
-              u.password_hash <> 'disabled' AS has_password
+              u.password_hash <> 'disabled' AS has_password, u.email_verified_at IS NOT NULL AS verified,
+              u.totp_enabled_at IS NOT NULL AS two_factor, CASE WHEN u.locked_until > now() THEN u.locked_until END AS locked_until
        FROM users u LEFT JOIN beta_access a ON a.user_id = u.id LEFT JOIN beta_codes c ON c.id = a.code_id
        WHERE u.email NOT LIKE 'released+%' AND ($1::text IS NULL OR lower(u.email) LIKE $1 OR lower(u.username) LIKE $1 OR lower(COALESCE(a.label, '')) LIKE $1)
        ORDER BY u.created_at DESC LIMIT 500`, [like]);
@@ -368,6 +373,8 @@ export class PgBetaStore {
         codeId: (r.code_id as string) ?? null, codeName: (r.code_name as string) ?? null } : null,
       jobs: Number(r.jobs), storageBytes: Number(r.bytes), feedback: Number(r.feedback),
       signIn: [...((r.providers as string | null)?.split(",") ?? []), ...(r.has_password ? ["password"] : [])],
+      emailVerified: r.verified === true, twoFactor: r.two_factor === true,
+      lockedUntil: r.locked_until ? new Date(r.locked_until as string).toISOString() : null,
     }));
   }
 
@@ -387,7 +394,7 @@ export class PgBetaStore {
   }
 
   async acceptTerms(userId: string, version: number) {
-    await this.pool.query("UPDATE users SET terms_version = $2, terms_accepted_at = now() WHERE id = $1", [userId, version]);
+    await this.pool.query("UPDATE users SET terms_version = $2, terms_accepted_at = now() WHERE id = $1 AND COALESCE(terms_version, 0) < $2", [userId, version]);
   }
 
   async termsVersion(userId: string) {

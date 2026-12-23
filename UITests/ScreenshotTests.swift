@@ -341,6 +341,52 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Access help: the owner sees who is stuck and creates a one-time link for that person.
+    func testCaptureAccessHelp() {
+        func shot(_ name: String) {
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-29-\(name)"
+            a.lifetime = .keepAlways
+            add(a)
+        }
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitesting", "-beta-admin", "-open-access-help", "-force-dark", "-theme", "frese", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["sara@example.org"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["E-Mail nicht bestätigt"].exists && app.staticTexts["Anmeldung gesperrt"].exists, "shows what blocks access")
+        shot("access-help-1-list")
+        app.staticTexts["max.muster@example.org"].tap()
+        XCTAssertTrue(app.buttons["helpPasswordLink"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["helpEmailLink"].exists)
+        shot("access-help-2-person")
+        app.buttons["helpPasswordLink"].tap()
+        XCTAssertTrue(app.staticTexts["helpLinkText"].waitForExistence(timeout: 5), "the link is shown once")
+        XCTAssertTrue(app.staticTexts["https://demo.invalid/auth/reset?t=demo"].exists || (app.staticTexts["helpLinkText"].label.contains("/auth/reset?t=")))
+        shot("access-help-3-link")
+        app.buttons["Fertig"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["helpPasswordLink"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        // The terms before the first start: nothing continues without agreeing.
+        let terms = XCUIApplication()
+        terms.launchArguments += ["-uitesting", "-beta-terms", "-force-light", "-theme", "standard", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        terms.launch()
+        XCTAssertTrue(terms.staticTexts["Nutzungsbedingungen für die Beta"].waitForExistence(timeout: 15))
+        shot("terms-1")
+        for _ in 0..<6 where !terms.switches["betaTermsToggle"].isHittable { terms.swipeUp() }
+        XCTAssertFalse(terms.buttons["Weiter"].isEnabled)
+        shot("terms-2")
+        terms.terminate()
+
+        let settings = XCUIApplication()
+        settings.launchArguments += ["-uitesting", "-beta-admin", "-open-settings", "-force-dark", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        settings.launch()
+        for _ in 0..<4 where !settings.descendants(matching: .any)["accessHelpLink"].firstMatch.isHittable { settings.swipeUp() }
+        XCTAssertTrue(settings.descendants(matching: .any)["accessHelpLink"].firstMatch.exists, "the owner finds the new menu in Settings")
+        shot("access-help-0-settings")
+    }
+
     /// Security Center: measured values, and "not available" where nothing was measured.
     func testCaptureSecurityCenter() {
         let app = XCUIApplication()

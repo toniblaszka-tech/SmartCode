@@ -27,6 +27,25 @@ export function verifyForm(kind: "verify" | "email", token: string) {
 <form method="post" action="/auth/${kind}"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Bestätigen</button></form>`);
 }
 
+const failure = (error?: string) => (error ? `<div class="err">${escapeHtml(error)}</div>` : "");
+
+/** Help link of the owner: the person enters their new address themselves. */
+export function changeEmailForm(token: string, error?: string) {
+  return page("Neue E-Mail-Adresse", `<h1>Neue E-Mail-Adresse</h1><p>Wir schicken dir an die neue Adresse eine E-Mail zur Bestätigung. Erst danach wird sie geändert.</p>
+<form method="post" action="/auth/change-email"><input type="hidden" name="t" value="${escapeHtml(token)}">
+<label for="em">Neue E-Mail-Adresse</label><input id="em" name="email" type="email" autocomplete="email" maxlength="254" required>
+<label for="em2">Adresse wiederholen</label><input id="em2" name="confirm" type="email" autocomplete="off" maxlength="254" required>
+${failure(error)}<button type="submit">Weiter</button></form>`);
+}
+
+/** Help link of the owner: replaces the lost second device, not the password. */
+export function twoFactorOffForm(token: string, error?: string) {
+  return page("Zwei-Faktor-Anmeldung", `<h1>Zwei-Faktor-Anmeldung ausschalten</h1><p>Bestätige mit deinem SmartCode-Passwort. Danach brauchst du bei der Anmeldung keinen Code mehr.</p>
+<form method="post" action="/auth/2fa-off"><input type="hidden" name="t" value="${escapeHtml(token)}">
+<label for="pw">Passwort</label><input id="pw" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+${failure(error)}<button type="submit">Ausschalten</button></form>`);
+}
+
 export function resetForm(token: string, error?: string) {
   return page("Neues Passwort", `<h1>Neues Passwort festlegen</h1><p>Mindestens 10 Zeichen, nicht leicht zu erraten.</p>
 <form method="post" action="/auth/reset"><input type="hidden" name="t" value="${escapeHtml(token)}">

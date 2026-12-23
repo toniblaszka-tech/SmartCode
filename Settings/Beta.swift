@@ -106,6 +106,9 @@ final class BetaGate {
     /// UI tests only (`-beta-gate`, `-beta-admin`): fixed states without a server.
     static var demo: BetaStatus?
 
+    /// Tells the server which terms this app can show, so nobody is recorded as agreeing to a text they never saw.
+    private static let statusPath = "/v1/beta/status?terms=\(BetaTermsText.version)"
+
     init(sync: SyncService) {
         self.sync = sync
         let d = UserDefaults.standard
@@ -150,13 +153,13 @@ final class BetaGate {
         defer { loading = false; asked = true }
         let account = sync.profile?.id
         do {
-            var s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData("/v1/beta/status"))
+            var s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData(Self.statusPath))
             if !s.signedIn, sync.isSignedIn {
                 // Older servers answer an expired access token with "nobody is signed in": a checked request
                 // renews it (or ends the session), then the answer counts.
                 await sync.restoreSession()
                 guard sync.isSignedIn else { return }
-                s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData("/v1/beta/status"))
+                s = try JSONDecoder().decode(BetaStatus.self, from: try await sync.optionallyAuthedData(Self.statusPath))
             }
             // Signed out or switched meanwhile, or still no statement about this account: keep what is known.
             guard account == sync.profile?.id, s.signedIn == sync.isSignedIn else { return }
@@ -212,7 +215,7 @@ final class BetaGate {
 
     func acceptTerms() async throws {
         guard let v = status?.termsVersion else { return }
-        _ = try await sync.authedData("/v1/beta/terms", method: "POST", data: try JSONSerialization.data(withJSONObject: ["version": v]))
+        _ = try await sync.authedData("/v1/beta/terms", method: "POST", data: try JSONSerialization.data(withJSONObject: ["version": v, "text": BetaTermsText.version]))
         await refresh()
     }
 }
@@ -447,9 +450,10 @@ private struct BetaTermsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                BetaHeader(title: String(localized: "Beta terms"), subtitle: String(localized: "Please read this before you start."))
+                BetaHeader(title: String(localized: "Terms of use for the beta"), subtitle: String(localized: "Please read this before you start."))
                 BetaTermsText()
-                Toggle(String(localized: "I have read the beta terms and the privacy information and agree."), isOn: $agreed)
+                NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }.font(.footnote)
+                Toggle(String(localized: "I have read the terms of use and the privacy information and agree."), isOn: $agreed)
                     .accessibilityIdentifier("betaTermsToggle")
                 Button {
                     working = true
@@ -465,32 +469,6 @@ private struct BetaTermsScreen: View {
             .padding(DS.Spacing.xl)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-/// The beta terms. Legal details the operator has not provided are marked as missing – nothing is invented.
-struct BetaTermsText: View {
-    @Environment(\.appTheme) private var theme
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            point("testtube.2", String(localized: "Test version"), String(localized: "SmartCode is pre-release software. Features can change, fail or be switched off, and data loss cannot be ruled out. Keep copies of important work."))
-            point("key", String(localized: "Your keys and costs"), String(localized: "AI providers are used with your own API keys and accounts. Their prices apply; SmartCode shows estimates but does not cause costs without your consent."))
-            point("lock.shield", String(localized: "Data"), String(localized: "Your account, synced chats and projects are stored on the SmartCode server. API keys are stored encrypted. The SmartCode team does not read private chats. You can export or delete your data in Settings › Account at any time."))
-            point("ladybug", String(localized: "Feedback"), String(localized: "Feedback and diagnostics are only sent when you send them yourself, and you see what is included."))
-            point("hand.raised", String(localized: "Fair use"), String(localized: "Do not use SmartCode for illegal purposes, do not attack other systems and do not pass on your invitation code. Access can be suspended for misuse."))
-            point("doc.text", String(localized: "Legal information"), String(localized: "Operator, imprint, contact for data protection requests and the full privacy policy: not yet provided by the operator. This information will be added before a public release."))
-            NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }.font(.footnote)
-        }
-    }
-
-    private func point(_ icon: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: DS.Spacing.m) {
-            Image(systemName: icon).frame(width: 24).foregroundStyle(theme.accent)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(text).font(.footnote).foregroundStyle(theme.textSecondary)
-            }
         }
     }
 }

@@ -24359,6 +24359,666 @@
           }
         }
       }
+    },
+    "Read the terms of use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen lesen"
+          }
+        }
+      }
+    },
+    "Terms of use for the beta": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen für die Beta"
+          }
+        }
+      }
+    },
+    "I have read the terms of use and the privacy information and agree.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe die Nutzungsbedingungen und die Datenschutzhinweise gelesen und stimme zu."
+          }
+        }
+      }
+    },
+    "%@ is protected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist geschützt"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ öffnen"
+          }
+        }
+      }
+    },
+    "Access help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugangshilfe"
+          }
+        }
+      }
+    },
+    "Links for a new password or e-mail address if this person cannot sign in any more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links für ein neues Passwort oder eine neue E-Mail-Adresse, falls sich diese Person nicht mehr anmelden kann."
+          }
+        }
+      }
+    },
+    "Terms of use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen"
+          }
+        }
+      }
+    },
+    "Switch off two-factor sign-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Anmeldung ausschalten"
+          }
+        }
+      }
+    },
+    "Sign-in locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung gesperrt"
+          }
+        }
+      }
+    },
+    "No beta access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Beta-Zugang"
+          }
+        }
+      }
+    },
+    "Beta access expired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang abgelaufen"
+          }
+        }
+      }
+    },
+    "Beta access suspended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang gesperrt"
+          }
+        }
+      }
+    },
+    "Beta access revoked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang entzogen"
+          }
+        }
+      }
+    },
+    "The SmartCode server is older than this app. Update it to use the access help.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der SmartCode-Server ist älter als diese App. Aktualisiere ihn, um die Zugangshilfe zu nutzen."
+          }
+        }
+      }
+    },
+    "Choose who cannot sign in any more. You create a one-time link and send it to that person.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle, wer sich nicht mehr anmelden kann. Du erstellst einen einmaligen Link und schickst ihn dieser Person."
+          }
+        }
+      }
+    },
+    "Something is blocking access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang blockiert"
+          }
+        }
+      }
+    },
+    "All other accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anderen Konten"
+          }
+        }
+      }
+    },
+    "No accounts found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Konten gefunden."
+          }
+        }
+      }
+    },
+    "E-mail confirmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail bestätigt"
+          }
+        }
+      }
+    },
+    "Two-factor sign-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei-Faktor-Anmeldung"
+          }
+        }
+      }
+    },
+    "Create link for a new password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link für neues Passwort erstellen"
+          }
+        }
+      }
+    },
+    "Send link by e-mail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link per E-Mail senden"
+          }
+        }
+      }
+    },
+    "Password forgotten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort vergessen"
+          }
+        }
+      }
+    },
+    "Signs the person out everywhere once the new password is set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald das neue Passwort gesetzt ist, wird die Person überall abgemeldet."
+          }
+        }
+      }
+    },
+    "Create link for a new e-mail address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link für neue E-Mail-Adresse erstellen"
+          }
+        }
+      }
+    },
+    "Send confirmation e-mail again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätigungs-E-Mail erneut senden"
+          }
+        }
+      }
+    },
+    "E-mail lost or wrong": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail verloren oder falsch"
+          }
+        }
+      }
+    },
+    "The person enters the new address and confirms it there. Until then nothing changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Person gibt die neue Adresse ein und bestätigt sie dort. Bis dahin ändert sich nichts."
+          }
+        }
+      }
+    },
+    "Create link to switch off two-factor sign-in": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link zum Ausschalten der Zwei-Faktor-Anmeldung erstellen"
+          }
+        }
+      }
+    },
+    "Second device lost": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweites Gerät verloren"
+          }
+        }
+      }
+    },
+    "The person needs their password for this. If that is lost as well, start with a new password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Person braucht dafür ihr Passwort. Ist das auch weg, beginne mit einem neuen Passwort."
+          }
+        }
+      }
+    },
+    "Lift sign-in lock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldesperre aufheben"
+          }
+        }
+      }
+    },
+    "The sign-in lock is lifted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldesperre ist aufgehoben."
+          }
+        }
+      }
+    },
+    "Make open links invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Links ungültig machen"
+          }
+        }
+      }
+    },
+    "Open links no longer work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Links funktionieren nicht mehr."
+          }
+        }
+      }
+    },
+    "Change beta access": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Zugang ändern"
+          }
+        }
+      }
+    },
+    "Every step is recorded in the server's audit log, without the link itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Schritt wird im Protokoll des Servers festgehalten, ohne den Link selbst."
+          }
+        }
+      }
+    },
+    "E-mail sent to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail an %@ gesendet."
+          }
+        }
+      }
+    },
+    "Send this link only to %@. Whoever has it can change the account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schicke diesen Link nur an %@. Wer ihn hat, kann das Konto ändern."
+          }
+        }
+      }
+    },
+    "Works once, until %@. The link is only shown now; you can create a new one at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt einmal, bis %@ Uhr. Der Link wird nur jetzt angezeigt; du kannst jederzeit einen neuen erstellen."
+          }
+        }
+      }
+    },
+    "One-time link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmaliger Link"
+          }
+        }
+      }
+    },
+    "Here is your link to enter a new e-mail address for SmartCode. It works once, until %@:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist dein Link für eine neue E-Mail-Adresse bei SmartCode. Er gilt einmal, bis %@ Uhr:"
+          }
+        }
+      }
+    },
+    "Here is your link to switch off two-factor sign-in for SmartCode. It works once, until %@:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist dein Link zum Ausschalten der Zwei-Faktor-Anmeldung bei SmartCode. Er gilt einmal, bis %@ Uhr:"
+          }
+        }
+      }
+    },
+    "Here is your link to set a new password for SmartCode. It works once, until %@:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist dein Link für ein neues Passwort bei SmartCode. Er gilt einmal, bis %@ Uhr:"
+          }
+        }
+      }
+    },
+    "As of December 23, 2026 · Version 2": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand: 23. Dezember 2026 · Version 2"
+          }
+        }
+      }
+    },
+    "SmartCode is currently a free, closed beta. It exists so that invited people can test the app and report problems. There is no entitlement to certain features, constant availability or a later release.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ist zurzeit eine kostenlose, geschlossene Beta. Sie ist dafür da, dass eingeladene Personen die App testen und Fehler melden. Es besteht kein Anspruch auf bestimmte Funktionen, ständige Verfügbarkeit oder eine spätere Veröffentlichung."
+          }
+        }
+      }
+    },
+    "What the beta is for": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worum es geht"
+          }
+        }
+      }
+    },
+    "You need a personal invitation and must be at least 16 years old, or have your parents' consent. Do not pass on your code or your account. You can stop at any time and delete your account in Settings › Account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brauchst eine persönliche Einladung und musst mindestens 16 Jahre alt sein oder die Zustimmung deiner Eltern haben. Gib deinen Code und dein Konto nicht weiter. Du kannst jederzeit aufhören und dein Konto unter Einstellungen › Konto löschen."
+          }
+        }
+      }
+    },
+    "Taking part": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilnahme"
+          }
+        }
+      }
+    },
+    "The app contains errors. Features can change, fail or disappear, and data can be lost. Keep your own copies of important work and do not use the beta for anything that depends on it working.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App enthält Fehler. Funktionen können sich ändern, ausfallen oder wegfallen, und Daten können verloren gehen. Sichere Wichtiges selbst und nutze die Beta nicht für Dinge, die auf jeden Fall funktionieren müssen."
+          }
+        }
+      }
+    },
+    "Answers can be wrong or outdated. Check them before you rely on them. They do not replace legal, medical or financial advice. Your messages go to the AI provider you choose; its terms apply as well.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten können falsch oder veraltet sein. Prüfe sie, bevor du dich darauf verlässt. Sie ersetzen keine Rechts-, Medizin- oder Finanzberatung. Deine Nachrichten gehen an den KI-Anbieter, den du auswählst; dessen Bedingungen gelten zusätzlich."
+          }
+        }
+      }
+    },
+    "AI answers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Antworten"
+          }
+        }
+      }
+    },
+    "The beta itself costs nothing. If you use your own API keys or subscriptions, you pay their provider directly. SmartCode only shows estimates.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Beta selbst kostet nichts. Nutzt du eigene API-Schlüssel oder Abos, bezahlst du sie direkt beim jeweiligen Anbieter. SmartCode zeigt nur Schätzungen."
+          }
+        }
+      }
+    },
+    "Costs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kosten"
+          }
+        }
+      }
+    },
+    "No illegal content, no attacks on SmartCode or other systems, no bypassing of limits. Only connect servers and accounts you are allowed to use. You are responsible for what you enter and create.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine rechtswidrigen Inhalte, keine Angriffe auf SmartCode oder andere Systeme, kein Umgehen von Grenzen. Verbinde nur Server und Konten, die du nutzen darfst. Für das, was du eingibst und erstellst, bist du verantwortlich."
+          }
+        }
+      }
+    },
+    "Feedback is voluntary and only sent when you send it. It may be used free of charge to improve SmartCode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback ist freiwillig und wird nur gesendet, wenn du es abschickst. Es darf kostenlos zur Verbesserung von SmartCode genutzt werden."
+          }
+        }
+      }
+    },
+    "Your account, synced chats and projects are stored on the SmartCode server, API keys only encrypted. The SmartCode team does not read private chats. If you lose access, the owner can create a one-time link for a new password or e-mail address; nobody sees your password. You can export or delete your data in Settings › Account at any time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto, synchronisierte Chats und Projekte liegen auf dem SmartCode-Server, API-Schlüssel nur verschlüsselt. Das SmartCode-Team liest keine privaten Chats. Verlierst du den Zugang, kann der Inhaber einen einmaligen Link für ein neues Passwort oder eine neue E-Mail-Adresse erstellen; dein Passwort sieht niemand. Du kannst deine Daten jederzeit unter Einstellungen › Konto exportieren oder löschen."
+          }
+        }
+      }
+    },
+    "Access can be suspended for misuse or for security reasons. The beta can end at any time. If possible, this is announced in the app early enough to export your data.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Missbrauch oder aus Sicherheitsgründen kann der Zugang gesperrt werden. Die Beta kann jederzeit enden. Wenn möglich, wird das in der App so früh angekündigt, dass du deine Daten exportieren kannst."
+          }
+        }
+      }
+    },
+    "Suspension and end": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrung und Ende"
+          }
+        }
+      }
+    },
+    "Liability is unlimited for intent and gross negligence, for injury to life, body or health, under the Product Liability Act, and where a defect was concealed or a guarantee was given. For slight negligence, liability only exists if an essential obligation was breached, limited to the damage that is typical and foreseeable. Otherwise it is excluded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbeschränkt gehaftet wird bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit, nach dem Produkthaftungsgesetz sowie bei arglistig verschwiegenen Mängeln oder einer übernommenen Garantie. Bei leichter Fahrlässigkeit wird nur gehaftet, wenn eine wesentliche Pflicht verletzt wurde, begrenzt auf den typischen, vorhersehbaren Schaden. Im Übrigen ist die Haftung ausgeschlossen."
+          }
+        }
+      }
+    },
+    "Liability": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftung"
+          }
+        }
+      }
+    },
+    "New terms only apply after you agree to them in the app. German law applies. Mandatory consumer protection of the country you live in remains unaffected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bedingungen gelten erst, wenn du ihnen in der App zustimmst. Es gilt deutsches Recht. Zwingende Verbraucherschutzrechte deines Wohnsitzlandes bleiben unberührt."
+          }
+        }
+      }
+    },
+    "Changes and law": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen und Recht"
+          }
+        }
+      }
+    },
+    "Not yet provided by the operator. Name, address and contact will be added here before a public release.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Betreiber noch nicht hinterlegt. Name, Anschrift und Kontakt werden hier vor einer öffentlichen Veröffentlichung ergänzt."
+          }
+        }
+      }
+    },
+    "Operator and contact": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betreiber und Kontakt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

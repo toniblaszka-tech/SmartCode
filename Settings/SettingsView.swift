@@ -25,6 +25,10 @@ struct SettingsView: View {
                         row(String(localized: "Beta-Verwaltung"), "person.badge.shield.checkmark.fill", .purple) { BetaAdminView() }
                             .accessibilityIdentifier("betaAdminLink")
                     }
+                    if app.beta.isOwner {
+                        row(String(localized: "Access help"), "lifepreserver.fill", .blue) { AccessHelpView() }
+                            .accessibilityIdentifier("accessHelpLink")
+                    }
                 }
                 SCSection {
                     row(String(localized: "AI Providers"), "square.grid.2x2", .indigo) { ProvidersView() }
@@ -64,6 +68,8 @@ struct SettingsView: View {
                 SCSection {
                     row(String(localized: "Advanced"), "slider.horizontal.3", .gray) { AdvancedSettingsView() }
                     row(String(localized: "About SmartCode"), "info.circle.fill", .gray) { AboutView() }
+                    row(String(localized: "Terms of use"), "doc.text", .gray) { BetaTermsView() }
+                        .accessibilityIdentifier("termsOfUseLink")
                 }
             }
             .scScreen()
