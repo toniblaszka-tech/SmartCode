@@ -18,10 +18,14 @@ gekennzeichnet. Hier wird nichts erfunden.
 | Fehlversuche | `beta_attempts` | nur Konto-ID + Zeit | – | automatisch nach 24 h |
 | Aktivität (zuletzt aktiv, App-Build, iOS-Version) | `users.last_*` | höchstens alle 5 Min. aktualisiert | Inhaber/Admin | Kontolöschung |
 | Feedback (Text, Screenshot, Diagnose) | `feedback` | nur was der Tester selbst sendet und vorher sieht | Inhaber/Admin | Kaskade bei Kontolöschung |
+| Einmalige Links (Passwort, E-Mail, Zwei-Faktor) | `email_tokens` | nur SHA-256-Hash, einmalig, 60 Min. bis 24 h; nie in Protokollen | Zugangshilfe: Inhaber sieht den Link einmal beim Erstellen | Kaskade bei Kontolöschung |
+| Zustimmung zu den Nutzungsbedingungen (Version, Zeit) | `users.terms_*` | – | – | Kontolöschung |
 | Audit-Log | `audit_log` | Aktionen ohne Inhalte, Secrets werden geschwärzt | Server-Betreiber | Server-Aufbewahrung |
 | Aufgaben (Jobs) | `jobs` | Ausgaben pro Konto isoliert | nur Nutzer; Verwaltung sieht nur Anzahl | Kontolöschung / Job-Aufräumen |
 
 Nicht auf dem Server: ChatGPT-Abo-Anmeldungen, Bild-/PDF-Anhänge und Dateien über 3 MB (bleiben auf dem Gerät).
+
+Die Zugangshilfe (nur Inhaber) zeigt zusätzlich: E-Mail bestätigt, Zwei-Faktor an/aus, Anmeldung gesperrt.
 
 Die Beta-Verwaltung zeigt **keine** Chats, Dateien, Schlüssel, Passwörter oder Tokens. Der CSV-Export enthält
 E-Mail, Benutzername, Rolle, Beta-Status, Daten, Einladung, zuletzt aktiv, App-Build und den Namen in der Verwaltung.

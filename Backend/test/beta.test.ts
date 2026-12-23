@@ -52,6 +52,20 @@ describe("beta codes (unit)", () => {
   });
 });
 
+describe("request log", () => {
+  it("never contains one-time links or sign-in codes", async () => {
+    const lines: string[] = [];
+    const app = await buildServer({
+      config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 1000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: "production", REGISTRATION: "open" },
+      store: null as never, queue: null, bus: null, logStream: { write: (l) => { lines.push(l); } },
+    });
+    await app.inject({ method: "GET", url: "/auth/reset?t=GEHEIM123&code=GEHEIM123" });
+    await app.close();
+    expect(lines.join("")).toContain("/auth/reset");
+    expect(lines.join("")).not.toContain("GEHEIM123");
+  });
+});
+
 describe.skipIf(!DB)("closed beta (Postgres)", () => {
   async function setup() {
     const pool = new pg.Pool({ connectionString: DB! });

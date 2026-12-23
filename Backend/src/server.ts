@@ -59,6 +59,8 @@ export interface ServerDeps {
   dataDir?: string;
   /** Readable per-user folders (DATA_DIR/users/<username>/), see userFolders.ts. */
   userFolders?: UserFolders | null;
+  /** Tests only: where the log goes. */
+  logStream?: { write(line: string): void };
 }
 
 export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
@@ -68,6 +70,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     logger: deps.config.NODE_ENV === "test" ? false : {
       level: "info",
       redact: { paths: ["req.headers.authorization", "req.headers.cookie"], censor: "[REDACTED]" },
+      ...(deps.logStream ? { stream: deps.logStream } : {}),
+      // Addresses are logged without their query: it holds one-time links and sign-in codes.
+      serializers: { req: (r: { method?: string; url?: string; ip?: string }) => ({ method: r.method, url: (r.url ?? "").split("?")[0], remoteAddress: r.ip }) },
     },
   });
 
@@ -97,6 +102,9 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       return reply.code(429).header("retry-after", "60").send({ error: "Zu viele Anfragen. Bitte warte eine Minute." });
     }
   });
+  // Same answer as Fastify's own, but without the query (its version also writes the full address to the log).
+  app.setNotFoundHandler((req, reply) => reply.code(404).send({
+    message: `Route ${req.method}:${req.url.split("?")[0]} not found`, error: "Not Found", statusCode: 404 }));
   const counters = new SecurityCounters();
   app.addHook("onResponse", async (_req, reply) => { counters.count(reply.statusCode); });
 

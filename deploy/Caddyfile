@@ -1,5 +1,19 @@
 # Automatic HTTPS with Let's Encrypt for the SmartCode API.
 # No contact e-mail needed: Let's Encrypt no longer sends expiry mails, and Caddy renews by itself.
+# After changing this file: raise CONFIG_REV in docker-compose.prod.yml, otherwise the running container keeps the old one.
+
+# One-time links (?t=…) and sign-in codes from Google, GitHub, Discord and Apple never reach a log:
+# the global block covers errors, the one in the site covers normal requests.
+{
+	log {
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp "\?.*" "?[REDACTED]"
+			}
+		}
+	}
+}
 
 {$API_DOMAIN} {
 	encode zstd gzip
@@ -13,6 +27,11 @@
 	}
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp "\?.*" "?[REDACTED]"
+			}
+		}
 	}
 }

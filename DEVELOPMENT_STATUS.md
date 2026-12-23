@@ -815,6 +815,25 @@ Der Server meldet `features: ["activity"]`; ältere Server ignorieren das Feld, 
 
 **Dabei behoben:** Gestoppte Antworten galten bisher als fertig, weil ein abgebrochener Datenstrom ohne Fehler endet (`SmartEngine.execute`). Gescheiterte oder gestoppte Agentenläufe standen in der Seitenleiste als fertig.
 
+## 4p. Zugangshilfe und Nutzungsbedingungen (Auftrag vom 23.12., 22:28)
+
+**Zugangshilfe** (`Settings/AccessHelp.swift`, Einstellungen › Zugangshilfe, nur Inhaber, Face ID; auch auf der Seite jedes Testers): Liste aller Konten, oben die mit Problem (Anmeldung gesperrt, E-Mail nicht bestätigt,
+Beta-Zugang fehlt/abgelaufen/gesperrt). Pro Person einmalige Links (60 Min.) zum Weitergeben: neues Passwort, neue E-Mail-Adresse, Zwei-Faktor ausschalten. Dazu: Link per E-Mail, Bestätigung erneut senden,
+Anmeldesperre aufheben, alle Sitzungen beenden, offene Links ungültig machen.
+
+Server (`Backend/src/accessHelp.ts`, `POST /v1/admin/accounts/:id/help`, nur Rolle `owner`, 30/Stunde, Protokoll ohne Link):
+- Der Inhaber sieht oder setzt nie ein Passwort. Eigene Zwecke `reset_help`, `email_help`, `2fa_help`: ein weitergegebener Link beweist kein Postfach und bestätigt deshalb keine E-Mail-Adresse.
+- Neue E-Mail-Adresse gilt erst nach Bestätigung im neuen Postfach. Zwei-Faktor-Link verlangt das Passwort. Das eigene Inhaberkonto ist ausgenommen.
+- Bestätigte Adressen bekommen eine Nachricht, sobald ein Link erstellt wird. Bei jeder Adressänderung wird die alte Adresse informiert, alte Reset-Links werden ungültig.
+- Kein zusätzlicher Code (Wunsch des Inhabers vom 22.12.); `ADMIN_SECOND_FACTOR` wirkt weiterhin, falls eingeschaltet.
+
+**Nutzungsbedingungen** (`Settings/BetaTerms.swift`, `Documentation/BETA_TERMS.md`, Version 2): 12 kurze Punkte, Deutsch und Englisch. Lesbar bei der Registrierung, vor dem Start und in den Einstellungen. Alle werden einmal neu gefragt.
+Die App sagt dem Server, welchen Text sie zeigen kann (`terms=2`); ältere Apps laufen mit Version 1 weiter und werden nie als Zustimmung zum neuen Text gezählt. Einfacher Entwurf ohne anwaltliche Prüfung,
+**Betreiberangaben fehlen** (Punkt 12).
+
+**Dabei behoben:** Einmalige Links und Anmeldecodes standen in den Protokollen von API und Caddy (Teil der Adresse hinter dem `?`). Beide schreiben jetzt nur noch den Pfad. Nach Änderungen am Caddyfile `CONFIG_REV` in
+`docker-compose.prod.yml` erhöhen, sonst behält der laufende Container die alte Datei.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.

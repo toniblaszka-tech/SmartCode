@@ -141,6 +141,7 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       API_DOMAIN: ${API_DOMAIN:-}   # caddy only starts when set (see lib.sh profiles)
+      CONFIG_REV: "2"               # raise with every change of the Caddyfile: the container is then recreated and reads it
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
