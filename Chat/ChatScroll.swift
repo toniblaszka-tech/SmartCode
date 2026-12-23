@@ -29,6 +29,11 @@ final class ChatScroll: NSObject {
     /// A summary that is opening: moved into view if it would open below the screen.
     @ObservationIgnored private weak var revealed: UIView?
 
+    /// The chat moved without a finger. When the keyboard closes, the system moves the text first and changes the room a moment
+    /// later: only without such a change somebody (VoiceOver, status bar) wanted to go there.
+    @ObservationIgnored private var strayedAt: CFTimeInterval = 0
+    static let strayPatience = 0.2
+
     private struct Layout: Equatable { var content: CGFloat = 0; var height: CGFloat = 0; var top: CGFloat = 0; var bottom: CGFloat = 0 }
 
     /// An answer is being written.
@@ -67,6 +72,7 @@ final class ChatScroll: NSObject {
     /// New message or arrow: glide to the newest text and follow it.
     func returnToEnd() {
         holdUntil = 0
+        strayedAt = 0
         follow.jumpToEnd()
         returning = true
         if showsArrow { showsArrow = false }
@@ -116,7 +122,7 @@ final class ChatScroll: NSObject {
         guard let v = view, !moving else { return }
         let now = layout(of: v)
         let layoutMoved = now != layout
-        if now.height != layout.height || now.top != layout.top || now.bottom != layout.bottom { follow.roomChanged() }
+        if now.height != layout.height || now.top != layout.top || now.bottom != layout.bottom { follow.roomChanged(); strayedAt = 0 }
         layout = now
         let d = distance(v)
         if isUserMoving(v) {
@@ -125,8 +131,9 @@ final class ChatScroll: NSObject {
         } else if holdUntil > 0 {
             // Decided in `frame` when the layout is final.
         } else if !layoutMoved, link == nil, !follow.isTouched, d > ChatFollow.pauseDistance {
-            // At rest, then moved without a finger and without a layout change: VoiceOver, or a tap on the status bar.
-            follow.movedAway(distance: d)
+            // At rest, then moved without a finger and without a layout change. Decided in `frame`, see `strayedAt`.
+            strayedAt = CACurrentMediaTime()
+            wake()
         } else {
             follow.reachedEnd(distance: d)
         }
@@ -194,6 +201,16 @@ final class ChatScroll: NSObject {
             revealed = nil
             follow.released(distance: d)
             updateArrow(d)
+        }
+        if strayedAt > 0 {
+            if follow.isTouched { strayedAt = 0 }
+            else {
+                restingFrames = 0
+                if CACurrentMediaTime() - strayedAt < Self.strayPatience { return }
+                strayedAt = 0
+                follow.movedAway(distance: d)
+                updateArrow(d)
+            }
         }
         if follow.isTouched {
             if isUserMoving(v) { follow.userScrolled(offset: v.contentOffset.y, distance: d); restingFrames = 0; updateArrow(d); return }

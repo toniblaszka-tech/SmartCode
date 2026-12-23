@@ -80,6 +80,7 @@ jobs:
         run: |
           set -o pipefail
           rm -rf r.xcresult
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screens" \
           xcodebuild test-without-building -resultBundlePath r.xcresult -project SmartCode.xcodeproj -scheme SmartCode -destination "platform=iOS Simulator,id=$ID" -derivedDataPath /tmp/dd \
             -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureAccessHelp -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/WorkSummaryTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
             | tee test.log | grep -E "Test Case.*(passed|failed|skipped)|error:|SCREENSHOT-DEBUG|Executed|TEST "
