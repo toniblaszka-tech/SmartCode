@@ -87,6 +87,9 @@ final class WorkLogTests: XCTestCase {
         w.start(.research, key: "fetching", now: at(20))
         w.start(.write, now: at(21))
         XCTAssertEqual(stages(w), ["research", "research", "write"])
+        var again = w
+        again.start(.research, key: "searching", now: at(22))
+        XCTAssertEqual(again.steps.map(\.current), [.running, .done], "the same line goes on")
         XCTAssertEqual(w.steps[0].seconds, 6); XCTAssertEqual(w.steps[1].seconds, 8, "without the pause")
         XCTAssertEqual(w.steps[1].note, "5 von 9")
     }

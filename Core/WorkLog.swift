@@ -94,10 +94,15 @@ public struct WorkLog: Codable, Hashable, Sendable {
     @discardableResult
     public mutating func start(_ stage: ActivityEntry.Stage, title: String = "", detail: String? = nil, note: String? = nil, key: String? = nil,
                                state: ActivityEntry.State = .running, now: Date = Date()) -> UUID {
-        if stage == .research || stage == .agent, let i = steps.lastIndex(where: { $0.stage == stage && $0.key == key }) {
+        let hasKeys = stage == .research || stage == .agent
+        if hasKeys, var i = steps.lastIndex(where: { $0.stage == stage && $0.key == key }) {
             // Research goes back and forth between searching and reading: one line each, with the time spent on it.
             if steps[i].current != .running, state == .running {
-                if stage.isSequential { finishSequential(now: now) }
+                if stage.isSequential {
+                    let id = steps[i].id
+                    finishSequential(now: now)
+                    i = steps.lastIndex(where: { $0.id == id }) ?? i
+                }
                 steps[i].date = now.addingTimeInterval(-(steps[i].seconds ?? 0))
                 steps[i].endedAt = nil
                 steps[i].state = .running
@@ -106,7 +111,7 @@ public struct WorkLog: Codable, Hashable, Sendable {
             if let note { steps[i].note = note }
             return steps[i].id
         }
-        if stage.isSequential, let i = steps.lastIndex(where: { $0.stage == stage && $0.current == .running }) {
+        if !hasKeys, stage.isSequential, let i = steps.lastIndex(where: { $0.stage == stage && $0.current == .running }) {
             if let note { steps[i].note = note }
             return steps[i].id
         }
