@@ -811,6 +811,7 @@ Beim Messen zusätzlich gefunden und behoben:
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `48b1a70` → `build-131` (Sitzung, Chat-Scrolling, Denkstärke; 231/231 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `a2f4764` → `build-124` (Closed Beta; 197/197 Kit-Tests, reduzierte UI-Suite, IPA geprüft).
 - iOS: `a71660d` → `build-99` (Theme Engine, Frese, Chromium; 197/197 Kit-Tests; IPA heruntergeladen und geprüft).
 - iOS: Commit `773a83f` → Release `build-80`
@@ -820,6 +821,7 @@ Beim Messen zusätzlich gefunden und behoben:
 - Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
-Antwort des Nutzers abwarten: (a) Seitenleiste auf dem Gerät ok? (b) Blender auf dem VPS aktiv?
-(c) Freigabe für den Sandbox-Runner (Code Interpreter). Ohne Freigabe weiter mit Phase 6: universeller Datei-Upload, beginnend mit dem Entfernen der Typbeschränkung
-im Document Picker und dem Upload beliebiger Dateien in den Chat.
+1. Rückmeldung vom echten iPhone zu `build-131`: Start nach längerer Pause, Scrollen, Denkstärke mit echten Anbietern.
+2. Server-Deploy durch den Inhaber (Wiederholung verlorener Token-Antworten, `401` bei `/v1/beta/status`). Die App kommt auch mit dem alten Server zurecht.
+3. Kleinigkeiten: Rand des Denkstärke-Menüs in dunklen Themes kaum sichtbar; „AttributeGraph: cycle detected“ beim Start (Debug).
+4. Danach Abschnitt 5.

@@ -45,6 +45,23 @@ Das ist ein Vergleich vorher/nachher auf Testrechnern, keine Aussage über die B
 | Menü in den Themes, auch Frese und Chromium mit Tastatur | ✓ |
 | Inhalt der Anfragen je Anbieter; nicht unterstützte Stufe wird zur nächstniedrigeren | ✓ |
 
+### Release `build-131` (Commit `48b1a70`)
+
+- Logik-Tests **231/231**, Backend-, Sicherheits- und Server-Pipelines (Upgrade von zwei alten Versionen, Neuinstallation) grün.
+- UI-Tests für diesen Commit auf einem Intel-Rechner in reduzierter Auswahl: Anmeldung, Sitzung, Denkstärke, Beta, Verknüpfungen – 12/12 bestanden.
+  Die Scroll-Tests liefen nur mit `f76c6a2`; danach änderten sich nur Tests und Dokumentation.
+- IPA heruntergeladen: Bundle-ID, Build 131, SHA-256, Tag-Commit und Herkunftsnachweis stimmen; kein Testcode, keine Schlüssel.
+
+### Zweiter Lauf auf einem langsamen Intel-Rechner (`f76c6a2`): 5 von 19 Tests nicht bestanden
+
+Dieser Rechner zeichnet ohne Grafikchip und stand bis zu 21 s still. Nicht bestanden:
+
+- **Themes:** zwei Themes lagen beim Mitscrollen 583 und 665 pt zurück (Grenze 450).
+- **Neuer Chat, sehr langer Prompt:** Korrektur am Antwortende 148 und 146 pt (Grenze 130; ARM: 67 und 48).
+- **Chatwechsel, Denkstufe in der Anfrage:** Ergebnis stand nach der festen Wartezeit noch nicht in der Anzeige. Der Denkstufen-Test bestand auf demselben Rechnertyp für `48b1a70`.
+
+Auf dem ARM-Rechner bestand derselbe Stand alles. Dass allein die Langsamkeit die Ursache ist, ist wahrscheinlich, aber nicht bewiesen.
+
 ### Nicht getestet
 
 - Ein echtes iPhone: 120 Hz, Wechsel zwischen WLAN und Mobilfunk, stundenlange Pause (nachgestellt mit abgelaufenen Tokens).
