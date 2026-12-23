@@ -127,6 +127,30 @@ enum DemoSeed {
         if args.contains("-open-generative-chat") { demoChatID = generative }
         // UI tests of a chat with messages (keyboard, selection) open the first sample chat directly.
         if args.contains("-open-demo-chat"), let t = first { demoChatID = t.id }
+        if args.contains("-long-prompt"), let t = first {
+            Drafts.save(String(repeating: "Dies ist ein sehr langer Prompt mit vielen Sätzen. ", count: 240), for: t.id)
+        }
+        // A long chat with messages of very different heights (scroll tests).
+        if args.contains("-open-long-chat") {
+            let t = ChatThread(title: "Langer Chat")
+            context.insert(t)
+            for i in 0..<40 {
+                let q = StoredMessage(role: .user, text: "Frage \(i + 1)" + String(repeating: " mit etwas mehr Text", count: i % 5))
+                q.createdAt = Date().addingTimeInterval(TimeInterval(-9_000 + i * 120))
+                q.thread = t
+                context.insert(q)
+                let code = i % 3 == 0 ? "\n\n```swift\n" + (0..<(4 + i % 9)).map { "let wert\($0) = \($0)" }.joined(separator: "\n") + "\n```" : ""
+                let table = i % 4 == 1 ? "\n\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |" : ""
+                let a = StoredMessage(role: .assistant, text: "Antwort \(i + 1). " + String(repeating: "Ein Satz, der die Antwort länger macht. ", count: 1 + (i * 7) % 11) + code + table,
+                                      modelName: "Test-Modell", provider: .openAI)
+                a.createdAt = q.createdAt.addingTimeInterval(30)
+                a.isComplete = true
+                a.thread = t
+                context.insert(a)
+            }
+            try? context.save()
+            demoChatID = t.id
+        }
     }
 
     /// UI-test sample: an answer with native components and a finished DeepSearch card (test data only,

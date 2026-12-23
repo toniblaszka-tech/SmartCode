@@ -19,11 +19,6 @@ struct ComposerView: View {
     @Environment(AppState.self) private var app
     @State private var showConnectors = false
 
-    private var effortBinding: Binding<String> {
-        Binding(get: { app.settings.data.reasoningEffortRaw ?? "auto" },
-                set: { app.settings.data.reasoningEffortRaw = $0 == "auto" ? nil : $0; Haptics.tap() })
-    }
-
     /// DeepSearch depth (page numbers are upper limits, not targets).
     @ViewBuilder
     private var researchModePicker: some View {
@@ -39,12 +34,10 @@ struct ComposerView: View {
         }
     }
 
-    @ViewBuilder private var effortPicker: some View {
-        Picker(String(localized: "Thinking"), selection: effortBinding) {
-            Label("Auto", systemImage: "sparkles").tag("auto")
-            ForEach(ReasoningEffort.allCases, id: \.rawValue) { e in
-                Label(e.title, systemImage: e.icon).tag(e.rawValue)
-            }
+    /// The same choice as the button next to "send".
+    @ViewBuilder private func effortPicker(_ choices: ThinkingChoices) -> some View {
+        Picker(String(localized: "Thinking"), selection: Binding(get: { choices.selectedID }, set: { choices.select($0); Haptics.selection() })) {
+            ForEach(choices.options) { Label($0.title, systemImage: $0.icon).tag($0.id) }
         }
     }
 
@@ -140,11 +133,10 @@ struct ComposerView: View {
             }
 
             // Status chips (project, error help, Deep Research, effort, connectors) – quiet, above the field.
-                let effort = app.settings.data.reasoningEffortRaw.flatMap(ReasoningEffort.init(rawValue:))
                 let active = app.connectors.connected.filter(\.enabled)
                 let project = vm.project
                 let errorDetected = vm.errorHelpNext || (vm.input.count >= 15 && ErrorDetector.looksLikeError(String(vm.input.prefix(5_000))))
-                // Only what matters right now; effort and connectors show as a dot on the + button.
+                // Only what matters right now; connectors show as a dot on the + button.
                 if vm.selection == .deepResearch || project != nil || errorDetected {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
@@ -213,10 +205,12 @@ struct ComposerView: View {
                         Label("DeepSearch", systemImage: vm.selection == .deepResearch ? "checkmark" : "globe.europe.africa")
                     }
                     .accessibilityIdentifier("deepSearchMenu")
-                    Menu {
-                        effortPicker
-                    } label: {
-                        Label(String(localized: "Thinking effort"), systemImage: "brain")
+                    if let choices = ThinkingChoices(app: app, selection: vm.selection) {
+                        Menu {
+                            effortPicker(choices)
+                        } label: {
+                            Label(String(localized: "Thinking effort"), systemImage: "brain")
+                        }
                     }
                     Menu {
                         connectorToggles
@@ -230,8 +224,8 @@ struct ComposerView: View {
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(theme.surfaceRaised))
                         .overlay(alignment: .topTrailing) {
-                            // Thinking effort or connectors are active (details in the + menu).
-                            if effort != nil || !active.isEmpty {
+                            // Connectors are active (details in the + menu).
+                            if !active.isEmpty {
                                 Circle().fill(theme.accent).frame(width: 7, height: 7)
                                     .accessibilityLabel(String(localized: "Options active"))
                             }
@@ -265,6 +259,9 @@ struct ComposerView: View {
                     .accessibilityLabel(String(localized: "Dictate"))
                     .transition(.scale.combined(with: .opacity))
                 }
+
+                // Always beside "send" and always there, so nothing in the row moves when it is used.
+                ThinkingButton(selection: vm.selection)
 
                 SendButton(isGenerating: vm.isGenerating, canSend: vm.canSend,
                            onVoiceMode: { speech.stop(); showVoiceMode = true }) {
@@ -466,26 +463,5 @@ struct ComposerChip: View {
         .lineLimit(1)
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(Color.primary.opacity(0.07), in: Capsule())
-    }
-}
-
-extension ReasoningEffort {
-    var title: String {
-        switch self {
-        case .low: return String(localized: "Low")
-        case .medium: return String(localized: "Medium")
-        case .high: return String(localized: "High")
-        case .xhigh: return String(localized: "Extra high")
-        case .max: return String(localized: "Max")
-        }
-    }
-    var icon: String {
-        switch self {
-        case .low: return "hare"
-        case .medium: return "brain"
-        case .high: return "brain.head.profile"
-        case .xhigh: return "bolt"
-        case .max: return "flame"
-        }
     }
 }

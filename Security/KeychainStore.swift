@@ -67,6 +67,8 @@ struct KeychainStore: CredentialStore {
 
 struct KeychainError: LocalizedError {
     let status: OSStatus
+    /// The iPhone was not unlocked since it started: the entry exists, it only cannot be read yet.
+    var isLocked: Bool { status == errSecInteractionNotAllowed }
     var errorDescription: String? {
         (SecCopyErrorMessageString(status, nil) as String?) ?? "Keychain error \(status)"
     }

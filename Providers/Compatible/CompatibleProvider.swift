@@ -69,7 +69,8 @@ public struct CompatibleProvider: AIProvider {
             if slug.hasPrefix("models/") { slug.removeFirst("models/".count) } // Gemini
             guard registry.isChatModel(slug: slug, provider: provider), seen.insert(slug).inserted else { return nil }
             let name = m["display_name"] as? String ?? m["name"] as? String ?? slug
-            return registry.model(slug: slug, displayName: name.hasPrefix("models/") ? slug : name, provider: provider, accessMode: .api)
+            return registry.model(slug: slug, displayName: name.hasPrefix("models/") ? slug : name, provider: provider, accessMode: .api,
+                                  thinking: ThinkingCatalog.reported(m, provider: provider, slug: slug))
         }
         .sorted { $0.slug > $1.slug }
     }
@@ -95,8 +96,9 @@ public struct CompatibleProvider: AIProvider {
                         let (l, response) = try await transport.lines(for: urlRequest)
                         if (200..<300).contains(response.statusCode) { lines = l; break }
                         let body = await transport.collectBody(l)
-                        if attempt.reasoningEffort != nil, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
+                        if let effort = attempt.reasoningEffort, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
                             attempt.reasoningEffort = nil
+                            continuation.yield(.status(ReasoningSupport.rejectedNotice(effort, now: nil)))
                             continue
                         }
                         throw Self.error(status: response.statusCode, body: body, provider: id)
@@ -107,6 +109,7 @@ public struct CompatibleProvider: AIProvider {
                     var sources: [SourceRef] = []
                     var finish: String?
                     var outputChars = 0
+                    var thoughts = ""
                     for try await line in lines {
                         try Task.checkCancellation()
                         guard let event = parser.consume(line) else { continue }
@@ -116,9 +119,13 @@ public struct CompatibleProvider: AIProvider {
                             throw AIProviderError.server(err["message"] as? String ?? "error")
                         }
                         if let choice = (json["choices"] as? [[String: Any]])?.first {
-                            if let delta = choice["delta"] as? [String: Any], let text = delta["content"] as? String, !text.isEmpty {
-                                outputChars += text.count
-                                continuation.yield(.textDelta(text))
+                            if let delta = choice["delta"] as? [String: Any] {
+                                let text = Self.visibleText(delta["content"])
+                                if !text.isEmpty {
+                                    outputChars += text.count
+                                    continuation.yield(.textDelta(text))
+                                }
+                                if id == .deepseek, let t = delta["reasoning_content"] as? String { thoughts += t }
                             }
                             for call in (choice["delta"] as? [String: Any])?["tool_calls"] as? [[String: Any]] ?? [] {
                                 let index = call["index"] as? Int ?? 0
@@ -141,6 +148,10 @@ public struct CompatibleProvider: AIProvider {
                             sources = urls.map { SourceRef(title: $0, url: $0) }
                         }
                     }
+                    // DeepSeek wants its thoughts back together with the results of the tools.
+                    if !thoughts.isEmpty, !toolCalls.isEmpty, let data = try? JSON.data(["reasoning_content": thoughts]) {
+                        continuation.yield(.opaque(provider: id.rawValue, json: String(decoding: data, as: UTF8.self)))
+                    }
                     for index in toolCalls.keys.sorted() {
                         guard let call = toolCalls[index], !call.name.isEmpty else { continue }
                         continuation.yield(.toolCall(ToolCall(id: call.id.isEmpty ? "call_\(index)" : call.id,
@@ -162,6 +173,12 @@ public struct CompatibleProvider: AIProvider {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// Text of a delta. Mistral sends parts while it thinks (`[{"type":"thinking",…}]`); only answer text is shown.
+    static func visibleText(_ content: Any?) -> String {
+        if let s = content as? String { return s }
+        return (content as? [[String: Any]] ?? []).compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }.joined()
     }
 
     /// Several APIs (e.g. DeepSeek reasoner, Mistral) reject two user or two assistant
@@ -202,7 +219,11 @@ public struct CompatibleProvider: AIProvider {
                 return ["id": call.id, "type": "function", "function": ["name": call.name, "arguments": call.argumentsJSON]]
             }
             if m.role == .assistant, !calls.isEmpty {
-                messages.append(["role": "assistant", "content": m.text.isEmpty ? (NSNull() as Any) : (m.text as Any), "tool_calls": calls])
+                var turn: [String: Any] = ["role": "assistant", "content": m.text.isEmpty ? (NSNull() as Any) : (m.text as Any), "tool_calls": calls]
+                for case .opaque(let provider, let json) in m.parts where provider == request.model.provider.rawValue {
+                    turn.merge(JSON.object(json) ?? [:]) { a, _ in a }
+                }
+                messages.append(turn)
                 continue
             }
             let images = m.parts.compactMap { part -> String? in
@@ -231,9 +252,14 @@ public struct CompatibleProvider: AIProvider {
             "stream": true,
             "max_tokens": request.maxOutputTokens,
         ]
-        if let effort = request.reasoningEffort, request.model.capabilities.contains(.reasoning),
-           request.model.provider == .gemini || request.model.provider == .xai {
-            body["reasoning_effort"] = ReasoningSupport.compatible(effort)
+        if let effort = request.model.thinkingLevel(for: request.reasoningEffort) {
+            if request.model.provider == .openrouter {
+                body["reasoning"] = ["effort": effort.rawValue]
+            } else {
+                body["reasoning_effort"] = effort.rawValue
+                // Qwen on Groq would otherwise write its thoughts into the answer.
+                if request.model.provider == .groq, effort != .off, request.model.slug.lowercased().contains("qwen") { body["reasoning_format"] = "hidden" }
+            }
         }
         if !request.tools.isEmpty, request.model.capabilities.contains(.toolCalling) {
             body["tools"] = request.tools.map { tool -> [String: Any] in

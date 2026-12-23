@@ -25,6 +25,15 @@ final class SyncService {
     private static let cursorKey = "smartcode.sync.cursor"
     private static let profileKey = "smartcode.account.profile"
 
+    private static let recordKey = "smartcode.session.record"
+
+    /// Where the session stands (sign-in screens appear only for `needsSignIn`).
+    private(set) var phase: AuthPhase
+    /// Why the last session ended; shown on the sign-in screen of the next account space.
+    private static var endedNotice: String?
+    /// The server is reachable again after requests had failed.
+    @ObservationIgnored var onRecovered: (() -> Void)?
+
     private(set) var email: String? = UserDefaults.standard.string(forKey: SyncService.emailKey)
     private(set) var serverURL: URL? = UserDefaults.standard.string(forKey: SyncService.urlKey).flatMap(URL.init(string:))
     private(set) var profile: Profile? = UserDefaults.standard.data(forKey: SyncService.profileKey).flatMap { try? JSONDecoder().decode(Profile.self, from: $0) }
@@ -58,20 +67,35 @@ final class SyncService {
     static var builtInURL: URL? { builtInServer.flatMap(normalizedURL) }
 
     private let store: CredentialStore
+    /// Shared by all account spaces of the app, so a renewal never runs twice.
+    private let tokens: SessionTokens
     /// Settings storage and folder of the account space (cursors, hashes, last sync).
     let spaceDefaults: UserDefaults
     let spaceDirectory: URL
     private let syncEnabled: Bool
-    private let session = URLSession(configuration: .ephemeral)
+    private let session = SyncService.makeSession()
+    #if DEBUG
+    /// Automated tests: a small server inside the app (TestHooks.swift).
+    nonisolated(unsafe) static var testProtocol: URLProtocol.Type?
+    #endif
+    private static func makeSession() -> URLSession {
+        let c = URLSessionConfiguration.ephemeral
+        #if DEBUG
+        if let testProtocol { c.protocolClasses = [testProtocol] }
+        #endif
+        return URLSession(configuration: c)
+    }
     private(set) var container: ModelContainer?
     private var pending: Task<Void, Never>?
     private var loop: Task<Void, Never>?
-    private var refreshTask: Task<Bool, Never>?
     /// Settings that follow the account (set by AppState).
     weak var linkedSettings: AppSettings?
 
-    init(store: CredentialStore, space: AccountSpace) {
+    init(store: CredentialStore, tokens: SessionTokens, space: AccountSpace) {
         self.store = store
+        self.tokens = tokens
+        phase = Self.storedSession().signedIn ? .checking : Self.endedNotice != nil ? .revoked : .signedOut
+        lastError = Self.endedNotice
         spaceDefaults = space.defaults
         spaceDirectory = space.directory
         syncEnabled = space.syncsWithServer
@@ -81,7 +105,12 @@ final class SyncService {
 
     func attach(_ container: ModelContainer) {
         self.container = container
-        Task { await applyStaySignedInPolicy(); if syncEnabled { startLoop() } }
+        Task {
+            await applyStaySignedInPolicy()
+            guard syncEnabled else { return }
+            startLoop()
+            await restoreSession()
+        }
     }
 
     /// Ends background work (another account's state takes over).
@@ -89,6 +118,7 @@ final class SyncService {
         loop?.cancel(); loop = nil
         pending?.cancel(); pending = nil
         onEvent = nil
+        onRecovered = nil
     }
 
     // MARK: Session events (AppHost switches the account space)
@@ -129,7 +159,7 @@ final class SyncService {
         var locale: String?; var avatarUpdatedAt: String?; var twoFactor: Bool?; var stats: Stats?; var recoveryCodesLeft: Int?
         var profile: Profile { Profile(id: id, email: email, username: username, emailVerified: emailVerified, createdAt: createdAt, locale: locale, avatarUpdatedAt: avatarUpdatedAt, twoFactor: twoFactor) } }
     struct AuthResponse: Decodable {
-        var token: String; var refreshToken: String?; var user: Profile
+        var token: String; var expiresAt: String?; var refreshToken: String?; var user: Profile
         var verificationRequired: Bool?; var mailSent: Bool?
     }
     struct Status: Decodable, Equatable {
@@ -193,13 +223,36 @@ final class SyncService {
     // MARK: Sign in / register
 
     private func saveSession(_ r: AuthResponse, url: URL) async throws {
-        try await store.writeString(r.token, for: Self.tokenKey)
-        if let refresh = r.refreshToken { try await store.writeString(refresh, for: Self.refreshKey) }
+        try await tokens.signIn(Self.pair(r))
+        Self.endedNotice = nil
         UserDefaults.standard.set(url.absoluteString, forKey: Self.urlKey)
         UserDefaults.standard.set(r.user.email, forKey: Self.emailKey)
         serverURL = url
         email = r.user.email
         setProfile(r.user)
+        setPhase(.signedIn)
+        await saveRecord()
+    }
+
+    /// Who is signed in, kept next to the tokens: the settings storage can come up empty when iOS prepares the app
+    /// before the iPhone was unlocked – that must not look like "signed out".
+    struct SessionRecord: Codable, Equatable { var url: String; var email: String; var profile: Profile? }
+
+    private func saveRecord() async {
+        guard let serverURL, let email, let data = try? JSONEncoder().encode(SessionRecord(url: serverURL.absoluteString, email: email, profile: profile)) else { return }
+        try? await store.write(data, for: Self.recordKey)
+    }
+
+    /// App start: puts the account back into the settings storage when only that part is missing.
+    /// `sameInstall`: false after the app was deleted and installed again (then signing in is required).
+    static func repairStoredSession(sameInstall: Bool, read: (String) throws -> Data?) {
+        let d = UserDefaults.standard
+        guard sameInstall, d.string(forKey: emailKey) == nil,
+              let data = try? read(recordKey), let r = try? JSONDecoder().decode(SessionRecord.self, from: data),
+              let refresh = try? read(refreshKey), !refresh.isEmpty else { return }
+        d.set(r.url, forKey: urlKey)
+        d.set(r.email, forKey: emailKey)
+        if let p = r.profile, let encoded = try? JSONEncoder().encode(p) { d.set(encoded, forKey: profileKey) }
     }
 
     private func setProfile(_ p: Profile?) {
@@ -400,6 +453,7 @@ final class SyncService {
             let me: Me = try await authed("/v1/me")
             let hadID = profile?.id != nil
             setProfile(me.profile)
+            await saveRecord()
             if !hadID { emit(.changed(interactive: false)) }
             stats = me.stats
             statsLoadedAt = Date()
@@ -448,6 +502,7 @@ final class SyncService {
         UserDefaults.standard.set(p.email, forKey: Self.emailKey)
         email = p.email
         setProfile(p)
+        await saveRecord()
     }
 
     func sessions() async throws -> [DeviceSession] {
@@ -519,18 +574,19 @@ final class SyncService {
         } else if removeLocalData && syncEnabled && uploadFirst {
             throw ServerError(status: 0, message: String(localized: "Confirm your e-mail address first – until then nothing is stored in your account."), canReset: false)
         }
-        if let url = serverURL, let token = try? await store.readString(Self.tokenKey) {
+        if let url = serverURL, let token = try? await tokens.current()?.access {
             let _: OK? = try? await request(url, "/v1/auth/logout", method: "POST", body: [String: String](), token: token)
         }
         await clearLocalSession()
+        setPhase(.signedOut)
         await AuditLog.shared.record("account.signout")
         emit(removeLocalData ? .removeLocalData : .changed(interactive: true))
     }
 
     /// Forgets the session on this device. The account's data stays in its own space (not visible to other accounts).
     private func clearLocalSession() async {
-        try? await store.delete(Self.tokenKey)
-        try? await store.delete(Self.refreshKey)
+        await tokens.clear()
+        try? await store.delete(Self.recordKey)
         for key in [Self.urlKey, Self.emailKey, Self.profileKey, Self.ephemeralKey, "smartcode.avatar.version"] { UserDefaults.standard.removeObject(forKey: key) }
         email = nil
         serverURL = nil
@@ -545,58 +601,93 @@ final class SyncService {
         let _: OK = try await authed("/v1/me", method: "DELETE", body: ["password": password])
         await AuditLog.shared.record("account.deleted")
         await clearLocalSession()
+        setPhase(.signedOut)
         emit(.accountDeleted)
     }
 
     // MARK: Tokens
 
-    /// Renews the access token with the refresh token (one refresh at a time).
-    /// Returns false only when the server rejected the session – not on network errors.
-    private func renewSession() async throws -> Bool {
-        if let running = refreshTask { return await running.value }
-        guard let url = serverURL, let refresh = try? await store.readString(Self.refreshKey) else { return false }
-        let task = Task<Bool, Never> { @MainActor in
-            do {
-                let r: AuthResponse = try await self.request(url, "/v1/auth/refresh", method: "POST", body: ["refreshToken": refresh], token: nil)
-                try await self.store.writeString(r.token, for: Self.tokenKey)
-                if let next = r.refreshToken { try await self.store.writeString(next, for: Self.refreshKey) }
-                self.setProfile(r.user)
-                return true
-            } catch let e as ServerError where e.status == 409 {
-                return true   // a parallel refresh won; the newest token is already stored
-            } catch let e as ServerError where e.status == 401 {
-                return false
-            } catch {
-                self.refreshFailure = error
-                return true   // network problem: keep the session, try again later
-            }
+    /// Exchanges the refresh token on the server. Only a clear "no" ends the session; everything else is temporary.
+    private func renewOnServer(_ refresh: String) async throws -> SessionTokens.Pair {
+        guard let url = serverURL else { throw SessionFailure.rejected }
+        setPhase(.refreshing)
+        let r: AuthResponse
+        do {
+            r = try await request(url, "/v1/auth/refresh", method: "POST", body: ["refreshToken": refresh], token: nil)
+        } catch let e as ServerError where e.status == 409 {
+            throw SessionFailure.busy          // the previous exchange is still settling
+        } catch let e as ServerError where e.status == 401 || e.status == 400 {
+            throw SessionFailure.rejected
         }
-        refreshTask = task
-        let ok = await task.value
-        refreshTask = nil
-        if let failure = refreshFailure { refreshFailure = nil; throw failure }
-        return ok
+        if isSignedIn { setProfile(r.user) }
+        return Self.pair(r)
     }
-    private var refreshFailure: Error?
+
+    private static func pair(_ r: AuthResponse) -> SessionTokens.Pair {
+        .init(access: r.token, refresh: r.refreshToken, renewAfter: SessionTokens.renewTime(expires: r.expiresAt.flatMap(AccountDates.parse)))
+    }
+
     private var statsLoadedAt = Date.distantPast
 
-    /// Authenticated request: renews an expired access token once; signs out only if the server says
-    /// the session is gone (never because of a network problem).
+    private func setPhase(_ next: AuthPhase) {
+        guard phase != next else { return }
+        let old = phase
+        phase = next
+        if next == .signedIn, old != .signedIn, missedServer { missedServer = false; onRecovered?() }
+        if next == .offline { missedServer = true }
+    }
+    /// The server was unreachable since the last confirmed answer: the account's data is loaded again afterwards.
+    private var missedServer = false
+
+    /// The server ended the session: only now the stored tokens are deleted and the sign-in screen appears.
+    private func endSession() async {
+        guard isSignedIn else { return }
+        let message = String(localized: "Your SmartCode session has ended. Please sign in again.")
+        await clearLocalSession()
+        Self.endedNotice = message
+        lastError = message
+        setPhase(.revoked)
+        emit(.changed(interactive: false))
+    }
+
+    /// Confirms the stored session with the server and loads the profile. Never signs out because of the connection.
+    func restoreSession() async {
+        guard isSignedIn, syncEnabled else { return }
+        if phase == .initializing || phase == .offline { setPhase(.checking) }
+        await refreshProfile()
+    }
+
+    /// Authenticated request. The access token is renewed before it expires, or once when the server refuses it.
+    /// Signs out only when the server says the session is gone – never because of the network, a timeout,
+    /// a server error or a locked iPhone.
     func authedData(_ path: String, method: String = "GET", data: Data? = nil, contentType: String = "application/json") async throws -> Data {
         guard let url = serverURL else { throw ServerError(status: 401, message: String(localized: "Please sign in."), canReset: false) }
-        for attempt in 0..<2 {
-            let token = try? await store.readString(Self.tokenKey)
+        do {
+            var access = try await tokens.access(renewal: renewOnServer)
             do {
-                return try await raw(url, path, method: method, data: data, token: token, contentType: contentType)
-            } catch let e as ServerError where e.status == 401 && attempt == 0 {
-                if try await renewSession() { continue }
-                await clearLocalSession()
-                lastError = String(localized: "Your SmartCode session has ended. Please sign in again.")
-                emit(.changed(interactive: false))
-                throw e
+                let answer = try await raw(url, path, method: method, data: data, token: access, contentType: contentType)
+                setPhase(.signedIn)
+                return answer
+            } catch let e as ServerError where e.status == 401 {
+                access = try await tokens.renew(rejected: access, renewal: renewOnServer)
             }
+            let answer = try await raw(url, path, method: method, data: data, token: access, contentType: contentType)
+            setPhase(.signedIn)
+            return answer
+        } catch SessionFailure.rejected {
+            await endSession()
+            throw ServerError(status: 401, message: String(localized: "Your SmartCode session has ended. Please sign in again."), reason: "expired", canReset: false)
+        } catch is SessionFailure {
+            setPhase(.offline)
+            throw ServerError(status: 0, message: String(localized: "Your session is being restored. Please try again in a moment."), reason: "restoring", canReset: false)
+        } catch let e as ServerError {
+            // 4xx answers to a valid token come from a signed-in session; 5xx means the server is not available.
+            setPhase((400..<500).contains(e.status) ? .signedIn : .offline)
+            throw e
+        } catch {
+            if !(error is CancellationError) { setPhase(.offline) }
+            throw error
         }
-        throw ServerError(status: 401, message: String(localized: "Please sign in."), canReset: false)
     }
 
     private func authed<T: Decodable>(_ path: String, method: String = "GET", body: [String: String]? = nil) async throws -> T {

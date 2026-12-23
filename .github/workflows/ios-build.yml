@@ -68,6 +68,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
 
+      # Must pass before a release: session handling and chat scrolling (reported bugs, December 2026).
+      - name: Session and scrolling logic
+        run: |
+          set -o pipefail
+          swift test --filter "SessionTokensTests|ChatFollowTests|ThinkingTests" 2>&1 | tail -20
+
       - name: Kit tests (incl. live MCP servers)
         id: kittests
         continue-on-error: true
@@ -111,7 +117,7 @@ jobs:
           # Release build: no debug dylib for previews.
           if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
           # Test switches, sample data and debug symbols must not ship.
-          if grep -aqE -- '-seed-linked-accounts|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
+          if grep -aqE -- '-seed-linked-accounts|-session-test|SessionTestServer|StreamDemoProvider|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
           if nm -a Payload/SmartCode.app/SmartCode 2>/dev/null | grep -qE ' (SO|OSO|FUN) '; then echo "::error::Debug symbols in release IPA"; exit 1; fi
           find Payload -name '*.dSYM' -o -name '*.map' -o -name '*.xctest' | grep . && { echo "::error::Build leftovers in IPA"; exit 1; } || true
           echo "IPA check passed"
@@ -168,11 +174,11 @@ jobs:
         run: |
           mkdir -p screens
           PAIRS=("${{ steps.sims.outputs.big }}:${{ steps.sims.outputs.bigname }}" "${{ steps.sims.outputs.small }}:${{ steps.sims.outputs.smallname }}")
-          TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests -only-testing:SmartCodeUITests/LoginTests)
+          TESTS=(-only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/ScreenshotTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests -only-testing:SmartCodeUITests/LoginTests)
           if [ "$(uname -m)" = "x86_64" ]; then
             # Intel simulators are too slow for the whole suite: one device, the beta screens and the sign-in only.
             PAIRS=("${PAIRS[0]}")
-            TESTS=(-only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureSecurityCenter -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureLinkedAccountsAndSignIn -only-testing:SmartCodeUITests/LoginTests)
+            TESTS=(-only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureBetaGateAndCodes -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureSecurityCenter -only-testing:SmartCodeUITests/ScreenshotTests/testCaptureLinkedAccountsAndSignIn -only-testing:SmartCodeUITests/LoginTests)
             mkdir -p screens/logs; echo "REDUCED suite (Intel runner)" > screens/logs/suite.txt
           fi
           for pair in "${PAIRS[@]}"; do

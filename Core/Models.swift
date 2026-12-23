@@ -178,6 +178,8 @@ public struct AIModel: Identifiable, Codable, Sendable, Hashable {
     public var capabilities: ModelCapabilities
     public var contextWindow: Int?
     public var pricing: ModelPricing?
+    /// Thinking levels reported by the provider or set by the user; nil = see `thinkingSupport`.
+    public var thinking: ThinkingSupport?
 
     public init(slug: String,
                 displayName: String,
@@ -185,7 +187,8 @@ public struct AIModel: Identifiable, Codable, Sendable, Hashable {
                 accessMode: AccessMode,
                 capabilities: ModelCapabilities,
                 contextWindow: Int? = nil,
-                pricing: ModelPricing? = nil) {
+                pricing: ModelPricing? = nil,
+                thinking: ThinkingSupport? = nil) {
         self.slug = slug
         self.displayName = displayName
         self.provider = provider
@@ -193,6 +196,7 @@ public struct AIModel: Identifiable, Codable, Sendable, Hashable {
         self.capabilities = capabilities
         self.contextWindow = contextWindow
         self.pricing = pricing
+        self.thinking = thinking
     }
 }
 
@@ -280,7 +284,9 @@ public struct ToolCall: Codable, Sendable, Hashable {
 // MARK: - Requests and streaming
 
 public enum ReasoningEffort: String, Codable, Sendable, CaseIterable {
-    case low, medium, high, xhigh, max
+    /// Answers without thinking first ("none" at the providers). Named `off` because `.none` would mean "no value" in Swift.
+    case off = "none"
+    case minimal, low, medium, high, xhigh, max
 
     /// Next lower level, used when a model rejects the requested one.
     public var lower: ReasoningEffort? {
@@ -289,14 +295,14 @@ public enum ReasoningEffort: String, Codable, Sendable, CaseIterable {
         case .xhigh: return .high
         case .high: return .medium
         case .medium: return .low
-        case .low: return nil
+        case .low, .minimal, .off: return nil
         }
     }
 
     /// Suggested output budget: thinking counts towards the output limit.
     public var outputTokenBudget: Int {
         switch self {
-        case .low: return 8_000
+        case .off, .minimal, .low: return 8_000
         case .medium: return 16_000
         case .high: return 32_000
         case .xhigh, .max: return 64_000

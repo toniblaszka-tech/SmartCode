@@ -60,7 +60,14 @@ struct SettingsData: Codable, Equatable {
     var voiceEngine: String?
     var realtimeVoice: String?
     /// Thinking effort ("low" … "max"); nil = Auto (SmartCode decides). Optional for older saved settings.
+    /// Since the level is chosen per model: the starting value for models without a choice of their own.
     var reasoningEffortRaw: String?
+    /// Thinking level per model (model ID → level or "auto").
+    var thinkingByModel: [String: String]? = nil
+    /// Performance level of SmartCode's automatic selection (`SmartTier`).
+    var smartTierRaw: String? = nil
+    /// Levels the user says an own model supports (model ID → levels).
+    var thinkingOverrides: [String: [String]]? = nil
     var notificationsEnabled = false
     /// Notification kinds the user turned off ("answer", "research", "file", "coding").
     var notificationsOff: [String]? = nil

@@ -1,0 +1,79 @@
+name: Session and chat stability
+
+# Fast check for work in progress: real app in the simulator, no release.
+on:
+  push:
+    branches: ["work/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    strategy:
+      fail-fast: false
+      # ARM machines are often not available for a while; Intel starts at once but is slow.
+      matrix: { os: "${{ fromJSON(github.ref_name == 'work/arm' && '[\"macos-26\",\"macos-15\"]' || '[\"macos-15-intel\"]') }}" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prepare
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          brew install xcodegen && xcodegen generate
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,re,sys
+          d=json.load(sys.stdin)['devices']; ios=sorted([(k,v) for k,v in d.items() if 'iOS' in k and v], key=lambda kv:[int(x) for x in re.findall(r'\d+',kv[0])])
+          devs=ios[-1][1]; print(next((x for x in devs if re.fullmatch(r'iPhone \d+ Pro',x['name'])),devs[0])['udid'])")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+          xcrun simctl boot "$ID" || true
+      - name: Logic tests
+        run: |
+          set -o pipefail
+          swift test --filter "SessionTokens|ChatFollow|Thinking|Reasoning|ToolTurn|Router|Provider|Agent|Orchestrator|Resilien|PromptEngine|CostAndContext" 2>&1 | grep -E "error:|failed|Executed|passed"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode SMARTCODE_SERVER_URL=https://api.aloune.com \
+            -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O 2>&1 | tee build.log | grep -E "error:|TEST BUILD" | sort -u
+      - name: Measure without a test robot
+        run: |
+          xcrun simctl bootstatus "$ID" -b >/dev/null 2>&1 || true
+          xcrun simctl install "$ID" dd/Build/Products/Debug-iphonesimulator/SmartCode.app
+          run() { # name, profile?, arguments
+            local name="$1" prof="$2"; shift 2
+            (xcrun simctl launch --console --terminate-running-process "$ID" app.smartcode.ios -uitesting -seed-demo -stream-demo -AppleLanguages "(de)" "$@" > "$name.log" 2>&1) &
+            if [ "$prof" = 1 ]; then
+              for _ in $(seq 1 25); do grep -q "PROBE 2 " "$name.log" && break; sleep 1; done
+              sample "$(pgrep -n -x SmartCode)" 4 -mayDie -file "$name.sample.txt" || true
+            fi
+            for _ in $(seq 1 70); do grep -q "PROBE end" "$name.log" && break; sleep 1; done
+            xcrun simctl terminate "$ID" app.smartcode.ios || true
+            echo "=== $name"; grep -E "PROBE|AttributeGraph" "$name.log" || tail -5 "$name.log"
+            if [ "$prof" = 1 ]; then python3 .github/scripts/sample_summary.py "$name.sample.txt" 60 || true; fi
+            grep -q "PROBE end" "$name.log" || { echo "::error::$name: the app did not answer"; HUNG=1; }
+          }
+          HUNG=0
+          run long 1 -open-long-chat -stream-long -auto-send
+          run short 1 -open-demo-chat -stream-long -auto-send
+          run keyboard 0 -open-demo-chat -stream-long -auto-send -auto-keyboard
+          run switch 0 -switch-chats
+          exit $HUNG
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: "profile-${{ matrix.os }}", path: "*.sample.txt" }
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project SmartCode.xcodeproj -scheme SmartCode -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd \
+            -only-testing:SmartCodeTests -only-testing:SmartCodeUITests/SessionStartTests -only-testing:SmartCodeUITests/ThinkingTests -only-testing:SmartCodeUITests/ChatScrollTests -only-testing:SmartCodeUITests/KeyboardNavigationTests -only-testing:SmartCodeUITests/KeyboardChatTests 2>&1 \
+            | tee test.log | grep -E "Test Case.*(passed|failed|skipped)|error:|SCREENSHOT-DEBUG|Executed|TEST "

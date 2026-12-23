@@ -9,10 +9,19 @@ final class UITestDiagnostics {
     /// Updated once per second: "lagMax=…ms rootRenders=…/s".
     private(set) var summary = "starting"
     @ObservationIgnored nonisolated(unsafe) static var rootRenders = 0
+    /// Built since the last message was sent: nothing of this may follow the text of a streaming answer.
+    @ObservationIgnored nonisolated(unsafe) static var sidebarRenders = 0
+    @ObservationIgnored nonisolated(unsafe) static var chatRenders = 0
     @ObservationIgnored private var maxLag: Double = 0
     @ObservationIgnored private var started = false
     /// Extra state for the label (theme in use), set by the test seed.
     @ObservationIgnored var probe: (() -> String)?
+
+    #if DEBUG
+    private var scroll: String { " " + ScrollProbe.shared.summary + " sent=" + StreamDemoProvider.sent }
+    #else
+    private var scroll: String { "" }
+    #endif
 
     func start() {
         guard !started else { return }
@@ -21,7 +30,7 @@ final class UITestDiagnostics {
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             Task { @MainActor in
                 let s = UITestDiagnostics.shared
-                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s" + (s.probe.map { " " + $0() } ?? "")
+                s.summary = "lagMax=\(Int(s.maxLag * 1000))ms rootRenders=\(UITestDiagnostics.rootRenders)/s" + (s.probe.map { " " + $0() } ?? "") + s.scroll
                 s.maxLag = 0
                 UITestDiagnostics.rootRenders = 0
             }

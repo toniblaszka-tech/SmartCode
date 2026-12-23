@@ -20,6 +20,8 @@ struct SendReport: Codable, Hashable {
     var webSearch: Bool
     /// Fast model of the same provider that optimised the prompt (Prompt Intelligence).
     var promptOptimizer: String? = nil
+    /// Thinking level in the request (nil = none was sent, the model used its default).
+    var thinkingLevel: String? = nil
 
     static func host(for provider: ProviderID) -> String {
         switch provider {
@@ -48,6 +50,8 @@ struct SendReportView: View {
                 SCSection {
                     LabeledContent(String(localized: "Provider"), value: report.provider)
                     LabeledContent(String(localized: "Model"), value: report.model)
+                    LabeledContent(String(localized: "Thinking level"),
+                                   value: report.thinkingLevel.flatMap(ReasoningEffort.init(rawValue:))?.title ?? String(localized: "Model default"))
                     LabeledContent(String(localized: "Server"), value: report.host)
                     LabeledContent(String(localized: "Billing"), value: report.provider == ProviderID.apple.displayName
                                    ? String(localized: "Free, on the device")

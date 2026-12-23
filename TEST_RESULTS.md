@@ -1,6 +1,60 @@
 # SmartCode – Testergebnisse Closed Beta
 
-Nur, was tatsächlich gelaufen ist. Stand 21.12.2026.
+Nur, was tatsächlich gelaufen ist.
+
+## 23.12.2026 – Sitzung, Chat-Scrolling und Denkstärke
+
+Gelaufen auf einem iPhone-Simulator (macOS 15, ARM), Lauf `51214135471`, Inhalt = Commit `f76c6a2`: **alles bestanden**, ein Test übersprungen
+(Textauswahl per Geste, im Simulator nicht prüfbar). Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprungen** (braucht einen echten OpenAI-Schlüssel).
+Test-Server und Test-KI stecken nur im Debug-Build; die IPA-Prüfung lehnt ein Release ab, das sie enthält.
+
+### Sitzung (`SessionStartTests`, `SessionTokensTests`, `SessionAppTests`, `accounts.test.ts`, `beta.test.ts`)
+
+| Fall | Ergebnis |
+|---|---|
+| 20 Kaltstarts nacheinander mit abgelaufenem Zugangs-Token: nie ein Anmeldebildschirm | ✓ |
+| Start offline und mit langsamem Server: Sitzung bleibt | ✓ |
+| Rückkehr aus dem Hintergrund | ✓ |
+| Vom Server widerrufene Sitzung: Anmeldung wird verlangt | ✓ |
+| Verlorene Antwort bei der Token-Erneuerung wiederholbar; gestohlener Token beendet die Sitzung weiterhin | ✓ |
+| Mehrere Anfragen gleichzeitig: nur eine Erneuerung | ✓ |
+
+### Chat (`ChatScrollTests`, `KeyboardChatTests`, `KeyboardNavigationTests`, `ChatFollowTests`, `StreamingTextTests`)
+
+| Fall | Ergebnis |
+|---|---|
+| Langer Chat (80 Nachrichten) mit langer Antwort: folgt, endet am Schluss | ✓ (höchstens 72 pt Korrektur nach oben, einmal am Antwortende) |
+| Erste Nachrichten eines neuen Chats | ✓ |
+| Hochscrollen hält an, Pfeil bringt zurück, danach folgt der Chat wieder | ✓ |
+| Tastatur öffnen und schließen während der Antwort | ✓ |
+| Wechsel zwischen Chats, die gleichzeitig antworten: alle drei Antworten vollständig | ✓ |
+| Sehr langer Prompt | ✓ |
+| Alle 11 Themes während einer Antwort | ✓ |
+
+Gemessen im Simulator, 26 s Antwort: 138 → 1037 gezeichnete Bilder, Aussetzer 114 → 18. Neuaufbauten der Seitenleiste 244 → 18.
+Das ist ein Vergleich vorher/nachher auf Testrechnern, keine Aussage über die Bildrate eines iPhones.
+
+### Denkstärke (`ThinkingTests`, `ThinkingAppTests`, `llm.test.ts`)
+
+| Fall | Ergebnis |
+|---|---|
+| Gewählte Stufe kommt in der Anfrage an (Weg vom Button bis zur Anfrage) | ✓ |
+| SmartCode-Stufen Instant bis Max kommen in der Anfrage an | ✓ |
+| Modell ohne Stufen: kein Button | ✓ |
+| Auswahl pro Modell, nach Neustart und mit dem Konto erhalten | ✓ |
+| Menü in den Themes, auch Frese und Chromium mit Tastatur | ✓ |
+| Inhalt der Anfragen je Anbieter; nicht unterstützte Stufe wird zur nächstniedrigeren | ✓ |
+
+### Nicht getestet
+
+- Ein echtes iPhone: 120 Hz, Wechsel zwischen WLAN und Mobilfunk, stundenlange Pause (nachgestellt mit abgelaufenen Tokens).
+- Anfragen an die echten KI-Anbieter mit Denkstufen: hier gibt es keine Schlüssel. Geprüft ist, was die App sendet, nicht die Antwort der Anbieter.
+- iOS 26 in diesem Lauf (kein freier Testrechner).
+- Offen: Debug-Builds melden beim Start einmal „AttributeGraph: cycle detected“. Ohne sichtbare Folge, Ursache nicht untersucht.
+
+---
+
+# Stand 21.12.2026
 
 ## Backend (Vitest, echte Postgres 16 / Redis / sshd)
 

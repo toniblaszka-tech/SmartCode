@@ -93,6 +93,12 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       const other = await t.signUp("otto@example.org", "otto");
 
       // Signed in alone is not enough.
+      // An expired session token is an error (the app renews it) – never "nobody is signed in".
+      expect((await t.app.inject({ method: "GET", url: "/v1/beta/status" })).json()).toMatchObject({ signedIn: false });
+      const expired = await t.app.inject({ method: "GET", url: "/v1/beta/status", headers: { authorization: `Bearer scs_${"x".repeat(40)}` } });
+      expect(expired.statusCode).toBe(401);
+      expect(expired.json().reason).toBe("expired");
+
       const st0 = (await t.req("GET", "/v1/beta/status", tester.token)).json();
       expect(st0).toMatchObject({ signedIn: true, hasAccess: false, access: null, role: null });
       const blocked = await t.req("GET", "/v1/sync/changes?since=0", tester.token);

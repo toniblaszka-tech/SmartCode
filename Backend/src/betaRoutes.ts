@@ -164,9 +164,12 @@ export function registerBetaRoutes(app: FastifyInstance, deps: BetaDeps) {
   // --- Tester endpoints ---------------------------------------------------------------------------
 
   /** Everything the app needs at start: maintenance, versions, beta state, role, features, terms. */
-  app.get("/v1/beta/status", async (req) => {
+  app.get("/v1/beta/status", async (req, reply) => {
     const s = await settings();
     const u = await sessionUser(req, deps.accounts);
+    // A session token that is not valid (any more) is an error, not "nobody is signed in": the app renews its access
+    // token and asks again. Answering 200 here made signed-in people see the sign-in screen once the token was 60 minutes old.
+    if (!u && req.headers.authorization) return reply.code(401).send({ error: "session expired", reason: "expired" });
     const base = {
       phase: betaEnded(s) ? "ended" : "active", betaRequired: true, maintenance: s.maintenance,
       versions: s.versions, termsVersion: s.termsVersion,

@@ -65,7 +65,8 @@ public struct CapabilityRegistry: Sendable {
         model.pricing ?? pricingOverrides[model.slug] ?? Self.tierEstimates[profile(for: model).tier]!
     }
 
-    public func model(slug: String, displayName: String, provider: ProviderID, accessMode: AccessMode) -> AIModel {
+    public func model(slug: String, displayName: String, provider: ProviderID, accessMode: AccessMode,
+                      thinking: ThinkingSupport? = nil) -> AIModel {
         let rule = rule(for: slug, provider: provider)
         return AIModel(slug: slug,
                        displayName: displayName,
@@ -73,7 +74,8 @@ public struct CapabilityRegistry: Sendable {
                        accessMode: accessMode,
                        capabilities: rule?.capabilities ?? [.streaming],
                        contextWindow: rule?.contextWindow,
-                       pricing: pricingOverrides[slug])
+                       pricing: pricingOverrides[slug],
+                       thinking: thinking)
     }
 
     /// Filters non-chat models from the public OpenAI model list.

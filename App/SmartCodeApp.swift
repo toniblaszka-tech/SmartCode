@@ -13,14 +13,68 @@ struct SmartCodeApp: App {
     static var isUITestingShared: Bool { isUITesting }
     static var showLoginInTests: Bool { ProcessInfo.processInfo.arguments.contains("-show-login") }
     /// Holds the state of the signed-in account's space and replaces it when the account changes.
-    @State private var host = AppHost(uiTesting: SmartCodeApp.isUITesting)
+    @State private var launch = AppLaunch(uiTesting: SmartCodeApp.isUITesting)
     /// Cold start only: the animation never repeats on tab switches or returning from the background.
     @State private var splashDone = SmartCodeApp.isUITesting
 
     var body: some Scene {
         WindowGroup {
-            AccountSpaceRoot(host: host, splashDone: $splashDone)
+            if let host = launch.host {
+                AccountSpaceRoot(host: host, splashDone: $splashDone)
+            } else {
+                Color("LaunchBackground").ignoresSafeArea()
+            }
         }
+    }
+}
+
+/// Builds the app's state as soon as the storage of the device can be read. iOS may start the app in the background
+/// before the iPhone was unlocked for the first time after a restart; everything then looks empty – settings,
+/// account, tokens. The app waits for that moment instead of starting as "signed out".
+@Observable
+@MainActor
+final class AppLaunch {
+    private(set) var host: AppHost?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    init(uiTesting: Bool) {
+        if uiTesting || ProtectedStorage.isReadable { host = AppHost(uiTesting: uiTesting); return }
+        for name in [UIApplication.protectedDataDidBecomeAvailableNotification, UIApplication.didBecomeActiveNotification] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.start() }
+            })
+        }
+    }
+
+    private func start() {
+        guard host == nil, ProtectedStorage.isReadable else { return }
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        host = AppHost(uiTesting: false)
+    }
+}
+
+/// Whether files, settings and Keychain entries can be read (they are encrypted until the first unlock after a restart).
+enum ProtectedStorage {
+    private static var marker: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("smartcode-install")
+    }
+
+    /// This installation has started before (a marker file; deleted together with the app).
+    static var isKnownInstall: Bool { FileManager.default.fileExists(atPath: marker.path) }
+
+    static func markInstall() {
+        guard !isKnownInstall else { return }
+        try? FileManager.default.createDirectory(at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data("1".utf8).write(to: marker, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    static var isReadable: Bool {
+        if isKnownInstall, (try? Data(contentsOf: marker)) == nil { return false }
+        do { _ = try KeychainStore(service: AccountSpace.sessionKeychainService).readNow(SyncService.refreshKey) }
+        catch let e as KeychainError where e.isLocked { return false }
+        catch { return true }
+        return true
     }
 }
 

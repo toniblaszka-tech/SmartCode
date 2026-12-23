@@ -19,17 +19,20 @@ struct MarkdownView: View {
         let blocks = streaming ? MarkdownParser.parse(text) : MarkdownParser.blocks(text)
         VStack(alignment: .leading, spacing: 14) {
             if selectable {
-                ForEach(Array(Self.segments(blocks).enumerated()), id: \.offset) { _, segment in
+                let segments = Self.segments(blocks)
+                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                     switch segment {
                     case .text(let group):
-                        SelectableTextView(text: MarkdownAttributed.build(group, style: attributedStyle), linkColor: UIColor(theme.accent))
+                        // Only the paragraph being written changes; everything before it is the same object as last time.
+                        SelectableTextView(text: MarkdownAttributed.text(group, style: attributedStyle, keep: !streaming || index < segments.count - 1),
+                                           linkColor: UIColor(theme.accent))
                     case .block(let block):
-                        view(for: block)
+                        MarkdownBlockView(block: block, streaming: streaming).equatable()
                     }
                 }
             } else {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                    view(for: block)
+                    MarkdownBlockView(block: block, streaming: streaming).equatable()
                 }
             }
         }
@@ -67,8 +70,18 @@ struct MarkdownView: View {
         return out
     }
 
-    @ViewBuilder
-    private func view(for block: MarkdownBlock) -> some View {
+}
+
+/// One block. Compares equal while its content is the same: while an answer grows, finished tables, code and
+/// components above are neither built nor measured again.
+private struct MarkdownBlockView: View, Equatable {
+    @Environment(\.appTheme) private var theme
+    let block: MarkdownBlock
+    let streaming: Bool
+
+    nonisolated static func == (a: MarkdownBlockView, b: MarkdownBlockView) -> Bool { a.streaming == b.streaming && a.block == b.block }
+
+    var body: some View {
         switch block {
         case .heading(let level, let t):
             inline(t)
@@ -126,7 +139,7 @@ private struct WholeTextSelection: ViewModifier {
     }
 }
 
-enum MarkdownBlock: Equatable {
+enum MarkdownBlock: Hashable {
     case heading(Int, String)
     case paragraph(String)
     case bullet([String], ordered: Bool)
@@ -246,6 +259,7 @@ enum MarkdownParser {
 
     static func listItem(_ t: String) -> (String, Bool)? {
         if t.hasPrefix("- ") || t.hasPrefix("* ") || t.hasPrefix("• ") { return (String(t.dropFirst(2)), false) }
+        guard t.first?.isNumber == true else { return nil }     // the search below is slow, and runs for every line of a growing answer
         if let r = t.range(of: #"^\d+[\.\)]\s"#, options: .regularExpression) { return (String(t[r.upperBound...]), true) }
         return nil
     }
@@ -298,7 +312,10 @@ enum MathFormatter {
 }
 
 /// Lets code blocks start a chat action (explain, improve, tests, bugs).
-struct CodeActionHandler {
+struct CodeActionHandler: Equatable {
+    /// The chat it belongs to. The same chat = the same action, so typing does not rebuild every code block.
+    let owner: ObjectIdentifier
+    static func == (a: CodeActionHandler, b: CodeActionHandler) -> Bool { a.owner == b.owner }
     let run: (CodeAction, String, String?) -> Void
 }
 
@@ -352,7 +369,7 @@ struct CodeBlockView: View {
                 Menu {
                     Toggle(String(localized: "Line numbers"), isOn: $showLineNumbers)
                     Toggle(String(localized: "Wrap lines"), isOn: $wrap)
-                    if let url = CodeFile.temporaryURL(code: code, language: lang) {
+                    if highlight, let url = CodeFile.temporaryURL(code: code, language: lang) {
                         ShareLink(item: url) { Label(String(localized: "Save as file"), systemImage: "square.and.arrow.down") }
                     }
                 } label: { Image(systemName: "ellipsis") }

@@ -23349,6 +23349,386 @@
           }
         }
       }
+    },
+    "Your session is being restored. Please try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Sitzung wird wiederhergestellt. Bitte versuche es gleich noch einmal."
+          }
+        }
+      }
+    },
+    "Checking your session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung wird geprüft"
+          }
+        }
+      }
+    },
+    "A fast model answers at once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein schnelles Modell antwortet sofort."
+          }
+        }
+      }
+    },
+    "A strong model thinks thoroughly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein starkes Modell denkt gründlich nach."
+          }
+        }
+      }
+    },
+    "Analyses difficult tasks more thoroughly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysiert schwierige Aufgaben genauer."
+          }
+        }
+      }
+    },
+    "Answers at once, without thinking first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwortet sofort, ohne vorher nachzudenken."
+          }
+        }
+      }
+    },
+    "Applies to your next message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für deine nächste Nachricht"
+          }
+        }
+      }
+    },
+    "Balance of speed and quality.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewogen zwischen Tempo und Qualität."
+          }
+        }
+      }
+    },
+    "Barely thinks – very fast.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt kaum nach – sehr schnell."
+          }
+        }
+      }
+    },
+    "Can raise your API costs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kann deine API-Kosten erhöhen"
+          }
+        }
+      }
+    },
+    "Checking the answer…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort wird geprüft …"
+          }
+        }
+      }
+    },
+    "Chooses model, thinking and tools for you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählt Modell, Denkstärke und Werkzeuge selbst."
+          }
+        }
+      }
+    },
+    "Chooses the level that fits your question.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählt die passende Stufe für deine Frage."
+          }
+        }
+      }
+    },
+    "Corrected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrigiert"
+          }
+        }
+      }
+    },
+    "Extra": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra"
+          }
+        }
+      }
+    },
+    "Highest level; big tasks go to several agents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchste Stufe; große Aufgaben übernehmen mehrere Agenten."
+          }
+        }
+      }
+    },
+    "Little thinking for everyday questions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenig Nachdenken für alltägliche Fragen."
+          }
+        }
+      }
+    },
+    "Max: several agents work on this task": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max: Mehrere Agenten bearbeiten diese Aufgabe"
+          }
+        }
+      }
+    },
+    "Minimal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        }
+      }
+    },
+    "Model default": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard des Modells"
+          }
+        }
+      }
+    },
+    "More thinking uses more tokens and can raise your API costs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Nachdenken braucht mehr Tokens und kann deine API-Kosten erhöhen."
+          }
+        }
+      }
+    },
+    "More thinking uses up your plan's allowance faster.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Nachdenken verbraucht das Kontingent deines Abos schneller."
+          }
+        }
+      }
+    },
+    "Not adjustable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht einstellbar"
+          }
+        }
+      }
+    },
+    "Nothing to correct": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zu korrigieren"
+          }
+        }
+      }
+    },
+    "Quality check by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualitätskontrolle durch %@"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        }
+      }
+    },
+    "Speed %lld of 4": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo %lld von 4"
+          }
+        }
+      }
+    },
+    "The model does not accept thinking level “%@” – using its default.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell akzeptiert die Denkstufe „%@“ nicht – sein Standard wird verwendet."
+          }
+        }
+      }
+    },
+    "The model does not accept thinking level “%@” – using “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell akzeptiert die Denkstufe „%1$@“ nicht – „%2$@“ wird verwendet."
+          }
+        }
+      }
+    },
+    "The most this model can do.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Maximum dieses Modells."
+          }
+        }
+      }
+    },
+    "Thinking %lld of 4": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denken %lld von 4"
+          }
+        }
+      }
+    },
+    "Thinking level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkstärke"
+          }
+        }
+      }
+    },
+    "Thinking levels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkstufen"
+          }
+        }
+      }
+    },
+    "Thinks for a long time about hard problems.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt lange über schwere Probleme nach."
+          }
+        }
+      }
+    },
+    "Thinks longer; a second pass checks the answer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt länger; ein zweiter Durchgang prüft die Antwort."
+          }
+        }
+      }
+    },
+    "Uses the model's own default.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt den Standard des Modells."
+          }
+        }
+      }
+    },
+    "Uses up your allowance faster": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbraucht dein Kontingent schneller"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

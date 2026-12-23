@@ -53,8 +53,9 @@ final class KeyboardState {
         // Below 100 pt it is only the shortcut bar of a hardware keyboard: the bar stays usable.
         let visible = overlap > 100
         guard visible != isVisible || abs(overlap - height) > 1 else { return }
-        // Same timing as the iOS keyboard, so tab bar and composer move with it.
-        let animation = Animation.timingCurve(0.38, 0.7, 0.125, 1.0, duration: max(0.15, info.duration))
+        // The spring iOS itself uses for the keyboard: tab bar and input field move as one, not on two curves.
+        // (UIKit: mass 3, stiffness 1000, critically damped = response 0.344 s.)
+        let animation = Animation.spring(response: 0.344, dampingFraction: 1)
         withAnimation(animation) {
             isVisible = visible
             height = visible ? overlap : 0

@@ -207,7 +207,12 @@ final class AppState {
         self.accounts = AccountManager(store: credentials, registry: providers, defaults: space.defaults)
         self.worker = WorkerClient(store: credentials, defaults: space.defaults)
         let sessionStore = KeychainStore(service: space.kind == .uiTests ? space.keychainService : AccountSpace.sessionKeychainService)
-        let sync = SyncService(store: sessionStore, space: space)
+        #if DEBUG
+        let sync = SyncService(store: TestHooks.sessionTest ? FileCredentialStore.session : sessionStore,
+                               tokens: Self.sessionTokens(sessionStore), space: space)
+        #else
+        let sync = SyncService(store: sessionStore, tokens: Self.sessionTokens(sessionStore), space: space)
+        #endif
         self.sync = sync
         self.beta = BetaGate(sync: sync)
         self.plugins = PluginStore(directory: space.directory)
@@ -217,6 +222,8 @@ final class AppState {
                                connectorIDs: { [weak connectors] in connectors?.connectors.map(\.id) ?? [] })
         connectors.onTokenChange = { [weak vaulted] name, data in vaulted?.notify(name, data) }
         self.sync.linkedSettings = settings
+        // Back online after failed requests: load what the account needs again (chats sync by themselves).
+        sync.onRecovered = { [weak self] in Task { await self?.reloadAccountData() } }
         Haptics.enabled = settings.data.hapticsEnabled
         isLocked = settings.data.faceIDEnabled
         accounts.onChange = { [weak self] in await self?.refreshModels() }
@@ -226,6 +233,28 @@ final class AppState {
             return self.selectedThreadID == id && self.sidebarDestination == .chats
                 && UIApplication.shared.applicationState == .active
         }
+    }
+
+    /// One token holder per Keychain service for the whole app: switching the account space must not renew twice.
+    private static var tokenHolders: [String: SessionTokens] = [:]
+    private static func sessionTokens(_ keychain: KeychainStore) -> SessionTokens {
+        if let t = tokenHolders[keychain.service] { return t }
+        var store: CredentialStore = keychain
+        #if DEBUG
+        if TestHooks.sessionTest { store = FileCredentialStore.session }
+        #endif
+        let t = SessionTokens(store: store, accessKey: SyncService.tokenKey, refreshKey: SyncService.refreshKey,
+                              isLocked: { ($0 as? KeychainError)?.isLocked == true })
+        tokenHolders[keychain.service] = t
+        return t
+    }
+
+    /// Beta access and role, API keys, provider connections and running work of the account.
+    func reloadAccountData() async {
+        await beta.refresh()
+        await vault.restoreIfStale()
+        await accounts.refreshStatuses()
+        resumeInterruptedChats()
     }
 
     /// Stops everything of this state before another account's state takes over.
@@ -259,6 +288,10 @@ final class AppState {
                     all.append(CapabilityRegistry.shared.model(slug: slug, displayName: slug, provider: provider, accessMode: mode))
                 }
             }
+        }
+        // Thinking levels the user entered for a model of their own server.
+        for i in all.indices {
+            if let levels = settings.data.thinkingOverrides?[all[i].id] { all[i].thinking = ThinkingSupport(levels.compactMap(ReasoningEffort.init(rawValue:))) }
         }
         models = all
         modelErrors = result.failures

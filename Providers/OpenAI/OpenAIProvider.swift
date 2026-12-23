@@ -90,7 +90,8 @@ public struct OpenAIProvider: AIProvider {
             for m in models where (m["visibility"] as? String ?? "list") == "list" {
                 guard let slug = m["slug"] as? String else { continue }
                 let name = m["display_name"] as? String ?? slug
-                result.append(registry.model(slug: slug, displayName: name, provider: .openAI, accessMode: accessMode))
+                result.append(registry.model(slug: slug, displayName: name, provider: .openAI, accessMode: accessMode,
+                                             thinking: ThinkingCatalog.reported(m, provider: .openAI, slug: slug)))
             }
         } else if let data = json["data"] as? [[String: Any]] {
             for m in data {
@@ -122,6 +123,7 @@ public struct OpenAIProvider: AIProvider {
                         let body = await transport.collectBody(l)
                         if let effort = attempt.reasoningEffort, ReasoningSupport.isEffortRejection(status: response.statusCode, body: body) {
                             attempt.reasoningEffort = effort.lower
+                            continuation.yield(.status(ReasoningSupport.rejectedNotice(effort, now: effort.lower)))
                             continue
                         }
                         throw Self.error(status: response.statusCode, body: body, mode: accessMode)
@@ -331,8 +333,7 @@ public struct OpenAIProvider: AIProvider {
         let systemText = ([request.systemPrompt].compactMap { $0 } + request.messages.filter { $0.role == .system }.map(\.text))
             .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !systemText.isEmpty { body["instructions"] = systemText }
-        if let requested = request.reasoningEffort, request.model.capabilities.contains(.reasoning),
-           let effort = ReasoningSupport.openAI(requested, slug: request.model.slug) {
+        if let effort = request.model.thinkingLevel(for: request.reasoningEffort) {
             body["reasoning"] = ["effort": effort.rawValue]
             // Needed to continue reasoning across tool calls without server-side storage.
             if !request.tools.isEmpty && !request.background { body["include"] = ["reasoning.encrypted_content"] }

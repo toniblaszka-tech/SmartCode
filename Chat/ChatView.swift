@@ -11,8 +11,8 @@ struct ChatView: View {
     @State private var showModelPicker = false
     @State private var editing: StoredMessage?
     @State private var editText = ""
-    @State private var atBottom = true
     @State private var showSummary = false
+    @State private var sharing: SharedItem?
     @State private var showPanel = false
     @Environment(\.appTheme) private var theme
     @Query(sort: \Project.updatedAt, order: .reverse) private var projects: [Project]
@@ -39,6 +39,7 @@ struct ChatView: View {
     @ViewBuilder
     private func content(_ vm: ChatViewModel) -> some View {
         @Bindable var vm = vm
+        let _ = SmartCodeApp.isUITestingShared ? (UITestDiagnostics.chatRenders += 1) : ()
         Group {
             if vm.messages.isEmpty {
                 EmptyChatView(hasConnection: app.hasAnyConnection) { suggestion, errorHelp in
@@ -80,24 +81,26 @@ struct ChatView: View {
             ComposerView(vm: vm, showModelPicker: $showModelPicker)
                 .keyboardComposerArea()
         }
+        // Banners animate here, above the input field only – not the messages behind them.
+        .motion(.appear, value: vm.errorMessage)
+        .motion(.appear, value: vm.notice)
+        .motion(.appear, value: NetworkMonitor.shared.isOnline)
         }
         .motion(.page, value: vm.messages.isEmpty)
-        .motion(.appear, value: vm.errorMessage)
-        .motion(.appear, value: NetworkMonitor.shared.isOnline)
         .onChange(of: vm.input) { _, _ in vm.saveDraft() }
         .themedBackground(theme)
         .sheet(item: Binding(get: { vm.promptReview }, set: { new in if new == nil { vm.resolvePromptReview(.cancel) } })) { review in
             PromptReviewSheet(request: review) { decision in vm.resolvePromptReview(decision) }
         }
         .sheet(isPresented: $showSummary) {
-            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.messages.last?.text ?? "" },
+            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.currentAnswerText },
                                 isLive: { vm.isGenerating })
         }
         .inspector(isPresented: $showPanel) {
             ChatSidePanel(vm: vm)
                 .inspectorColumnWidth(min: 300, ideal: 360, max: 460)
         }
-        .environment(\.codeAction, CodeActionHandler { action, code, language in
+        .environment(\.codeAction, CodeActionHandler(owner: ObjectIdentifier(vm)) { action, code, language in
             vm.runCodeAction(action, code: code, language: language)
         })
         // smartui forms: the composed message is sent only after the user taps submit.
@@ -114,7 +117,6 @@ struct ChatView: View {
                 vm.notice = nil
             }
         }
-        .motion(.appear, value: vm.notice)
         .frame(maxWidth: .infinity)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -177,7 +179,8 @@ struct ChatView: View {
                         Label(String(localized: "Add project files or ZIP"), systemImage: "doc.zipper")
                     }
                     if let thread = vm.thread {
-                        ShareLink(item: ChatExporter.markdown(thread)) {
+                        // Built when tapped – otherwise the whole screen depends on the text of every message.
+                        Button { sharing = SharedItem(ChatExporter.markdown(thread)) } label: {
                             Label(String(localized: "Share chat"), systemImage: "square.and.arrow.up")
                         }
                     }
@@ -198,6 +201,7 @@ struct ChatView: View {
             NavigationStack { ServerConnectForm { vm.finishServerForm($0) } }
                 .presentationDetents([.large])
         }
+        .sheet(item: $sharing) { ActivityShareSheet(items: [$0.content]) }
         .sheet(isPresented: $showModelPicker) {
             ModelPickerSheet(selection: vm.selection) { vm.setSelection($0) }
                 .presentationDetents([.medium, .large])
@@ -223,88 +227,10 @@ struct ChatView: View {
     }
 
     private func messageList(_ vm: ChatViewModel) -> some View {
-        // Sort once per render instead of for every row.
-        let messages = vm.messages
-        let lastID = messages.last?.id
-        let project = vm.project
-        return ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                    ForEach(messages) { message in
-                        MessageView(message: message,
-                                    isLast: message.id == lastID,
-                                    showRouting: app.settings.data.showRoutingExplanation,
-                                    onRegenerate: { vm.regenerate() },
-                                    onEdit: { editText = message.text; editing = message },
-                                    onBranch: {
-                                        if let id = vm.branch(from: message) { app.openThread(id) }
-                                    },
-                                    onRemember: { vm.remember(message.text) },
-                                    onContinue: { vm.continueAnswer() },
-                                    project: project,
-                                    isGenerating: vm.isGenerating,
-                                    liveStatus: vm.isGenerating && message.id == lastID ? vm.statusText : nil)
-                        .id(message.id)
-                        .transition(.asymmetric(insertion: AnimationManager.appearTransition, removal: .opacity))
-                    }
-                    if vm.isGenerating {
-                        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                            WorkingStatusView(start: vm.generationStartedAt ?? Date(),
-                                              phase: { vm.workPhase(elapsed: $0) },
-                                              onCancel: { vm.stop() })
-                            // Live steps (thinking, tools >_, files); tap for the full summary.
-                            LiveActivityView(entries: vm.activity) { showSummary = true }
-                                .padding(.leading, DS.Spacing.xs)
-                        }
-                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
-                        .id("working")
-                    }
-                    Color.clear.frame(height: 1).id("bottom")
-                        .onAppear { atBottom = true }
-                        .onDisappear { atBottom = false }
-                }
-                .padding(.horizontal, DS.Spacing.l)
-                .padding(.vertical, DS.Spacing.l)
-                .motion(.appear, value: messages.count)
-                .motion(.quick, value: vm.isGenerating)
-                .frame(maxWidth: DS.maxReadableWidth)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .defaultScrollAnchor(.bottom)
-            .defaultScrollAnchor(.bottom)
-            .onChange(of: messages.last?.text) { _, _ in
-                // Follow the answer only while you are at the bottom – reading older text is never interrupted.
-                if atBottom { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-            .onChange(of: messages.count) { _, _ in
-                withAnimation(AnimationManager.animation(.appear)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-            .overlay(alignment: .bottom) {
-                if !atBottom {
-                    Button {
-                        withAnimation(AnimationManager.animation(.appear)) { proxy.scrollTo("bottom", anchor: .bottom) }
-                        Haptics.tap()
-                    } label: {
-                        Image(systemName: "arrow.down")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 38, height: 38)
-                            .background(.regularMaterial, in: Circle())
-                            .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
-                            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.bottom, DS.Spacing.m)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    .accessibilityLabel(String(localized: "Scroll to bottom"))
-                    .accessibilityIdentifier("scrollToBottom")
-                }
-            }
-            .motion(.quick, value: atBottom)
-            .onChange(of: vm.isGenerating) { _, _ in
-                withAnimation(AnimationManager.animation(.page)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            }
-        }
+        MessageListView(key: ObjectIdentifier(vm), vm: vm,
+                        onEdit: { editText = $0.text; editing = $0 },
+                        onSummary: { showSummary = true })
+            .equatable()
     }
 }
 

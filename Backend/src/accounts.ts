@@ -112,7 +112,7 @@ export interface NewSession {
 }
 
 export type RefreshResult =
-  | { kind: "ok"; user: User; sessionId: string }
+  | { kind: "ok"; user: User; sessionId: string; recovered?: boolean }
   | { kind: "reuse" }        // an old refresh token was replayed: the whole session was revoked
   | { kind: "race" }         // rotated seconds ago by a parallel request: retry with the newest token
   | { kind: "invalid" };
@@ -430,6 +430,10 @@ export const MIGRATIONS: string[] = [
   // Sign-in codes are bound to the app that started the sign-in (PKCE between app and server).
   `ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS app_challenge TEXT`,
   `ALTER TABLE login_codes ADD COLUMN IF NOT EXISTS app_challenge TEXT`,
+  // A rotation whose answer never reached the app (connection lost) can be repeated once the grace time is over –
+  // only while the new tokens were never used. Replaced tokens stay known, so a second holder is still detected.
+  `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS tokens_used BOOLEAN NOT NULL DEFAULT true,
+     ADD COLUMN IF NOT EXISTS dead_refresh_hashes TEXT[] NOT NULL DEFAULT '{}'`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -548,7 +552,7 @@ export class PgAccountStore implements AccountStore {
 
   async userForSession(accessHash: string) {
     const { rows } = await this.pool.query(
-      `UPDATE sessions s SET last_used_at = now()
+      `UPDATE sessions s SET last_used_at = now(), tokens_used = true
        FROM users u WHERE u.id = s.user_id AND s.token_hash = $1 AND s.expires_at > now()
        RETURNING ${USER_COLS}, s.id AS session_id`, [accessHash]);
     return rows[0] ? { ...toUser(rows[0]), sessionId: rows[0].session_id as string } : null;
@@ -558,18 +562,28 @@ export class PgAccountStore implements AccountStore {
   async rotateRefresh(refreshHash: string, next: Omit<NewSession, "label">, graceSeconds: number): Promise<RefreshResult> {
     const { rows } = await this.pool.query(
       `UPDATE sessions SET token_hash = $2, expires_at = $3, prev_refresh_hash = refresh_hash, refresh_hash = $4,
-         refresh_expires_at = $5, rotated_at = now(), last_used_at = now()
+         refresh_expires_at = $5, rotated_at = now(), last_used_at = now(), tokens_used = false
        WHERE refresh_hash = $1 AND refresh_expires_at > now()
        RETURNING id, user_id`, [refreshHash, next.accessHash, next.accessExpires, next.refreshHash, next.refreshExpires]);
-    if (rows[0]) {
-      const u = await this.findUserById(rows[0].user_id as string);
-      return u ? { kind: "ok", user: u, sessionId: rows[0].id as string } : { kind: "invalid" };
-    }
+    const done = async (r: Record<string, unknown>, recovered: boolean): Promise<RefreshResult> => {
+      const u = await this.findUserById(r.user_id as string);
+      return u ? { kind: "ok", user: u, sessionId: r.id as string, recovered } : { kind: "invalid" };
+    };
+    if (rows[0]) return done(rows[0], false);
     const old = await this.pool.query(
-      `SELECT id, rotated_at > now() - make_interval(secs => $2) AS recent FROM sessions WHERE prev_refresh_hash = $1`,
+      `SELECT id, prev_refresh_hash = $1 AND rotated_at > now() - make_interval(secs => $2) AS recent
+       FROM sessions WHERE prev_refresh_hash = $1 OR $1 = ANY(dead_refresh_hashes)`,
       [refreshHash, graceSeconds]);
     if (!old.rows[0]) return { kind: "invalid" };
     if (old.rows[0].recent) return { kind: "race" };
+    // The app never got the answer of the last rotation: nobody has used the new tokens. They are replaced (and die).
+    const again = await this.pool.query(
+      `UPDATE sessions SET token_hash = $2, expires_at = $3, dead_refresh_hashes = (array_append(dead_refresh_hashes, refresh_hash))[greatest(1, cardinality(dead_refresh_hashes) - 8):],
+         refresh_hash = $4, refresh_expires_at = $5, rotated_at = now(), last_used_at = now()
+       WHERE prev_refresh_hash = $1 AND NOT tokens_used AND refresh_expires_at > now()
+         AND rotated_at <= now() - make_interval(secs => $6)
+       RETURNING id, user_id`, [refreshHash, next.accessHash, next.accessExpires, next.refreshHash, next.refreshExpires, graceSeconds]);
+    if (again.rows[0]) return done(again.rows[0], true);
     await this.pool.query("DELETE FROM sessions WHERE id = $1", [old.rows[0].id]);
     return { kind: "reuse" };
   }
