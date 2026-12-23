@@ -151,9 +151,9 @@ All-in-One-Assistent. Weitere Anforderungen:
 - Websuche, DeepSearch und normale Antwortgenerierung nicht ohne Not umbauen. Keine Benutzerdaten löschen.
 - Branding und Logo nicht ändern. Umbenennung SmartCode/AlouneCode ist noch nicht entschieden.
 - Produktionsdeployments nur mit Freigabe. Kritische und destruktive Serveränderungen nur nach Rückfrage.
+- Nach jedem Update (neuer Build) einen Changelog für Discord mitliefern: deutsch, zum Kopieren, höchstens 2.000 Zeichen, für Tester verständlich, nur wirklich Enthaltenes (Auftrag 23.12.).
 
 ---
-- Nach jedem Update (neuer Build) einen Changelog für Discord mitliefern: deutsch, zum Kopieren, höchstens 2.000 Zeichen, für Tester verständlich, nur wirklich Enthaltenes (Auftrag 23.12.).
 
 ## 2. Infrastruktur
 - **Repo:** `toniblaszka-tech/SmartCode` (öffentlich). iOS-App in SwiftUI (Ordner Chat, Settings, App …).
