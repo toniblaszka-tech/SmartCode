@@ -6,6 +6,8 @@ final class FlakyProvider: AIProvider, @unchecked Sendable {
     let id: ProviderID = .anthropic
     let error: AIProviderError
     let failAfterText: Bool
+    /// Starts to answer and never ends by itself.
+    var hangs = false
     private let lock = NSLock()
     private var remaining: Int
     private(set) var calls = 0
@@ -27,14 +29,14 @@ final class FlakyProvider: AIProvider, @unchecked Sendable {
             return false
         }
         let error = self.error
-        let afterText = failAfterText
+        let afterText = failAfterText, hangs = hangs
         return AsyncThrowingStream { c in
             if fail {
                 if afterText { c.yield(.textDelta("Hal")) }
                 c.finish(throwing: error)
             } else {
                 c.yield(.textDelta("Hallo"))
-                c.finish()
+                if !hangs { c.finish() }
             }
         }
     }
@@ -63,6 +65,19 @@ final class ResilienceTests: XCTestCase {
         let result = await text.value
         XCTAssertEqual(result, "Hallo")
         XCTAssertEqual(provider.calls, 3)
+    }
+
+    /// "Stop" must end as stopped, not as a finished answer.
+    func testStoppingAnAnswerIsNoSuccess() async {
+        let provider = FlakyProvider(failures: 0, error: .cancelled)
+        provider.hangs = true
+        let engine = await engine(with: provider)
+        let request = request()
+        let work = Task { try await engine.execute(request, decision: nil, limits: Self.noLimits, onEvent: { _ in }) }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        work.cancel()
+        do { _ = try await work.value; XCTFail("a stopped answer is not finished") }
+        catch { XCTAssertEqual(error as? AIProviderError, .cancelled) }
     }
 
     func testNoRetryAfterTextWasShown() async {

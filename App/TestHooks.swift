@@ -222,17 +222,17 @@ struct StreamDemoProvider: AIProvider {
                 let question = request.messages.last?.parts.compactMap { if case .text(let t) = $0 { t } else { nil } }.joined() ?? ""
                 // `-demo-agents`: a plan with two agent tasks that depend on each other, then their short results.
                 if has("-demo-agents"), question.contains("Your task (") {
-                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    try? await Task.sleep(nanoseconds: 6_000_000_000)
                     if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                     c.yield(.textDelta(question.contains("Your task (Plan)") ? #"{"goal":"g","tasks":[{"id":"t1","agentRole":"planning","title":"Aufbau planen","instructions":"a","dependsOn":[]},{"id":"t2","agentRole":"coding","title":"Seite bauen","instructions":"b","dependsOn":["t1"]}]}"# : "Ergebnis des Agenten."))
                     c.yield(.completed(stopReason: "stop")); c.finish(); return
                 }
                 if short { c.yield(.textDelta("OK")); c.yield(.completed(stopReason: "stop")); c.finish(); return }
                 // `-demo-think`: a pause before the first text. `-demo-search`: the events of a native web search. `-demo-fail`: an error.
-                if has("-demo-think") { try? await Task.sleep(nanoseconds: 3_000_000_000) }
+                if has("-demo-think") { try? await Task.sleep(nanoseconds: 14_000_000_000) }
                 if has("-demo-search") {
                     c.yield(.status(String(localized: "Searching the web…")))
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    try? await Task.sleep(nanoseconds: 10_000_000_000)
                 }
                 if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                 if has("-demo-fail") { c.finish(throwing: AIProviderError.usageLimitReached("Test-Limit erreicht.")); return }
@@ -241,7 +241,7 @@ struct StreamDemoProvider: AIProvider {
                     if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                     c.yield(.textDelta(String(rest.prefix(14))))
                     rest = rest.dropFirst(14)
-                    try? await Task.sleep(nanoseconds: TestHooks.arguments.contains("-stream-long") ? 70_000_000 : 25_000_000)
+                    try? await Task.sleep(nanoseconds: has("-stream-slow") ? 400_000_000 : has("-stream-long") ? 70_000_000 : 25_000_000)
                 }
                 if has("-demo-search") {
                     c.yield(.sources([SourceRef(title: "Eins", url: "https://example.org/1"), SourceRef(title: "Zwei", url: "https://example.org/2")]))

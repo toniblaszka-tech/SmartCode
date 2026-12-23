@@ -26,6 +26,8 @@ final class ChatScroll: NSObject {
 
     /// Until then the chat keeps its position (a summary is opening or closing).
     @ObservationIgnored private var holdUntil: CFTimeInterval = 0
+    /// A summary that is opening: moved into view if it would open below the screen.
+    @ObservationIgnored private weak var revealed: UIView?
 
     private struct Layout: Equatable { var content: CGFloat = 0; var height: CGFloat = 0; var top: CGFloat = 0; var bottom: CGFloat = 0 }
 
@@ -71,8 +73,10 @@ final class ChatScroll: NSObject {
         wake()
     }
 
-    /// The user opens or closes a summary: the tapped line must not move.
-    func hold() {
+    /// The user opens or closes a summary: the tapped line stays where it is. Only if the opened part does not fit
+    /// below it, the chat moves up just as far as needed, once, together with the opening.
+    func hold(revealing anchor: UIView? = nil) {
+        revealed = anchor
         follow.hold()
         returning = false
         holdUntil = CACurrentMediaTime() + 0.6
@@ -98,6 +102,14 @@ final class ChatScroll: NSObject {
     }
     private func distance(_ v: UIScrollView) -> CGFloat { end(v) - v.contentOffset.y }
     /// Not `isTracking`: a tap (closing the keyboard, a button) is no scrolling.
+    /// How far the opened summary reaches below the visible area; its first line never leaves the screen at the top.
+    private func wayToReveal(_ v: UIScrollView) -> CGFloat? {
+        guard let r = revealed, r.window != nil else { return nil }
+        let frame = r.convert(r.bounds, to: v)
+        let below = frame.maxY + 12 - (v.contentOffset.y + v.bounds.height - v.adjustedContentInset.bottom)
+        let room = frame.minY - (v.contentOffset.y + v.adjustedContentInset.top) - 8
+        return min(below, room, distance(v))
+    }
     private func isUserMoving(_ v: UIScrollView) -> Bool { v.isDragging || v.isDecelerating }
 
     private func changed() {
@@ -171,8 +183,15 @@ final class ChatScroll: NSObject {
         if framesSinceAttach > 20, v.contentSize.height > 0 { follow.opened() }
         let d = distance(v)
         if holdUntil > 0 {
-            if CACurrentMediaTime() < holdUntil { restingFrames = 0; return }
+            restingFrames = 0
+            if follow.isTouched { holdUntil = 0; revealed = nil; return }
+            if let way = wayToReveal(v), way > 0.5 {
+                move(v, to: v.contentOffset.y + (AnimationManager.reduceMotion ? way : max(0.5, way * (1 - exp(-14 * min(elapsed, 0.1))))))
+                return
+            }
+            if CACurrentMediaTime() < holdUntil { return }
             holdUntil = 0
+            revealed = nil
             follow.released(distance: d)
             updateArrow(d)
         }
@@ -196,6 +215,20 @@ final class ChatScroll: NSObject {
         restingFrames += 1
         if restingFrames > 20 { link?.invalidate(); link = nil }
     }
+}
+
+/// The place of a SwiftUI view inside the native scroll view.
+struct ScrollAnchor: UIViewRepresentable {
+    final class Box { weak var view: UIView? }
+    let box: Box
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        v.isAccessibilityElement = false
+        box.view = v
+        return v
+    }
+    func updateUIView(_ v: UIView, context: Context) { box.view = v }
 }
 
 /// Placed inside the scroll content: hands the enclosing native scroll view to `ChatScroll`.

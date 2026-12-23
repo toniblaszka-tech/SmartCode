@@ -1228,6 +1228,7 @@ final class ChatViewModel {
             }
             if intensity.tier?.checksAnswer == true, !continuing {
                 await reviewAnswer(buffer: buffer, thread: thread, answeredBy: finalModel, workID: workID)
+                if Task.isCancelled { throw AIProviderError.cancelled }
             }
             flusher.cancel()
             let finalText = await buffer.text
@@ -1702,6 +1703,7 @@ final class ChatViewModel {
                 log { $0.finish(.check, note: reviewer.displayName + " · " + String(localized: "Nothing to correct")) }
             }
         } catch {
+            if Task.isCancelled { return }      // stopped by the user: the caller ends the answer
             log { $0.finish(.check, failed: true, detail: Redactor.redact(error.localizedDescription)) }
         }
     }

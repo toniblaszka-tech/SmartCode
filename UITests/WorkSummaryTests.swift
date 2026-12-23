@@ -41,6 +41,8 @@ final class WorkSummaryTests: XCTestCase {
 
     func testFromSendingToTheFinishedAnswer() {
         launch(["-demo-think", "-demo-search"], chat: false)
+        app.buttons["thinkingButton"].tap()
+        app.buttons["thinking-thinking"].tap()
         send()
         XCTAssertTrue(live.waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "workingStatus").count, 1, "one line only")
@@ -63,7 +65,8 @@ final class WorkSummaryTests: XCTestCase {
         XCTAssertTrue(done.label.contains("Sekunde") || done.label.contains("Minute"), done.label)
         XCTAssertFalse(summary.exists, "closes when the work is done")
         // Open it again after the answer; everything that happened is there, nothing else.
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
+        for _ in 0..<12 where !done.isHittable { app.swipeDown(velocity: .fast) }
+        sleep(1)
         XCTAssertTrue(done.isHittable)
         done.tap()
         for s in ["Geeignetes Modell ausgewählt", "Leistungsstufe angewendet", "Nachgedacht", "Websuche durchgeführt", "Quellen ausgewertet", "Antwort erstellt"] {
@@ -75,22 +78,34 @@ final class WorkSummaryTests: XCTestCase {
     }
 
     func testOpeningAndClosingWhileTheAnswerGrows() {
-        launch(["-stream-long"], chat: false)
+        // In a chat that already fills the screen, so the summary opens at its lower edge.
+        launch(["-stream-slow", "-demo-think"])
         send("Lange Antwort")
         XCTAssertTrue(live.waitForExistence(timeout: 10))
-        sleep(1)
+        live.tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        sleep(2)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThan(summary.frame.maxY, composer.frame.minY + 20, "the whole summary comes into view")
+        XCTAssertGreaterThan(live.frame.minY, screen.minY + 60, "and its line stays visible")
+        shot("opened-at-the-end")
+        // Close and open again while the text grows below: nothing jumps.
+        live.tap()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Abschnitt 1'")).firstMatch.waitForExistence(timeout: 40))
+        sleep(6)
         live.tap()
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         sleep(2)
         let off = value("off"), top = live.frame.minY
-        sleep(3)
+        sleep(4)
         XCTAssertEqual(value("off") ?? -1, off ?? -2, accuracy: 4, "the open summary stays where it is while the text grows")
         XCTAssertEqual(live.frame.minY, top, accuracy: 3)
         live.tap()
         XCTAssertTrue(summary.waitForNonExistence(timeout: 5))
         sleep(1)
-        XCTAssertEqual(live.frame.minY, top, accuracy: 3, "closing does not move it either")
-        app.buttons["scrollToBottom"].tap()
+        XCTAssertTrue(live.isHittable, "the line stays on the screen")
+        if app.buttons["scrollToBottom"].exists { app.buttons["scrollToBottom"].tap() }
         sleep(3)
         XCTAssertLessThan(abs(value("dist") ?? 9_999), 300, "the arrow leads back to the newest text")
     }

@@ -15,7 +15,8 @@ final class WorkLogAppTests: XCTestCase {
         defer { for e in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + e) } }
         let began = Date(timeIntervalSince1970: 1_700_000_000)
         try {
-            let context = try store(url).mainContext
+            let container = try store(url)
+            let context = container.mainContext
             let thread = ChatThread(title: "T")
             context.insert(thread)
             for (i, end) in [24.0, nil].enumerated() {
@@ -32,7 +33,8 @@ final class WorkLogAppTests: XCTestCase {
             try context.save()
         }()
         // Another start of the app.
-        let messages = try store(url).mainContext.fetch(FetchDescriptor<StoredMessage>(sortBy: [SortDescriptor(\.createdAt)]))
+        let container = try store(url)
+        let messages = try container.mainContext.fetch(FetchDescriptor<StoredMessage>(sortBy: [SortDescriptor(\.createdAt)]))
         XCTAssertEqual(messages[0].workLog?.elapsed(), 24)
         XCTAssertEqual(messages[0].workLog?.steps.map(\.stage), [.search])
         messages[1].markCutOff()

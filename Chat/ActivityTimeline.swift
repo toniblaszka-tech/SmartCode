@@ -197,6 +197,7 @@ struct WorkLine: View {
     @State private var expanded = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-summary")
     /// Scrolled out at the top: changes of its height must not move the text on the screen.
     @State private var geometry = Geometry(height: 0, above: false)
+    @State private var anchor = ScrollAnchor.Box()
 
     private struct Geometry: Equatable { var height: CGFloat; var above: Bool }
 
@@ -218,6 +219,7 @@ struct WorkLine: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipped()
+            .background(ScrollAnchor(box: anchor))
             .onGeometryChange(for: Geometry.self) { p in
                 Geometry(height: p.size.height.rounded(), above: p.frame(in: .scrollView).maxY < 0)
             } action: { new in
@@ -234,8 +236,7 @@ struct WorkLine: View {
 
     private func toggle() {
         Haptics.tap()
-        // The line under the finger stays where it is, also at the end of a growing answer.
-        scroll.hold()
+        scroll.hold(revealing: expanded ? nil : anchor.view)
         AnimationManager.animate(.expand) { expanded.toggle() }
     }
 }

@@ -162,6 +162,8 @@ public actor SmartEngine {
                                                accessMode: model.accessMode, usage: total,
                                                estimatedCostUSD: router.costManager.estimateCost(model: model, inputTokens: total.inputTokens, outputTokens: total.outputTokens),
                                                projectID: projectID, agentName: agentName, durationSeconds: duration))
+                // A cancelled task ends the stream without an error; that is no finished answer.
+                if Task.isCancelled { throw AIProviderError.cancelled }
                 return ExecutionResult(model: model, usage: total)
             } catch {
                 if let e = error as? AIProviderError {
