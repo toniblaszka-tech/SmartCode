@@ -65,6 +65,12 @@ public struct ChatFollow: Equatable, Sendable {
         if !isTouched, distance <= 1 { isFollowing = true }
     }
 
+    /// The user opened or closed something in the chat: what is on the screen stays there.
+    public mutating func hold() { isFollowing = false; isOpening = false; isSettling = false }
+
+    /// After `hold`, once the layout is final: with the end still in view, following goes on.
+    public mutating func released(distance: CGFloat) { if !isTouched, distance <= Self.resumeDistance { isFollowing = true } }
+
     /// New message sent, or arrow tapped.
     public mutating func jumpToEnd() { isFollowing = true; isTouched = false; isOpening = false; deepest = nil }
 

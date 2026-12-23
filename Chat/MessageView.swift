@@ -18,10 +18,8 @@ struct MessageView: View {
     private var shownText: String { live?.text(for: message.id) ?? message.text }
     @State private var showSendReport = false
     @State private var showPrompt = false
-    @State private var showSummary = false
     @Environment(\.appTheme) private var theme
     @Environment(\.readingSerif) private var readingSerif
-    var liveStatus: String? = nil
     @State private var showReason = false
 
     var body: some View {
@@ -114,12 +112,11 @@ struct MessageView: View {
     private var assistantBlock: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             let research = message.research
-            if let research {
-                // DeepSearch: live progress while it runs, then a compact summary with details.
-                ResearchCard(progress: research, answerText: shownText, live: !message.isComplete && isLast && isGenerating)
+            // DeepSearch: a compact result with details. While it collects sources, the working line above shows its progress.
+            if let research, !(isLast && isGenerating && research.collectsSources) {
+                ResearchCard(progress: research, answerText: shownText, live: false)
                     .transition(AnimationManager.appearTransition)
             }
-            // While the answer is still empty, the chat's "AI is working…" row shows the status.
             let answer = shownText
             if !answer.isEmpty {
                 MarkdownView(text: research.map { ResearchCitations.linkify(answer, sources: $0.sources) } ?? answer,
@@ -140,13 +137,10 @@ struct MessageView: View {
                         GeneratedFilesView(files: files)
                             .transition(AnimationManager.appearTransition)
                     }
-                    let steps = message.activity
-                    if steps.count >= 2 {
-                        ActivityDisclosure(entries: steps, answerText: message.text) { showSummary = true }
-                    }
                 }
             }
-            if let error = message.errorMessage {
+            // "Stopped" already stands in the working line above.
+            if let error = message.errorMessage, message.activityRaw == nil || error != String(localized: "Stopped") {
                 Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary)
             }
             if message.interruptedAt != nil && isLast && !isGenerating {
@@ -194,9 +188,6 @@ struct MessageView: View {
             }
         }
         .motion(.appear, value: message.isComplete)
-        .sheet(isPresented: $showSummary) {
-            ActivitySummaryView(entries: { message.activity }, answerText: { message.text })
-        }
         .sheet(isPresented: $showSendReport) {
             if let report = message.sendReport { SendReportView(report: report) }
         }

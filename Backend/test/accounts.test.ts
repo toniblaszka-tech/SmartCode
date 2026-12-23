@@ -334,6 +334,23 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const withNul = (await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(pc) })).json();
     expect(withNul.messages.find((m: any) => m.id === nulMsg).text).toBe("ab");
 
+    // The work summary of an answer reaches the other device, survives an app that does not know it, and goes with the answer.
+    expect(changes.features).toContain("activity");
+    const answer = randomUUID(), activity = JSON.stringify({ steps: [{ title: "Websuche" }], startedAt: 1 });
+    const pushAnswer = async (text: string, seconds: number, extra: Record<string, unknown> = {}) => {
+      const at = new Date(Date.now() + seconds * 1000).toISOString();
+      const res = await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(phone), payload: {
+        messages: [{ id: answer, threadId, role: "assistant", text, modelName: null, provider: null, createdAt: t0, updatedAt: at, deleted: false, ...extra }] } });
+      const all = (await t.app.inject({ method: "GET", url: "/v1/sync/changes?since=0", headers: t.auth(pc) })).json();
+      return { status: res.statusCode, message: all.messages.find((m: any) => m.id === answer) };
+    };
+    expect((await pushAnswer("Antwort", 1, { activity })).message.activity).toBe(activity);
+    expect((await pushAnswer("Antwort", 2)).message.activity).toBe(activity);
+    expect((await pushAnswer("Andere Antwort", 3)).message.activity).toBeNull();
+    expect((await pushAnswer("Andere Antwort", 4, { activity: "x".repeat(70_000) })).status).toBe(400);
+    expect((await pushAnswer("Andere Antwort", 5, { activity })).message.activity).toBe(activity);
+    expect((await pushAnswer("", 6, { deleted: true, activity })).message).toMatchObject({ deleted: true, activity: null });
+
     const later = new Date(Date.now() + 1000).toISOString();
     await t.app.inject({ method: "POST", url: "/v1/sync/push", headers: t.auth(pc), payload: {
       threads: [{ id: threadId, title: "Renamed on PC", pinned: true, archived: false, selection: "auto", createdAt: t0, updatedAt: later, deleted: false }] } });

@@ -68,8 +68,10 @@ final class StoredMessage {
     var sentInfoRaw: Data? = nil
     /// JSON `PromptOptimization` for user messages (Prompt Intelligence).
     var promptInfoRaw: Data? = nil
-    /// JSON `[ActivityEntry]`: the steps of the answer (summary timeline).
+    /// JSON `WorkLog` (before December 23, 2026: `[ActivityEntry]`): steps, time and outcome of the work on this answer.
     var activityRaw: Data? = nil
+    /// The server has this work log (nil = not yet, or it does not store them).
+    var activitySynced: Bool? = nil
     /// JSON `ResearchProgress`: DeepSearch progress, sources and fact check of this answer.
     var researchRaw: String? = nil
     /// JSON `ResponseCheckpoint` of a provider-side background job (task ID + last event) while it runs.

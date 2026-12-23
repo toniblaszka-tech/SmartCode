@@ -218,13 +218,33 @@ struct StreamDemoProvider: AIProvider {
         }
         return AsyncThrowingStream { c in
             let task = Task {
+                let has = TestHooks.arguments.contains
+                let question = request.messages.last?.parts.compactMap { if case .text(let t) = $0 { t } else { nil } }.joined() ?? ""
+                // `-demo-agents`: a plan with two agent tasks that depend on each other, then their short results.
+                if has("-demo-agents"), question.contains("Your task (") {
+                    try? await Task.sleep(nanoseconds: 6_000_000_000)
+                    if Task.isCancelled { c.finish(throwing: CancellationError()); return }
+                    c.yield(.textDelta(question.contains("Your task (Plan)") ? #"{"goal":"g","tasks":[{"id":"t1","agentRole":"planning","title":"Aufbau planen","instructions":"a","dependsOn":[]},{"id":"t2","agentRole":"coding","title":"Seite bauen","instructions":"b","dependsOn":["t1"]}]}"# : "Ergebnis des Agenten."))
+                    c.yield(.completed(stopReason: "stop")); c.finish(); return
+                }
                 if short { c.yield(.textDelta("OK")); c.yield(.completed(stopReason: "stop")); c.finish(); return }
+                // `-demo-think`: a pause before the first text. `-demo-search`: the events of a native web search. `-demo-fail`: an error.
+                if has("-demo-think") { try? await Task.sleep(nanoseconds: 14_000_000_000) }
+                if has("-demo-search") {
+                    c.yield(.status(String(localized: "Searching the web…")))
+                    try? await Task.sleep(nanoseconds: 10_000_000_000)
+                }
+                if Task.isCancelled { c.finish(throwing: CancellationError()); return }
+                if has("-demo-fail") { c.finish(throwing: AIProviderError.usageLimitReached("Test-Limit erreicht.")); return }
                 var rest = Substring(Self.answer)
                 while !rest.isEmpty {
                     if Task.isCancelled { c.finish(throwing: CancellationError()); return }
                     c.yield(.textDelta(String(rest.prefix(14))))
                     rest = rest.dropFirst(14)
-                    try? await Task.sleep(nanoseconds: TestHooks.arguments.contains("-stream-long") ? 70_000_000 : 25_000_000)
+                    try? await Task.sleep(nanoseconds: has("-stream-slow") ? 1_500_000_000 : has("-stream-long") ? 70_000_000 : 25_000_000)
+                }
+                if has("-demo-search") {
+                    c.yield(.sources([SourceRef(title: "Eins", url: "https://example.org/1"), SourceRef(title: "Zwei", url: "https://example.org/2")]))
                 }
                 c.yield(.completed(stopReason: "stop"))
                 c.finish()
@@ -299,6 +319,25 @@ final class ScrollProbe: NSObject {
     private var longest: CFTimeInterval = 0
     /// Rows of the chat built since the message was sent.
     static var rows = 0
+    static var lists = 0
+    private static var keys: [UUID: [AnyHashable]] = [:]
+    /// Which part of a row's key changed (m l g r p), n = first time, s = nothing: the row itself was made again.
+    private static var why: [String: Int] = [:]
+    static func built(_ id: UUID, key: [AnyHashable]) {
+        rows += 1
+        let old = keys[id]
+        keys[id] = key
+        var changed = ""
+        if let old {
+            let names: [String] = ["m", "l", "g", "r", "p"]
+            for i in names.indices where old[i] != key[i] { changed += names[i] }
+            if changed.isEmpty { changed = "s" }
+        } else {
+            changed = "n"
+        }
+        let count: Int = why[changed] ?? 0
+        why[changed] = count + 1
+    }
     private var ignoreUntil: CFTimeInterval = 0
     /// Largest distance to the newest text while following.
     private(set) var worst: CGFloat = 0
@@ -356,7 +395,9 @@ final class ScrollProbe: NSObject {
 
     var summary: String {
         guard let s = scroll else { return "scroll=none" }
-        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
+        let reasons: [String] = Self.why.keys.sorted().map { $0 + "=" + String(Self.why[$0] ?? 0) }
+        let why = "lists:\(Self.lists),why:" + reasons.joined(separator: "/")
+        return "scroll=rev:\(reversals),up:\(Int(largestUp)),upsum:\(Int(travelUp)),jump:\(Int(jump)),swing:\(Int(swing)),worst:\(Int(worst)),gaps:\(gaps),frames:\(frames),longest:\(Int(longest * 1000)),rows:\(Self.rows),\(why),side:\(UITestDiagnostics.sidebarRenders),chat:\(UITestDiagnostics.chatRenders),dist:\(Int(Self.distance(s))),off:\(Int(s.contentOffset.y)),h:\(Int(s.contentSize.height))"
     }
 }
 

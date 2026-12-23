@@ -821,9 +821,18 @@ final class SyncService {
     struct WireMessage: Codable {
         var id: String; var threadId: String; var role: String; var text: String
         var modelName: String?; var provider: String?
+        /// Summary of the work on an answer (`WorkLog.forSync`). Servers before December 23, 2026 ignore it.
+        var activity: String? = nil
         var createdAt: String; var updatedAt: String; var deleted: Bool
     }
-    struct Changes: Decodable { var threads: [WireThread]; var messages: [WireMessage]; var cursor: Int; var hasMore: Bool }
+    struct Changes: Decodable {
+        var threads: [WireThread]; var messages: [WireMessage]; var cursor: Int; var hasMore: Bool
+        /// What this server can store besides the basics.
+        var features: [String]? = nil
+    }
+    private static let activityFeatureKey = "smartcode.sync.activity"
+    /// The server stores work summaries (it says so with every download).
+    private var storesActivity: Bool { spaceDefaults.bool(forKey: Self.activityFeatureKey) }
 
     private static let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -867,6 +876,18 @@ final class SyncService {
         return String(noNul.utf16.prefix(maxText - note.utf16.count)).map { $0 + note } ?? String(noNul.prefix(maxText / 2)) + note
     }
 
+    static func needsPush(_ m: StoredMessage, hash: String, storesActivity: Bool) -> Bool {
+        m.syncHash != hash || (storesActivity && m.activityRaw != nil && m.activitySynced != true)
+    }
+
+    static func wire(_ m: StoredMessage, threadID: UUID, now: String) -> WireMessage {
+        WireMessage(id: m.id.uuidString.lowercased(), threadId: threadID.uuidString.lowercased(), role: m.roleRaw,
+                    text: clean(m.text), modelName: m.modelName.map { String($0.prefix(200)) },
+                    provider: m.providerRaw.map { String($0.prefix(50)) },
+                    activity: m.workLog?.forSync(),
+                    createdAt: iso.string(from: m.createdAt), updatedAt: now, deleted: false)
+    }
+
     private func push(context: ModelContext) async throws {
         let now = Self.iso.string(from: Date())
         let threads = (try? context.fetch(FetchDescriptor<ChatThread>())) ?? []
@@ -883,16 +904,14 @@ final class SyncService {
             }
             for m in t.messages where m.isComplete && m.role != .system && m.role != .tool {
                 let mh = Self.hash(m)
-                guard m.syncHash != mh else { continue }
+                // Summaries from before the server could store them follow once.
+                guard Self.needsPush(m, hash: mh, storesActivity: storesActivity) else { continue }
                 // A thread must exist on the server before its messages.
                 if t.syncHash == nil && syncedThreads[ObjectIdentifier(t)] == nil {
                     wireThreads.append(wire(t, now: now))
                     syncedThreads[ObjectIdentifier(t)] = (t, h)
                 }
-                wireMessages.append(WireMessage(id: m.id.uuidString.lowercased(), threadId: t.id.uuidString.lowercased(), role: m.roleRaw,
-                                                text: Self.clean(m.text), modelName: m.modelName.map { String($0.prefix(200)) },
-                                                provider: m.providerRaw.map { String($0.prefix(50)) },
-                                                createdAt: Self.iso.string(from: m.createdAt), updatedAt: now, deleted: false))
+                wireMessages.append(Self.wire(m, threadID: t.id, now: now))
                 syncedMessages.append((m, mh))
             }
         }
@@ -923,7 +942,7 @@ final class SyncService {
         var batch: [WireMessage] = []
         var bytes = 0
         for m in wireMessages {
-            let size = m.text.utf8.count + 400
+            let size = m.text.utf8.count + (m.activity?.utf8.count ?? 0) + 400
             if !batch.isEmpty && (bytes + size > Self.maxBatchBytes || batch.count >= 1_000) {
                 try await send([], batch)
                 batch.removeAll()
@@ -935,7 +954,10 @@ final class SyncService {
         if !batch.isEmpty { try await send([], batch) }
 
         for (t, h) in syncedThreads.values { t.syncHash = h }
-        for (m, h) in syncedMessages { m.syncHash = h }
+        for (m, h) in syncedMessages {
+            m.syncHash = h
+            if storesActivity, m.activityRaw != nil { m.activitySynced = true }
+        }
         tombstones.forEach { context.delete($0) }
     }
 
@@ -944,14 +966,15 @@ final class SyncService {
         var more = true
         while more {
             let changes = try JSONDecoder().decode(Changes.self, from: try await authedData("/v1/sync/changes?since=\(cursor)"))
-            apply(changes, context: context)
+            spaceDefaults.set(changes.features?.contains("activity") ?? false, forKey: Self.activityFeatureKey)
+            Self.apply(changes, context: context)
             cursor = changes.cursor
             more = changes.hasMore
             spaceDefaults.set(cursor, forKey: Self.cursorKey)
         }
     }
 
-    private func apply(_ changes: Changes, context: ModelContext) {
+    static func apply(_ changes: Changes, context: ModelContext) {
         func thread(_ id: UUID) -> ChatThread? {
             try? context.fetch(FetchDescriptor<ChatThread>(predicate: #Predicate { $0.id == id })).first
         }
@@ -1002,6 +1025,11 @@ final class SyncService {
                 return created
             }()
             if local != nil && m.syncHash != nil && m.syncHash != Self.hash(m) { continue }
+            // This device's own summary has more details; only another text means another answer.
+            if let a = w.activity, m.activityRaw == nil || m.text != w.text, WorkLog.decode(Data(a.utf8)) != nil {
+                m.activityRaw = Data(a.utf8)
+                m.activitySynced = true
+            }
             m.text = w.text
             m.modelName = w.modelName
             m.providerRaw = w.provider

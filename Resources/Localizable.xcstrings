@@ -6545,7 +6545,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antwort wird geschrieben …"
+            "value": "Schreibt die Antwort …"
           }
         }
       }
@@ -23726,6 +23726,636 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verbraucht dein Kontingent schneller"
+          }
+        }
+      }
+    },
+    "An AI agent is working…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein KI-Agent arbeitet …"
+          }
+        }
+      }
+    },
+    "Analyse the request": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage analysieren"
+          }
+        }
+      }
+    },
+    "Analysing your request…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysiert deine Anfrage …"
+          }
+        }
+      }
+    },
+    "Answer written": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort erstellt"
+          }
+        }
+      }
+    },
+    "Cancelled after %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ abgebrochen"
+          }
+        }
+      }
+    },
+    "Check the results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse überprüfen"
+          }
+        }
+      }
+    },
+    "Checking facts…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überprüft Fakten …"
+          }
+        }
+      }
+    },
+    "Checking the results…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überprüft Ergebnisse …"
+          }
+        }
+      }
+    },
+    "Choosing a suitable model…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählt ein geeignetes Modell …"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        }
+      }
+    },
+    "Combine the results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse zusammenführen"
+          }
+        }
+      }
+    },
+    "Combining the results…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führt Ergebnisse zusammen …"
+          }
+        }
+      }
+    },
+    "Completed in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ abgeschlossen"
+          }
+        }
+      }
+    },
+    "Connection restored": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wiederhergestellt"
+          }
+        }
+      }
+    },
+    "Contents evaluated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalte ausgewertet"
+          }
+        }
+      }
+    },
+    "Coordinating AI agents… %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koordiniert KI-Agenten … %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Creating a file…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt eine Datei …"
+          }
+        }
+      }
+    },
+    "Evaluating sources…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wertet Quellen aus …"
+          }
+        }
+      }
+    },
+    "Facts checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fakten überprüft"
+          }
+        }
+      }
+    },
+    "Failed after %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "File created": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei erstellt"
+          }
+        }
+      }
+    },
+    "Improving your prompt…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbessert deinen Prompt …"
+          }
+        }
+      }
+    },
+    "Interrupted after %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %@ unterbrochen"
+          }
+        }
+      }
+    },
+    "Pages read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten gelesen"
+          }
+        }
+      }
+    },
+    "Plan the tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben planen"
+          }
+        }
+      }
+    },
+    "Planning the research…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereitet die Recherche vor …"
+          }
+        }
+      }
+    },
+    "Planning the tasks…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plant die Aufgaben …"
+          }
+        }
+      }
+    },
+    "Preparing the answer…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereitet die Antwort vor …"
+          }
+        }
+      }
+    },
+    "Reading pages…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liest Seiten …"
+          }
+        }
+      }
+    },
+    "Relevant context loaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relevanten Kontext geladen"
+          }
+        }
+      }
+    },
+    "Request analysed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage analysiert"
+          }
+        }
+      }
+    },
+    "Request analysed and improved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage analysiert und verbessert"
+          }
+        }
+      }
+    },
+    "Research prepared": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche vorbereitet"
+          }
+        }
+      }
+    },
+    "Researching on the web…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherchiert im Internet …"
+          }
+        }
+      }
+    },
+    "Restore the connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wiederherstellen"
+          }
+        }
+      }
+    },
+    "Restoring the connection…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt die Verbindung wieder her …"
+          }
+        }
+      }
+    },
+    "Results checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse überprüft"
+          }
+        }
+      }
+    },
+    "Results combined": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse zusammengeführt"
+          }
+        }
+      }
+    },
+    "Search the web": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Internet recherchieren"
+          }
+        }
+      }
+    },
+    "Shows the summary of the work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Zusammenfassung der Arbeit"
+          }
+        }
+      }
+    },
+    "Sources evaluated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen ausgewertet"
+          }
+        }
+      }
+    },
+    "Suitable model chosen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geeignetes Modell ausgewählt"
+          }
+        }
+      }
+    },
+    "Tasks planned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben geplant"
+          }
+        }
+      }
+    },
+    "Think it through": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachdenken"
+          }
+        }
+      }
+    },
+    "Thinking it through…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denkt nach …"
+          }
+        }
+      }
+    },
+    "Thinking level applied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistungsstufe angewendet"
+          }
+        }
+      }
+    },
+    "Thought it through": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachgedacht"
+          }
+        }
+      }
+    },
+    "Waiting for your approval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf deine Genehmigung"
+          }
+        }
+      }
+    },
+    "Web search done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Websuche durchgeführt"
+          }
+        }
+      }
+    },
+    "Write the answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort erstellen"
+          }
+        }
+      }
+    },
+    "Writing code…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt Code …"
+          }
+        }
+      }
+    },
+    "Attachments: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhänge: %lld"
+          }
+        }
+      }
+    },
+    "Attempt %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuch %lld"
+          }
+        }
+      }
+    },
+    "Continued after an interruption": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einer Unterbrechung fortgesetzt"
+          }
+        }
+      }
+    },
+    "Memories: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerungen: %lld"
+          }
+        }
+      }
+    },
+    "Project files: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektdateien: %lld"
+          }
+        }
+      }
+    },
+    "Searches: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen: %lld"
+          }
+        }
+      }
+    },
+    "Sources: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen: %lld"
+          }
+        }
+      }
+    },
+    "Switched to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu %@ gewechselt"
+          }
+        }
+      }
+    },
+    "Tasks: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben: %lld"
+          }
+        }
+      }
+    },
+    "%lld pages read, %lld sources used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Seiten gelesen, %2$lld Quellen verwendet"
+          }
+        }
+      }
+    },
+    "While the AI works, one line above the answer shows what it is doing and for how long. Tap the line to see every step, or the small ✕ to stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während die KI arbeitet, zeigt eine Zeile über der Antwort, was sie gerade macht und wie lange schon. Tippe auf die Zeile, um alle Schritte zu sehen, oder auf das kleine ✕ zum Stoppen."
           }
         }
       }

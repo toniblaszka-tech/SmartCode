@@ -74,6 +74,8 @@ export interface SyncMessage {
   text: string;
   modelName: string | null;
   provider: string | null;
+  /** Work summary of the answer (JSON of the app), without tool arguments and results. */
+  activity?: string | null;
   createdAt: string;
   updatedAt: string;
   deleted: boolean;
@@ -434,6 +436,8 @@ export const MIGRATIONS: string[] = [
   // only while the new tokens were never used. Replaced tokens stay known, so a second holder is still detected.
   `ALTER TABLE sessions ADD COLUMN IF NOT EXISTS tokens_used BOOLEAN NOT NULL DEFAULT true,
      ADD COLUMN IF NOT EXISTS dead_refresh_hashes TEXT[] NOT NULL DEFAULT '{}'`,
+  // Work summary of an answer (steps, time, outcome), so it is there on every device.
+  `ALTER TABLE sync_messages ADD COLUMN IF NOT EXISTS activity TEXT`,
 ];
 
 const USER_COLS = `u.id, u.email, u.created_at, u.username, u.email_verified_at, u.locale, u.avatar_updated_at, u.totp_enabled_at`;
@@ -704,7 +708,7 @@ export class PgAccountStore implements AccountStore {
       `SELECT
          (SELECT count(*)::int FROM sync_threads WHERE user_id = $1 AND NOT deleted) AS threads,
          (SELECT count(*)::int FROM sync_messages WHERE user_id = $1 AND NOT deleted) AS messages,
-         (SELECT COALESCE(sum(octet_length(text)), 0)::bigint FROM sync_messages WHERE user_id = $1) +
+         (SELECT COALESCE(sum(octet_length(text) + COALESCE(octet_length(activity), 0)), 0)::bigint FROM sync_messages WHERE user_id = $1) +
          (SELECT COALESCE(sum(octet_length(title)), 0)::bigint FROM sync_threads WHERE user_id = $1) +
          (SELECT COALESCE(octet_length(avatar), 0)::bigint FROM users WHERE id = $1) +
          (SELECT COALESCE(sum(bytes), 0)::bigint FROM sync_docs WHERE user_id = $1 AND NOT deleted) AS bytes,
@@ -1139,7 +1143,7 @@ export class PgAccountStore implements AccountStore {
   /** Bytes an account uses for chats and documents (a thread or message counts at least 200 bytes). */
   private async storageBytes(client: pg.PoolClient, userId: string) {
     const { rows } = await client.query(
-      `SELECT (SELECT COALESCE(sum(octet_length(text) + 200), 0) FROM sync_messages WHERE user_id = $1)
+      `SELECT (SELECT COALESCE(sum(octet_length(text) + COALESCE(octet_length(activity), 0) + 200), 0) FROM sync_messages WHERE user_id = $1)
             + (SELECT count(*) * 200 FROM sync_threads WHERE user_id = $1)
             + (SELECT COALESCE(sum(bytes), 0) FROM sync_docs WHERE user_id = $1 AND NOT deleted) AS n`, [userId]);
     return Number(rows[0].n);
@@ -1150,7 +1154,7 @@ export class PgAccountStore implements AccountStore {
     try {
       await client.query("BEGIN");
       const incoming = threads.filter((t) => !t.deleted).length * 200
-        + messages.reduce((n, m) => n + (m.deleted ? 0 : Buffer.byteLength(m.text) + 200), 0);
+        + messages.reduce((n, m) => n + (m.deleted ? 0 : Buffer.byteLength(m.text) + Buffer.byteLength(m.activity ?? "") + 200), 0);
       // Deleting always works, also with a full account.
       if (quotaBytes != null && incoming > 0) {
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [userId]);
@@ -1169,20 +1173,24 @@ export class PgAccountStore implements AccountStore {
       }
       for (const m of messages) {
         await client.query(
-          `INSERT INTO sync_messages (id, thread_id, user_id, role, text, model_name, provider, created_at, updated_at, deleted)
-           SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
+          `INSERT INTO sync_messages (id, thread_id, user_id, role, text, model_name, provider, created_at, updated_at, deleted, activity)
+           SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11
            WHERE EXISTS (SELECT 1 FROM sync_threads WHERE id = $2 AND user_id = $3)
            ON CONFLICT (id) DO UPDATE SET text = EXCLUDED.text, model_name = EXCLUDED.model_name, provider = EXCLUDED.provider,
+             -- Older apps do not send it: it stays while the answer is the same.
+             activity = CASE WHEN EXCLUDED.deleted THEN NULL WHEN EXCLUDED.activity IS NOT NULL THEN EXCLUDED.activity
+                             WHEN EXCLUDED.text = sync_messages.text THEN sync_messages.activity END,
              updated_at = EXCLUDED.updated_at, deleted = EXCLUDED.deleted, version = nextval('sync_version_seq')
            WHERE sync_messages.user_id = EXCLUDED.user_id AND EXCLUDED.updated_at >= sync_messages.updated_at
              AND NOT sync_messages.deleted`,
-          [m.id, m.threadId, userId, m.role, noNul(m.text), m.modelName && noNul(m.modelName), m.provider && noNul(m.provider), m.createdAt, m.updatedAt, m.deleted]);
+          [m.id, m.threadId, userId, m.role, noNul(m.text), m.modelName && noNul(m.modelName), m.provider && noNul(m.provider), m.createdAt, m.updatedAt, m.deleted,
+           m.activity && !m.deleted ? noNul(m.activity) : null]);
       }
       // Deleting a thread deletes its messages for every device.
       const deletedThreads = threads.filter((t) => t.deleted).map((t) => t.id);
       if (deletedThreads.length) {
         await client.query(
-          `UPDATE sync_messages SET deleted = true, text = '', updated_at = now(), version = nextval('sync_version_seq')
+          `UPDATE sync_messages SET deleted = true, text = '', activity = NULL, updated_at = now(), version = nextval('sync_version_seq')
            WHERE user_id = $1 AND thread_id = ANY($2::uuid[]) AND NOT deleted`, [userId, deletedThreads]);
       }
       await client.query("COMMIT");
@@ -1214,7 +1222,7 @@ export class PgAccountStore implements AccountStore {
       threads: threads.map((r) => ({ id: r.id, title: r.title, pinned: r.pinned, archived: r.archived, selection: r.selection,
         projectId: r.project_id ?? null, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
       messages: messages.map((r) => ({ id: r.id, threadId: r.thread_id, role: r.role, text: r.text, modelName: r.model_name,
-        provider: r.provider, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
+        provider: r.provider, activity: r.activity ?? null, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), deleted: r.deleted })),
       cursor: next,
       hasMore,
     };

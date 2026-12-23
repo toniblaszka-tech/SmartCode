@@ -100,6 +100,7 @@ struct AppTheme: Codable, Hashable, Identifiable {
     var hairline: Color { Self.token(borderHex, borderLightHex) ?? Color.primary.opacity(0.08) }
     /// Main text colour (nil: the system label colour).
     var textPrimary: Color? { Self.token(textHex, textLightHex) }
+    var text: Color { textPrimary ?? .primary }
     var textSecondary: Color { Self.token(secondaryTextHex, secondaryTextLightHex) ?? (isStandard ? Color.secondary : DS.Palette.textSecondary) }
     var textTertiary: Color { Self.token(tertiaryTextHex, tertiaryTextLightHex) ?? (isStandard ? Color(uiColor: .tertiaryLabel) : DS.Palette.textTertiary) }
 
@@ -141,6 +142,26 @@ struct AppTheme: Codable, Hashable, Identifiable {
         if usesNeutralSurfaces { return textPrimary ?? .primary }
         return accent
     }
+
+    /// Small marks (dots, check marks, running work): the accent of the theme. An accent that would disappear on the
+    /// background – possible with own themes – gives way to the quiet text colour.
+    var markTint: Color {
+        let fallback = isStandard || backgroundHex == nil ? (dark: "000000", light: "FFFFFF") : (dark: backgroundHex!, light: backgroundLightHex ?? backgroundHex!)
+        let onDark = Self.contrast(accentHex, fallback.dark) >= Self.visibleContrast, onLight = Self.contrast(accentHex, fallback.light) >= Self.visibleContrast
+        if onDark, onLight { return accent }
+        let mark = UIColor(accent), quiet = UIColor(textSecondary)
+        return Color(uiColor: UIColor { t in (t.userInterfaceStyle == .dark ? onDark : onLight) ? mark : quiet.resolvedColor(with: t) })
+    }
+    static let visibleContrast = 1.8
+    /// WCAG contrast of two colours (1 … 21).
+    static func contrast(_ a: String, _ b: String) -> Double {
+        let x = luminance(a), y = luminance(b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+    /// The chosen row of a menu: visible on every surface of every theme.
+    var selection: Color { text.opacity(0.09) }
+    /// Something waits for the user.
+    var attention: Color { Color(hex: "D9952B") }
 
     /// Switches.
     var toggleTint: Color { isStandard ? .green : accent }

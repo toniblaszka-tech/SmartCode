@@ -120,6 +120,8 @@ const syncMessage = z.object({
   text: z.string().max(400_000),
   modelName: z.string().max(200).nullable().default(null),
   provider: z.string().max(50).nullable().default(null),
+  /** Work summary of an answer (JSON written by the app, shown only there). */
+  activity: z.string().max(64_000).nullable().default(null),
   createdAt: iso,
   updatedAt: iso,
   deleted: z.boolean().default(false),
@@ -763,7 +765,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const since = Number((req.query as { since?: string }).since ?? 0);
     const r = await accounts.changesSince(user.id, Number.isFinite(since) && since >= 0 ? since : 0, 500);
     await accounts.touchSync(user.id);
-    return r;
+    return { ...r, features: ["activity"] };
   });
 
   app.post("/v1/sync/docs/push", { bodyLimit: 12 * 1024 * 1024 }, async (req, reply) => {

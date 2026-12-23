@@ -22,7 +22,7 @@ struct Tutorial: Identifiable, Hashable {
                 Step(icon: "keyboard", title: String(localized: "Ask your question"),
                      text: String(localized: "Type in the field at the bottom and tap the round send button. You can also tap the microphone to dictate.")),
                 Step(icon: "stop.circle", title: String(localized: "Watch or stop"),
-                     text: String(localized: "While the AI works you see \"AI is working…\" with a timer and what it is doing. Tap Cancel to stop at any time.")),
+                     text: String(localized: "While the AI works, one line above the answer shows what it is doing and for how long. Tap the line to see every step, or the small ✕ to stop.")),
             ]),
             Tutorial(id: "choose-model", title: String(localized: "Choose a model"), icon: "cpu", tint: .purple, minutes: 1, steps: [
                 Step(icon: "chevron.down.circle", title: String(localized: "Open the model menu"),

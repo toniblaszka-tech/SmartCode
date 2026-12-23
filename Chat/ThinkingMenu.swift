@@ -207,7 +207,10 @@ struct ThinkingButton: View {
                     shown = false
                 }
                 .presentationCompactAdaptation(.popover)
-                .presentationBackground { theme.pageBackground }
+                .presentationBackground {
+                    // The surface of cards on the page colour: also in dark themes the menu stands out from the chat.
+                    ZStack { theme.pageBackground; theme.surface }
+                }
             }
         }
     }
@@ -232,7 +235,7 @@ private struct ThinkingMenu: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 2) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Thinking level").font(.system(size: 13, weight: .semibold))
+                Text("Thinking level").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.text)
                 Text(choices.subtitle).font(.system(size: 12)).foregroundStyle(theme.textSecondary).lineLimit(1)
             }
             .padding(.horizontal, 12)
@@ -268,7 +271,7 @@ private struct ThinkingMenu: View {
                     HStack(spacing: 6) {
                         Text(o.title).font(.system(size: 15, weight: .medium))
                         if o.costsMore {
-                            Circle().fill(Color.orange).frame(width: 6, height: 6)
+                            Circle().fill(theme.markTint).frame(width: 6, height: 6)
                         }
                     }
                     Text(o.summary)
@@ -286,13 +289,14 @@ private struct ThinkingMenu: View {
                 Spacer(minLength: 0)
                 Image(systemName: "checkmark")
                     .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(theme.markTint)
                     .opacity(isSelected ? 1 : 0)
                     .padding(.top, 3)
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(theme.text)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(isSelected ? theme.surfaceRaised : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(isSelected ? theme.selection : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -319,7 +323,7 @@ private struct ThinkingMenu: View {
                 Text(title).font(.system(size: 11)).foregroundStyle(theme.textSecondary)
                 HStack(spacing: 2) {
                     ForEach(0..<4, id: \.self) { i in
-                        Capsule().fill(Color.primary.opacity(i < value ? 0.75 : 0.16)).frame(width: 9, height: 3)
+                        Capsule().fill(i < value ? AnyShapeStyle(theme.markTint) : AnyShapeStyle(theme.text.opacity(0.16))).frame(width: 9, height: 3)
                     }
                 }
             }
@@ -327,9 +331,10 @@ private struct ThinkingMenu: View {
     }
 
     private struct CostNoteStyle: LabelStyle {
+        @Environment(\.appTheme) private var theme
         func makeBody(configuration: Configuration) -> some View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                configuration.icon.font(.system(size: 6)).foregroundStyle(.orange)
+                configuration.icon.font(.system(size: 6)).foregroundStyle(theme.markTint)
                 configuration.title.fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -339,6 +344,7 @@ private struct ThinkingMenu: View {
 /// Settings of a provider: which levels an own model (custom server) supports.
 struct ThinkingOverrideEditor: View {
     @Environment(AppState.self) private var app
+    @Environment(\.appTheme) private var theme
     let model: AIModel
 
     private var levels: Set<String> { Set(app.settings.data.thinkingOverrides?[model.id] ?? model.thinkingSupport.levels.map(\.rawValue)) }
@@ -353,7 +359,7 @@ struct ThinkingOverrideEditor: View {
                 })) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(level.title)
-                        Text(verbatim: level.rawValue).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Text(verbatim: level.rawValue).font(.caption.monospaced()).foregroundStyle(theme.textSecondary)
                     }
                 }
             }
@@ -365,7 +371,7 @@ struct ThinkingOverrideEditor: View {
                 Text(String(localized: "Thinking levels"))
                 Text(levels.count > 1 ? ReasoningEffort.allCases.filter { levels.contains($0.rawValue) }.map(\.title).joined(separator: ", ")
                                       : String(localized: "Not adjustable"))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.textSecondary)
             }
         }
     }

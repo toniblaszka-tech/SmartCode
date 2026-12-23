@@ -142,8 +142,7 @@ final class AppState {
         // Nothing runs right after a launch: an answer still marked as running was cut off when the app ended.
         // Show it as interrupted (no "AI is working", no running timer) and continue it from there.
         for m in pending where !m.isComplete {
-            m.isComplete = true
-            m.interruptedAt = m.interruptedAt ?? Date()
+            m.markCutOff()
             if var r = m.research, r.isRunning {
                 r.phase = .paused
                 r.finishedAt = r.steps.last?.at ?? Date()
