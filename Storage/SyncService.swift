@@ -876,6 +876,18 @@ final class SyncService {
         return String(noNul.utf16.prefix(maxText - note.utf16.count)).map { $0 + note } ?? String(noNul.prefix(maxText / 2)) + note
     }
 
+    static func needsPush(_ m: StoredMessage, hash: String, storesActivity: Bool) -> Bool {
+        m.syncHash != hash || (storesActivity && m.activityRaw != nil && m.activitySynced != true)
+    }
+
+    static func wire(_ m: StoredMessage, threadID: UUID, now: String) -> WireMessage {
+        WireMessage(id: m.id.uuidString.lowercased(), threadId: threadID.uuidString.lowercased(), role: m.roleRaw,
+                    text: clean(m.text), modelName: m.modelName.map { String($0.prefix(200)) },
+                    provider: m.providerRaw.map { String($0.prefix(50)) },
+                    activity: m.workLog?.forSync(),
+                    createdAt: iso.string(from: m.createdAt), updatedAt: now, deleted: false)
+    }
+
     private func push(context: ModelContext) async throws {
         let now = Self.iso.string(from: Date())
         let threads = (try? context.fetch(FetchDescriptor<ChatThread>())) ?? []
@@ -893,17 +905,13 @@ final class SyncService {
             for m in t.messages where m.isComplete && m.role != .system && m.role != .tool {
                 let mh = Self.hash(m)
                 // Summaries from before the server could store them follow once.
-                guard m.syncHash != mh || (storesActivity && m.activityRaw != nil && m.activitySynced != true) else { continue }
+                guard Self.needsPush(m, hash: mh, storesActivity: storesActivity) else { continue }
                 // A thread must exist on the server before its messages.
                 if t.syncHash == nil && syncedThreads[ObjectIdentifier(t)] == nil {
                     wireThreads.append(wire(t, now: now))
                     syncedThreads[ObjectIdentifier(t)] = (t, h)
                 }
-                wireMessages.append(WireMessage(id: m.id.uuidString.lowercased(), threadId: t.id.uuidString.lowercased(), role: m.roleRaw,
-                                                text: Self.clean(m.text), modelName: m.modelName.map { String($0.prefix(200)) },
-                                                provider: m.providerRaw.map { String($0.prefix(50)) },
-                                                activity: m.workLog?.forSync(),
-                                                createdAt: Self.iso.string(from: m.createdAt), updatedAt: now, deleted: false))
+                wireMessages.append(Self.wire(m, threadID: t.id, now: now))
                 syncedMessages.append((m, mh))
             }
         }
@@ -959,14 +967,14 @@ final class SyncService {
         while more {
             let changes = try JSONDecoder().decode(Changes.self, from: try await authedData("/v1/sync/changes?since=\(cursor)"))
             spaceDefaults.set(changes.features?.contains("activity") ?? false, forKey: Self.activityFeatureKey)
-            apply(changes, context: context)
+            Self.apply(changes, context: context)
             cursor = changes.cursor
             more = changes.hasMore
             spaceDefaults.set(cursor, forKey: Self.cursorKey)
         }
     }
 
-    private func apply(_ changes: Changes, context: ModelContext) {
+    static func apply(_ changes: Changes, context: ModelContext) {
         func thread(_ id: UUID) -> ChatThread? {
             try? context.fetch(FetchDescriptor<ChatThread>(predicate: #Predicate { $0.id == id })).first
         }

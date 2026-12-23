@@ -788,6 +788,32 @@ Beim Messen zusätzlich gefunden und behoben:
 - **Nicht geprüft:** Anfragen an die echten Anbieter (keine Schlüssel hier). Getestet ist der tatsächliche Inhalt der Anfragen (`ThinkingTests`, `llm.test.ts`)
   und der Weg vom Button bis zur Anfrage in der App (`UITests/ThinkingTests.swift`).
 
+## 4o. Denkstärke-Menü im Theme und neue Arbeitsanzeige (Auftrag „Dynamic Theme Fix & Advanced Thinking Activity UI“, 23.12.)
+
+**Theme-Fehler im Denkstärke-Menü.** Ursache: Die Punkte und der Hinweis waren fest auf `Color.orange` gesetzt, Balken, Häkchen und Text auf `.primary`; das Menü lag auf der Seitenfarbe
+und war in dunklen Themes kaum abgegrenzt. Jetzt kommt alles aus `AppTheme`: `markTint` (Akzent des Themes; ist er auf dem Hintergrund unsichtbar, die ruhige Textfarbe), `selection`, `text`,
+`surface`. Eigene Themes eingeschlossen. Bedeutung der Hinweise und Abo-Logik unverändert.
+
+**Arbeitsanzeige** (`Chat/ActivityTimeline.swift`): Eine Zeile über jeder Antwort – Symbol, Status, Zeit, Pfeil, kleines ✕. Antippen öffnet „Zusammenfassung“ im Chat. Danach „In 24 Sekunden abgeschlossen“.
+- Die Zeile ist vom Senden bis nach der Antwort **dieselbe Ansicht** (`ChatRow`, benannt nach der Nachricht davor). Dadurch verschwindet am Ende nichts mehr unter dem Text,
+  und die letzte Korrekturbewegung des Chats (bis 72 pt) entfällt.
+- Ein Status bleibt mindestens eine halbe Sekunde stehen, damit nichts flackert. Die Arbeit selbst wartet nie.
+- Öffnen hält das Mitscrollen an (`ChatScroll.hold`); passt die Zusammenfassung nicht unter die Zeile, rückt der Chat einmal so weit wie nötig.
+  Ändert sich die Höhe oberhalb des sichtbaren Textes, bleibt der Text stehen (`shift`).
+
+**Schritte** (`Core/WorkLog.swift`): entstehen nur aus Ereignissen der laufenden Arbeit – Modellwahl, gesendete Denkstufe, geladener Kontext, Statusmeldungen und Quellen des Anbieters, Werkzeuge,
+DeepSearch-Phasen, Agenten-Ereignisse, Prüfdurchgang, erkannte Dateien. Zustände: wartend, läuft, fertig, fehlgeschlagen, abgebrochen, wartet auf Genehmigung. Keine Gedankengänge, keine Systemprompts;
+Werkzeug-Details und Fehler laufen durch `Redactor`.
+
+**Woher die Ereignisse kommen:** Chats gehen direkt vom iPhone zum Anbieter, nicht über das eigene Backend. „Backend-Ereignisse“ sind hier die Ereignisse des Anbieters. Arbeit bei geschlossener App läuft nur dort weiter,
+wo der Anbieter Hintergrundaufträge kann (OpenAI mit API-Schlüssel) oder ein Worker Server recherchiert.
+
+**Speicherung:** `StoredMessage.activityRaw` enthält `WorkLog` (alte Listen werden gelesen). Zeit und Schritte werden alle paar Sekunden gesichert. Nach einem Neustart läuft die Zeit weiter: bei einem Auftrag auf dem Server
+einschließlich der Pause, sonst nur die echte Arbeitszeit. Synchronisierung über das neue Feld `activity` in `sync_messages` (höchstens 64 KB, ohne Eingaben und Ergebnisse der Werkzeuge; zählt zum Speicherplatz des Kontos).
+Der Server meldet `features: ["activity"]`; ältere Server ignorieren das Feld, ältere Apps löschen es nicht.
+
+**Dabei behoben:** Gestoppte Antworten galten bisher als fertig, weil ein abgebrochener Datenstrom ohne Fehler endet (`SmartEngine.execute`). Gescheiterte oder gestoppte Agentenläufe standen in der Seitenleiste als fertig.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.

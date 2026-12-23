@@ -2,7 +2,34 @@
 
 Nur, was tatsächlich gelaufen ist.
 
-## 23.12.2026 – Sitzung, Chat-Scrolling und Denkstärke
+## 23.12.2026 (Nachmittag) – Theme der Denkstärke und neue Arbeitsanzeige
+
+iPhone-Simulator (macOS 15, ARM), Lauf `51343888105`, Inhalt = Commit `46da63c`: **alles bestanden**, ein Test übersprungen (Textauswahl per Geste, im Simulator nicht prüfbar).
+Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprungen**. Die Schritte kommen im Test aus Ereignissen einer Test-KI, die nur im Debug-Build steckt, durch denselben Code wie bei echten Anbietern.
+
+| Fall | Ergebnis |
+|---|---|
+| Vom Senden bis zur fertigen Antwort: eine Zeile, eingeklappt, danach „In … abgeschlossen“ | ✓ |
+| Zusammenfassung zeigt genau das Geschehene (Modell, Stufe, Nachdenken, Websuche, Quellen, Antwort), nichts anderes | ✓ |
+| Öffnen und Schließen während die Antwort wächst: Position bleibt; am unteren Rand rückt die Zusammenfassung ganz ins Bild | ✓ |
+| Abbrechen: „abgebrochen“, nur einmal gemeldet | ✓ |
+| Fehler: verständlicher Grund beim betroffenen Schritt | ✓ |
+| Mehrere Agenten: wartend → läuft → fertig, abhängig voneinander | ✓ |
+| Alle 11 Themes mit allen Zuständen, Bilder angesehen (Frese dunkel, Chromium, helle Themes) | ✓ |
+| Denkstärke-Menü nach Theme-Wechsel ohne Neustart | ✓ |
+| Markierungen sichtbar in allen Themes und in eigenen Themes mit ungünstigen Farben | ✓ |
+| Gespeichert, nach Neustart lesbar; Zeit läuft weiter statt neu zu beginnen (Logik- und Speichertest) | ✓ |
+| Server speichert die Zusammenfassung, begrenzt die Größe, ältere Apps löschen sie nicht | ✓ |
+| Alle Scroll-, Tastatur-, Sitzungs- und Denkstärke-Tests von heute Morgen | ✓ |
+
+**Scrollen:** Bewegung nach oben am Ende einer Antwort vorher bis 72 pt, jetzt 0 pt.
+
+**Offen:** In einem früheren Lauf (`51326398854`) wurden in einer von vier Messungen alle Zeilen immer wieder neu aufgebaut (112 statt 4), die App lief dort langsamer. In den Läufen davor und danach trat es nicht auf,
+die Ursache ist nicht gefunden. Die Messung nennt künftig den Grund.
+
+**Nicht getestet:** echtes iPhone; echte Anbieter und ein echter OpenAI-Hintergrundauftrag bei geschlossener App; Genehmigung eines Werkzeugs, DeepSearch-Phasen und Prüfdurchgang in der Oberfläche (nur die Logik dahinter).
+
+## 23.12.2026 (Morgen) – Sitzung, Chat-Scrolling und Denkstärke
 
 Gelaufen auf einem iPhone-Simulator (macOS 15, ARM), Lauf `51214135471`, Inhalt = Commit `f76c6a2`: **alles bestanden**, ein Test übersprungen
 (Textauswahl per Geste, im Simulator nicht prüfbar). Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprungen** (braucht einen echten OpenAI-Schlüssel).

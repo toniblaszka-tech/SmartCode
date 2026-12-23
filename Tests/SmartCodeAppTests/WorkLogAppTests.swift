@@ -43,6 +43,44 @@ final class WorkLogAppTests: XCTestCase {
         XCTAssertNotNil(messages[1].interruptedAt)
     }
 
+    /// Phone → what the server stores → another device.
+    func testTheSummaryReachesTheOtherDevice() throws {
+        let phone = try ModelContainer(for: Persistence.schema, configurations: ModelConfiguration(schema: Persistence.schema, isStoredInMemoryOnly: true))
+        let pad = try ModelContainer(for: Persistence.schema, configurations: ModelConfiguration("pad", schema: Persistence.schema, isStoredInMemoryOnly: true))
+        let thread = ChatThread(title: "T"), answer = StoredMessage(role: .assistant, text: "Antwort")
+        phone.mainContext.insert(thread)
+        answer.isComplete = true
+        answer.thread = thread
+        phone.mainContext.insert(answer)
+        var log = WorkLog(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        log.finish(log.start(.tool, title: "GitHub", detail: "Inhalt", now: log.startedAt), now: log.startedAt.addingTimeInterval(3))
+        log.close(.done, now: log.startedAt.addingTimeInterval(24))
+        answer.workLog = log
+        // Already synced before the server could store summaries: sent once more, then no longer.
+        let hash = SyncService.hash(answer)
+        answer.syncHash = hash
+        XCTAssertFalse(SyncService.needsPush(answer, hash: hash, storesActivity: false))
+        XCTAssertTrue(SyncService.needsPush(answer, hash: hash, storesActivity: true))
+        answer.activitySynced = true
+        XCTAssertFalse(SyncService.needsPush(answer, hash: hash, storesActivity: true))
+
+        let now = "2026-12-23T10:00:00.000Z"
+        let message = String(decoding: try JSONEncoder().encode(SyncService.wire(answer, threadID: thread.id, now: now)), as: UTF8.self)
+        XCTAssertFalse(message.contains("Inhalt"), "what a tool returned stays on this device")
+        let changes = try JSONDecoder().decode(SyncService.Changes.self, from: Data("""
+        {"threads":[{"id":"\(thread.id)","title":"T","pinned":false,"archived":false,"selection":"auto","createdAt":"\(now)","updatedAt":"\(now)","deleted":false}],
+         "messages":[\(message)],"cursor":1,"hasMore":false,"features":["activity"]}
+        """.utf8))
+        SyncService.apply(changes, context: pad.mainContext)
+        let received = try XCTUnwrap(try pad.mainContext.fetch(FetchDescriptor<StoredMessage>()).first)
+        XCTAssertEqual(received.workLog?.elapsed(), 24)
+        XCTAssertEqual(received.workLog?.steps.map(\.title), ["GitHub"])
+        XCTAssertFalse(SyncService.needsPush(received, hash: SyncService.hash(received), storesActivity: true), "not sent back")
+        // The echo on the first device does not replace its fuller summary.
+        SyncService.apply(changes, context: phone.mainContext)
+        XCTAssertEqual(answer.workLog?.steps.first?.detail, "Inhalt")
+    }
+
     func testOneWorkingLinePerAnswerThatKeepsItsPlace() {
         let q1 = StoredMessage(role: .user, text: "1"), a1 = StoredMessage(role: .assistant, text: "1"), q2 = StoredMessage(role: .user, text: "2")
         a1.workLog = WorkLog()
