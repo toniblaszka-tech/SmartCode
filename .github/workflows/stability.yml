@@ -35,16 +35,16 @@ jobs:
           echo "ID=$ID" >> "$GITHUB_ENV"
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
           xcrun simctl boot "$ID" || true
-      - name: Logic tests
-        run: |
-          set -o pipefail
-          swift test --filter "WorkLog|SessionTokens|ChatFollow|Thinking|Reasoning|ToolTurn|Router|Provider|Agent|Orchestrator|Resilien|PromptEngine|CostAndContext" 2>&1 | grep -E "error:|failed|Executed|passed"
       - name: Build
-        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project SmartCode.xcodeproj -scheme SmartCode SMARTCODE_SERVER_URL=https://api.aloune.com \
             -destination "platform=iOS Simulator,id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O 2>&1 | tee build.log | grep -E "error:|TEST BUILD" | sort -u
+      - name: Logic tests
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          swift test --filter "WorkLog|SessionTokens|ChatFollow|Thinking|Reasoning|ToolTurn|Router|Provider|Agent|Orchestrator|Resilien|PromptEngine|CostAndContext" 2>&1 | grep -E "error:|failed|Executed|passed"
       - name: Measure without a test robot
         if: ${{ !cancelled() }}
         run: |

@@ -252,7 +252,7 @@ private struct WorkHeader: View {
             Button(action: onToggle) {
                 HStack(spacing: 8) {
                     WorkMark(state: mark)
-                    StatusText(text: live ? log.statusTitle : log.resultTitle, live: live)
+                    WorkStatusText(text: live ? log.statusTitle : log.resultTitle, live: live)
                         .foregroundStyle(theme.textSecondary)
                     if live {
                         TimelineView(.periodic(from: log.startedAt, by: 1)) { context in
@@ -307,7 +307,7 @@ private struct WorkHeader: View {
 }
 
 /// Shows each status for at least half a second: steps that follow each other faster would only flicker. The work itself never waits.
-private struct StatusText: View {
+private struct WorkStatusText: View {
     let text: String
     let live: Bool
     @State private var shown: String?
