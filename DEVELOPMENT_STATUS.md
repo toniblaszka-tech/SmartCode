@@ -3,7 +3,7 @@
 Zentrale Übergabedatei. Sie wird nach jeder abgeschlossenen Phase aktualisiert, damit nach einem Nutzungslimit,
 Kontext-Reset, Modellwechsel oder einer neuen Sitzung direkt weitergearbeitet werden kann.
 
-**Stand:** 2026-12-20 · **Fokus:** nur iOS-App + bestehendes Contabo-Backend (Windows AI Studio zurückgestellt)
+**Stand:** 2026-12-24 · **Fokus:** nur iOS-App + bestehendes Contabo-Backend (Windows AI Studio zurückgestellt)
 
 ---
 
@@ -833,6 +833,7 @@ Die App sagt dem Server, welchen Text sie zeigen kann (`terms=2`); ältere Apps 
 
 **Dabei behoben:** Einmalige Links und Anmeldecodes standen in den Protokollen von API und Caddy (Teil der Adresse hinter dem `?`). Beide schreiben jetzt nur noch den Pfad. Nach Änderungen am Caddyfile `CONFIG_REV` in
 `docker-compose.prod.yml` erhöhen, sonst behält der laufende Container die alte Datei.
+Chat: Schloss sich die Tastatur, während die Antwort kurz pausierte, galt das als „Nutzer scrollt hoch“ und der Chat lief nicht mehr mit (`ChatScroll.strayedAt`).
 
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat

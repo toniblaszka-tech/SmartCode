@@ -2,6 +2,26 @@
 
 Nur, was tatsächlich gelaufen ist.
 
+## 24.12.2026 – Zugangshilfe, Nutzungsbedingungen, saubere Protokolle
+
+Backend lokal mit echter Postgres, Redis und sshd: **139 bestanden, 1 übersprungen** (braucht einen echten OpenAI-Schlüssel). Server-Pipeline `51446977156` auf dem Zweig: Neuinstallation, HTTPS über Caddy,
+Sicherung/Wiederherstellung, Rollback und Upgrade von zwei alten Versionen grün. iPhone-Simulator macOS 26 (Lauf auf `work/arm`, Commit `bd144fd`): alles bestanden bis auf eine falsche Beschriftung im neuen Oberflächentest; danach mit richtiger Beschriftung wiederholt.
+
+| Fall | Ergebnis |
+|---|---|
+| Zugangshilfe nur für den Inhaber: Tester, Administrator und Unangemeldete werden abgelehnt, das Inhaberkonto selbst ist ausgenommen | ✓ |
+| Passwort-Link: einmalig, neuer Link ersetzt alten, zu schwaches Passwort verbraucht ihn nicht, danach alle Geräte abgemeldet | ✓ |
+| Passwort-Link zum Weitergeben bestätigt keine E-Mail-Adresse | ✓ |
+| Neue E-Mail-Adresse erst nach Bestätigung im neuen Postfach; alte Adresse informiert; alter Reset-Link ungültig; vergebene Adresse abgelehnt | ✓ |
+| Zwei-Faktor-Link nur mit richtigem Passwort | ✓ |
+| Anmeldesperre aufheben, offene Links ungültig machen, Bestätigung erneut senden | ✓ |
+| Protokoll nennt jeden Schritt, nie den Link; Benachrichtigung enthält den Link nicht | ✓ |
+| Neue Bedingungen werden allen einmal neu vorgelegt, auch bei gespeicherten alten Einstellungen; ältere Apps bleiben nutzbar und zählen nicht als Zustimmung | ✓ |
+| Links und Anmeldecodes nicht mehr im API-Protokoll (Test) und nicht mehr im Caddy-Protokoll (mit Caddy 2.8.4 und 2.10.2 nachgestellt, auch bei Fehlern) | ✓ |
+| Tastatur schließt in einer Schreibpause: Chat läuft weiter mit (neuer Test; vorher in 1 von 3 Läufen hängen geblieben) | ✓ |
+
+**Nicht getestet:** echtes iPhone; Versand über den echten E-Mail-Dienst; der Produktionsserver (Ausrollen macht der Inhaber). Die Nutzungsbedingungen sind nicht anwaltlich geprüft.
+
 ## 23.12.2026 (Nachmittag) – Theme der Denkstärke und neue Arbeitsanzeige
 
 iPhone-Simulator: Lauf `51343888105` (macOS 15, Commit `46da63c`) und Lauf `51358923033` (macOS 26, Commit `43231dc`, Inhalt des Releases): beide **alles bestanden**, je ein Test übersprungen (Textauswahl per Geste, im Simulator nicht prüfbar).
