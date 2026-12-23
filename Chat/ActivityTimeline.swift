@@ -196,7 +196,7 @@ struct WorkLine: View {
     let scroll: ChatScroll
     @State private var expanded = SmartCodeApp.isUITestingShared && ProcessInfo.processInfo.arguments.contains("-open-summary")
     /// Scrolled out at the top: changes of its height must not move the text on the screen.
-    @State private var isAbove = false
+    @State private var geometry = Geometry(height: 0, above: false)
 
     private struct Geometry: Equatable { var height: CGFloat; var above: Bool }
 
@@ -220,13 +220,14 @@ struct WorkLine: View {
             .clipped()
             .onGeometryChange(for: Geometry.self) { p in
                 Geometry(height: p.size.height.rounded(), above: p.frame(in: .scrollView).maxY < 0)
-            } action: { old, new in
-                isAbove = new.above
+            } action: { new in
+                let old = geometry
+                geometry = new
                 if old.above, new.above, old.height > 0, new.height != old.height { scroll.shift(by: new.height - old.height) }
             }
             .onChange(of: live) { _, live in
                 guard !live, expanded else { return }
-                if isAbove { expanded = false } else { AnimationManager.animate(.expand) { expanded = false } }
+                if geometry.above { expanded = false } else { AnimationManager.animate(.expand) { expanded = false } }
             }
         }
     }
