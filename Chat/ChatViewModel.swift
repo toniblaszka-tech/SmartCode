@@ -17,8 +17,6 @@ final class ChatViewModel {
     var providerSwitchRequest: ProviderSwitchRequest?
     var activeModelName: String?
     var agentProgress: [String] = []
-    /// Visible progress of the current answer, e.g. "Searching the web…".
-    var statusText: String?
     /// A connector action waiting for the user's OK.
     var toolApproval: ToolApprovalRequest?
     /// The native Server Connect form, opened by the model's show_server_connection_form tool.
@@ -80,10 +78,7 @@ final class ChatViewModel {
         // An answer that was still streaming when iOS ended the app: mark it as interrupted
         // so it can be continued instead of showing a typing indicator forever.
         if let loaded {
-            for m in loaded.sortedMessages where m.role == .assistant && !m.isComplete {
-                m.isComplete = true
-                m.interruptedAt = Date()
-            }
+            for m in loaded.sortedMessages where m.role == .assistant && !m.isComplete { m.markCutOff() }
             try? context.save()
         }
     }
@@ -96,45 +91,82 @@ final class ChatViewModel {
         return live.text(for: last.id) ?? last.text
     }
 
-    /// Live steps of the running prompt (summary timeline).
-    var activity: [ActivityEntry] = []
-    @ObservationIgnored private var codeFenceOpen = false
+    // MARK: Work log – written only by events of the running work
+
+    /// Steps, time and outcome of the answer being written; nil when nothing runs.
+    private(set) var work: WorkLog?
+    /// The newest answer's work, also after it is finished.
+    var currentWork: WorkLog? { isGenerating ? work : messages.last(where: { $0.role == .assistant })?.workLog }
+    /// What the AI is doing right now, for the voice mode.
+    var statusText: String? { isGenerating ? work?.statusTitle : nil }
+    /// The answer that carries the running work.
+    @ObservationIgnored private weak var workReply: StoredMessage?
+    @ObservationIgnored private var workSavedAt = Date.distantPast
     @ObservationIgnored private var loggedFiles: Set<String> = []
 
-    /// Adds a step to the live timeline (repeated identical status lines are merged).
-    @discardableResult
-    func logActivity(_ kind: ActivityEntry.Kind, _ title: String, detail: String? = nil, path: String? = nil) -> UUID {
-        if kind == .update, let last = activity.last, last.kind == .update, last.title == title { return last.id }
-        let entry = ActivityEntry(kind: kind, title: title, detail: detail, path: path)
-        AnimationManager.animate(.quick) { activity.append(entry) }
-        if activity.count > 300 { activity.removeFirst(activity.count - 300) }
-        return entry.id
+    private func log(_ change: (inout WorkLog) -> Void) {
+        guard var w = work else { return }
+        change(&w)
+        guard w != work else { return }
+        work = w
+        saveWork(after: 2)
     }
 
-    func updateActivity(_ id: UUID, detail: String, failed: Bool) {
-        guard let i = activity.firstIndex(where: { $0.id == id }) else { return }
-        activity[i].detail = detail
-        activity[i].failed = failed
+    /// Into the chat, so steps and time survive when iOS ends the app.
+    private func saveWork(after seconds: TimeInterval) {
+        guard var w = work, let reply = workReply, reply.isAlive, Date().timeIntervalSince(workSavedAt) >= seconds else { return }
+        workSavedAt = Date()
+        w.aliveAt = Date()
+        reply.workLog = w
     }
 
-    /// Detects code blocks and files while the answer streams.
-    func trackStreaming(_ text: String, checkFiles: Bool) {
-        let open = (text.components(separatedBy: "```").count - 1) % 2 == 1
-        if open && !codeFenceOpen { logActivity(.update, String(localized: "Writing code")) }
-        if !open && codeFenceOpen { logActivity(.update, String(localized: "Writing the answer")) }
-        codeFenceOpen = open
-        if checkFiles {
-            for f in FileExtractor.extract(from: text) where !loggedFiles.contains(f.path) {
-                loggedFiles.insert(f.path)
-                logActivity(.file, f.path, path: f.path)
-            }
+    /// Ends the work with its real outcome and stores it with the answer. The first call counts.
+    private func closeWork(_ outcome: WorkLog.Outcome, error: String? = nil, on reply: StoredMessage) {
+        guard var w = work, w.endedAt == nil, reply.isAlive else { return }
+        w.close(outcome, error: error.map(Redactor.redact))
+        work = w
+        reply.workLog = w
+    }
+
+    /// The model works on the next part of the answer: with a thinking level it thinks first, otherwise it starts to answer.
+    private func logModelTurn(thinks: Bool) {
+        log { $0.start(thinks ? .think : .write) }
+    }
+
+    /// Status messages of the providers and of the engine.
+    private func logStatus(_ s: String) {
+        switch s {
+        case String(localized: "Searching the web…"): log { $0.start(.search) }
+        case String(localized: "Connection interrupted – retrying…"): log { $0.start(.reconnect) }
+        default: log { $0.mark(.note, title: s) }
         }
     }
 
-    private func resetActivity() {
-        activity = []
-        codeFenceOpen = false
-        loggedFiles = []
+    private func logSources(_ list: [SourceRef]) {
+        log { $0.mark(.sources, detail: list.prefix(20).map(\.url).joined(separator: "\n"), note: String(localized: "Sources: \(list.count)")) }
+    }
+
+    /// Phases of the DeepSearch engine with their real numbers.
+    private func logResearch(_ p: ResearchProgress) {
+        switch p.phase {
+        case .planning, .searching, .fetching, .analyzing, .factChecking:
+            var note: String?
+            if p.phase == .fetching, p.discovered > 0 { note = String(localized: "\(p.fetched) of \(p.discovered) pages") }
+            if p.phase == .searching, p.queries > 0 { note = String(localized: "Searches: \(p.queries)") }
+            log { $0.start(.research, note: note, key: p.phase.rawValue) }
+        case .paused: log { $0.pauseResearch() }
+        case .synthesizing, .done, .cancelled, .failed: break
+        }
+    }
+
+    /// Files and code blocks while the answer streams.
+    func trackStreaming(_ text: String, checkFiles: Bool) {
+        let now = StreamingText.current(text)
+        log { $0.writing(now) }
+        guard checkFiles else { return }
+        for f in FileExtractor.extract(from: String(StreamingText.finishedPart(text))) where loggedFiles.insert(f.path).inserted {
+            log { $0.mark(.file, title: f.path, path: f.path) }
+        }
     }
 
     /// Waiting for the user to confirm an optimised prompt (setting "confirm before sending").
@@ -154,28 +186,8 @@ final class ChatViewModel {
         return String(localized: "None of your connected models can read \(names). Connect ChatGPT or Claude, or remove the attachment.")
     }
 
-    /// When the current answer started (drives the running timer).
-    var generationStartedAt: Date?
     /// Counts what the user sent (message, edit, new answer): the chat then returns to the newest text.
     private(set) var sentCount = 0
-
-    /// What the AI is doing right now – only real states, no invented progress.
-    func workPhase(elapsed: TimeInterval) -> String {
-        if let s = statusText, !s.isEmpty { return s }
-        switch selection {
-        case .agent, .multiAgent, .work: return String(localized: "Agents are working")
-        default: break
-        }
-        let msgs = messages
-        if let last = msgs.last, last.role == .assistant, !last.isComplete, !last.text.isEmpty {
-            let fences = last.text.components(separatedBy: "```").count - 1
-            return fences % 2 == 1 ? String(localized: "Writing code") : String(localized: "Writing the answer")
-        }
-        let lastUser = msgs.last { $0.role == .user }
-        if let lastUser, !lastUser.attachments.isEmpty, elapsed < 5 { return String(localized: "Reading attachments") }
-        if project != nil && elapsed < 3 { return String(localized: "Reading project files") }
-        return String(localized: "Thinking it through")
-    }
 
     /// "Error help" mode for the next message (from the + menu).
     var errorHelpNext = false
@@ -188,6 +200,18 @@ final class ChatViewModel {
     @ObservationIgnored private var shownSearchHints = Set<String>()
     /// Files of the project that were sent with the last request.
     var lastProjectContext: ProjectContextBuilder.Result?
+    /// Memories that were sent with the last request.
+    @ObservationIgnored private var lastMemoryCount = 0
+
+    /// What was really added to the request besides the chat; nil = nothing.
+    private func contextNote() -> String? {
+        var parts: [String] = []
+        if let files = lastProjectContext?.included.count, files > 0 { parts.append(String(localized: "Project files: \(files)")) }
+        if lastMemoryCount > 0 { parts.append(String(localized: "Memories: \(lastMemoryCount)")) }
+        let attachments = messages.last(where: { $0.role == .user })?.attachments.count ?? 0
+        if attachments > 0 { parts.append(String(localized: "Attachments: \(attachments)")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     /// The project this chat belongs to.
     var project: Project? {
@@ -462,7 +486,7 @@ final class ChatViewModel {
         let last = activityClock.last
         guard Date().timeIntervalSince(last) > 120, last < Date().addingTimeInterval(-15) else { return }
         interruptedBySystem = true
-        logActivity(.update, String(localized: "No response for \(Int(Date().timeIntervalSince(last))) s after returning – reconnecting"))
+        log { $0.mark(.note, title: String(localized: "No response for \(Int(Date().timeIntervalSince(last))) s after returning – reconnecting")) }
         generationTask?.cancel()
     }
     /// Outcome reported to the BackgroundTaskManager when the current work ends.
@@ -473,14 +497,6 @@ final class ChatViewModel {
         promptReview = nil
         syncApprovalMark()
         review.continuation.resume(returning: decision)
-    }
-
-    static func label(for step: PromptStep) -> String {
-        switch step {
-        case .analysing: return String(localized: "Analysing prompt…")
-        case .checkingContext: return String(localized: "Checking context…")
-        case .optimising: return String(localized: "Optimising prompt…")
-        }
     }
 
     /// Runs Prompt Intelligence once per user message (stored on the message, never repeated).
@@ -510,10 +526,10 @@ final class ChatViewModel {
                                                  optimizer: optimizer, engine: app.engine, limits: settings.costLimits,
                                                  onStep: { step in
             await MainActor.run { [weak self] in
-                self?.statusText = ChatViewModel.label(for: step)
-                self?.logActivity(.update, ChatViewModel.label(for: step))
+                self?.log { $0.start(.prompt); if step == .optimising { $0.key("optimise", on: .prompt) } }
             }
         })
+        if !result.usedOptimized { log { $0.key(nil, on: .prompt) } }
         if Task.isCancelled { return nil }
         if result.usedOptimized && settings.promptConfirm == true {
             let decision = await withCheckedContinuation { (c: CheckedContinuation<PromptReviewDecision, Never>) in
@@ -652,7 +668,9 @@ final class ChatViewModel {
 
     /// Orange mark in the sidebar while this chat waits for the user's decision.
     private func syncApprovalMark() {
-        BackgroundTaskManager.shared.setNeedsApproval(thread?.id, toolApproval != nil || providerSwitchRequest != nil || promptReview != nil || serverForm != nil)
+        let needed = toolApproval != nil || providerSwitchRequest != nil || promptReview != nil || serverForm != nil
+        BackgroundTaskManager.shared.setNeedsApproval(thread?.id, needed)
+        log { $0.needsApproval(needed) }
     }
 
     // MARK: Generation
@@ -672,9 +690,20 @@ final class ChatViewModel {
         // Fixed for this answer: changing the level later applies to the next message only.
         let intensity = self.intensity
         generationTask?.cancel()
+        loggedFiles = []
+        workReply = nil
+        workSavedAt = .distantPast
+        if let continuing, var before = continuing.workLog {
+            // The same task goes on: steps and time continue instead of starting again.
+            before.resume(serverJob: continuing.backgroundCheckpoint != nil)
+            if continuing.backgroundCheckpoint == nil { before.mark(.note, title: String(localized: "Continued after an interruption")) }
+            loggedFiles = Set(before.steps.compactMap(\.path))
+            work = before
+            workReply = continuing
+        } else {
+            work = WorkLog()
+        }
         isGenerating = true
-        generationStartedAt = Date()
-        resetActivity()
         let workID = UUID()
         userStopped = false
         interruptedBySystem = false
@@ -687,9 +716,8 @@ final class ChatViewModel {
             guard let self else { return }
             defer {
                 self.isGenerating = false
-                self.generationStartedAt = nil
                 self.activeModelName = nil
-                self.statusText = nil
+                self.work = nil
                 BackgroundTaskManager.shared.end(workID, outcome: self.currentOutcome)
             }
             if let continuing {
@@ -702,7 +730,7 @@ final class ChatViewModel {
             case .agent, .multiAgent, .work:
                 await self.runAgents(thread: thread, mode: self.selection, intensity: intensity)
             case .auto where reusing == nil && self.handsOverToAgents(thread, intensity):
-                self.logActivity(.update, String(localized: "Max: several agents work on this task"))
+                self.log { $0.mark(.note, title: String(localized: "Max: several agents work on this task")) }
                 await self.runAgents(thread: thread, mode: .multiAgent, intensity: intensity)
             case .auto, .model, .deepResearch:
                 await self.runChat(thread: thread, workID: workID, reply: reusing, continuing: false, intensity: intensity)
@@ -788,6 +816,7 @@ final class ChatViewModel {
             parts.append(ErrorDetector.helpInstructions)
         }
         lastProjectContext = nil
+        lastMemoryCount = 0
         if let projectID = thread.projectID,
            let project = try? context.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.id == projectID })).first {
             if !project.instructions.isEmpty { parts.append("Project \"\(project.name)\" instructions:\n\(project.instructions)") }
@@ -807,6 +836,7 @@ final class ChatViewModel {
         if app.settings.data.memoryEnabled, let items = try? context.fetch(FetchDescriptor<MemoryItem>()), !items.isEmpty {
             let all = items.sorted { $0.createdAt < $1.createdAt }.map { MemorySelector.Item(text: $0.text, date: $0.createdAt) }
             let chosen = MemorySelector.select(all, query: lastUser)
+            lastMemoryCount = chosen.count
             parts.append("Things the user asked you to remember (apply them where relevant; don't mention them otherwise):\n"
                          + chosen.map { "- \($0.text)" }.joined(separator: "\n"))
         }
@@ -875,11 +905,13 @@ final class ChatViewModel {
                 // Apple Intelligence (small on-device model) only when nothing else is connected.
                 let cloud = readable.filter { $0.provider != .apple }
                 let capable = cloud.isEmpty ? readable : cloud
+                log { $0.start(.model) }
                 let plan = try await app.engine.plan(messages: history, candidates: capable.isEmpty ? app.usableModels : capable,
                                                      preferences: intensity.tier?.apply(to: app.settings.routingPreferences) ?? app.settings.routingPreferences)
                 model = plan.decision.model
                 decision = plan.decision
                 lastRoutingExplanation = plan.decision.reasons.joined(separator: " ")
+                log { $0.finish(.model, note: plan.decision.model.displayName) }
                 if plan.recommendedMode != .chat { modeSuggestion = (plan.recommendedMode, plan.modeReason) }
             }
             }
@@ -899,7 +931,7 @@ final class ChatViewModel {
         if !usedProviders.isEmpty, !usedProviders.contains(model.provider), !thread.consentedProviders.contains(model.provider) {
             providerSwitchRequest = ProviderSwitchRequest(model: model, previous: usedProviders)
             syncApprovalMark()
-            if let existing { existing.isComplete = true; existing.interruptedAt = Date(); try? context.save() }
+            if let existing { closeWork(.interrupted, on: existing); existing.isComplete = true; existing.interruptedAt = Date(); try? context.save() }
             return
         }
 
@@ -907,7 +939,7 @@ final class ChatViewModel {
         // (the chat keeps showing the original).
         if !continuing, let userMessage = thread.sortedMessages.last(where: { $0.role == .user }) {
             guard let prepared = await preparePrompt(for: userMessage, target: model, thread: thread) else {
-                if let existing { existing.isComplete = true; existing.errorMessage = String(localized: "Stopped") }
+                if let existing { closeWork(.cancelled, on: existing); existing.isComplete = true; existing.errorMessage = String(localized: "Stopped") }
                 return
             }
             if prepared.sent != userMessage.text, let index = history.lastIndex(where: { $0.id == userMessage.id }) {
@@ -920,9 +952,7 @@ final class ChatViewModel {
                                              parts: [.text(text)] + userMessage.attachments,
                                              createdAt: userMessage.createdAt)
             }
-            statusText = String(localized: "AI is processing your request…")
-            if prepared.usedOptimized { logActivity(.update, String(localized: "Prompt optimised (\(prepared.modeTitle))"), detail: prepared.sent) }
-            logActivity(.update, String(localized: "AI is processing your request…"))
+            if prepared.usedOptimized { log { $0.finish(.prompt, note: prepared.modeTitle) } }
         }
 
         let reply: StoredMessage
@@ -942,6 +972,8 @@ final class ChatViewModel {
             prefix = ""
         }
         reply.routingReason = lastRoutingExplanation
+        workReply = reply
+        saveWork(after: 0)
         try? context.save()
 
         let deep = selection == .deepResearch && !continuing
@@ -972,26 +1004,25 @@ final class ChatViewModel {
                         startNativeResearchCard(reply: reply, question: question, model: model, note: reason)
                     } else {
                         // A technical problem is shown as such – never as "no information found".
+                        closeWork(.failed, error: reason, on: reply)
                         reply.isComplete = true
                         reply.errorMessage = reason
-                        reply.activity = activity
                         errorMessage = reason
                         try? context.save()
                         return
                     }
                 case .stopped:
-                    reply.activity = activity
                     if interruptedBySystem {
                         markFailed(reply, error: AIProviderError.network(String(localized: "The connection was lost while SmartCode was in the background")))
                         return
                     }
+                    closeWork(.cancelled, on: reply)
                     reply.isComplete = true
                     reply.errorMessage = String(localized: "Stopped")
                     try? context.save()
                     return
                 }
             }
-            statusText = nativeSearch ? String(localized: "Searching the web…") : String(localized: "Writing the answer")
         }
         // Normal chat: the model gets its provider's native web search tool and decides itself when to use it
         // (tool choice "auto"). Separate from DeepSearch – no engine, no workers.
@@ -1041,6 +1072,14 @@ final class ChatViewModel {
         }
         report.thinkingLevel = sentLevel?.rawValue
         reply.sendReport = report
+        if !continuing {
+            let context = contextNote()
+            log {
+                if let context { $0.mark(.context, note: context) }
+                if let sentLevel { $0.mark(.level, note: sentLevel.title) }
+            }
+        }
+        let thinks = sentLevel.map { $0 != .off } ?? false
         let buffer = TextCollector()
         if !prefix.isEmpty { await buffer.append(prefix) }
         let ctx = self.context
@@ -1061,7 +1100,10 @@ final class ChatViewModel {
                 // Not with every piece: each write wakes every view that shows chats, also the closed sidebar.
                 if ticks % 25 == 0 || UIApplication.shared.applicationState != .active, reply.text != text {
                     reply.text = text
+                    self?.saveWork(after: 0)
                     try? ctx.save()
+                } else if ticks % 25 == 0 {
+                    self?.saveWork(after: 10)       // thinking for a long time: the working time is kept as well
                 }
             }
         }
@@ -1077,12 +1119,18 @@ final class ChatViewModel {
                 round += 1
                 let turn = TurnCollector()
                 request.messages = history + extra
+                logModelTurn(thinks: thinks)
                 let result: SmartEngine.ExecutionResult
                 do {
                 result = try await app.engine.execute(request, decision: turnDecision, limits: app.settings.data.costLimits,
                                                       projectID: thread.projectID,
                                                       kind: kind,
                                                       onModel: { m in await MainActor.run { [weak self] in
+                                                          if let before = self?.activeModelName, before != m.displayName {
+                                                              // The engine switched because the first model did not answer.
+                                                              self?.log { $0.mark(.note, title: String(localized: "Switched to \(m.displayName)")) }
+                                                          }
+                                                          self?.log { if $0.currentStep?.stage == .reconnect { $0.start(thinks ? .think : .write) } }
                                                           self?.activeModelName = m.displayName
                                                           reply.modelName = m.displayName
                                                           reply.providerRaw = m.provider.rawValue
@@ -1092,11 +1140,9 @@ final class ChatViewModel {
                                                           activityClock.touch()
                                                           switch event {
                                                           case .textDelta(let t):
-                                                              let first = await buffer.isEmpty
                                                               await buffer.append(t)
-                                                              if first { await MainActor.run { [weak self] in
-                                                                  self?.statusText = nil
-                                                                  self?.logActivity(.update, String(localized: "Writing the answer"))
+                                                              if await turn.beginsWriting() { await MainActor.run { [weak self] in
+                                                                  self?.log { $0.start(.write); $0.writing("text") }
                                                                   self?.updateNativeResearch(reply, writing: true)
                                                               } }
                                                               await turn.addText(t)
@@ -1112,15 +1158,14 @@ final class ChatViewModel {
                                                           case .opaque(let provider, let json):
                                                               await turn.addOpaque(provider, json)
                                                           case .status(let s):
+                                                              await turn.stopsWriting()
                                                               await MainActor.run { [weak self] in
-                                                                  self?.statusText = s
-                                                                  self?.logActivity(.update, s)
+                                                                  self?.logStatus(s)
                                                                   if s == String(localized: "Searching the web…") { self?.updateNativeResearch(reply, searching: true) }
                                                               }
                                                           case .sources(let list):
                                                               await MainActor.run { [weak self] in
-                                                                  self?.logActivity(.update, String(localized: "\(list.count) sources found"),
-                                                                                    detail: list.prefix(20).map(\.url).joined(separator: "\n"))
+                                                                  self?.logSources(list)
                                                                   self?.updateNativeResearch(reply, sources: list)
                                                               }
                                                               let md = list.prefix(20).enumerated()
@@ -1141,7 +1186,7 @@ final class ChatViewModel {
                         reply.sendReport = report
                         let reason = String(localized: "Web search is not available for this model: \(error.localizedDescription)")
                         notice = reason
-                        logActivity(.update, reason)
+                        log { $0.mark(.note, title: reason) }
                         round = 0
                         continue
                     }
@@ -1167,11 +1212,12 @@ final class ChatViewModel {
                 for call in calls {
                     let label = app.tools.handles(call.name) ? app.tools.label(call.name)
                         : app.connectors.resolve(call.name).map { "\($0.connectorName) · \($0.tool.displayName)" } ?? call.name
-                    statusText = label + "…"
-                    let stepID = logActivity(.tool, label, detail: Self.prettyJSON(call.argumentsJSON))
+                    let arguments = Redactor.redact(Self.prettyJSON(call.argumentsJSON))
+                    var stepID = UUID()
+                    log { stepID = $0.start(.tool, title: label, detail: arguments) }
                     let outcome = await runTool(call)
-                    updateActivity(stepID, detail: Self.prettyJSON(call.argumentsJSON) + "\n\n— " + String(localized: "Result") + " —\n" + String(outcome.text.prefix(6_000)),
-                                   failed: outcome.isError)
+                    let result = Redactor.redact(String(outcome.text.prefix(6_000)))
+                    log { $0.finish(stepID, failed: outcome.isError, detail: arguments + "\n\n— " + String(localized: "Result") + " —\n" + result) }
                     let mark = outcome.isError ? "✕" : "✓"
                     let current = await buffer.text
                     await buffer.append((current.isEmpty || current.hasSuffix("\n\n") ? "" : "\n\n") + "> \(mark) \(label)\n\n")
@@ -1179,7 +1225,6 @@ final class ChatViewModel {
                     if Task.isCancelled { throw AIProviderError.cancelled }
                 }
                 extra.append(ChatMessage(role: .tool, parts: results))
-                statusText = nil
             }
             if intensity.tier?.checksAnswer == true, !continuing {
                 await reviewAnswer(buffer: buffer, thread: thread, answeredBy: finalModel, workID: workID)
@@ -1190,10 +1235,7 @@ final class ChatViewModel {
             reply.text = finalText
             live.end()
             trackStreaming(finalText, checkFiles: true)
-            if let started = generationStartedAt {
-                logActivity(.update, String(localized: "Done in \(Int(Date().timeIntervalSince(started))) s"))
-            }
-            reply.activity = activity
+            closeWork(.done, on: reply)
             if var research = reply.research, research.isRunning {
                 research.phase = .done
                 research.finishedAt = Date()
@@ -1221,11 +1263,10 @@ final class ChatViewModel {
             guard reply.isAlive else { return }
             reply.text = partial
             live.end()
-            logActivity(.update, error.localizedDescription)
-            reply.activity = activity
             if interruptedBySystem && !userStopped {
                 markFailed(reply, error: AIProviderError.network(String(localized: "The connection was lost while SmartCode was in the background")))
             } else if case AIProviderError.cancelled = error, userStopped || Task.isCancelled {
+                closeWork(.cancelled, on: reply)
                 reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
                 currentOutcome = .cancelled
@@ -1255,10 +1296,11 @@ final class ChatViewModel {
         reply.isComplete = false
         reply.interruptedAt = nil
         reply.errorMessage = nil
-        statusText = String(localized: "Reconnecting")
         BackgroundTaskManager.shared.noteReconnect(workID)
         BackgroundTaskManager.shared.update(workID, serverJobID: checkpoint.responseID)
-        logActivity(.update, String(localized: "Reconnecting to the running answer"), detail: checkpoint.responseID)
+        // Steps that were running when the app closed are still running on the provider's server.
+        log { $0.start(.reconnect) }
+        let turn = TurnCollector()
         var request = ChatRequest(model: model, messages: [], maxOutputTokens: 1)
         request.resumeFrom = checkpoint
         let buffer = TextCollector()
@@ -1271,7 +1313,7 @@ final class ChatViewModel {
                 guard !Task.isCancelled, let reply, reply.isAlive else { return }
                 if let self, self.live.show(text, for: reply.id) { BackgroundTaskManager.shared.report(workID, amount: text.count) }
                 ticks += 1
-                if ticks % 25 == 0 || UIApplication.shared.applicationState != .active, reply.text != text { reply.text = text }
+                if ticks % 25 == 0 || UIApplication.shared.applicationState != .active, reply.text != text { reply.text = text; self?.saveWork(after: 0) }
             }
         }
         do {
@@ -1281,13 +1323,23 @@ final class ChatViewModel {
                                                  switch event {
                                                  case .textDelta(let t):
                                                      await buffer.append(t)
-                                                     await MainActor.run { [weak self] in self?.statusText = nil; self?.updateNativeResearch(reply, writing: true) }
+                                                     if await turn.beginsWriting() { await MainActor.run { [weak self] in
+                                                         self?.log { $0.start(.write); $0.writing("text") }
+                                                         self?.updateNativeResearch(reply, writing: true)
+                                                     } }
+                                                 case .status(let s):
+                                                     await turn.stopsWriting()
+                                                     await MainActor.run { [weak self] in self?.logStatus(s) }
                                                  case .checkpoint(let cp):
-                                                     await MainActor.run { if reply.isAlive { reply.backgroundCheckpoint = cp } }
+                                                     await MainActor.run { [weak self] in
+                                                         if reply.isAlive { reply.backgroundCheckpoint = cp }
+                                                         // The server answers again.
+                                                         self?.log { if $0.currentStep?.stage == .reconnect { $0.start(.write) } }
+                                                     }
                                                  case .sources(let list):
                                                      let md = list.prefix(20).enumerated().map { "\($0.offset + 1). [\($0.element.title)](\($0.element.url))" }.joined(separator: "\n")
                                                      await buffer.append("\n\n**" + String(localized: "Sources") + "**\n" + md)
-                                                     await MainActor.run { [weak self] in self?.updateNativeResearch(reply, sources: list) }
+                                                     await MainActor.run { [weak self] in self?.logSources(list); self?.updateNativeResearch(reply, sources: list) }
                                                  default: break
                                                  }
                                              })
@@ -1295,6 +1347,8 @@ final class ChatViewModel {
             guard reply.isAlive else { return true }
             reply.text = await buffer.text
             live.end()
+            trackStreaming(reply.text, checkFiles: true)
+            closeWork(.done, on: reply)
             reply.isComplete = true
             reply.backgroundCheckpoint = nil
             if var research = reply.research, research.isRunning {
@@ -1315,6 +1369,7 @@ final class ChatViewModel {
             reply.text = await buffer.text
             live.end()
             if case AIProviderError.cancelled = error, userStopped {
+                closeWork(.cancelled, on: reply)
                 reply.isComplete = true
                 reply.errorMessage = String(localized: "Stopped")
                 currentOutcome = .cancelled
@@ -1328,7 +1383,10 @@ final class ChatViewModel {
             }
             // The job cannot be resumed (expired or unknown): fall back to a normal continuation.
             reply.backgroundCheckpoint = nil
-            logActivity(.update, String(localized: "The running answer could not be resumed: \(error.localizedDescription)"))
+            log {
+                $0.finish(.reconnect, failed: true, detail: error.localizedDescription)
+                $0.mark(.note, title: String(localized: "The running answer could not be resumed: \(error.localizedDescription)"))
+            }
             try? context.save()
             return false
         }
@@ -1424,7 +1482,6 @@ final class ChatViewModel {
         p.note = note
         p.log(.search, String(localized: "Deep Research with the web search of \(model.displayName)"))
         reply.researchRaw = p.encoded()
-        logActivity(.update, String(localized: "Deep Research with web search."))
     }
 
     /// Updates the native research card from real stream events.
@@ -1496,8 +1553,7 @@ final class ChatViewModel {
                                            userLimits: settings.researchMaxMinutes != nil || settings.researchMaxPages != nil,
                                            topics: ResearchPrompts.topics(for: question))
         let llm = AppResearchLLM(model: model, engine: app.engine, limits: settings.costLimits, projectID: thread.projectID)
-        logActivity(.update, String(localized: "DeepSearch: \(mode.title)"), detail: reason)
-        statusText = ResearchPhase.planning.title
+        log { $0.start(.research, key: ResearchPhase.planning.rawValue) }
         let finalNote = note
         let engine = ResearchEngine(
             question: question, context: contextText, providers: providers,
@@ -1516,7 +1572,7 @@ final class ChatViewModel {
                     if p.note == nil { p.note = finalNote }
                     BackgroundTaskManager.shared.research(workID, discovered: p.discovered, fetched: p.fetched)
                     reply.researchRaw = p.encoded()
-                    self.statusText = p.phase.title
+                    self.logResearch(p)
                 }
             })
         let result = await engine.run()
@@ -1535,8 +1591,8 @@ final class ChatViewModel {
         try? context.save()
         if progress.phase == .cancelled || Task.isCancelled { return .stopped }
         if let failure = progress.failure { return .failure(failure) }
-        logActivity(.update, String(localized: "DeepSearch: \(progress.fetched) pages read, \(progress.used) sources used"),
-                    detail: progress.sources.prefix(30).map { "[S\($0.id)] \($0.url)" }.joined(separator: "\n"))
+        log { $0.mark(.sources, detail: progress.sources.prefix(30).map { "[S\($0.id)] \($0.url)" }.joined(separator: "\n"),
+                      note: String(localized: "\(progress.fetched) pages read, \(progress.used) sources used")) }
         guard !result.passages.isEmpty else {
             return .evidence(String(localized: "Research brief: no usable sources were found for this question. Say so plainly, explain what could not be verified and do not invent facts."))
         }
@@ -1573,6 +1629,7 @@ final class ChatViewModel {
         guard reply.isAlive else { return }
         reply.isComplete = true
         let transient = (error as? AIProviderError)?.isTransient ?? false
+        closeWork(transient ? .interrupted : .failed, error: error.localizedDescription, on: reply)
         currentOutcome = transient ? .interrupted : .failed
         if transient {
             // Connection lost or app suspended: resume automatically when possible (not a failure).
@@ -1628,8 +1685,7 @@ final class ChatViewModel {
         var preferences = app.settings.routingPreferences
         preferences.focus = .depth
         let reviewer = others.isEmpty ? model : ((try? await app.engine.plan(messages: messages, candidates: others, preferences: preferences))?.decision.model ?? model)
-        statusText = String(localized: "Checking the answer…")
-        let step = logActivity(.update, String(localized: "Quality check by \(reviewer.displayName)"))
+        log { $0.start(.check, note: reviewer.displayName) }
         let review = TextCollector()
         let request = ChatRequest(model: reviewer, messages: messages, systemPrompt: AnswerReview.system,
                                   maxOutputTokens: max(ReasoningEffort.high.outputTokenBudget, draft.count / 2), reasoningEffort: .high)
@@ -1641,14 +1697,13 @@ final class ChatViewModel {
                                              })
             if let better = AnswerReview.corrected(await review.text, draft: draft) {
                 await buffer.replace(with: better + sources)
-                updateActivity(step, detail: String(localized: "Corrected"), failed: false)
+                log { $0.finish(.check, note: reviewer.displayName + " · " + String(localized: "Corrected")) }
             } else {
-                updateActivity(step, detail: String(localized: "Nothing to correct"), failed: false)
+                log { $0.finish(.check, note: reviewer.displayName + " · " + String(localized: "Nothing to correct")) }
             }
         } catch {
-            updateActivity(step, detail: error.localizedDescription, failed: true)
+            log { $0.finish(.check, failed: true, detail: Redactor.redact(error.localizedDescription)) }
         }
-        statusText = nil
     }
 
     private func runAgents(thread: ChatThread, mode: ModelSelection, intensity: RunIntensity) async {
@@ -1660,7 +1715,6 @@ final class ChatViewModel {
         if let target = usable.first(where: { used.contains($0.provider) }) ?? usable.first(where: { $0.accessMode == .subscription }) ?? usable.first {
             guard let prepared = await preparePrompt(for: goalMessage, target: target, thread: thread) else { return }
             goal = prepared.sent
-            statusText = nil
         }
         agentProgress = []
         let customAgents = ((try? context.fetch(FetchDescriptor<CustomAgent>())) ?? []).compactMap(\.definition)
@@ -1678,6 +1732,8 @@ final class ChatViewModel {
         let reply = StoredMessage(role: .assistant, text: "", modelName: selectionTitle)
         reply.thread = thread
         context.insert(reply)
+        workReply = reply
+        saveWork(after: 0)
 
         let record: WorkSessionRecord? = mode == .work ? WorkSessionRecord(goal: goal, projectID: thread.projectID) : nil
         if let record { context.insert(record) }
@@ -1690,41 +1746,44 @@ final class ChatViewModel {
                 plan = ExecutionPlan.singleTask(goal: goal, role: role)
             } else {
                 agentProgress.append(String(localized: "Manager is planning…"))
-                logActivity(.update, String(localized: "Manager is planning…"))
+                log { $0.start(.plan) }
                 plan = try await pipeline.makePlan(goal: goal, executor: executor)
+                log { $0.finish(.plan, note: String(localized: "Tasks: \(plan.tasks.count)")) }
             }
             let orchestrator = AgentOrchestrator(limits: agentLimits)
             let titles = Dictionary(uniqueKeysWithValues: plan.tasks.map { ($0.id, $0.title) })
+            // Every planned task has its line from the start: waiting until its agent begins.
+            log { for t in plan.tasks { $0.start(.agent, title: t.title, detail: nil, key: t.id, state: .waiting) } }
             let progressTask = Task { @MainActor [weak self] in
                 for await event in orchestrator.events {
                     guard let self else { return }
                     switch event {
                     case .taskStarted(let id, let agent):
                         self.agentProgress.append("▶︎ \(agent): \(titles[id] ?? id)")
-                        self.logActivity(.tool, "\(agent): \(titles[id] ?? id)", detail: plan.tasks.first { $0.id == id }?.instructions)
+                        self.log { $0.start(.agent, title: titles[id] ?? id, note: agent, key: id) }
                     case .taskCompleted(let r):
                         self.agentProgress.append("✓ \(r.agentName) · \(r.modelName)")
-                        self.logActivity(.update, "✓ \(r.agentName) · \(r.modelName)")
+                        self.log { $0.finish(.agent, key: r.taskID, note: "\(r.agentName) · \(r.modelName)") }
                     case .taskFailed(let id, let msg):
                         self.agentProgress.append("✕ \(titles[id] ?? id): \(msg)")
-                        self.logActivity(.update, "✕ \(titles[id] ?? id): \(msg)")
+                        self.log { $0.finish(.agent, key: id, failed: true, detail: Redactor.redact(msg)) }
                     case .taskRetrying(let id, let n):
                         self.agentProgress.append("↻ \(titles[id] ?? id) (\(n))")
-                        self.logActivity(.update, "↻ \(titles[id] ?? id) (\(n))")
+                        self.log { $0.start(.agent, note: String(localized: "Attempt \(n + 1)"), key: id) }
                     case .taskSkipped(let id):
                         self.agentProgress.append("– \(titles[id] ?? id)")
-                        self.logActivity(.update, "– \(titles[id] ?? id)")
+                        self.log { $0.skip(agent: id) }
                     case .finished: return
                     default: break
                     }
                 }
             }
             let results = try await orchestrator.run(plan: plan, agents: agents, executor: executor)
-            progressTask.cancel()
+            await progressTask.value        // ends with the last event, so every agent has its real result
             var final: String
             if results.count > 1 {
                 agentProgress.append(String(localized: "Summarising…"))
-                logActivity(.update, String(localized: "Summarising…"))
+                log { $0.start(.summary) }
                 do {
                     final = try await pipeline.summarize(goal: goal, results: results, executor: executor).output
                 } catch AIProviderError.cancelled {
@@ -1755,14 +1814,17 @@ final class ChatViewModel {
             reply.errorMessage = error.localizedDescription
             record?.statusRaw = "failed"
             record?.errors.append(error.localizedDescription)
-            if case AIProviderError.cancelled = error {} else { errorMessage = error.localizedDescription }
-            logActivity(.update, error.localizedDescription)
+            if case AIProviderError.cancelled = error {
+                currentOutcome = .cancelled
+                closeWork(.cancelled, on: reply)
+            } else {
+                currentOutcome = .failed
+                errorMessage = error.localizedDescription
+                closeWork(.failed, error: error.localizedDescription, on: reply)
+            }
         }
         trackStreaming(reply.text, checkFiles: true)
-        if let started = generationStartedAt {
-            logActivity(.update, String(localized: "Done in \(Int(Date().timeIntervalSince(started))) s"))
-        }
-        reply.activity = activity
+        closeWork(.done, on: reply)
         reply.isComplete = true
         try? context.save()
     }
@@ -1802,6 +1864,10 @@ actor TurnCollector {
     private(set) var text = ""
     private(set) var calls: [ToolCall] = []
     private(set) var opaque: [(String, String)] = []
+    private var writing = false
+    /// true once per stretch of text (again after a search or another status).
+    func beginsWriting() -> Bool { defer { writing = true }; return !writing }
+    func stopsWriting() { writing = false }
     func addText(_ t: String) { text += t }
     func addCall(_ c: ToolCall) { calls.append(c) }
     func addOpaque(_ provider: String, _ json: String) { opaque.append((provider, json)) }

@@ -93,8 +93,7 @@ struct ChatView: View {
             PromptReviewSheet(request: review) { decision in vm.resolvePromptReview(decision) }
         }
         .sheet(isPresented: $showSummary) {
-            ActivitySummaryView(entries: { vm.activity }, answerText: { vm.currentAnswerText },
-                                isLive: { vm.isGenerating })
+            ActivitySummaryView(log: { vm.currentWork }, answerText: { vm.currentAnswerText })
         }
         .inspector(isPresented: $showPanel) {
             ChatSidePanel(vm: vm)
@@ -161,7 +160,7 @@ struct ChatView: View {
                         app.openThread(nil)
                         app.sidebarDestination = .chats
                     } label: { Label(String(localized: "New chat"), systemImage: "square.and.pencil") }
-                    if vm.isGenerating || (vm.messages.last?.activity.count ?? 0) > 0 {
+                    if vm.isGenerating || vm.messages.last?.activityRaw != nil {
                         Button { showSummary = true } label: { Label(String(localized: "Summary"), systemImage: "list.bullet.below.rectangle") }
                     }
                     Divider()
@@ -228,8 +227,7 @@ struct ChatView: View {
 
     private func messageList(_ vm: ChatViewModel) -> some View {
         MessageListView(key: ObjectIdentifier(vm), vm: vm,
-                        onEdit: { editText = $0.text; editing = $0 },
-                        onSummary: { showSummary = true })
+                        onEdit: { editText = $0.text; editing = $0 })
             .equatable()
     }
 }
@@ -349,66 +347,6 @@ struct ModeSuggestionView: View {
         }
         .padding(DS.Spacing.m)
         .glassSurface(cornerRadius: DS.Radius.card)
-    }
-}
-
-/// "AI is working …" with a live timer and the real current step. No invented percentages.
-struct WorkingStatusView: View {
-    let start: Date
-    let phase: (TimeInterval) -> String
-    let onCancel: () -> Void
-    @Environment(\.appTheme) private var theme
-
-    var body: some View {
-        TimelineView(.periodic(from: start, by: 1)) { context in
-            let elapsed = max(0, context.date.timeIntervalSince(start))
-            HStack(spacing: DS.Spacing.m) {
-                TypingIndicator()
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("AI is working…").font(DS.Typo.label)
-                    Text(phase(elapsed))
-                        .font(DS.Typo.caption)
-                        .foregroundStyle(theme.textSecondary)
-                        .contentTransition(.opacity)
-                        .motion(.quick, value: phase(elapsed))
-                }
-                Spacer(minLength: 8)
-                Text(Self.format(elapsed))
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("workingTimer")
-                Button(action: onCancel) {
-                    Text("Cancel")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Color.primary.opacity(0.08), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("cancelWorkButton")
-            }
-            .padding(.vertical, 6)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("workingStatus")
-        }
-    }
-
-    static func format(_ t: TimeInterval) -> String {
-        let s = Int(t)
-        return s < 3600 ? String(format: "%d:%02d", s / 60, s % 60) : String(format: "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
-    }
-}
-
-struct AgentProgressView: View {
-    let lines: [String]
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                Text(line).font(.footnote.monospaced()).foregroundStyle(.secondary)
-            }
-        }
-        .padding(DS.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
 

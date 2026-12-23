@@ -24,6 +24,9 @@ final class ChatScroll: NSObject {
     /// On the way to the end after sending or tapping the arrow.
     @ObservationIgnored private var returning = false
 
+    /// Until then the chat keeps its position (a summary is opening or closing).
+    @ObservationIgnored private var holdUntil: CFTimeInterval = 0
+
     private struct Layout: Equatable { var content: CGFloat = 0; var height: CGFloat = 0; var top: CGFloat = 0; var bottom: CGFloat = 0 }
 
     /// An answer is being written.
@@ -61,9 +64,26 @@ final class ChatScroll: NSObject {
 
     /// New message or arrow: glide to the newest text and follow it.
     func returnToEnd() {
+        holdUntil = 0
         follow.jumpToEnd()
         returning = true
         if showsArrow { showsArrow = false }
+        wake()
+    }
+
+    /// The user opens or closes a summary: the tapped line must not move.
+    func hold() {
+        follow.hold()
+        returning = false
+        holdUntil = CACurrentMediaTime() + 0.6
+        wake()
+    }
+
+    /// Something above the visible text became higher or lower: the text on the screen stays where it is.
+    func shift(by delta: CGFloat) {
+        guard let v = view, !v.isTracking else { return }
+        move(v, to: min(max(-v.adjustedContentInset.top, v.contentOffset.y + delta), max(end(v), v.contentOffset.y)))
+        layout = layout(of: v)
         wake()
     }
 
@@ -88,14 +108,17 @@ final class ChatScroll: NSObject {
         layout = now
         let d = distance(v)
         if isUserMoving(v) {
+            holdUntil = 0
             follow.userScrolled(offset: v.contentOffset.y, distance: d)
+        } else if holdUntil > 0 {
+            // Decided in `frame` when the layout is final.
         } else if !layoutMoved, link == nil, !follow.isTouched, d > ChatFollow.pauseDistance {
             // At rest, then moved without a finger and without a layout change: VoiceOver, or a tap on the status bar.
             follow.movedAway(distance: d)
         } else {
             follow.reachedEnd(distance: d)
         }
-        updateArrow(d)
+        if holdUntil == 0 { updateArrow(d) }
         guard layoutMoved else { return }
         // Never move the chat from here: this runs inside the layout. Moving loads other rows, which changes the height again –
         // a long chat then laid itself out forever. The next display frame moves it, once.
@@ -147,6 +170,12 @@ final class ChatScroll: NSObject {
         framesSinceAttach += 1
         if framesSinceAttach > 20, v.contentSize.height > 0 { follow.opened() }
         let d = distance(v)
+        if holdUntil > 0 {
+            if CACurrentMediaTime() < holdUntil { restingFrames = 0; return }
+            holdUntil = 0
+            follow.released(distance: d)
+            updateArrow(d)
+        }
         if follow.isTouched {
             if isUserMoving(v) { follow.userScrolled(offset: v.contentOffset.y, distance: d); restingFrames = 0; updateArrow(d); return }
             follow.touchEnded(distance: d)
@@ -204,7 +233,6 @@ struct MessageListView: View, Equatable {
     let key: ObjectIdentifier
     let vm: ChatViewModel
     let onEdit: (StoredMessage) -> Void
-    let onSummary: () -> Void
     @Environment(AppState.self) private var app
     @State private var scroll = ChatScroll()
     /// Messages that were there when the chat opened, except the newest: loaded lazily while scrolling up.
@@ -221,17 +249,17 @@ struct MessageListView: View, Equatable {
         let project = vm.project
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                let older = messages.filter { lazy.contains($0.id) }
+                let rows = ChatRow.rows(of: messages, live: vm.isGenerating)
+                let older = rows.filter { $0.belongs(to: lazy) }
                 if !older.isEmpty {
                     LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
                         ForEach(older) { row($0, lastID: lastID, project: project) }
                     }
                 }
-                ForEach(messages.filter { !lazy.contains($0.id) }) { message in
-                    row(message, lastID: lastID, project: project)
+                ForEach(rows.filter { !$0.belongs(to: lazy) }) { r in
+                    row(r, lastID: lastID, project: project)
                         .transition(.opacity)
                 }
-                WorkingSection(vm: vm, onSummary: onSummary)
             }
             .padding(.horizontal, DS.Spacing.l)
             .padding(.top, DS.Spacing.l)
@@ -257,7 +285,17 @@ struct MessageListView: View, Equatable {
         .onChange(of: vm.sentCount) { _, _ in scroll.returnToEnd() }
     }
 
-    private func row(_ message: StoredMessage, lastID: UUID?, project: Project?) -> some View {
+    @ViewBuilder private func row(_ r: ChatRow, lastID: UUID?, project: Project?) -> some View {
+        switch r.content {
+        case .message(let message): messageRow(message, lastID: lastID, project: project)
+        case .work(let message, let live):
+            WorkRow(key: .init(message: message.map(ObjectIdentifier.init), live: live)) { WorkLine(vm: vm, message: message, live: live, scroll: scroll) }
+                .equatable()
+                .padding(.bottom, -DS.Spacing.m)      // close to its answer
+        }
+    }
+
+    private func messageRow(_ message: StoredMessage, lastID: UUID?, project: Project?) -> some View {
         let isLast = message.id == lastID
         let live = isLast && vm.isGenerating
         let routing = app.settings.data.showRoutingExplanation
@@ -300,33 +338,46 @@ private struct MessageRow: View, Equatable {
     }
 }
 
-/// "AI is working…" and the live steps. Updates on its own, without the messages above.
-private struct WorkingSection: View {
-    let vm: ChatViewModel
-    let onSummary: () -> Void
-    /// Room the status needed. It closes smoothly after the answer – removing it at once would pull the text down.
-    @State private var room: CGFloat = 0
+/// The working line above an answer.
+private struct WorkRow: View, Equatable {
+    struct Key: Equatable, Sendable { var message: ObjectIdentifier?; var live: Bool }
+    let key: Key
+    let content: () -> WorkLine
+    nonisolated static func == (a: WorkRow, b: WorkRow) -> Bool { a.key == b.key }
+    var body: some View { content() }
+}
 
-    var body: some View {
-        // Always part of the list, also when empty: starting and ending an answer adds no extra gap.
-        ZStack(alignment: .topLeading) {
-            Color.clear.frame(height: vm.isGenerating ? 0 : room)
-            if vm.isGenerating {
-                VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                    WorkingStatusView(start: vm.generationStartedAt ?? Date(),
-                                      phase: { vm.workPhase(elapsed: $0) },
-                                      onCancel: { vm.stop() })
-                    // Live steps (thinking, tools >_, files); tap for the full summary.
-                    LiveActivityView(entries: vm.activity, onOpen: onSummary)
-                        .padding(.leading, DS.Spacing.xs)
+/// What the list shows: messages, and above each answer the line about its work. That line is named after the message
+/// before it, so it is the same view from sending until long after the answer – nothing appears twice or changes places.
+@MainActor
+struct ChatRow: Identifiable {
+    enum Content { case message(StoredMessage), work(StoredMessage?, live: Bool) }
+    let id: String
+    let content: Content
+
+    func belongs(to ids: Set<UUID>) -> Bool {
+        switch content {
+        case .message(let m): return ids.contains(m.id)
+        case .work(let m, _): return m.map { ids.contains($0.id) } ?? false
+        }
+    }
+
+    static func rows(of messages: [StoredMessage], live: Bool) -> [ChatRow] {
+        var rows: [ChatRow] = []
+        rows.reserveCapacity(messages.count * 2)
+        for (i, m) in messages.enumerated() {
+            if m.role == .assistant {
+                let isLive = live && i == messages.count - 1
+                if isLive || m.activityRaw != nil {
+                    rows.append(ChatRow(id: "work-\((i > 0 ? messages[i - 1] : m).id)", content: .work(m, live: isLive)))
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             }
+            rows.append(ChatRow(id: m.id.uuidString, content: .message(m)))
         }
-        .onChange(of: vm.isGenerating) { _, live in
-            guard !live else { return }
-            withAnimation(AnimationManager.animation(.build)) { room = 0 }
+        if live, let last = messages.last, last.role != .assistant {
+            rows.append(ChatRow(id: "work-\(last.id)", content: .work(nil, live: true)))
         }
+        return rows
     }
 }
 

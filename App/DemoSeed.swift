@@ -114,11 +114,33 @@ enum DemoSeed {
             """, modelName: "GPT-5", provider: .openAI)
             answer.isComplete = true
             answer.thread = t
-            answer.activity = [
-                ActivityEntry(kind: .update, title: "Denkt nach"),
-                ActivityEntry(kind: .file, title: "LoginView.swift", path: "LoginView.swift"),
-                ActivityEntry(kind: .update, title: "Fertig in 7 s"),
-            ]
+            let began = Date().addingTimeInterval(-600)
+            var log = WorkLog(startedAt: began)
+            log.mark(.model, note: "GPT-5", now: began)
+            log.start(.think, now: began)
+            log.start(.write, now: began.addingTimeInterval(4))
+            log.mark(.file, title: "LoginView.swift", path: "LoginView.swift", now: began.addingTimeInterval(6))
+            log.close(.done, now: began.addingTimeInterval(7))
+            // `-demo-work-states`: one step of every state, to look at the summary in all themes.
+            if args.contains("-demo-work-states") {
+                log = WorkLog(startedAt: began)
+                func at(_ s: Double) -> Date { began.addingTimeInterval(s) }
+                log.start(.prompt, now: at(0))
+                log.start(.model, now: at(1)); log.finish(.model, note: "GPT-5", now: at(2))
+                log.mark(.context, note: "Projektdateien: 3 · Erinnerungen: 2", now: at(2))
+                log.mark(.level, note: "Hoch", now: at(2))
+                log.start(.search, now: at(2))
+                log.mark(.sources, note: "Quellen: 8", now: at(9))
+                let tool = log.start(.tool, title: "GitHub · Issue lesen", detail: "{}", now: at(9))
+                log.finish(tool, failed: true, now: at(12))
+                log.start(.agent, title: "Seite bauen", key: "a", now: at(12)); log.finish(.agent, key: "a", failed: true, detail: "Zeitüberschreitung beim Anbieter.", now: at(20))
+                log.start(.agent, title: "Seite prüfen", key: "b", state: .waiting, now: at(12)); log.skip(agent: "b", now: at(20))
+                log.start(.check, note: "Claude Opus", now: at(20))
+                log.start(.write, now: at(26))
+                log.mark(.file, title: "LoginView.swift", path: "LoginView.swift", now: at(30))
+                log.close(.done, now: at(84))
+            }
+            answer.workLog = log
             context.insert(answer)
         }
         seedDynamicUI(context: context)

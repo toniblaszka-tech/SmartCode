@@ -260,6 +260,9 @@ final class AppHost {
                 appState.chatViewModel(threadID: appState.selectedThreadID, context: container.mainContext)
                     .setSelection(.model("openai:subscription:" + TestHooks.arguments[i + 1]))
             }
+            if TestHooks.arguments.contains("-demo-agents") {
+                appState.chatViewModel(threadID: appState.selectedThreadID, context: container.mainContext).setSelection(.multiAgent)
+            }
             TestHooks.autoSend(appState, context: container.mainContext)
             TestHooks.switchChats(appState, context: container.mainContext)
         }

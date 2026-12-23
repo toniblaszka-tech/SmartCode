@@ -18,10 +18,7 @@ struct ChatSidePanel: View {
             .padding()
             switch tab {
             case 0:
-                ActivitySummaryView(entries: { vm.isGenerating ? vm.activity : (lastAnswer?.activity ?? []) },
-                                    answerText: { lastAnswer?.text ?? "" },
-                                    isLive: { vm.isGenerating },
-                                    showsCloseButton: false)
+                ActivitySummaryView(log: { vm.currentWork }, answerText: { vm.currentAnswerText }, showsCloseButton: false)
             case 1:
                 filesTab
             default:
