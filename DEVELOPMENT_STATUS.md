@@ -837,6 +837,7 @@ Der Server meldet `features: ["activity"]`; ältere Server ignorieren das Feld, 
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `e31ebeb` → `build-133` (Arbeitsanzeige, Theme der Denkstärke; 244/244 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `48b1a70` → `build-131` (Sitzung, Chat-Scrolling, Denkstärke; 231/231 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `a2f4764` → `build-124` (Closed Beta; 197/197 Kit-Tests, reduzierte UI-Suite, IPA geprüft).
 - iOS: `a71660d` → `build-99` (Theme Engine, Frese, Chromium; 197/197 Kit-Tests; IPA heruntergeladen und geprüft).
@@ -847,7 +848,8 @@ Der Server meldet `features: ["activity"]`; ältere Server ignorieren das Feld, 
 - Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
-1. Rückmeldung vom echten iPhone zu `build-131`: Start nach längerer Pause, Scrollen, Denkstärke mit echten Anbietern.
-2. Server-Deploy durch den Inhaber (Wiederholung verlorener Token-Antworten, `401` bei `/v1/beta/status`). Die App kommt auch mit dem alten Server zurecht.
-3. Kleinigkeiten: Rand des Denkstärke-Menüs in dunklen Themes kaum sichtbar; „AttributeGraph: cycle detected“ beim Start (Debug).
-4. Danach Abschnitt 5.
+1. Rückmeldung vom echten iPhone zu `build-133`: Arbeitsanzeige mit echten Anbietern, Websuche, DeepSearch, Agenten, Theme-Wechsel; Start nach längerer Pause.
+2. Server-Deploy durch den Inhaber: ohne ihn kommen die Zusammenfassungen nicht auf andere Geräte (Feld `activity`), außerdem offen seit `build-131` die Sitzungsreparatur auf dem Server.
+3. Seltener Neuaufbau aller Chat-Zeilen (siehe `TEST_RESULTS.md`): Ursache suchen, sobald eine Messung sie zeigt.
+4. „AttributeGraph: cycle detected“ beim Start (Debug).
+5. Danach Abschnitt 5.

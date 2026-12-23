@@ -23,6 +23,9 @@ Backend lokal mit echter Postgres, Redis und sshd: **136 bestanden, 1 übersprun
 | Server speichert die Zusammenfassung, begrenzt die Größe, ältere Apps löschen sie nicht | ✓ |
 | Alle Scroll-, Tastatur-, Sitzungs- und Denkstärke-Tests von heute Morgen | ✓ |
 
+**Release `build-133`** (Commit `e31ebeb`): Logik-Tests 244/244, Backend-, Sicherheits- und Server-Pipelines (Upgrade von zwei alten Versionen, Neuinstallation) grün. IPA heruntergeladen:
+Bundle-ID, Build-Nummer, SHA-256, Tag-Commit und Herkunftsnachweis stimmen; kein Testcode, keine Schlüssel. Zwischen `43231dc` und dem Release änderten sich nur Dokumentation und Build-Ablauf.
+
 **Scrollen:** Bewegung nach oben am Ende einer Antwort vorher bis 72 pt, jetzt 0 pt.
 
 **Offen:** In einem früheren Lauf (`51326398854`) wurden in einer von vier Messungen alle Zeilen immer wieder neu aufgebaut (112 statt 4), die App lief dort langsamer. In den Läufen davor und danach trat es nicht auf,
