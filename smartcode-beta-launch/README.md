@@ -50,6 +50,17 @@ Variante `v3` in `src/Hook.tsx`, Intro/Build-up `src/hook/V3Intro.tsx`, Beat `py
 Export `CUT=hook3 FORMATS=9x16 ./render.sh all` → `export/SmartCode_Hook3_10Things_{EN|DE}_9x16.mp4`.
 Sprechertexte: `voiceover_hook3_en.txt` / `voiceover_hook3_de.txt`.
 
+## Song-Schnitte (eigener Song des Nutzers, wird nie committet)
+Die Hooks sind auf ein 144-BPM-Raster gebaut. `scripts/song_cut.sh` rechnet das gerenderte Video auf das Song-Tempo um
+(setpts) und legt mit `scripts/mix_song.py` den Song darunter (Stille im Schwarzbild, Einschläge, −14 LUFS).
+Zusätzlich entsteht eine Fassung ohne Ton, um den Sound direkt in TikTok hinzuzufügen.
+- Hook 3, 27,6 s: `scripts/song_cut.sh SONG.mp3 48.662 148 TwoFaced`
+- Hook 4 „lang“, 58,4 s: `CUT=hook4 FORMATS=9x16 ./render.sh all`, dann `VARIANT=v4 scripts/song_cut.sh SONG.mp3 48.662 148 TwoFaced`
+  Aufbau auf die 32 Drop-Takte: Chaos-Intro → „Meet SmartCode.“ → 14 Funktionen (ein Takt je Funktion) → „ABER… das Beste:“
+  → Schwarzbild → Beta-Reveal → Halbtakt-Recap → Windows-Vorschau → „10 KI-Anbieter. 8 Agenten. 1 App.“ → Endkarte im Breakdown.
+Startpunkt 48,662 s und 148 BPM gelten für „two faced“ (purc): kommerzieller Titel, nicht lizenzfrei. Für TikTok die
+NoMusic-Fassung hochladen und den Sound in der App ab 0:48,7 wählen.
+
 ## Ehrlichkeit / Datenschutz
 * UI-Texte stammen aus `Resources/Localizable.xcstrings` (EN und die offiziellen deutschen Übersetzungen), nachgebaut nach den SwiftUI-Views.
 * Nur neutrale Demodaten: Beispielprojekte und -chats, `*.example.com`, maskierte Schlüssel. Keine Namen, E-Mail-Adressen, echten Chats, Server oder Zugangsdaten.

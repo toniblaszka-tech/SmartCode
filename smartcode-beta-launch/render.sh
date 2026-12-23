@@ -5,6 +5,7 @@
 #   CUT=30 ./render.sh all → the 30 s cut (SmartCode_Beta_30s_<LANG>_<FMT>.mp4)
 #   CUT=hook ./render.sh all → the 16 s hook trailer (SmartCode_Hook_<LANG>_<FMT>.mp4)
 #   CUT=hook2 FORMATS=9x16 ./render.sh all → the 17.5 s "POV" hook for TikTok (SmartCode_Hook2_POV_<LANG>_9x16.mp4)
+#   CUT=hook4 FORMATS=9x16 ./render.sh all → the long song cut, picture only (music: scripts/song_cut.sh)
 #   CUT=hook3 FORMATS=9x16 ./render.sh all → the 28 s "10 things" phonk hook (SmartCode_Hook3_10Things_<LANG>_9x16.mp4)
 # The exports carry music + sound effects, no voice; add the ElevenLabs voice with scripts/add_voice_scenes.py.
 # Set REMOTION_BROWSER to a local Chrome headless shell if Remotion cannot download its own.
@@ -15,11 +16,13 @@ if [ "${CUT:-}" = 30 ]; then COMP=SmartCodeBeta30; TAG=Beta_30s; WAV=public/audi
 elif [ "${CUT:-}" = hook ]; then COMP=SmartCodeHook; TAG=Hook; WAV=public/audio/hook.wav; TITLE="Hook Trailer"; GAIN=0dB; LIMIT=0.84
 elif [ "${CUT:-}" = hook2 ]; then COMP=SmartCodeHook2; TAG=Hook2_POV; WAV=public/audio/hook2.wav; TITLE="Hook Trailer POV"; GAIN=0dB; LIMIT=0.84
 elif [ "${CUT:-}" = hook3 ]; then COMP=SmartCodeHook3; TAG=Hook3_10Things; WAV=public/audio/hook3.wav; TITLE="Hook Trailer 10 Things"; GAIN=0dB; LIMIT=0.84
+elif [ "${CUT:-}" = hook4 ]; then COMP=SmartCodeHook4; TAG=Hook4_Long; WAV=public/audio/silence_70s.wav; TITLE="Hook Trailer Long"; GAIN=0dB; LIMIT=0.84
 else COMP=SmartCodeBeta; TAG=Beta; WAV=public/audio/soundtrack.wav; TITLE="Beta Launch"; fi
 if [ ! -f "$WAV" ]; then
   if [ "${CUT:-}" = hook ]; then python3 scripts/make_hook_audio.py
   elif [ "${CUT:-}" = hook2 ]; then VARIANT=v2 python3 scripts/make_hook_audio.py
-  elif [ "${CUT:-}" = hook3 ]; then python3 scripts/make_phonk_audio.py; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
+  elif [ "${CUT:-}" = hook3 ]; then python3 scripts/make_phonk_audio.py
+  elif [ "${CUT:-}" = hook4 ]; then ffmpeg -loglevel error -f lavfi -i anullsrc=r=48000:cl=stereo -t 70 "$WAV"; else CUT=${CUT:-} python3 scripts/make_audio.py; fi
 fi
 
 VF="scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p"

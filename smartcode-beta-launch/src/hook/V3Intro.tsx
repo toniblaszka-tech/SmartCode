@@ -1,9 +1,11 @@
 import React from "react";
-import { AbsoluteFill, useVideoConfig } from "remotion";
+import { AbsoluteFill, Sequence, useVideoConfig } from "remotion";
+import { H1Chaos, H1_DUR } from "./H1Chaos";
 import { useCurrentFrame } from "../lib/time";
 import { easeOut, prog } from "../lib/anim";
 import { SANS } from "../lib/fonts";
 import { Kinetic } from "./Kinetic";
+import { useTr } from "../lib/i18n";
 
 // Hook v3 intro (0–1.67 s = one bar at 144 BPM): ten numbered slots light up on the 16ths — "10 things. ONE app."
 export const V3_INTRO = 100;
@@ -33,7 +35,8 @@ export const V3Intro: React.FC = () => {
 };
 
 /** Build-up before #10 (one bar): the counter shakes harder and harder, then everything cuts to black. */
-export const V3Ten: React.FC = () => {
+export const V3Ten: React.FC<{ big?: string; small?: string; bigSize?: number }> = ({ big = "#10", small = "Wait for it…", bigSize = 330 }) => {
+  const t = useTr();
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const amp = 2 + 22 * prog(f, 0, 96);
@@ -42,9 +45,18 @@ export const V3Ten: React.FC = () => {
   return (
     <AbsoluteFill>
       <div data-notr style={{ position: "absolute", left: width / 2 + amp * Math.sin(f * 2.7), top: height * 0.47 + amp * Math.cos(f * 3.3),
-        transform: `translate(-50%,-50%) scale(${sc})`, opacity: o * prog(f, 0, 4), fontFamily: SANS, fontWeight: 900, fontSize: 330, color: "#fff",
-        letterSpacing: -12, textShadow: `0 0 ${40 + 80 * prog(f, 0, 96)}px rgba(255,255,255,0.5)` }}>#10</div>
-      {o > 0 && <Kinetic text="Wait for it…" start={12} end={95} size={84} y={height * 0.66} shake={6} />}
+        transform: `translate(-50%,-50%) scale(${sc})`, opacity: o * prog(f, 0, 4), fontFamily: SANS, fontWeight: 900, fontSize: bigSize, color: "#fff", whiteSpace: "nowrap",
+        letterSpacing: -12, textShadow: `0 0 ${40 + 80 * prog(f, 0, 96)}px rgba(255,255,255,0.5)` }}>{t(big)}</div>
+      {o > 0 && <Kinetic text={small} start={12} end={95} size={84} y={height * 0.66} shake={6} />}
     </AbsoluteFill>
   );
 };
+
+/** Hook v4 intro (two bars of the song's build-up): the tool-window chaos, then "Watch this." right before the drop. */
+export const V4_INTRO = 200;
+export const V4Intro: React.FC = () => (
+  <AbsoluteFill>
+    <Sequence durationInFrames={H1_DUR} name="Chaos"><H1Chaos /></Sequence>
+    <Sequence from={H1_DUR} durationInFrames={V4_INTRO - H1_DUR} name="Watch this"><Kinetic text="Watch this." start={2} end={V4_INTRO - H1_DUR - 2} size={130} y={1920 * 0.47} shake={4} /></Sequence>
+  </AbsoluteFill>
+);

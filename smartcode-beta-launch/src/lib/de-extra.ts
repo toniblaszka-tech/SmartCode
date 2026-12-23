@@ -1,5 +1,17 @@
 // German translations for marketing lines, demo content and film-only labels (UI strings come from the app: de-app.json).
 export const DE_EXTRA: Record<string, string> = {
+  // Hook trailer v4 (long song cut)
+  "Watch this.": "Pass auf.",
+  "BUT…": "ABER…",
+  "the best part:": "das Beste:",
+  "Ask.": "Fragen.",
+  "Plan.": "Planen.",
+  "Connect.": "Verbinden.",
+  "Extend.": "Erweitern.",
+  "Your team.": "Dein Team.",
+  "10 AI providers.": "10 KI-Anbieter.",
+  "8 agents.": "8 Agenten.",
+  "1 app.": "1 App.",
   // Hook trailer v3
   "10 things.": "10 Dinge.",
   "ONE app.": "EINE App.",
