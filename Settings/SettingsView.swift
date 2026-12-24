@@ -22,7 +22,7 @@ struct SettingsView: View {
                     row(String(localized: "Beta & Feedback"), "ladybug.fill", .orange) { BetaFeedbackView() }
                         .accessibilityIdentifier("betaFeedbackLink")
                     if app.beta.isPrivileged {
-                        row(String(localized: "Beta-Verwaltung"), "person.badge.shield.checkmark.fill", .purple) { BetaAdminView() }
+                        row(String(localized: "Beta administration"), "person.badge.shield.checkmark.fill", .purple) { BetaAdminView() }
                             .accessibilityIdentifier("betaAdminLink")
                     }
                     if app.beta.isOwner {
@@ -56,7 +56,9 @@ struct SettingsView: View {
                     row(String(localized: "Memory"), "brain", .pink) { MemorySettingsView() }
                 }
                 SCSection {
-                    row(String(localized: "Voice & Language"), "waveform", .purple) { VoiceSettingsView() }
+                    row(String(localized: "Language"), "globe", .blue, value: "\(AppLanguage.current.flag) \(AppLanguage.current.name)") { LanguageSettingsView() }
+                        .accessibilityIdentifier("languageLink")
+                    row(String(localized: "Voice"), "waveform", .purple) { VoiceSettingsView() }
                     row(String(localized: "Appearance"), "circle.lefthalf.filled", .gray) { AppearanceSettingsView() }
                     row(String(localized: "Notifications"), "bell.fill", .red) { NotificationSettingsView() }
                     row(String(localized: "Privacy & Security"), "hand.raised.fill", .blue) { PrivacyHubView() }
@@ -89,7 +91,7 @@ extension String {
 
 extension SettingsView {
     /// iOS-Settings-style row with a coloured icon tile.
-    func row<Destination: View>(_ title: String, _ icon: String, _ color: Color,
+    func row<Destination: View>(_ title: String, _ icon: String, _ color: Color, value: String? = nil,
                                 @ViewBuilder destination: @escaping () -> Destination) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: DS.Spacing.m) {
@@ -99,6 +101,10 @@ extension SettingsView {
                     .foregroundStyle(theme.textSecondary)
                     .frame(width: 26)
                 Text(title).font(DS.Typo.body)
+                if let value {
+                    Spacer(minLength: DS.Spacing.s)
+                    Text(value).font(.subheadline).foregroundStyle(theme.textSecondary)
+                }
             }
         }
     }

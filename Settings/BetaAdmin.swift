@@ -220,7 +220,7 @@ struct BetaAdminView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
-        AdminLock(title: String(localized: "Beta-Verwaltung")) {
+        AdminLock(title: String(localized: "Beta administration")) {
             Form {
                 SCSection {
                     NavigationLink { BetaDashboardView() } label: { Label(String(localized: "Overview"), systemImage: "chart.bar.xaxis") }
@@ -936,7 +936,7 @@ struct BetaTesterDetailView: View {
                 patch(api, ["label": label.isEmpty ? nil : label], String(localized: "Saved."))
             }
             Button(String(localized: "Cancel"), role: .cancel) {}
-        } message: { Text("Only visible in the Beta-Verwaltung. The account's user name stays the same.") }
+        } message: { Text("Only visible in the beta administration. The account's user name stays the same.") }
         .confirmationDialog(String(localized: "Remove beta access?"), isPresented: $confirmRemove, titleVisibility: .visible) {
             Button(String(localized: "Remove access"), role: .destructive) { patch(api, ["status": "revoked"], String(localized: "Access removed.")) }
         } message: { Text("The account and its data stay. The person is signed out and needs a new code to return.") }
@@ -1045,7 +1045,7 @@ struct BetaFeedbackDetailView: View {
             }
         }
         .scScreen()
-        .navigationTitle(LocalizedStringKey(item.category))
+        .navigationTitle(Text(LocalizedStringKey(item.category)))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard item.hasScreenshot, image == nil else { return }

@@ -61,7 +61,7 @@ struct ConnectorTemplate: Identifiable, Hashable {
 }
 
 enum ConnectorCatalog {
-    static let all: [ConnectorTemplate] = [
+    static var all: [ConnectorTemplate] { [
         ConnectorTemplate(id: "github", name: "GitHub",
                           summary: String(localized: "Repos, code, issues and pull requests"),
                           icon: "chevron.left.forwardslash.chevron.right", colorHex: "24292F",
@@ -112,7 +112,7 @@ enum ConnectorCatalog {
                           summary: String(localized: "Customers, payments and docs"),
                           icon: "creditcard", colorHex: "635BFF",
                           url: "https://mcp.stripe.com", auth: .oauth, category: "Data", approval: .always),
-    ]
+    ] }
 }
 
 /// One resolved tool for a model call.

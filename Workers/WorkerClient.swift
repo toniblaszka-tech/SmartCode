@@ -193,6 +193,7 @@ final class WorkerClient {
         guard let token = try await store.readString(Self.tokenKey) else { throw AIProviderError.providerApprovalMissing(String(localized: "Worker token missing")) }
         var r = URLRequest(url: baseURL.appendingPathComponent(path))
         r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        r.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "Accept-Language")
         r.timeoutInterval = 30
         return r
     }

@@ -192,23 +192,26 @@ struct AppTheme: Codable, Hashable, Identifiable {
         return 0.2126 * lin((v >> 16) & 0xFF) + 0.7152 * lin((v >> 8) & 0xFF) + 0.0722 * lin(v & 0xFF)
     }
 
+    /// Name to show: the built-in themes are stored with their English name, own themes with the name they were given.
+    var title: String { String(localized: String.LocalizationValue(name)) }
+
     /// Classic iOS colours (id kept for saved settings).
-    static let standard = AppTheme(id: "standard", name: String(localized: "iOS System"), primaryHex: nil, accentHex: "0A84FF", backgroundHex: nil)
+    static let standard = AppTheme(id: "standard", name: "iOS System", primaryHex: nil, accentHex: "0A84FF", backgroundHex: nil)
 
     /// Default look (Claude-inspired): dark grey #191919 (no pure black), warm white in light mode.
-    static let anthracite = AppTheme(id: "anthracite", name: String(localized: "Standard"), primaryHex: nil,
+    static let anthracite = AppTheme(id: "anthracite", name: "Standard", primaryHex: nil,
                                      accentHex: "D97757", backgroundHex: "191919", backgroundLightHex: "FAF9F7")
 
     static let presets: [AppTheme] = [
         anthracite,
         standard,
-        AppTheme(id: "ocean", name: String(localized: "Ocean"), primaryHex: "0A6CFF", accentHex: "19B5FE", backgroundHex: nil),
-        AppTheme(id: "forest", name: String(localized: "Forest"), primaryHex: "1E8E4F", accentHex: "34C77B", backgroundHex: nil),
-        AppTheme(id: "sunset", name: String(localized: "Sunset"), primaryHex: "F2542D", accentHex: "FF9F1C", backgroundHex: nil),
-        AppTheme(id: "lavender", name: String(localized: "Lavender"), primaryHex: "7B5CFA", accentHex: "B388FF", backgroundHex: nil),
-        AppTheme(id: "midnight", name: String(localized: "Midnight"), primaryHex: "5E8BFF", accentHex: "8AB4FF", backgroundHex: "0B1020"),
-        AppTheme(id: "graphite", name: String(localized: "Graphite"), primaryHex: "E6E6E6", accentHex: "A0A7B4", backgroundHex: "17181B"),
-        AppTheme(id: "paper", name: String(localized: "Paper"), primaryHex: "2B2B2B", accentHex: "C2410C", backgroundHex: "F6F1E7"),
+        AppTheme(id: "ocean", name: "Ocean", primaryHex: "0A6CFF", accentHex: "19B5FE", backgroundHex: nil),
+        AppTheme(id: "forest", name: "Forest", primaryHex: "1E8E4F", accentHex: "34C77B", backgroundHex: nil),
+        AppTheme(id: "sunset", name: "Sunset", primaryHex: "F2542D", accentHex: "FF9F1C", backgroundHex: nil),
+        AppTheme(id: "lavender", name: "Lavender", primaryHex: "7B5CFA", accentHex: "B388FF", backgroundHex: nil),
+        AppTheme(id: "midnight", name: "Midnight", primaryHex: "5E8BFF", accentHex: "8AB4FF", backgroundHex: "0B1020"),
+        AppTheme(id: "graphite", name: "Graphite", primaryHex: "E6E6E6", accentHex: "A0A7B4", backgroundHex: "17181B"),
+        AppTheme(id: "paper", name: "Paper", primaryHex: "2B2B2B", accentHex: "C2410C", backgroundHex: "F6F1E7"),
         frese,
         chromium,
     ]
@@ -489,7 +492,7 @@ struct ThemeSwatch: View {
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(selected ? selectionStyle : AnyShapeStyle(Color.primary.opacity(0.12)), lineWidth: selected ? 2.5 : 1))
             HStack(spacing: 4) {
-                Text(theme.name).font(.caption.weight(selected ? .semibold : .regular)).lineLimit(1)
+                Text(theme.title).font(.caption.weight(selected ? .semibold : .regular)).lineLimit(1)
                 Spacer(minLength: 2)
                 ForEach(Array(palette.enumerated()), id: \.offset) { _, c in
                     Circle().fill(c).frame(width: 9, height: 9).overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))

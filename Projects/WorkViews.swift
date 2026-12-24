@@ -28,7 +28,7 @@ struct WorkListView: View {
             }
         }
         .scScreen()
-        .navigationTitle("Work")
+        .navigationTitle(String(localized: "Work"))
         .toolbar {
             if let toggleSidebar {
                 ToolbarItem(placement: .topBarLeading) { Button(action: toggleSidebar) { SidebarGlyph() } }
@@ -263,7 +263,7 @@ struct WorkSessionView: View {
             }
         }
         .scScreen()
-        .navigationTitle("Work")
+        .navigationTitle(String(localized: "Work"))
     }
 
     private func icon(_ s: AgentTaskState) -> String {
@@ -296,6 +296,6 @@ struct WorkSessionDetail: View {
             if !record.errors.isEmpty { SCSection(String(localized: "Errors")) { ForEach(record.errors, id: \.self) { Text($0).font(.footnote) } } }
         }
         .scScreen()
-        .navigationTitle("Work")
+        .navigationTitle(String(localized: "Work"))
     }
 }

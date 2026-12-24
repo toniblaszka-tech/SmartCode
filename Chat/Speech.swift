@@ -1,3 +1,4 @@
+import SmartCodeKit
 import Foundation
 import AVFoundation
 import Speech
@@ -24,7 +25,7 @@ final class SpeechRecognizer {
     private var stoppedOnPurpose = false
 
     private static var recognizer: SFSpeechRecognizer? {
-        let preferred = Locale.preferredLanguages.first.map(Locale.init(identifier:)) ?? Locale.current
+        let preferred = Locale(identifier: AppLanguage.spoken)
         return SFSpeechRecognizer(locale: preferred) ?? SFSpeechRecognizer(locale: Locale.current)
             ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     }
@@ -235,7 +236,7 @@ final class SpeechSynthesizer: NSObject, AVSpeechSynthesizerDelegate {
 
     /// Premium > enhanced > default voice for the user's language.
     static func bestVoice() -> AVSpeechSynthesisVoice? {
-        let lang = Locale.preferredLanguages.first ?? Locale.current.identifier
+        let lang = AppLanguage.spoken
         let code = String(lang.prefix(2))
         let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(code) }
         return voices.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: lang)

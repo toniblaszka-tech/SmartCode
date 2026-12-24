@@ -42,6 +42,7 @@ struct BetaTermsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
+                LanguageSwitch()
                 BetaTermsText()
                 NavigationLink(String(localized: "How SmartCode handles data")) { PrivacySecurityView() }.font(.footnote)
             }

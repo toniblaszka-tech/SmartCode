@@ -341,6 +341,54 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Language: English from the start, two flags before signing in and above the terms, a page in Settings; no restart needed.
+    func testCaptureLanguage() {
+        func shot(_ name: String) {
+            sleep(1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "\(device)-30-\(name)"
+            a.lifetime = .keepAlways
+            add(a)
+        }
+        // The iPhone speaks German and nothing was chosen yet.
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitesting", "-show-login", "-force-light", "-theme", "standard", "-AppleLocale", "de_DE"]
+        app.launch()
+        XCTAssertTrue(app.buttons["language-de"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Welcome back"].exists, "English is the default")
+        shot("language-1-login-en")
+        app.buttons["language-de"].tap()
+        XCTAssertTrue(app.staticTexts["Willkommen zurück"].waitForExistence(timeout: 5), "German at once, without a restart")
+        shot("language-2-login-de")
+        app.terminate()
+
+        // The choice survives a restart; the terms have the flags as well.
+        let terms = XCUIApplication()
+        terms.launchArguments = ["-uitesting", "-beta-terms", "-force-dark", "-theme", "frese"]
+        terms.launch()
+        XCTAssertTrue(terms.staticTexts["Nutzungsbedingungen für die Beta"].waitForExistence(timeout: 20), "the choice is kept")
+        terms.buttons["language-en"].tap()
+        XCTAssertTrue(terms.staticTexts["Terms of use for the beta"].waitForExistence(timeout: 5))
+        XCTAssertTrue(terms.staticTexts["What the beta is for"].exists || terms.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'What the beta is for'")).firstMatch.exists)
+        shot("language-3-terms-en")
+        terms.terminate()
+
+        // Everybody finds it in Settings, also without beta administration.
+        let settings = XCUIApplication()
+        settings.launchArguments = ["-uitesting", "-open-settings", "-force-dark", "-theme", "frese"]
+        settings.launch()
+        let link = settings.descendants(matching: .any)["languageLink"].firstMatch
+        for _ in 0..<5 where !link.isHittable { settings.swipeUp() }
+        shot("language-4-settings-en")
+        link.tap()
+        XCTAssertTrue(settings.buttons["settings-language-de"].waitForExistence(timeout: 5))
+        settings.buttons["settings-language-de"].tap()
+        XCTAssertTrue(settings.navigationBars["Sprache"].waitForExistence(timeout: 5))
+        shot("language-5-settings-de")
+        settings.buttons["settings-language-en"].tap()
+        XCTAssertTrue(settings.navigationBars["Language"].waitForExistence(timeout: 5))
+    }
+
     /// Access help: the owner sees who is stuck and creates a one-time link for that person.
     func testCaptureAccessHelp() {
         func shot(_ name: String) {

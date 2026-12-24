@@ -121,11 +121,16 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const t = await setup();
     const reg = await t.register("link@example.com", "linker");
     const token = t.linkOf("verify", "link@example.com");
-    const page = await t.app.inject({ method: "GET", url: `/auth/verify?t=${token}` });
+    // The page speaks the language of the account, whatever the browser prefers.
+    expect(t.lastMail("verify", "link@example.com")!.text).toContain(`${token}&l=de`);
+    const english = await t.app.inject({ method: "GET", url: `/auth/verify?t=${token}&l=en`, headers: { "accept-language": "de" } });
+    expect(english.body).toContain("Confirm e-mail address");
+    expect(english.body).toContain('name="l" value="en"');
+    const page = await t.app.inject({ method: "GET", url: `/auth/verify?t=${token}&l=de` });
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('<form method="post" action="/auth/verify">');
     expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).json().emailVerified).toBe(false);
-    const done = await t.app.inject({ method: "POST", url: "/auth/verify", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: `t=${token}` });
+    const done = await t.app.inject({ method: "POST", url: "/auth/verify", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: `t=${token}&l=de` });
     expect(done.statusCode).toBe(200);
     expect(done.body).toContain("E-Mail bestätigt");
     expect((await t.app.inject({ method: "GET", url: "/v1/me", headers: t.auth(reg.token) })).json().emailVerified).toBe(true);
@@ -243,7 +248,7 @@ describe.skipIf(!DB)("accounts, verification, reset, sessions, sync (Postgres)",
     const link = t.linkOf("reset", "reset@example.com");
     expect((await t.app.inject({ method: "GET", url: `/auth/reset?t=${link}` })).body).toContain('name="password"');
     const form = (pw: string, confirm: string) => t.app.inject({ method: "POST", url: "/auth/reset",
-      headers: { "content-type": "application/x-www-form-urlencoded" }, payload: new URLSearchParams({ t: link, password: pw, confirm }).toString() });
+      headers: { "content-type": "application/x-www-form-urlencoded" }, payload: new URLSearchParams({ t: link, l: "de", password: pw, confirm }).toString() });
     expect((await form("Web-Passwort-77", "Anders-77-xyz")).body).toContain("stimmen nicht überein");
     const ok = await form("Web-Passwort-77", "Web-Passwort-77");
     expect(ok.statusCode).toBe(200);

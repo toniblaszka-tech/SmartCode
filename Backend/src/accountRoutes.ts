@@ -8,6 +8,7 @@ import { bearer, sha256Hex } from "./security.js";
 import type { Mailer, MailMessage } from "./mailer.js";
 import * as mails from "./emailTemplates.js";
 import { authPage, resetForm, verifyForm } from "./authPages.js";
+import { pageLang } from "./serverText.js";
 import { registerIdentityRoutes, type IdentityDeps } from "./identityRoutes.js";
 import { SecretBox, newTotpSecret, otpauthUrl, recoveryCodes, verifyTotp, base32Decode } from "./totp.js";
 import { randomBytes } from "node:crypto";
@@ -252,7 +253,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
     const minutes = purpose === "reset" ? RESET_MINUTES : VERIFY_MINUTES;
     await accounts.createEmailToken(user.id, purpose, link.hash, codeHash(user.id, purpose, code), new Date(Date.now() + minutes * 60_000), newEmail);
     const path = purpose === "reset" ? "reset" : purpose === "verify" ? "verify" : "email";
-    const url = `${base}/auth/${path}?t=${link.token}`;
+    const url = `${base}/auth/${path}?t=${link.token}&l=${mails.localeOf(user.locale)}`;
     const loc = mails.localeOf(user.locale);
     const m = purpose === "reset" ? mails.resetPassword(loc, to, user.username, code, url, minutes)
       : purpose === "verify" ? mails.verifyEmail(loc, to, user.username, code, url, minutes)
@@ -518,57 +519,57 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
 
   app.get("/auth/verify", async (req, reply) => {
     const t = String((req.query as { t?: string }).t ?? "");
-    return reply.type("text/html").send(verifyForm("verify", t));
+    return reply.type("text/html").send(verifyForm(pageLang(req), "verify", t));
   });
   app.get("/auth/email", async (req, reply) => {
     const t = String((req.query as { t?: string }).t ?? "");
-    return reply.type("text/html").send(verifyForm("email", t));
+    return reply.type("text/html").send(verifyForm(pageLang(req), "email", t));
   });
   app.post("/auth/verify", limit(20, "10 minutes"), async (req, reply) => {
     const t = String((req.body as { t?: string } | undefined)?.t ?? "");
     const r = t ? await accounts.consumeLinkToken("verify", sha256Hex(t)) : null;
-    if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen Code an.", false));
+    if (!r) return reply.code(400).type("text/html").send(authPage(pageLang(req), "Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen Code an.", false));
     await accounts.markVerified(r.userId);
     deps.userFolders?.schedule(r.userId);
     const u = await accounts.findUserById(r.userId);
     if (u) notify(mails.welcome(mails.localeOf(u.locale), u.email, u.username));
     await deps.audit?.(`user:${r.userId}`, "account.verified", "link");
-    return reply.type("text/html").send(authPage("E-Mail bestätigt", "Deine E-Mail-Adresse ist bestätigt. Du kannst zur SmartCode-App zurückkehren – sie meldet dich automatisch an.", true));
+    return reply.type("text/html").send(authPage(pageLang(req), "E-Mail bestätigt", "Deine E-Mail-Adresse ist bestätigt. Du kannst zur SmartCode-App zurückkehren – sie meldet dich automatisch an.", true));
   });
   app.post("/auth/email", limit(20, "10 minutes"), async (req, reply) => {
     const t = String((req.body as { t?: string } | undefined)?.t ?? "");
     const r = t ? await accounts.consumeLinkToken("email_change", sha256Hex(t)) : null;
-    if (!r?.newEmail) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt.", false));
+    if (!r?.newEmail) return reply.code(400).type("text/html").send(authPage(pageLang(req), "Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt.", false));
     const before = await accounts.findUserById(r.userId);
     if (!(await accounts.setEmail(r.userId, r.newEmail))) {
-      return reply.code(409).type("text/html").send(authPage("Adresse vergeben", "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto.", false));
+      return reply.code(409).type("text/html").send(authPage(pageLang(req), "Adresse vergeben", "Diese E-Mail-Adresse gehört inzwischen zu einem anderen Konto.", false));
     }
     await emailWasChanged(before);
     await deps.audit?.(`user:${r.userId}`, "account.email.changed", "link");
-    return reply.type("text/html").send(authPage("E-Mail geändert", "Deine neue E-Mail-Adresse ist bestätigt und aktiv.", true));
+    return reply.type("text/html").send(authPage(pageLang(req), "E-Mail geändert", "Deine neue E-Mail-Adresse ist bestätigt und aktiv.", true));
   });
   app.get("/auth/reset", async (req, reply) => {
     const t = String((req.query as { t?: string }).t ?? "");
-    return reply.type("text/html").send(resetForm(t));
+    return reply.type("text/html").send(resetForm(pageLang(req), t));
   });
   app.post("/auth/reset", limit(10, "10 minutes"), async (req, reply) => {
     const body = (req.body ?? {}) as { t?: string; password?: string; confirm?: string };
     const t = String(body.t ?? ""), pw = String(body.password ?? "");
-    if (pw !== String(body.confirm ?? "")) return reply.code(400).type("text/html").send(resetForm(t, "Die Passwörter stimmen nicht überein."));
+    if (pw !== String(body.confirm ?? "")) return reply.code(400).type("text/html").send(resetForm(pageLang(req), t, "Die Passwörter stimmen nicht überein."));
     const problem = passwordProblem(pw);
-    if (problem) return reply.code(400).type("text/html").send(resetForm(t, problem));
+    if (problem) return reply.code(400).type("text/html").send(resetForm(pageLang(req), t, problem));
     const hash = sha256Hex(t);
     const purpose = (await accounts.peekLinkToken("reset", hash)) ? "reset" as const : "reset_help" as const;
     const open = await accounts.peekLinkToken(purpose, hash);
     const owner = open ? await accounts.findUserById(open.userId) : null;
     // Checked before the link is used up, so another password can be tried right away.
     const personal = owner && passwordProblem(pw, [owner.username, owner.email.split("@")[0]!]);
-    if (personal) return reply.code(400).type("text/html").send(resetForm(t, personal));
+    if (personal) return reply.code(400).type("text/html").send(resetForm(pageLang(req), t, personal));
     const r = await accounts.consumeLinkToken(purpose, hash);
-    if (!r) return reply.code(400).type("text/html").send(authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen an.", false));
+    if (!r) return reply.code(400).type("text/html").send(authPage(pageLang(req), "Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Fordere in der App einen neuen an.", false));
     const done = await completeReset(r.userId, pw, purpose === "reset");
-    if ("error" in done) return reply.code(400).type("text/html").send(authPage("Nicht möglich", done.error ?? "", false));
-    return reply.type("text/html").send(authPage("Passwort geändert", "Dein neues Passwort ist aktiv. Alle Geräte wurden abgemeldet – melde dich in der App mit dem neuen Passwort an.", true));
+    if ("error" in done) return reply.code(400).type("text/html").send(authPage(pageLang(req), "Nicht möglich", done.error ?? "", false));
+    return reply.type("text/html").send(authPage(pageLang(req), "Passwort geändert", "Dein neues Passwort ist aktiv. Alle Geräte wurden abgemeldet – melde dich in der App mit dem neuen Passwort an.", true));
   });
 
   // --- Own account ---------------------------------------------------------

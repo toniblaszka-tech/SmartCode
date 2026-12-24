@@ -177,17 +177,35 @@ struct AppearanceSettingsView: View {
 }
 
 struct LanguageSettingsView: View {
+    @Environment(\.appTheme) private var theme
+
     var body: some View {
         Form {
-            LabeledContent(String(localized: "Current language"), value: Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "—")
-            Button(String(localized: "Change in iOS Settings")) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            SCSection {
+                ForEach(AppLanguage.Code.allCases) { code in
+                    Button {
+                        Haptics.selection()
+                        AppLanguage.shared.choose(code)
+                    } label: {
+                        HStack(spacing: DS.Spacing.m) {
+                            Text(verbatim: code.flag).font(.title2)
+                            Text(verbatim: code.name).foregroundStyle(theme.text)
+                            Spacer()
+                            if AppLanguage.current == code { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(theme.accent) }
+                        }
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityAddTraits(AppLanguage.current == code ? .isSelected : [])
+                    .accessibilityIdentifier("settings-language-\(code.rawValue)")
+                }
+            } footer: {
+                Text("Applies to the whole app right away, and to e-mails from SmartCode. Texts from iOS itself, such as permission questions, change the next time you open the app. The AI answers in the language you write in.")
             }
-            Text("SmartCode follows your system language (German or English). You can set a different language for SmartCode only in the iOS Settings app.")
-                .font(.footnote).foregroundStyle(.secondary)
         }
         .scScreen()
         .navigationTitle(String(localized: "Language"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -196,7 +214,7 @@ struct VoiceSettingsView: View {
     @State private var realtimeReady = false
 
     private var deviceVoices: [AVSpeechSynthesisVoice] {
-        let lang = String((Locale.preferredLanguages.first ?? "en").prefix(2))
+        let lang = String(AppLanguage.spoken.prefix(2))
         return AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix(lang) }
             .sorted { $0.quality.rawValue > $1.quality.rawValue }
@@ -251,16 +269,14 @@ struct VoiceSettingsView: View {
                 Text("Tip: free, much better sounding iPhone voices: Settings app › Accessibility › Read & Speak › Voices › choose a voice marked “Premium” and download it.")
             }
 
-            SCSection(String(localized: "Language")) {
-                LabeledContent(String(localized: "App language"),
-                               value: Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "—")
-                Button(String(localized: "Change in iOS Settings")) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            SCSection {
+                NavigationLink { LanguageSettingsView() } label: {
+                    LabeledContent(String(localized: "App language"), value: "\(AppLanguage.current.flag) \(AppLanguage.current.name)")
                 }
             }
         }
         .scScreen()
-        .navigationTitle(String(localized: "Voice & Language"))
+        .navigationTitle(String(localized: "Voice"))
         .task { realtimeReady = await RealtimeVoiceSession.isAvailable(store: app.credentials) }
     }
 }

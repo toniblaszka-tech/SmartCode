@@ -9,6 +9,7 @@ import { authPage, changeEmailForm, twoFactorOffForm } from "./authPages.js";
 import * as mails from "./emailTemplates.js";
 import type { MailMessage } from "./mailer.js";
 import { sha256Hex } from "./security.js";
+import { pageLang } from "./serverText.js";
 
 export interface AccessHelpDeps {
   accounts: AccountStore;
@@ -96,51 +97,51 @@ export function registerAccessHelpRoutes(app: FastifyInstance, deps: AccessHelpD
     if (user.emailVerified) {
       deps.notify(mails.accessHelp(mails.localeOf(user.locale), user.email, user.username, { de: h.de, en: h.en }, HELP_MINUTES));
     }
-    return { ok: true, url: `${base}/auth/${h.path}?t=${link.token}`, expiresAt: expires.toISOString() };
+    return { ok: true, url: `${base}/auth/${h.path}?t=${link.token}&l=${mails.localeOf(user.locale)}`, expiresAt: expires.toISOString() };
   });
 
   // --- Pages behind the links (GET only shows the form) ------------------------------------------
 
   const html = (reply: FastifyReply, code: number, page: string) => reply.code(code).type("text/html").send(page);
-  const invalid = () => authPage("Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Bitte frage nach einem neuen.", false);
+  const invalid = (req: FastifyRequest) => authPage(pageLang(req), "Link ungültig", "Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Bitte frage nach einem neuen.", false);
   const token = (v: unknown) => String((v as { t?: string } | undefined)?.t ?? "");
   const userOf = async (purpose: TokenPurpose, t: string) => {
     const p = t ? await accounts.peekLinkToken(purpose, sha256Hex(t)) : null;
     return p ? accounts.findUserById(p.userId) : null;
   };
 
-  app.get("/auth/change-email", async (req, reply) => html(reply, 200, changeEmailForm(token(req.query))));
+  app.get("/auth/change-email", async (req, reply) => html(reply, 200, changeEmailForm(pageLang(req), token(req.query))));
   app.post("/auth/change-email", deps.limit(10, "10 minutes"), async (req, reply) => {
     const t = token(req.body), b = (req.body ?? {}) as { email?: string; confirm?: string };
     const user = await userOf("email_help", t);
-    if (!user) return html(reply, 400, invalid());
+    if (!user) return html(reply, 400, invalid(req));
     const parsed = newAddress.safeParse(b.email), again = String(b.confirm ?? "").trim().toLowerCase();
-    if (!parsed.success) return html(reply, 400, changeEmailForm(t, "Bitte gib eine gültige E-Mail-Adresse ein."));
-    if (parsed.data !== again) return html(reply, 400, changeEmailForm(t, "Die Adressen stimmen nicht überein."));
-    if (parsed.data === user.email) return html(reply, 400, changeEmailForm(t, "Das ist bereits die Adresse dieses Kontos."));
-    if (await accounts.findUserByEmail(parsed.data)) return html(reply, 409, changeEmailForm(t, "Diese E-Mail-Adresse gehört bereits zu einem Konto."));
+    if (!parsed.success) return html(reply, 400, changeEmailForm(pageLang(req), t, "Bitte gib eine gültige E-Mail-Adresse ein."));
+    if (parsed.data !== again) return html(reply, 400, changeEmailForm(pageLang(req), t, "Die Adressen stimmen nicht überein."));
+    if (parsed.data === user.email) return html(reply, 400, changeEmailForm(pageLang(req), t, "Das ist bereits die Adresse dieses Kontos."));
+    if (await accounts.findUserByEmail(parsed.data)) return html(reply, 409, changeEmailForm(pageLang(req), t, "Diese E-Mail-Adresse gehört bereits zu einem Konto."));
     // Only the new mailbox can confirm the change; until then nothing is different.
     let sent = false;
     try { sent = (await deps.sendToken(user, "email_change", parsed.data, parsed.data)).sent; } catch { sent = false; }
-    if (!sent) return html(reply, 503, changeEmailForm(t, "Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es in einer Minute noch einmal."));
+    if (!sent) return html(reply, 503, changeEmailForm(pageLang(req), t, "Die E-Mail konnte gerade nicht gesendet werden. Bitte versuche es in einer Minute noch einmal."));
     await accounts.consumeLinkToken("email_help", sha256Hex(t));
     await deps.audit(`user:${user.id}`, "account.email.requested", "help link");
-    return html(reply, 200, authPage("Fast fertig", `Wir haben eine E-Mail an ${parsed.data} geschickt. Tippe dort auf „Adresse bestätigen“, dann gilt die neue Adresse.`, true));
+    return html(reply, 200, authPage(pageLang(req), "Fast fertig", `Wir haben eine E-Mail an ${parsed.data} geschickt. Tippe dort auf „Adresse bestätigen“, dann gilt die neue Adresse.`, true));
   });
 
-  app.get("/auth/2fa-off", async (req, reply) => html(reply, 200, twoFactorOffForm(token(req.query))));
+  app.get("/auth/2fa-off", async (req, reply) => html(reply, 200, twoFactorOffForm(pageLang(req), token(req.query))));
   app.post("/auth/2fa-off", deps.limit(10, "10 minutes"), async (req, reply) => {
     const t = token(req.body);
     const user = await userOf("2fa_help", t);
-    if (!user) return html(reply, 400, invalid());
-    if (await accounts.isLocked(user.id)) return html(reply, 429, twoFactorOffForm(t, "Zu viele Fehlversuche. Bitte warte ein paar Minuten."));
+    if (!user) return html(reply, 400, invalid(req));
+    if (await accounts.isLocked(user.id)) return html(reply, 429, twoFactorOffForm(pageLang(req), t, "Zu viele Fehlversuche. Bitte warte ein paar Minuten."));
     // The link replaces the lost device, not the password.
     const stored = await accounts.findUserById(user.id);
     if (!stored || !(await verifyPassword(String((req.body as { password?: string }).password ?? ""), stored.passwordHash))) {
       await accounts.recordLoginFailure(user.id, 10, 15);
-      return html(reply, 403, twoFactorOffForm(t, "Das Passwort ist falsch."));
+      return html(reply, 403, twoFactorOffForm(pageLang(req), t, "Das Passwort ist falsch."));
     }
-    if (!(await accounts.consumeLinkToken("2fa_help", sha256Hex(t)))) return html(reply, 400, invalid());
+    if (!(await accounts.consumeLinkToken("2fa_help", sha256Hex(t)))) return html(reply, 400, invalid(req));
     await accounts.disableTotp(user.id);
     await accounts.clearLoginFailures(user.id);
     await deps.audit(`user:${user.id}`, "account.2fa.disabled", "help link");
@@ -148,6 +149,6 @@ export function registerAccessHelpRoutes(app: FastifyInstance, deps: AccessHelpD
       { de: "Zwei-Faktor-Authentifizierung ausgeschaltet", en: "Two-factor authentication turned off" },
       { de: "die Zwei-Faktor-Authentifizierung für dein SmartCode-Konto wurde über einen Hilfe-Link ausgeschaltet.",
         en: "two-factor authentication was turned off for your SmartCode account with a help link." }));
-    return html(reply, 200, authPage("Zwei-Faktor-Anmeldung aus", "Du kannst dich jetzt nur mit deinem Passwort anmelden. Schalte sie in der App unter Einstellungen › Konto wieder ein, sobald du dein neues Gerät eingerichtet hast.", true));
+    return html(reply, 200, authPage(pageLang(req), "Zwei-Faktor-Anmeldung aus", "Du kannst dich jetzt nur mit deinem Passwort anmelden. Schalte sie in der App unter Einstellungen › Konto wieder ein, sobald du dein neues Gerät eingerichtet hast.", true));
   });
 }

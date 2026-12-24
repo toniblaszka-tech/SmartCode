@@ -1,8 +1,18 @@
 import SwiftUI
 import SwiftData
 import AppIntents
+import SmartCodeKit
 
+/// Before SwiftUI starts: the language has to be known before iOS picks the texts of its own (permission questions, system sheets).
 @main
+enum SmartCodeMain {
+    @MainActor static func main() {
+        // Before the first unlock after a restart no setting can be read; `AppLaunch` loads it as soon as that is possible.
+        if ProtectedStorage.isReadable { AppLanguage.shared.load() }
+        SmartCodeApp.main()
+    }
+}
+
 struct SmartCodeApp: App {
     // Test switches and sample data exist only in debug builds – the released app has no such back door.
     #if DEBUG
@@ -50,6 +60,7 @@ final class AppLaunch {
         guard host == nil, ProtectedStorage.isReadable else { return }
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
+        AppLanguage.shared.load()
         host = AppHost(uiTesting: false)
     }
 }
@@ -101,6 +112,7 @@ private struct AccountSpaceRoot: View {
         }
         .environment(appState)
         .environment(\.appTheme, appState.settings.data.theme)
+        .environment(\.locale, AppLanguage.locale)
         // Text colour from the theme (Frese, Chromium); other themes keep the system label colour.
         .modifier(ThemeTextColor(color: appState.settings.data.theme.textPrimary))
         .environment(\.readingSerif, appState.settings.data.readingSerif ?? false)
@@ -118,6 +130,8 @@ private struct AccountSpaceRoot: View {
             if url.host == "new" { host.state.openThread(nil) }
             if url.host == "chat", let id = UUID(uuidString: url.lastPathComponent) { host.state.openThread(id) }
         }
+        // E-mails of the server follow the language of the app.
+        .onChange(of: AppLanguage.current) { _, _ in Task { await appState.sync.syncLanguage() } }
     }
 
     private func colorScheme(_ appState: AppState) -> ColorScheme? {

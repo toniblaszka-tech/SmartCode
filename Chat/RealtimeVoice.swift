@@ -119,7 +119,7 @@ final class RealtimeVoiceSession {
         engine.connect(player, to: engine.mainMixerNode, format: playFormat)
 
         // Local transcription of the user's words (for the chat history only).
-        recognizer = SFSpeechRecognizer(locale: Locale.preferredLanguages.first.map(Locale.init(identifier:)) ?? .current)
+        recognizer = SFSpeechRecognizer(locale: Locale(identifier: AppLanguage.spoken))
         startRecognition()
 
         input.installTap(onBus: 0, bufferSize: 2_400, format: inFormat) { [weak self] buffer, _ in

@@ -334,7 +334,7 @@ final class SyncService {
         lastError = nil
         guard let url = base else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
         struct Body: Encodable { var username: String; var email: String; var password: String; var acceptTerms = true; var locale: String; var deviceName: String }
-        let lang = Locale.current.language.languageCode?.identifier == "en" ? "en" : "de"
+        let lang = AppLanguage.current.rawValue
         let r: AuthResponse = try await request(url, "/v1/auth/register", method: "POST",
             encodable: Body(username: username, email: email, password: password, locale: lang, deviceName: UIDevice.current.name), token: nil)
         try await saveSession(r, url: url)
@@ -373,7 +373,8 @@ final class SyncService {
         else { throw ServerError(status: 0, message: String(localized: "The SmartCode server is not set up in this version of the app yet."), canReset: false) }
         // The one-time code that comes back only works together with this secret, which never leaves the app.
         let pkce = try PKCEBundle.generate()
-        start.queryItems = [URLQueryItem(name: "client", value: "app"), URLQueryItem(name: "challenge", value: pkce.challenge)]
+        start.queryItems = [URLQueryItem(name: "client", value: "app"), URLQueryItem(name: "challenge", value: pkce.challenge),
+                            URLQueryItem(name: "l", value: AppLanguage.current.rawValue)]
         let items = try await webCallback(start.url!, using: web)
         if let error = items.first(where: { $0.name == "error" })?.value {
             throw ServerError(status: 400, message: Self.providerError(error, provider: provider), reason: error, canReset: false)
@@ -460,7 +461,15 @@ final class SyncService {
             recoveryCodesLeft = me.recoveryCodesLeft
             if let changed = me.avatarUpdatedAt, changed != UserDefaults.standard.string(forKey: "smartcode.avatar.version") { await loadAvatar(version: changed) }
             if me.avatarUpdatedAt == nil, avatar != nil { setAvatar(nil, version: nil) }
+            await syncLanguage()
         } catch { /* offline: keep what we have */ }
+    }
+
+    /// E-mails from the server are written in the language of the app.
+    func syncLanguage() async {
+        let language = AppLanguage.current.rawValue
+        guard isSignedIn, let known = profile?.locale, known != language else { return }
+        if let p: Profile = try? await authed("/v1/me", method: "PATCH", body: ["locale": language]) { setProfile(p) }
     }
 
     func updateUsername(_ name: String) async throws {
@@ -1073,6 +1082,7 @@ final class SyncService {
         if data != nil { r.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         // App build and iOS version: lets the server show which version testers use and ask for updates.
+        r.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "Accept-Language")
         r.setValue(Self.appBuild, forHTTPHeaderField: "X-SmartCode-Build")
         r.setValue("iOS \(UIDevice.current.systemVersion)", forHTTPHeaderField: "X-SmartCode-OS")
         r.httpBody = data

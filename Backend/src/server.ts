@@ -18,6 +18,7 @@ import { registerVaultRoutes } from "./vaultRoutes.js";
 import { registerServerRoutes } from "./serverRoutes.js";
 import type { PgServerStore } from "./serverStore.js";
 import { MIGRATIONS } from "./accounts.js";
+import { apiLang, localizeAnswer } from "./serverText.js";
 import { registerBetaRoutes } from "./betaRoutes.js";
 import { registerAccessHelpRoutes } from "./accessHelp.js";
 import type { PgBetaStore } from "./betaStore.js";
@@ -110,6 +111,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   // Unauthenticated liveness probe for Docker; reveals nothing.
   app.get("/healthz", async () => ({ ok: true }));
+
+  // The server's own messages in the language of the app (Accept-Language). Chats and projects are never touched:
+  // nested texts only in the pages for administration and Server Connect.
+  app.addHook("preSerialization", async (req, _reply, payload) => {
+    const url = req.routeOptions.url ?? "";
+    return localizeAnswer(apiLang(req), payload, url.startsWith("/v1/admin/security") || url.startsWith("/v1/server"));
+  });
 
   // Security headers for everything (web app included).
   app.addHook("onSend", async (_req, reply) => {

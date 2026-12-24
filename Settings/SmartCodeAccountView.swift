@@ -66,7 +66,7 @@ struct AccountHeaderRow: View {
         if s.isSyncing { return String(localized: "Syncing …") }
         if s.lastError != nil { return String(localized: "Sync paused") }
         if let last = s.lastSync {
-            let when = last.formatted(.relative(presentation: .named))
+            let when = last.formatted(.relative(presentation: .named).locale(AppLanguage.locale))
             return String(localized: "Synced \(when)")
         }
         return String(localized: "Synced")
@@ -355,7 +355,7 @@ struct DevicesView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.label.isEmpty ? String(localized: "Unknown device") : s.label)
                             Text(s.current ? String(localized: "This device") : (s.lastUsed.map { date -> String in
-                                let when = date.formatted(.relative(presentation: .named))
+                                let when = date.formatted(.relative(presentation: .named).locale(AppLanguage.locale))
                                 return String(localized: "Active \(when)")
                             } ?? ""))
                                 .font(.caption).foregroundStyle(s.current ? .green : .secondary)

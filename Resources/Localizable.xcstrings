@@ -599,16 +599,6 @@
         }
       }
     },
-    "Change in iOS Settings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In den iOS-Einstellungen ändern"
-          }
-        }
-      }
-    },
     "ChatGPT": {},
     "ChatGPT plan usage is unavailable for this account.": {
       "localizations": {
@@ -868,16 +858,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erstellte Dateien:"
-          }
-        }
-      }
-    },
-    "Current language": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktuelle Sprache"
           }
         }
       }
@@ -3007,16 +2987,6 @@
       }
     },
     "SmartCode": {},
-    "SmartCode follows your system language (German or English). You can set a different language for SmartCode only in the iOS Settings app.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SmartCode folgt deiner Systemsprache (Deutsch oder Englisch). Eine eigene Sprache nur für SmartCode kannst du in der iOS-Einstellungen-App festlegen."
-          }
-        }
-      }
-    },
     "SmartCode is an independent app. ChatGPT is a trademark of OpenAI; Claude is a trademark of Anthropic. SmartCode is not affiliated with or endorsed by either company.": {
       "localizations": {
         "de": {
@@ -3717,7 +3687,16 @@
         }
       }
     },
-    "Work": {},
+    "Work": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeit"
+          }
+        }
+      }
+    },
     "Work task completed": {
       "localizations": {
         "de": {
@@ -4626,16 +4605,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nutzung & Kosten"
-          }
-        }
-      }
-    },
-    "Voice & Language": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stimme & Sprache"
           }
         }
       }
@@ -20900,26 +20869,6 @@
         }
       }
     },
-    "Beta-Verwaltung": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta-Verwaltung"
-          }
-        }
-      }
-    },
-    "Beta-Verwaltung is protected": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Beta-Verwaltung ist geschützt"
-          }
-        }
-      }
-    },
     "Builds below the minimum are asked to update. The build number comes from the app and is a hint, not a security check.": {
       "localizations": {
         "de": {
@@ -21790,16 +21739,6 @@
         }
       }
     },
-    "Only visible in the Beta-Verwaltung. The account's user name stays the same.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur in der Beta-Verwaltung sichtbar. Der Benutzername des Kontos bleibt gleich."
-          }
-        }
-      }
-    },
     "Only what you see here is sent – no chats, keys, files or account data. Check the screenshot for private content before sending.": {
       "localizations": {
         "de": {
@@ -21816,16 +21755,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offen"
-          }
-        }
-      }
-    },
-    "Open Beta-Verwaltung": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beta-Verwaltung öffnen"
           }
         }
       }
@@ -25016,6 +24945,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Betreiber und Kontakt"
+          }
+        }
+      }
+    },
+    "Beta administration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta-Verwaltung"
+          }
+        }
+      }
+    },
+    "Only visible in the beta administration. The account's user name stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in der Beta-Verwaltung sichtbar. Der Benutzername des Kontos bleibt gleich."
+          }
+        }
+      }
+    },
+    "Applies to the whole app right away, and to e-mails from SmartCode. Texts from iOS itself, such as permission questions, change the next time you open the app. The AI answers in the language you write in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt sofort für die ganze App und für E-Mails von SmartCode. Texte von iOS selbst, etwa Fragen nach Berechtigungen, ändern sich beim nächsten Öffnen der App. Die KI antwortet in der Sprache, in der du schreibst."
+          }
+        }
+      }
+    },
+    "No SmartCode server is configured.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist kein SmartCode-Server eingerichtet."
           }
         }
       }

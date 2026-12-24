@@ -283,16 +283,22 @@ struct BetaGateView: View {
     var body: some View {
         ZStack {
             theme.pageBackground.ignoresSafeArea()
-            switch screen {
-            case .checking: BetaCheckingScreen()
-            case .signIn: BetaSignInScreen()
-            case .code: BetaCodeScreen()
-            case .terms: BetaTermsScreen()
-            case .maintenance(let message): BetaMessageScreen(icon: "wrench.and.screwdriver", title: String(localized: "Maintenance"),
-                                                               message: message.isEmpty ? String(localized: "SmartCode is being serviced. Please try again shortly.") : message)
-            case .update: BetaMessageScreen(icon: "arrow.down.app", title: String(localized: "Update required"),
-                                            message: app.beta.status?.versions.notes.ifEmpty(String(localized: "This version of SmartCode is no longer supported. Please install the latest beta version.")) ?? "")
-            case .open: EmptyView()
+            VStack(spacing: 0) {
+                if screen != .checking && screen != .open { LanguageSwitch().padding(.vertical, DS.Spacing.s) }
+                Group {
+                    switch screen {
+                    case .checking: BetaCheckingScreen()
+                    case .signIn: BetaSignInScreen()
+                    case .code: BetaCodeScreen()
+                    case .terms: BetaTermsScreen()
+                    case .maintenance(let message): BetaMessageScreen(icon: "wrench.and.screwdriver", title: String(localized: "Maintenance"),
+                                                                       message: message.isEmpty ? String(localized: "SmartCode is being serviced. Please try again shortly.") : message)
+                    case .update: BetaMessageScreen(icon: "arrow.down.app", title: String(localized: "Update required"),
+                                                    message: app.beta.status?.versions.notes.ifEmpty(String(localized: "This version of SmartCode is no longer supported. Please install the latest beta version.")) ?? "")
+                    case .open: EmptyView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .accessibilityIdentifier(screen == .checking ? "sessionChecking" : "betaGate")
@@ -553,7 +559,7 @@ struct BetaFeedbackView: View {
         """
         SmartCode \(SyncService.appVersion) (\(SyncService.appBuild))
         iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)
-        Language: \(Locale.current.identifier)
+        Language: \(AppLanguage.current.rawValue) (\(AppLanguage.locale.identifier))
         Theme: \(app.settings.data.themeID)
         Beta: \(app.beta.status?.role ?? app.beta.status?.access?.status ?? "–")
         """

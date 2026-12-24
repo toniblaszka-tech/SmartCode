@@ -13,6 +13,7 @@ import { z } from "zod";
 import type { AccountStore, IdentityRow, SessionUser, User } from "./accounts.js";
 import { sha256Hex } from "./security.js";
 import { authPage } from "./authPages.js";
+import { pageLang } from "./serverText.js";
 import type { VaultCipher } from "./vault.js";
 import {
   APPLE_KEYS_URL, PROVIDERS, ProviderError, WEB, WEB_PROVIDERS, appleIdentity, exchangeCode,
@@ -145,7 +146,7 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     const q = new URLSearchParams(params).toString();
     return client === "app" ? `${deps.appScheme}://auth/${provider}?${q}` : `/#${q}&provider=${provider}`;
   };
-  const expiredPage = (p: string) => authPage("Anmeldung abgelaufen", `Bitte starte die Anmeldung mit ${NAMES[p as ProviderId] ?? p} noch einmal.`, false);
+  const expiredPage = (req: FastifyRequest, p: string) => authPage(pageLang(req), "Anmeldung abgelaufen", `Bitte starte die Anmeldung mit ${NAMES[p as ProviderId] ?? p} noch einmal.`, false);
 
   app.get("/auth/:provider/start", deps.limit(30, "10 minutes"), async (req, reply) => {
     const provider = (req.params as { provider: string }).provider;
@@ -158,7 +159,7 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     let linkUserId: string | null = null;
     if (q.ticket) {
       const t = await accounts.takeLinkTicket(sha256Hex(q.ticket));
-      if (!t || t.provider !== provider) return reply.code(400).type("text/html").send(expiredPage(provider));
+      if (!t || t.provider !== provider) return reply.code(400).type("text/html").send(expiredPage(req, provider));
       intent = t.intent as Intent;
       linkUserId = t.userId;
     }
@@ -182,7 +183,7 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
     if (!isWeb(provider)) return reply.code(404).send({ error: "not found" });
     const q = req.query as { code?: string; state?: string; error?: string };
     const saved = q.state ? await accounts.takeOAuthStateV2(sha256Hex(q.state)) : null;
-    if (!saved || saved.provider !== provider) return reply.code(400).type("text/html").send(expiredPage(provider));
+    if (!saved || saved.provider !== provider) return reply.code(400).type("text/html").send(expiredPage(req, provider));
     const done = (params: Record<string, string>) => reply.redirect(finish(saved.client, provider, params), 302);
     if (q.error || !q.code) return done({ error: q.error === "access_denied" ? "cancelled" : "provider" });
     const creds = await credentials(provider);
@@ -255,10 +256,10 @@ export function registerIdentityRoutes(app: FastifyInstance, deps: IdentityDeps)
       await deps.audit?.(`user:${existing.id}`, "account.email.released", provider);
     }
     if (!(await deps.registrationOpen())) return { error: "registration_closed" };
-    let created = await accounts.createUser(profile.email, "disabled", { username: usernameFrom(profile), verified: true });
+    let created = await accounts.createUser(profile.email, "disabled", { username: usernameFrom(profile), locale: "en", verified: true });
     if ("conflict" in created && created.conflict === "username") {
       created = await accounts.createUser(profile.email, "disabled",
-        { username: `${usernameFrom(profile).slice(0, 22)}-${randomBytes(2).toString("hex")}`, verified: true });
+        { username: `${usernameFrom(profile).slice(0, 22)}-${randomBytes(2).toString("hex")}`, locale: "en", verified: true });
     }
     if ("conflict" in created) throw new Error(`account conflict (${created.conflict})`);
     const saved = await accounts.saveIdentity(created.user.id, identityInput(provider, profile, tokens, created.user.id));

@@ -11,9 +11,9 @@ public struct AnthropicProvider: AIProvider {
     public static let apiVersion = "2023-06-01"
 
     /// Status shown in Connected Accounts for the subscription option. Honest, not simulated.
-    public static let subscriptionStatus: ConnectionStatus = .unavailable(
+    public static var subscriptionStatus: ConnectionStatus { .unavailable(
         reason: String(localized: "Anthropic does not allow third-party apps to sign in with Claude subscriptions. Use an Anthropic API key instead (billed separately).")
-    )
+    ) }
 
     public let id: ProviderID = .anthropic
     private let store: CredentialStore

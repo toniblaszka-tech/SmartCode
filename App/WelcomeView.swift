@@ -7,7 +7,8 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: DS.Spacing.xl) {
-                Spacer(minLength: 40)
+                LanguageSwitch().padding(.top, DS.Spacing.l)
+                Spacer(minLength: DS.Spacing.l)
                 SmartCodeAuthView(onFinished: finish)
                 Spacer(minLength: 40)
             }
