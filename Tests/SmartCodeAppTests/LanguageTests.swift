@@ -28,13 +28,12 @@ final class LanguageTests: XCTestCase {
         XCTAssertEqual(AppTheme.presets.first { $0.id == "ocean" }?.title, "Ozean")
         XCTAssertEqual(AccessHelpAction.password.linkTitle, "Neues Passwort")
         XCTAssertNotEqual(BuiltInAgents.coding.summary, "Writes and edits source code, fixes bugs.")
-        let day = Date(timeIntervalSince1970: 1_798_000_000)
-        XCTAssertTrue(day.formatted(date: .long, time: .omitted).contains("Dezember"))
+        XCTAssertTrue(BetaText.date("2026-12-23T10:00:00.000Z").contains("Dez"), BetaText.date("2026-12-23T10:00:00.000Z"))
         AppLanguage.shared.choose(.en, defaults: defaults)
         XCTAssertEqual(AppTheme.presets.first { $0.id == "ocean" }?.title, "Ocean")
         XCTAssertEqual(AccessHelpAction.password.linkTitle, "New password")
         XCTAssertEqual(BuiltInAgents.coding.summary, "Writes and edits source code, fixes bugs.")
-        XCTAssertTrue(day.formatted(date: .long, time: .omitted).contains("December"))
+        XCTAssertTrue(BetaText.date("2026-12-23T10:00:00.000Z").contains("Dec"), BetaText.date("2026-12-23T10:00:00.000Z"))
     }
 
     func testValuesInsideTexts() {
