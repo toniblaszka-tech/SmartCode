@@ -24,29 +24,34 @@ jobs:
           xcodegen generate -q
       - name: Kit tests, optimised, at every level
         run: |
-          PLUG="$HOME/omvll/omvll-xcode.dylib"; best=0
-          for level in 0 1 2 3; do
+          set +e; PLUG="$HOME/omvll/omvll-xcode.dylib"; best=0
+          for level in 1 2 3; do
             echo $level > Obfuscation/level.txt; rm -f /tmp/omvll-count-*; rm -rf .build
             flags=(-Xswiftc -enable-testing -Xswiftc -DDEBUG); [ $level = 0 ] || flags+=(-Xswiftc -Xfrontend -Xswiftc -load-pass-plugin=$PLUG)
             s=$(date +%s); swift build -c release --build-tests "${flags[@]}" > b.log 2>&1; rc=$?; e=$(( $(date +%s)-s ))
-            echo "LEVEL $level build rc=$rc seconds=$e changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | tr '\n' ';')"
+            echo "LEVEL $level build rc=$rc seconds=$e changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | sort -u | cut -d' ' -f1 | uniq -c | tr '\n' ';')"
             [ $rc = 0 ] || { grep -E "error|rror:|Stack dump|omvll|assert|signal" b.log | cut -c1-300 | head -15; continue; }
             s=$(date +%s); swift test -c release --skip-build "${flags[@]}" > t.log 2>&1; rc=$?; e=$(( $(date +%s)-s ))
             echo "LEVEL $level tests rc=$rc seconds=$e $(grep -E 'Executed [0-9]+ tests' t.log | tail -1)"
             grep -E "error: -|: error:|signal|Fatal" t.log | cut -c1-260 | sort -u | head -12
+            [ $rc = 0 ] || { echo "LEVEL $level last test: $(grep "started" t.log | tail -1)"; tail -5 t.log | cut -c1-300; R=$(ls -t ~/Library/Logs/DiagnosticReports/xctest* 2>/dev/null | head -1); [ -n "$R" ] && python3 -c "
+          import json,sys
+          t=open(sys.argv[1]).read().split('\n',1)[1]; d=json.loads(t); print('CRASH',d.get('exception'),d.get('termination'))
+          for f in d['threads'][d['faultingThread']]['frames'][:12]: print('CRASH  ',f.get('symbol'),f.get('symbolLocation'))" "$R"; }
             [ $rc = 0 ] && [ $level -gt $best ] && best=$level
           done
           echo $best > Obfuscation/level.txt; echo "BEST $best"
       - name: Release app for iPhone, plain and changed
         run: |
-          set -o pipefail; PLUG="$HOME/omvll/omvll-xcode.dylib"; best=$(cat Obfuscation/level.txt)
+          set +e; PLUG="$HOME/omvll/omvll-xcode.dylib"; best=$(cat Obfuscation/level.txt)
           for v in plain changed; do
             [ $v = changed ] && [ "$best" = 0 ] && break
             F=""; [ $v = plain ] || F="OTHER_SWIFT_FLAGS=-Xfrontend -load-pass-plugin=$PLUG"
             rm -f /tmp/omvll-count-*; s=$(date +%s)
             xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-$v ${F:+"$F"} \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 > x.log 2>&1; rc=$?
-            echo "APP $v rc=$rc seconds=$(( $(date +%s)-s )) bytes=$(stat -f %z build-$v/Build/Products/Release-iphoneos/SmartCode.app/SmartCode 2>/dev/null) changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | tr '\n' ';')"
+            echo "APP $v rc=$rc seconds=$(( $(date +%s)-s )) bytes=$(stat -f %z build-$v/Build/Products/Release-iphoneos/SmartCode.app/SmartCode 2>/dev/null) changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | sort -u | cut -d' ' -f1 | uniq -c | tr '\n' ';')"
+            [ $rc = 0 ] && strings -n 12 build-$v/Build/Products/Release-iphoneos/SmartCode.app/SmartCode | sort -u > strings-$v.txt && echo "APP $v readable texts: $(wc -l < strings-$v.txt)"
             grep -E "error:|Stack dump" x.log | cut -c1-300 | sort -u | head
           done
       - name: Starts in the simulator
