@@ -9,6 +9,7 @@ import { PgJobStore } from "./store.js";
 import { PgAccountStore } from "./accounts.js";
 import { createMailer } from "./mailer.js";
 import { SecretBox } from "./totp.js";
+import { ResourceKeys } from "./resourceKeys.js";
 import { VaultCipher } from "./vault.js";
 import { BLENDER_QUEUE_NAME, BullJobQueue, QUEUE_NAME, RedisEventBus, createRedis, startBullWorker } from "./queue.js";
 import { buildServer } from "./server.js";
@@ -41,7 +42,8 @@ async function main() {
       ? new UserFolders(path.join(config.DATA_DIR, "users"), accounts, 15_000, (m) => console.error(m)) : null;
     const vault = accounts ? VaultCipher.fromEnvOrFile(config.VAULT_KEYS, config.DATA_DIR) : undefined;
     if (vault) console.log(`vault: key ${vault.currentKeyId}`);
-    const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, userFolders, vault,
+    const resourceKeys = accounts ? ResourceKeys.fromFile(config.DATA_DIR) : undefined;
+    const app = await buildServer({ config, store, queue, bus, accounts, mailer, secretBox, userFolders, vault, resourceKeys,
       servers: accounts?.serverStore(), beta: accounts?.betaStore(),
       webDir: existsSync(webDir) ? webDir : undefined, dataDir: config.DATA_DIR });
     if (userFolders && accounts) {

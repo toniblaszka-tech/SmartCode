@@ -43,6 +43,9 @@ if HEALTH_URL="${DEPLOY_HEALTH_URL:-$HEALTH_URL}" wait_healthy "${HEALTH_TIMEOUT
   git rev-parse HEAD > "$STATE_DIR/release-commit"
   [ -n "$PREV" ] && [ "$PREV" != "$REL" ] && echo "$PREV" > "$STATE_DIR/release-previous"
   log "Release $REL läuft und ist gesund"
+  # Public key for the encrypted resources of the app: goes into Protected/resource-key.json (not a secret).
+  K="$(compose exec -T api node dist/cli/resourceKey.js 2>/dev/null || true)"
+  [ -z "$K" ] || log "App-Schlüssel (öffentlich): $K"
   # Keep the last three backend images for rollbacks.
   docker images smartcode-backend --format '{{.Tag}}' | grep -vx latest | tail -n +4 | while read -r tag; do
     [ "$tag" = "$REL" ] || [ "$tag" = "$PREV" ] || docker rmi "smartcode-backend:$tag" >/dev/null 2>&1 || true

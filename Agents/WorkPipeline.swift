@@ -145,6 +145,7 @@ public struct WorkPipeline: Sendable {
     }
 
     public func makePlan(goal: String, executor: AgentExecutor) async throws -> ExecutionPlan {
+        try ProtectedRules.require()
         let manager = agents.first { $0.role == "manager" } ?? BuiltInAgents.manager
         let planningTask = AgentTask(id: "plan", agentRole: "manager", title: "Plan",
                                      instructions: ExecutionPlan.plannerPrompt(goal: goal, agents: agents, maxTasks: limits.maxTasks))

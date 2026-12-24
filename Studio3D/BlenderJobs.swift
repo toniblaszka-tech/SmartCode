@@ -297,6 +297,8 @@ final class BlenderJobs {
 
     private func writeScript(_ key: String) async throws {
         guard let app, var job = jobs[key] else { return }
+        await app.rules.ensure()
+        try ProtectedRules.require()
         guard let model = scriptModels.first(where: { $0.id == job.modelID }) else {
             let name = job.modelName
             throw Scene3DProviderError.rejected(String(localized: "The model \(name) is no longer available."))

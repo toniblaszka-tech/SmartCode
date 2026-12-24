@@ -128,12 +128,16 @@ struct RootView: View {
         .task(id: "\(app.sync.isSignedIn)|\(app.sync.profile?.id ?? "")|\(app.sync.profile?.emailVerified == true)") {
             if !app.sync.isSignedIn { app.beta.reset() }
             await app.beta.refresh()
+            await app.rules.follow(app.beta)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, app.settings.data.faceIDEnabled { app.isLocked = true }
             if phase == .background { app.backgroundSince = Date() }
             if phase == .active {
-                Task { await app.beta.refresh() }
+                Task {
+                    await app.beta.refresh()
+                    await app.rules.follow(app.beta)
+                }
                 app.checkStalledChats()
                 Scene3DJobs.shared.app = app
                 Scene3DJobs.shared.resumeAll()

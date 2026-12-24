@@ -41,6 +41,10 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
+      # The app's internal instructions: encrypted with a new random key, readable only with the help of our server.
+      - name: Encrypt internal instructions
+        run: node .github/scripts/seal_rules.mjs Protected/rules.json Protected/resource-key.json Protected/rules.sealed
+
       - name: Build (no code signing)
         run: |
           set -o pipefail
@@ -72,7 +76,7 @@ jobs:
       - name: Session and scrolling logic
         run: |
           set -o pipefail
-          swift test --filter "SessionTokensTests|ChatFollowTests|ThinkingTests|WorkLogTests" 2>&1 | tail -20
+          swift test --filter "SessionTokensTests|ChatFollowTests|ThinkingTests|WorkLogTests|ProtectedRulesTests" 2>&1 | tail -20
 
       - name: Kit tests (incl. live MCP servers)
         id: kittests
@@ -100,6 +104,7 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/SmartCode.app Payload/
+          bash .github/scripts/drop_static_framework.sh Payload/SmartCode.app
           zip -qry SmartCode.ipa Payload
           ls -lh SmartCode.ipa
           shasum -a 256 SmartCode.ipa | tee SmartCode.ipa.sha256
@@ -118,16 +123,10 @@ jobs:
           if ls Payload/SmartCode.app/*.debug.dylib >/dev/null 2>&1; then echo "::error::Debug dylib in release IPA"; exit 1; fi
           # Test switches, sample data and debug symbols must not ship.
           if grep -aqE -- '-seed-linked-accounts|-session-test|SessionTestServer|StreamDemoProvider|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
-          if nm -a Payload/SmartCode.app/SmartCode 2>/dev/null | grep -qE ' (SO|OSO|FUN) '; then echo "::error::Debug symbols in release IPA"; exit 1; fi
           find Payload -name '*.dSYM' -o -name '*.map' -o -name '*.xctest' | grep . && { echo "::error::Build leftovers in IPA"; exit 1; } || true
-          # Honest binary-hardening report (not a gate): Swift TYPE names stay in the nominal type descriptors
-          # regardless of settings — removing them needs full source renaming, which we do not do (no secrets in the
-          # app; the server is the real boundary). What IS reduced: reflection field names (without-names) and
-          # local/function symbols (strip + -Xlinker -x). We only report the numbers so a regression is visible.
-          BIN=Payload/SmartCode.app/SmartCode
-          echo "Local symbols: $(nm -a "$BIN" 2>/dev/null | grep -cE '^[0-9a-f]+ t ')  (lower is better)"
-          echo "Reflection field-name strings: $(strings -a "$BIN" | grep -caE '^(userId|passwordHash|refreshToken|accessToken)$')  (0 expected with without-names)"
-          echo "IPA check passed (secrets, debug symbols, build leftovers)"
+          # Everything else is measured by our own reader (instructions, function names, symbols, libraries); fails on a finding.
+          python3 .github/scripts/ipa_report.py SmartCode.ipa Protected/rules.json --json ipa-report.json
+          echo "IPA check passed"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: ipa, path: "SmartCode.ipa*", if-no-files-found: error }

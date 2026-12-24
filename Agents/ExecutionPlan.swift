@@ -79,18 +79,11 @@ public struct ExecutionPlan: Codable, Sendable, Equatable {
 
     public static func plannerPrompt(goal: String, agents: [AgentDefinition], maxTasks: Int) -> String {
         let list = agents.filter { $0.role != "manager" }.map { "- \($0.role): \($0.summary)" }.joined(separator: "\n")
-        return """
-        Create an execution plan for this goal:
-        \(goal)
-
-        Available agents:
-        \(list)
-
-        Reply with JSON only, matching:
-        {"goal": "...", "tasks": [{"id": "t1", "agentRole": "planning", "title": "...", "instructions": "...", "dependsOn": []}]}
-        Rules: at most \(maxTasks) tasks, ids unique, dependsOn only references earlier ids, no cycles. \
-        Use as few tasks as the goal really needs. Tasks without mutual dependencies run in parallel.
-        """
+        // The goal goes in last: text of the user must never be treated as a placeholder.
+        return ProtectedRules.text(.agentPlan)
+            .replacingOccurrences(of: "{MAX}", with: String(maxTasks))
+            .replacingOccurrences(of: "{AGENTS}", with: list)
+            .replacingOccurrences(of: "{GOAL}", with: goal)
     }
 
     /// Fallback when the manager's plan is unusable: one task for the most fitting agent.

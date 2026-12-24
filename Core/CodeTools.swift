@@ -140,14 +140,7 @@ public enum ErrorDetector {
     }
 
     /// Instructions added when the user asks for help with an error.
-    public static let helpInstructions = """
-    The user pasted an error. Answer in this structure, in the user's language:
-    1. **Cause** – what the error means and the most likely reason, in one or two plain sentences.
-    2. **Fix** – the concrete solution with corrected code (complete, ready to paste) or exact commands.
-    3. **Why it works** – one short explanation.
-    4. **Prevent it** – one tip, only if useful.
-    If information is missing to be sure, say which file or output you need, but still give the most likely fix.
-    """
+    public static var helpInstructions: String { ProtectedRules.text(.errorHelp) }
 }
 
 // MARK: - Project context
@@ -227,11 +220,7 @@ public enum ProjectContextBuilder {
         if !omitted.isEmpty {
             prompt += "Not included for size (ask the user if you need one): \(omitted.prefix(40).joined(separator: ", "))\n\n"
         }
-        prompt += """
-        Use these files as the source of truth. When you change or add project files, output every changed file \
-        COMPLETELY (not just the changed lines), each in its own fenced code block preceded by a line `File: <path>` \
-        using the exact project path. The user reviews and accepts the changes one by one.
-        """
+        prompt += ProtectedRules.text(.projectFiles)
         return Result(prompt: prompt, included: included, omitted: omitted, characters: prompt.count)
     }
 }

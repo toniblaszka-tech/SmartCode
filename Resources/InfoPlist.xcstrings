@@ -1,11 +1,86 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "NSCameraUsageDescription" : { "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "SmartCode verwendet die Kamera, um Fotos an einen Chat anzuhängen." } } } },
-    "NSPhotoLibraryUsageDescription" : { "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "SmartCode ermöglicht das Anhängen von Bildern aus deiner Fotomediathek." } } } },
-    "NSMicrophoneUsageDescription" : { "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "SmartCode verwendet das Mikrofon zum Diktieren." } } } },
-    "NSSpeechRecognitionUsageDescription" : { "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "SmartCode wandelt deine Sprache in Text für Nachrichten um." } } } },
-    "NSFaceIDUsageDescription" : { "localizations" : { "de" : { "stringUnit" : { "state" : "translated", "value" : "SmartCode kann mit Face ID gesperrt werden." } } } }
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode verwendet die Kamera, um Fotos an einen Chat anzuhängen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode uses the camera to attach photos to a chat."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode ermöglicht das Anhängen von Bildern aus deiner Fotomediathek."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode lets you attach images from your photo library."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode verwendet das Mikrofon zum Diktieren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode uses the microphone for dictation."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode wandelt deine Sprache in Text für Nachrichten um."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode converts your speech to text for messages."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode kann mit Face ID gesperrt werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode can be locked with Face ID."
+          }
+        }
+      }
+    }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

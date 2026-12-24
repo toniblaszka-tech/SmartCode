@@ -18,6 +18,7 @@ import { registerVaultRoutes } from "./vaultRoutes.js";
 import { registerServerRoutes } from "./serverRoutes.js";
 import type { PgServerStore } from "./serverStore.js";
 import { MIGRATIONS } from "./accounts.js";
+import { registerResourceRoutes, type ResourceKeys } from "./resourceKeys.js";
 import { apiLang, localizeAnswer } from "./serverText.js";
 import { registerBetaRoutes } from "./betaRoutes.js";
 import { registerAccessHelpRoutes } from "./accessHelp.js";
@@ -46,6 +47,8 @@ export interface ServerDeps {
   secretBox?: SecretBox;
   /** Secure Vault (users' API keys). Without it the vault routes are not offered. */
   vault?: VaultCipher;
+  /** Keys for the encrypted resources inside the app. */
+  resourceKeys?: ResourceKeys;
   /** Server Connect (needs accounts, vault and the job queue). */
   servers?: PgServerStore;
   /** Closed beta (access gate, codes, roles, settings, feedback). */
@@ -135,7 +138,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     || url.startsWith("/v1/vault") || url.startsWith("/v1/identities") || url.startsWith("/v1/github/")
     || url.startsWith("/v1/discord/") || url.startsWith("/v1/admin/") || url.startsWith("/v1/servers")
     || url.startsWith("/v1/server-actions") || url.startsWith("/v1/diagnostics") || url.startsWith("/v1/beta/")
-    || url.startsWith("/v1/owner/") || url.startsWith("/v1/feedback");
+    || url.startsWith("/v1/owner/") || url.startsWith("/v1/feedback") || url.startsWith("/v1/resources/");
   const pair = (clientId?: string, clientSecret?: string) => clientId && clientSecret ? { clientId, clientSecret } : null;
 
   app.addHook("onRequest", async (req, reply) => {
@@ -196,6 +199,11 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
       registerSecurityRoutes(app, { beta: deps.beta, accounts, counters, requireAdmin, release: deps.config.SMARTCODE_RELEASE ?? null,
         dataDir: deps.dataDir, statusDir: deps.config.HOST_STATUS_DIR, reportUrl: deps.config.SECURITY_REPORT_URL, config: { ...deps.config, NODE_ENV: deps.config.NODE_ENV ?? "" },
         migrations: async () => ({ applied: await accounts.appliedMigrations().catch(() => null), expected: MIGRATIONS.length }), fetch: deps.fetch,
+        limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
+    }
+    if (deps.resourceKeys) {
+      registerResourceRoutes(app, { keys: deps.resourceKeys, requireUser: requireVerified,
+        audit: async (actor, action, detail) => { await deps.store.audit(actor, action, detail ?? ""); },
         limit: (max, timeWindow) => ({ config: { rateLimit: { max: max * factor, timeWindow } } }) });
     }
     if (deps.vault && deps.servers) {

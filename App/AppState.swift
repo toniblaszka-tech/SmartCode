@@ -54,6 +54,8 @@ final class AppState {
     let tools = SmartCodeTools()
     /// Closed beta: access, role, features, maintenance (checked by the server).
     let beta: BetaGate
+    /// SmartCode's internal instructions: encrypted in the app, opened with a key from the server.
+    let rules: RulesUnlocker
     /// The account's API keys on the server (Secure Vault).
     let vault: VaultSync
     /// The account space this state belongs to (see AccountSpace).
@@ -214,6 +216,7 @@ final class AppState {
         #endif
         self.sync = sync
         self.beta = BetaGate(sync: sync)
+        self.rules = RulesUnlocker(sync: sync)
         self.plugins = PluginStore(directory: space.directory)
         let connectors = ConnectorStore(directory: space.directory, keychainService: space.keychainService)
         self.connectors = connectors

@@ -24988,6 +24988,26 @@
           }
         }
       }
+    },
+    "SmartCode has to unlock this feature once after an update. Check your internet connection and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmartCode muss diese Funktion nach einem Update einmal freischalten. Prüfe deine Internetverbindung und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The SmartCode server is older than this app. Some features stay locked until it is updated.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der SmartCode-Server ist älter als diese App. Einige Funktionen bleiben gesperrt, bis er aktualisiert ist."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

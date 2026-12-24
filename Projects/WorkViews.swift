@@ -73,6 +73,7 @@ final class WorkSessionViewModel {
         self.record = record
         runTask = Task {
             do {
+                await app.rules.ensure()
                 let pipeline = WorkPipeline(agents: agents(context), limits: app.settings.orchestratorLimits)
                 let fullGoal = project.map { "Project: \($0.name)\n\($0.instructions)\n\nGoal: \(goal)" } ?? goal
                 plan = try await pipeline.makePlan(goal: fullGoal, executor: executor(app: app, project: project))

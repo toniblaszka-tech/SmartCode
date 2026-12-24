@@ -1,0 +1,59 @@
+# Before a release: does the real Release configuration (static kit, stripped, encrypted instructions) build, start and
+# show the sign-in screen? The other tests run in the Debug configuration and cannot see that.
+name: Release check
+on:
+  workflow_dispatch:
+  push: { branches: ["work/release-check"] }
+permissions: { contents: read }
+concurrency: { group: "release-check-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prepare
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"; xcodebuild -version
+          brew install -q xcodegen
+          # Without the key of our server: a throw-away one, the file then simply stays locked.
+          [ -f Protected/resource-key.json ] || node -e 'const {publicKey}=require("crypto").generateKeyPairSync("rsa",{modulusLength:3072});require("fs").writeFileSync("Protected/resource-key.json",JSON.stringify({kid:"test",publicKey:publicKey.export({type:"spki",format:"der"}).toString("base64")}))'
+          node .github/scripts/seal_rules.mjs Protected/rules.json Protected/resource-key.json Protected/rules.sealed
+          xcodegen generate -q
+      - name: Kit tests
+        run: set -o pipefail; swift test --filter "ProtectedRulesTests|DynamicUITests|AgentTests|BlenderAITests|Scene3DTests|PromptEngineTests|ThinkingTests" 2>&1 | grep -E "error|failed|Executed|XCTAssert" | tail -30
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://api.aloune.com 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -40
+      - name: What can be read out of it
+        if: always()
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/SmartCode.app Payload/
+          bash .github/scripts/drop_static_framework.sh Payload/SmartCode.app
+          zip -qry SmartCode.ipa Payload; ls -l SmartCode.ipa; find Payload -type f | head -60
+          python3 .github/scripts/ipa_report.py SmartCode.ipa Protected/rules.json
+      - name: Starts in the simulator
+        if: always()
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1]['udid'])")
+          xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -destination "id=$ID" -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -20
+          xcrun simctl bootstatus "$ID" -b >/dev/null
+          APP=simbuild/Build/Products/Release-iphonesimulator/SmartCode.app
+          bash .github/scripts/drop_static_framework.sh "$APP"
+          codesign -s - -f "$APP"
+          xcrun simctl install "$ID" "$APP"
+          for run in 1 2; do
+            xcrun simctl launch --terminate-running-process "$ID" app.smartcode.ios | tee launch.txt
+            sleep 25
+            PID=$(awk '{print $2}' launch.txt)
+            kill -0 "$PID" 2>/dev/null && echo "RUNNING after 25 s (start $run)" || { echo "::error::the release build ended after start $run"; ls -t ~/Library/Logs/DiagnosticReports/SmartCode* | head -1 | xargs head -c 6000; exit 1; }
+          done
+          xcrun simctl io "$ID" screenshot --type=jpeg s.jpg >/dev/null; sips -Z 820 -s formatOptions 45 s.jpg --out t.jpg >/dev/null
+          python3 -c "
+          import base64
+          b=base64.b64encode(open('t.jpg','rb').read()).decode()
+          for i in range(0,len(b),3000): print('PICTURE 31-release-start',i//3000,b[i:i+3000])"

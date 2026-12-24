@@ -1,5 +1,10 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import pg from "pg";
+import { ResourceKeys } from "../src/resourceKeys.js";
+import { seal } from "../../.github/scripts/seal_rules.mjs";
 import { MIGRATIONS, PgAccountStore } from "../src/accounts.js";
 import { CaptureMailer } from "../src/mailer.js";
 import { PgJobStore } from "../src/store.js";
@@ -78,10 +83,11 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
     await pool.query("DELETE FROM jobs");
     const mailer = new CaptureMailer();
     const beta = accounts.betaStore();
+    const resourceKeys = ResourceKeys.fromFile(mkdtempSync(path.join(tmpdir(), "res-")));
     const app = await buildServer({
       config: { tokenHashes: [], RATE_LIMIT_PER_MINUTE: 10_000, SANDBOX_RUNTIME: "disabled", LLM_DAILY_BUDGET_USD: 0, NODE_ENV: "test",
         REGISTRATION: "open", PUBLIC_URL: "https://api.example.org", SMARTCODE_RELEASE: "test-release" },
-      store, queue: null, bus: null, accounts, mailer, beta,
+      store, queue: null, bus: null, accounts, mailer, beta, resourceKeys,
     });
     const auth = (t: string) => ({ authorization: `Bearer ${t}` });
     const signUp = async (email: string, username: string) => {
@@ -96,7 +102,7 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
     const req = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, token: string, payload?: object) =>
       app.inject({ method, url, headers: auth(token), payload });
     const close = async () => { await app.close(); await store.close(); await pool.end(); };
-    return { app, pool, beta, accounts, auth, signUp, req, close, mailer };
+    return { app, pool, beta, accounts, auth, signUp, req, close, mailer, resourceKeys };
   }
 
   it("activates the owner once with a console code; owner manages codes; testers need a code; e-mails shown; rename and delete", { timeout: 60_000 }, async () => {
@@ -407,6 +413,39 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       const log = (await t.pool.query("SELECT action, detail FROM audit_log WHERE action LIKE 'access.help.%'")).rows;
       expect(log.map((r) => r.action)).toEqual(expect.arrayContaining(["access.help.password.link", "access.help.password.mail", "access.help.email.link", "access.help.twoFactor.link", "access.help.unlock"]));
       expect(JSON.stringify(log)).not.toContain(last);
+    } finally { await t.close(); }
+  });
+
+  it("hands the key of the app's encrypted instructions only to accounts with valid access", { timeout: 60_000 }, async () => {
+    const t = await setup();
+    try {
+      const file = seal(Buffer.from("rules"), t.resourceKeys.publicKey());
+      const body = { kid: file.kid, id: file.id, wrappedKey: file.wrappedKey };
+      const unlock = (token: string, b: object = body) => t.req("POST", "/v1/resources/unlock", token, b);
+      const owner = await t.signUp("owner@example.org", "owner"); await t.beta.setRole(owner.id, "owner");
+      const u = await t.signUp("mia@example.org", "mia");
+      expect((await t.app.inject({ method: "POST", url: "/v1/resources/unlock", payload: body })).statusCode).toBe(401);
+      expect((await t.app.inject({ method: "POST", url: "/v1/%72esources/unlock", payload: body })).statusCode).toBe(401);
+      expect((await unlock("scs_invented")).statusCode).toBe(401);
+      expect((await unlock(u.token)).json()).toMatchObject({ reason: "beta_required" });
+      expect((await unlock(owner.token)).statusCode).toBe(200);
+      const access = (patch: string) => t.pool.query(`INSERT INTO beta_access (user_id, status) VALUES ($1, 'active') ON CONFLICT (user_id) DO UPDATE SET ${patch}`, [u.id]);
+      await access("status = 'active'");
+      const ok = await unlock(u.token);
+      expect(ok.statusCode).toBe(200);
+      expect(ok.headers["cache-control"]).toBe("no-store");
+      expect(Buffer.from(ok.json().key, "base64")).toEqual(t.resourceKeys.unwrap(file.kid, file.id, file.wrappedKey));
+      expect((await unlock(u.token, { ...body, id: "0".repeat(32) })).statusCode).toBe(400);
+      expect((await unlock(u.token, { ...body, kid: "../x" })).statusCode).toBe(400);
+      for (const status of ["suspended", "revoked"]) {
+        await access(`status = '${status}'`);
+        expect((await unlock(u.token)).json()).toMatchObject({ reason: `beta_${status}` });
+      }
+      await access("status = 'active', expires_at = now() - interval '1 minute'");
+      expect((await unlock(u.token)).json()).toMatchObject({ reason: "beta_expired" });
+      const log = JSON.stringify((await t.pool.query("SELECT * FROM audit_log WHERE action = 'resources.unlock'")).rows);
+      expect(log).toContain(file.id.slice(0, 8));
+      expect(log).not.toContain(ok.json().key);
     } finally { await t.close(); }
   });
 

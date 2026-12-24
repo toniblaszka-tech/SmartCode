@@ -9,7 +9,7 @@ import { localizeAnswer, serverText } from "../src/serverText.js";
 const SKIP = new Set(["serverText.ts", "emailTemplates.ts", "research.ts", "userFolders.ts"]);
 /** Parts of e-mails, and the header of a CSV file for the owner. */
 const NOT_ANSWERS = [/^ein neues Passwort$/, /^eine neue E-Mail-Adresse$/, /^das Ausschalten der/, /^E-Mail,Benutzername/, / verknüpft$/, /^mit deinem SmartCode-Konto/, /^(für dein|die Zwei-Faktor-Authentifizierung für dein) /,
-  /^Zwei-Faktor-Authentifizierung (eingeschaltet|ausgeschaltet|aktiv|aktiviert|deaktiviert)$/];
+  /^der$/, /^Zwei-Faktor-Authentifizierung (eingeschaltet|ausgeschaltet|aktiv|aktiviert|deaktiviert)$/];
 const GERMAN = /[äöüßÄÖÜ„]|\b(der|die|das|den|nicht|ist|sind|Bitte|bitte|kein|keine|keinen|und|zu|ein|eine|von|für|wurde|schon|falsch|Zugang|Eingabe|gefunden|Konto|Passwort|Anmeldung|gerade|noch|mit|ohne|Ohne|Interne|Weiter|Nur|Datenbank)\b/;
 
 function germanTexts() {

@@ -10,3 +10,5 @@ DerivedData/
 # Secrets
 .env
 Backend/.env
+# Sealed for every release build
+Protected/rules.sealed

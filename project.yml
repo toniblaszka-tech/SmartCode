@@ -59,6 +59,13 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        Release:
+          # Linked into the app itself: as its own library it would have to export the names of all its functions.
+          # The app strips them; the empty framework folder is removed when the IPA is packed.
+          MACH_O_TYPE: staticlib
+          STRIP_INSTALLED_PRODUCT: NO
+          STRIP_SWIFT_SYMBOLS: NO
 
   SmartCode:
     type: application
@@ -82,6 +89,19 @@ targets:
       - Resources
     dependencies:
       - target: SmartCodeKit
+    postCompileScripts:
+      # Internal instructions: plain text in development builds, encrypted in release builds (Core/ProtectedRules.swift).
+      - name: Internal instructions
+        basedOnDependencyAnalysis: false
+        inputFiles: [$(SRCROOT)/Protected/rules.json, $(SRCROOT)/Protected/rules.sealed]
+        outputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/rules.dat]
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            [ -f "$SCRIPT_INPUT_FILE_1" ] || { echo "error: Protected/rules.sealed is missing (node .github/scripts/seal_rules.mjs, see Documentation/SECURITY_HARDENING_2026-12.md)"; exit 1; }
+            cp "$SCRIPT_INPUT_FILE_1" "$SCRIPT_OUTPUT_FILE_0"
+          else
+            cp "$SCRIPT_INPUT_FILE_0" "$SCRIPT_OUTPUT_FILE_0"
+          fi
     info:
       path: App/Info.plist
       properties:
@@ -131,7 +151,10 @@ targets:
   SmartCodeKitTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests/SmartCodeKitTests]
+    sources:
+      - Tests/SmartCodeKitTests
+      - path: Protected/rules.json
+        buildPhase: resources
     dependencies:
       - target: SmartCodeKit
     settings:

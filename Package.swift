@@ -16,7 +16,9 @@ let package = Package(
             name: "SmartCodeKit",
             path: ".",
             exclude: ["App", "AppleIntegration", "Authentication/iOS", "Backend", "Chat", "DesignSystem", "Documentation", "Integrations", "Memory", "Plugins", "Projects", "Resources", "Security", "Settings", "Storage", "Tests", "Tools", "UITests", "Workers", "build"],
-            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth", "Connectors", "DynamicUI", "Research", "Scene3D"]
+            sources: ["Core", "Networking", "Providers", "SmartEngine", "Agents", "Authentication/OAuth", "Connectors", "DynamicUI", "Research", "Scene3D"],
+            // Plain text for tests only; the app gets the encrypted file (see project.yml).
+            resources: [.copy("Protected/rules.json")]
         ),
         .testTarget(
             name: "SmartCodeKitTests",

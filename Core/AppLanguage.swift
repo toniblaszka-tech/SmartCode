@@ -84,9 +84,10 @@ public final class AppLanguage: @unchecked Sendable {
     }
 
     private static func state(_ code: Code) -> State {
-        // The English texts are the keys themselves; a bundle without a table returns them unchanged.
-        let bundle = code == .en ? Bundle(for: AppLanguage.self)
-            : Bundle.main.path(forResource: code.rawValue, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+        // The English texts are the keys themselves: en.lproj has no table for them and returns the key. (Outside the app –
+        // package tests – there is no en.lproj; the bundle of this class has no table either.)
+        let folder = Bundle.main.path(forResource: code.rawValue, ofType: "lproj").flatMap(Bundle.init(path:))
+        let bundle = folder ?? (code == .en ? Bundle(for: AppLanguage.self) : .main)
         // Not `Locale.current`: reading it here would fix the language of iOS texts before it is written.
         let region = UserDefaults.standard.string(forKey: "AppleLocale").flatMap { Locale(identifier: $0).region?.identifier } ?? (code == .de ? "DE" : "US")
         return State(code: code, bundle: bundle, locale: Locale(identifier: "\(code.rawValue)_\(region)"))

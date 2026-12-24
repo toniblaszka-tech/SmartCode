@@ -1254,6 +1254,8 @@ public actor ResearchEngine {
     }
 
     func callLLM(_ llm: ResearchLLM, system: String, user: String, maxOutput: Int) async -> String? {
+        // Locked instructions: the built-in rules without a model take over, as for any failed call.
+        guard !system.isEmpty else { return nil }
         do {
             let reply = try await llm.complete(system: system, user: user, maxOutputTokens: maxOutput)
             tokensUsed += reply.tokens
