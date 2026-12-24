@@ -847,6 +847,13 @@ und über den Nutzungsbedingungen. Einstellungen › Sprache für jeden. Der Wec
 E-Mails folgen der App-Sprache (`PATCH /v1/me`). Ein Test sucht im Quelltext nach deutschen Texten ohne Übersetzung. Inhalte von Nutzern werden nie übersetzt.
 **Nur Deutsch bleiben:** Hinweise des Server-Skripts `deploy/security-check.sh` (nur Inhaber) und die Kopfzeile der Tester-CSV.
 
+## 4r. Verschlüsselte App-Ressourcen (Auftrag vom 24.12., 15:05)
+
+Beschreibung: `Documentation/SECURITY_HARDENING_2026-12.md`, Abschnitte 1b und 1c. Interne Anweisungen ändern: `Protected/rules.json` (Schlüsselnamen in `Core/ProtectedRules.swift`).
+**Vor dem ersten Release nötig:** Server ausrollen; `deploy.sh` gibt am Ende „App-Schlüssel (öffentlich): <kid>:<base64>“ aus. Diesen Wert als `Protected/resource-key.json` (`{"kid":…,"publicKey":…}`) einchecken.
+Ohne die Datei bricht der iOS-Build absichtlich ab. Geht `keys/resources.json` auf dem Server verloren, lassen sich ausgelieferte Apps nach einer Neuinstallation nicht mehr freischalten (neuer Build nötig).
+**O-MVLL:** offen. Swift wird ab Xcode 26 unterstützt (`-load-pass-plugin`), für unser Xcode 26.3 passen 1.6.0/1.7.0. Der Probelauf wartet auf die Zustimmung des Inhabers.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.

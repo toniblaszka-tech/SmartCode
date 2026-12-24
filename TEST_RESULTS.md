@@ -2,6 +2,23 @@
 
 Nur, was tatsächlich gelaufen ist.
 
+## 24.12.2026 – Verschlüsselte App-Ressourcen (noch kein Release)
+
+Backend **149 bestanden, 1 übersprungen**; Server-Pipeline `51609279924` grün (Neuinstallation, Upgrades, Rollback). iPhone-Simulator macOS 15 (`51614507130`): alle Logik- und Oberflächentests bestanden.
+**Echte Release-Variante** (`51609176037`, `release-check.yml`): baut, startet zweimal und zeigt die Anmeldung. Messung mit `ipa_report.py`:
+
+| Prüfung | Build 139 | neu |
+|---|---|---|
+| Lesbare interne Anweisungen | 32 von 32 | **0** |
+| Lesbare Swift-Funktionsnamen | 6.632 | **0** |
+| Reflection-Namen | 217 | 219 |
+| `cryptid` (FairPlay) | 0 | 0 (nicht verändert) |
+| Geheimnisse, Testcode | 0 | 0 |
+
+Weitere Fälle: falscher Schlüssel, veränderte Datei und vertauschte Kennung werden abgelehnt; Klartext wird nicht anstelle der verschlüsselten Datei angenommen; Schlüssel nur für Konten mit gültigem Zugang
+(ohne Anmeldung, ohne Beta, gesperrt, widerrufen, abgelaufen: abgelehnt); Texte Zeichen für Zeichen identisch mit Build 139.
+**Offen:** Freischaltung der Release-App am echten Server, Installation mit SideStore, echtes iPhone.
+
 ## 24.12.2026 – Sicherheitsupdate (Build 139)
 
 Gehärteter Release-Build; echte Analyse der heruntergeladenen `SmartCode.ipa` (SHA-256 `b387532ef93940c26125294903f621a9714c7146633e34b0addb2ebdb91a1da9`):
