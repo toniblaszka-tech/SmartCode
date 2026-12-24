@@ -50,6 +50,13 @@ Variante `v3` in `src/Hook.tsx`, Intro/Build-up `src/hook/V3Intro.tsx`, Beat `py
 Export `CUT=hook3 FORMATS=9x16 ./render.sh all` → `export/SmartCode_Hook3_10Things_{EN|DE}_9x16.mp4`.
 Sprechertexte: `voiceover_hook3_en.txt` / `voiceover_hook3_de.txt`.
 
+## Weihnachtsgruß (22 s, TikTok 9:16, EN/DE)
+Schneefall, Weihnachtsbaum aus Lichtpunkten → „Geschenkideen? Einfach fragen.“, „Rezepte? DeepSearch.“,
+„Feiertage planen? Geplante Aufgaben.“, „8 KI-Agenten. Dein KI-Team.“ → „Danke, dass ihr SmartCode mit uns gestaltet.“
+→ Logo, „Frohe Weihnachten & einen guten Rutsch.“, Beta-Hinweis. Keine Termine, keine neuen Behauptungen.
+Musik: eigene Spieluhr-Fassung von „Jingle Bells“ (Pierpont 1857, gemeinfrei), `python3 scripts/make_xmas_audio.py`.
+Variante `v5` in `src/Hook.tsx`, Szenen in `src/xmas/Xmas.tsx`, Export `CUT=xmas FORMATS=9x16 ./render.sh all`.
+
 ## Song-Schnitte (eigener Song des Nutzers, wird nie committet)
 Die Hooks sind auf ein 144-BPM-Raster gebaut. `scripts/song_cut.sh` rechnet das gerenderte Video auf das Song-Tempo um
 (setpts) und legt mit `scripts/mix_song.py` den Song darunter (Stille im Schwarzbild, Einschläge, −14 LUFS).

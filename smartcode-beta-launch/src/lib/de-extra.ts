@@ -1,5 +1,17 @@
 // German translations for marketing lines, demo content and film-only labels (UI strings come from the app: de-app.json).
 export const DE_EXTRA: Record<string, string> = {
+  // Christmas greeting
+  "It's that time of year.": "Es ist wieder so weit.",
+  "Gift ideas?": "Geschenkideen?",
+  "Recipes?": "Rezepte?",
+  "Holiday plans?": "Feiertage planen?",
+  "Your AI team.": "Dein KI-Team.",
+  "DeepSearch.": "DeepSearch.",
+  "Scheduled work.": "Geplante Aufgaben.",
+  "Thank you": "Danke",
+  "for shaping SmartCode with us.": "dass ihr SmartCode mit uns gestaltet.",
+  "Merry Christmas": "Frohe Weihnachten",
+  "& a happy new year.": "& einen guten Rutsch.",
   // Hook trailer v4 (long song cut)
   "Watch this.": "Pass auf.",
   "BUT…": "ABER…",

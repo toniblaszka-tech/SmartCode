@@ -22,12 +22,13 @@ import { B6Shape } from "./scenes/B6Shape";
 import { useCurrentFrame as useRawFrame } from "remotion";
 import { Counter, Flash, Kinetic } from "./hook/Kinetic";
 import { useTr } from "./lib/i18n";
+import { Snow, XmasEnd, XmasIntro, XmasThanks, X_INTRO } from "./xmas/Xmas";
 
 // Hook trailer (16 s, 60 fps): problem → logo slam → beat-cut montage with kinetic words → beta reveal → call to action.
 // Cuts sit on a 120 BPM grid (30 frames per beat). Snippets reuse the trailer's scenes at a story offset and speed.
 type Snip = { C: React.FC<{ dur: number }>; dur: number; off: number; to: number; len: number; flash?: boolean;
   words: { text: string; sub?: string; at: number; end: number }[]; counter?: { text: string; at: number }; build?: { big: string; small: string; size?: number } };
-type Variant = { Intro: React.FC; introDur: number; meet: string; meetDur?: number; snips: Snip[];
+type Variant = { Intro: React.FC; introDur: number; meet: string; meetDur?: number; snips: Snip[]; noMeet?: boolean; overlay?: React.FC;
   /** output-frame ranges where every kick (every `beat` frames) punches the picture */
   pulse?: { beat: number; ranges: [number, number][] } };
 const DummyScene: React.FC<{ dur: number }> = () => null;
@@ -49,7 +50,7 @@ const FEATURE_RUN = (w: [string, string, string, string]): Snip => ({ C: B4Disco
   { text: w[0], at: 2, end: 44 }, { text: w[1], at: 46, end: 89 }, { text: w[2], at: 91, end: 134 }, { text: w[3], at: 136, end: 178 }] });
 
 // v1 "Too many AI apps?" (16 s) · v2 "POV: 1 task. 5 AI apps." (17.5 s) — every cut on the 120 BPM grid.
-export const VARIANTS: Record<"v1" | "v2" | "v3" | "v4", Variant> = {
+export const VARIANTS: Record<"v1" | "v2" | "v3" | "v4" | "v5", Variant> = {
   v1: { Intro: H1Chaos, introDur: H1_DUR, meet: "Meet SmartCode.", snips: [
     { C: B2Introducing, dur: 480, off: 60, to: 240, len: 90, flash: true, words: [{ text: "One app.", sub: "Multiple AI models.", at: 2, end: 88 }] },
     { C: B3Connected, dur: 540, off: 40, to: 220, len: 90, flash: true, words: [{ text: "Your providers.", at: 2, end: 88 }] },
@@ -65,6 +66,7 @@ export const VARIANTS: Record<"v1" | "v2" | "v3" | "v4", Variant> = {
     ...REVEAL] },
   v3: undefined as unknown as Variant, // set below
   v4: undefined as unknown as Variant,
+  v5: undefined as unknown as Variant,
 };
 // v3 "10 things. ONE app." (28.3 s, 144 BPM = 25 frames per beat, 100 per bar) — every item lands on a bar.
 const TILE = (i: number, label: string, n: number): Snip => ({ C: B4Discover, dur: 660, off: 3 + 54 * i, to: 57 + 54 * i, len: 100, flash: true,
@@ -113,12 +115,23 @@ VARIANTS.v4 = { Intro: V4Intro, introDur: V4_INTRO, meet: "Meet SmartCode.", mee
   { C: B8Final, dur: 480, off: 40, to: 480, len: 500, words: [] },
 ] };
 
+// v5 — Christmas greeting (22 s, 120 BPM: 30 frames per beat, 120 per bar), snow over everything, no logo slam.
+const XTILE = (i: number, text: string, sub: string): Snip => ({ C: B4Discover, dur: 660, off: 3 + 54 * i, to: 57 + 54 * i, len: 120, words: [{ text, sub, at: 4, end: 116 }] });
+VARIANTS.v5 = { Intro: XmasIntro, introDur: X_INTRO, meet: "", noMeet: true, overlay: Snow, snips: [
+  { C: B2Introducing, dur: 480, off: 60, to: 240, len: 120, words: [{ text: "Gift ideas?", sub: "Just ask.", at: 4, end: 116 }] },
+  XTILE(0, "Recipes?", "DeepSearch."),
+  XTILE(10, "Holiday plans?", "Scheduled work."),
+  { C: B3Connected, dur: 540, off: 300, to: 480, len: 120, words: [{ text: "8 AI agents.", sub: "Your AI team.", at: 4, end: 116 }] },
+  { C: XmasThanks, dur: 240, off: 0, to: 240, len: 240, words: [] },
+  { C: XmasEnd, dur: 360, off: 0, to: 360, len: 360, words: [] },
+] };
+
 const timing = (v: Variant) => {
-  const t0 = v.introDur + (v.meetDur ?? H2_DUR);
+  const t0 = v.introDur + (v.noMeet ? 0 : v.meetDur ?? H2_DUR);
   const starts = v.snips.reduce<number[]>((a, s, i) => [...a, i === 0 ? t0 : a[i - 1] + v.snips[i - 1].len], []);
   return { starts, total: starts[starts.length - 1] + v.snips[v.snips.length - 1].len };
 };
-export const hookDuration = (v: "v1" | "v2" | "v3" | "v4") => timing(VARIANTS[v]).total; // v1 960 · v2 1050 · v3 1700 · v4 3600
+export const hookDuration = (v: "v1" | "v2" | "v3" | "v4" | "v5") => timing(VARIANTS[v]).total; // v1 960 · v2 1050 · v3 1700 · v4 3600 · v5 1320
 export const HOOK_DURATION = hookDuration("v1");
 
 const BetaNote: React.FC = () => {
@@ -133,7 +146,7 @@ const BetaNote: React.FC = () => {
   );
 };
 
-export type HookProps = { layout: Layout; lang?: Lang; withAudio?: boolean; audioFile?: string; logUntranslated?: boolean; variant?: "v1" | "v2" | "v3" | "v4" };
+export type HookProps = { layout: Layout; lang?: Lang; withAudio?: boolean; audioFile?: string; logUntranslated?: boolean; variant?: "v1" | "v2" | "v3" | "v4" | "v5" };
 
 export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = true, audioFile, logUntranslated = false, variant = "v1" }) => {
   const v = VARIANTS[variant];
@@ -147,7 +160,7 @@ export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = tru
           <Background />
           <Pulse cfg={v.pulse}>
           <Sequence durationInFrames={v.introDur} name="Intro"><Intro /></Sequence>
-          <Sequence from={v.introDur} durationInFrames={v.meetDur ?? H2_DUR} name="Logo slam"><H2Meet text={v.meet} dur={v.meetDur ?? H2_DUR} /></Sequence>
+          {!v.noMeet && <Sequence from={v.introDur} durationInFrames={v.meetDur ?? H2_DUR} name="Logo slam"><H2Meet text={v.meet} dur={v.meetDur ?? H2_DUR} /></Sequence>}
           {v.snips.map((s, i) => {
             const speed = (s.to - s.off) / s.len;
             return (
@@ -168,7 +181,8 @@ export const Hook: React.FC<HookProps> = ({ layout, lang = "en", withAudio = tru
             );
           })}
           </Pulse>
-          {withAudio && <Html5Audio src={staticFile(audioFile ?? `audio/${{ v1: "hook", v2: "hook2", v3: "hook3", v4: "hook3" }[variant]}.wav`)} />}
+          {v.overlay && <v.overlay />}
+          {withAudio && <Html5Audio src={staticFile(audioFile ?? `audio/${{ v1: "hook", v2: "hook2", v3: "hook3", v4: "hook3", v5: "xmas" }[variant]}.wav`)} />}
           {lang !== "en" && <DomTranslate log={logUntranslated} />}
         </AbsoluteFill>
       </CaptionsOffCtx.Provider>
