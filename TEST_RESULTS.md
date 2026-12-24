@@ -2,6 +2,32 @@
 
 Nur, was tatsächlich gelaufen ist.
 
+## 24.12.2026 – Sicherheitsupdate (Build 139)
+
+Gehärteter Release-Build; echte Analyse der heruntergeladenen `SmartCode.ipa` (SHA-256 `b387532ef93940c26125294903f621a9714c7146633e34b0addb2ebdb91a1da9`):
+
+| Prüfung | Ergebnis |
+|---|---|
+| Mach-O arm64, Position Independent (PIE) | ✓ |
+| FairPlay / `LC_ENCRYPTION_INFO cryptid` | `0` – keine App-Store-Verschlüsselung (bei SideStore normal, nicht vorgetäuscht) |
+| Code-Signatur (`_CodeSignature`) | keine – IPA absichtlich unsigniert, SideStore signiert beim Installieren |
+| Private Schlüssel / Secrets im Bundle | **0 gefunden** |
+| Debug-Symbole (`SO`/`OSO`/`FUN`) | **0** |
+| Lokale Symbole (`nm`) | **0** (gestrippt) |
+| Reflection-Feldnamen (userId, passwordHash, refreshToken, accessToken, totpSecret) | **0** (durch `without-names` entfernt) |
+| Testcode / Demodaten | **0** |
+| Herkunftsnachweis (GitHub Attestation, Tag = main `4965f9c`) | ✓ |
+| Schlüsselbund-Klasse im Binary | `AfterFirstUnlockThisDeviceOnly` (nur dieses Gerät) |
+| Lokale Datenbank an Verschlüsselungsklasse gebunden (`LocalProtection`) | ✓ |
+
+**Weiterhin auslesbar (ehrlich):** Server-Adresse `https://api.aloune.com` (Klartext in `Info.plist`, kein Geheimnis);
+Swift-**Typnamen** im Metadatenbereich (z. B. `BetaGate`, `KeychainStore` – Eigenschaft von Swift auf iOS, gibt nichts
+Sensibles preis); Oberflächentexte. Details und Begründungen in `Documentation/SECURITY_HARDENING_2026-12.md`.
+
+**Backend:** 144 Tests bestanden (unverändert); die serverseitige Zugriffskontrolle (Rollen, Beta, Limits) war bereits
+die eigentliche Schutzschicht und ist durch das Update nicht geändert. **Nicht getestet:** echtes iPhone, echte
+SideStore-Installation, Host-Härtung des VPS (`deploy/security-check.sh` läuft erst nach Einrichtung dort).
+
 ## 24.12.2026 – Sprache (Englisch als Standard, Umschalter)
 
 Backend: **144 bestanden, 1 übersprungen**; Server-Pipeline `51554568066` grün. iPhone-Simulator macOS 15:

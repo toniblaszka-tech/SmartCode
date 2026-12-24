@@ -870,6 +870,7 @@ E-Mails folgen der App-Sprache (`PATCH /v1/me`). Ein Test sucht im Quelltext nac
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `4965f9c` → `build-139` (Sprach-Umschalter + Sicherheitshärtung; IPA analysiert, Werte in `TEST_RESULTS.md`).
 - iOS: `b47eb06` → `build-135` (Zugangshilfe, Nutzungsbedingungen; 244/244 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `e31ebeb` → `build-133` (Arbeitsanzeige, Theme der Denkstärke; 244/244 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `48b1a70` → `build-131` (Sitzung, Chat-Scrolling, Denkstärke; 231/231 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
