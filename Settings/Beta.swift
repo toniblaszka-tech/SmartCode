@@ -301,6 +301,8 @@ struct BetaGateView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // Keeps the identifiers of the buttons inside (otherwise the one of the container replaces them).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(screen == .checking ? "sessionChecking" : "betaGate")
     }
 }
