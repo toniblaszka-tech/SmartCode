@@ -24,6 +24,22 @@ dieses Konto ohnehin darf. Das ist der eigentliche Schutz – clientseitige Prü
 - Die Pipeline nennt am fertigen Binary die Zahl der verbliebenen lokalen Symbole und Reflection-Feldnamen, damit ein
   Rückschritt sichtbar wird, und bricht wie bisher bei Geheimnissen, Debug-Symbolen oder Testcode ab (`.github/workflows/ios-build.yml`).
 
+### 1b. Interne Anweisungen verschlüsselt (AES-256-GCM, CryptoKit)
+32 Texte mit gut 22.000 Zeichen (Agenten, DeepSearch, 3D/Blender, Prompt-Optimierung, Qualitätsprüfung, Antwortregeln) stehen nicht mehr im Programmcode, sondern in `Protected/rules.json`.
+1. **Build:** `.github/scripts/seal_rules.mjs` erzeugt pro Build einen neuen zufälligen 256-Bit-Schlüssel, verschlüsselt die Texte mit AES-256-GCM und verpackt den Schlüssel mit dem öffentlichen RSA-3072-Schlüssel
+   unseres Servers (RSA-OAEP, SHA-256, an diese Datei gebunden). Danach ist der Schlüssel im Build vergessen. In der IPA liegen nur `rules.dat` (verschlüsselt) und der verpackte Schlüssel.
+2. **Server:** Der private Schlüssel wird beim ersten Start erzeugt und liegt nur in `DATA_DIR/keys/resources.json` (Rechte 600, nicht in normalen Backups, wohl aber im verschlüsselten Export).
+   `POST /v1/resources/unlock` gibt den Inhaltsschlüssel nur an angemeldete Konten mit bestätigter E-Mail und gültigem Beta-Zugang heraus; Abruf wird protokolliert (ohne Schlüssel), 20 pro 10 Minuten.
+3. **App:** `Core/ProtectedRules.swift` öffnet die Datei mit CryptoKit; der Schlüssel liegt danach im iOS-Schlüsselbund (nur dieses Gerät). Bei gesperrtem oder widerrufenem Zugang und beim Abmelden werden Schlüssel und Texte gelöscht.
+Nach jedem Update ist einmal eine Verbindung zum Server nötig. Bis dahin funktioniert der normale Chat mit Grundanweisung; Agenten, DeepSearch und Blender melden, dass sie noch freigeschaltet werden müssen.
+
+**Ehrliche Grenzen:** (a) Wer die App benutzen darf, kann die Anweisungen in den Anfragen an seinen KI-Anbieter sehen. Geschützt ist das Auslesen aus der IPA. (b) **Das GitHub-Projekt ist öffentlich** –
+Quelltext, `Protected/rules.json` und alte IPAs sind dort lesbar. Solange das so ist, schützt keine Verschlüsselung der IPA vor jemandem, der auf GitHub nachsieht.
+
+### 1c. Programmcode
+`SmartCodeKit` wird in Release-Builds direkt in die App gelinkt (vorher eigene Bibliothek mit 6.632 lesbaren Funktionsnamen). `.github/scripts/ipa_report.py` liest jede IPA selbst aus und bricht die Veröffentlichung ab bei
+lesbaren Anweisungen, Funktionsnamen, Geheimnissen, Testcode, fehlenden Bibliotheken oder `cryptid` ungleich 0. `release-check.yml` startet die echte Release-Variante im Simulator.
+
 ### 2. Lokale Daten verschlüsselt
 - iOS verschlüsselt alle Dateien der App bereits im Ruhezustand. `Security/LocalProtection.swift` macht diese Zusage
   für die Datenbank (Chats, Projekte, Memory, Agenten) **ausdrücklich** und bindet sie an die Klasse „nach dem ersten

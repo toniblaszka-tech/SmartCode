@@ -12,13 +12,18 @@ Gehärteter Release-Build; echte Analyse der heruntergeladenen `SmartCode.ipa` (
 | FairPlay / `LC_ENCRYPTION_INFO cryptid` | `0` – keine App-Store-Verschlüsselung (bei SideStore normal, nicht vorgetäuscht) |
 | Code-Signatur (`_CodeSignature`) | keine – IPA absichtlich unsigniert, SideStore signiert beim Installieren |
 | Private Schlüssel / Secrets im Bundle | **0 gefunden** |
-| Debug-Symbole (`SO`/`OSO`/`FUN`) | **0** |
-| Lokale Symbole (`nm`) | **0** (gestrippt) |
-| Reflection-Feldnamen (userId, passwordHash, refreshToken, accessToken, totpSecret) | **0** (durch `without-names` entfernt) |
+| Debug-Symbole | je 1 unkritischer Eintrag pro Datei |
+| Lesbare Swift-Funktionsnamen | App: 0. **`SmartCodeKit`: 6.632** (exportiert, weil eigene Bibliothek) |
+| Reflection-Namen | App 162 (Build 136: 2.379), Kit 55 (Build 136: 1.245) |
+| Interne KI-Anweisungen | **im Klartext lesbar** |
 | Testcode / Demodaten | **0** |
 | Herkunftsnachweis (GitHub Attestation, Tag = main `4965f9c`) | ✓ |
 | Schlüsselbund-Klasse im Binary | `AfterFirstUnlockThisDeviceOnly` (nur dieses Gerät) |
 | Lokale Datenbank an Verschlüsselungsklasse gebunden (`LocalProtection`) | ✓ |
+
+**Korrektur vom 24.12. (nachmittags):** Hier stand zuerst „0 lokale Symbole, 0 Debug-Symbole“. Das war nicht gemessen: Das verwendete GNU-`nm` kann Mach-O-Dateien nicht lesen, sein Fehler wurde
+als 0 gezählt. Die Werte oben sind mit einem eigenen Leser neu gemessen und mit `llvm-nm` abgeglichen (`.github/scripts/ipa_report.py`). Außerdem liefen die Oberflächentests nur in der
+Debug-Variante; die Release-Variante war zu diesem Zeitpunkt nicht gestartet worden.
 
 **Weiterhin auslesbar (ehrlich):** Server-Adresse `https://api.aloune.com` (Klartext in `Info.plist`, kein Geheimnis);
 Swift-**Typnamen** im Metadatenbereich (z. B. `BetaGate`, `KeychainStore` – Eigenschaft von Swift auf iOS, gibt nichts

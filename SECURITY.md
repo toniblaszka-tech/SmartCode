@@ -15,7 +15,8 @@ SmartCode ist **nicht zu 100 % sicher** – kein System ist das. Eine Lücke mel
 | API-Schlüssel, SSH-Zugänge, Anbieter-Tokens, 2FA-Geheimnisse auf dem Server | AES-256-GCM, gebunden an Konto und Eintrag, Schlüssel getrennt von der Datenbank |
 | Chats und Projekte auf dem Server | **nicht** zusätzlich verschlüsselt; geschützt durch Zugriffsrechte. Wer root auf dem VPS hat, kann sie lesen |
 | Backups auf dem Server | Rechte 600, ohne Schlüsseldateien; der Export ist mit GnuPG/AES-256 verschlüsselt |
-| Die IPA selbst | **nicht verschlüsselt.** Das kann nur der App Store. Der Code ist lesbar, deshalb steht nichts Geheimes darin |
+| Interne KI-Anweisungen in der IPA | AES-256-GCM, neuer Schlüssel je Build; den Schlüssel gibt nur der Server an Konten mit Zugang heraus |
+| Der Programmcode der IPA | **nicht verschlüsselt.** Das kann nur der App Store (FairPlay). Der Code ist lesbar, deshalb steht nichts Geheimes darin |
 
 ## Schutz der IPA – ehrlich eingeordnet
 
