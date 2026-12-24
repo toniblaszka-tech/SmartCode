@@ -1,26 +1,63 @@
-# Approved by the owner on 24 December 2026: tries O-MVLL from its official release page, separate from every release.
-# No secrets, read-only, no request to our own server.
+# Approved by the owner on 24 December 2026: tries O-MVLL (official release 1.7.0, pinned checksum), separate from every
+# release. No secrets, read-only, nothing is published, no request to our own server.
 name: Obfuscation probe
 on:
   push: { branches: ["obf-probe"] }
 permissions: { contents: read }
 jobs:
-  assets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 120
     steps:
-      - name: Official files and checksums
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Prepare
         run: |
-          for v in 1.6.0 1.7.0; do
-            curl -sSf https://api.github.com/repos/open-obfuscator/o-mvll/releases/tags/$v > r.json
-            python3 - <<'P'
-          import json
-          r=json.load(open('r.json')); print('RELEASE',r['tag_name'],r['published_at'],r['author']['login'])
-          for a in r['assets']: print('ASSET',a['name'],a['size'],a.get('digest'),a['browser_download_url'])
-          print('NOTES',r['body'][:1500])
-          P
-            for u in $(python3 -c "import json;print(' '.join(a['browser_download_url'] for a in json.load(open('r.json'))['assets'] if 'ndk' not in a['name'].lower() and 'linux' not in a['name'].lower()))"); do
-              f=$v-$(basename "$u"); curl -sSfL -o "$f" "$u"; echo "SHA $(sha256sum "$f")"
-              mkdir -p x-$f; (tar xf "$f" -C x-$f || unzip -q "$f" -d x-$f) 2>/dev/null; find x-$f -maxdepth 3 | head -25 | sed 's/^/FILE /'; find x-$f -name '*.dylib' -exec file {} \; | sed 's/^/TYPE /'
-            done
+          sudo xcode-select -s /Applications/Xcode_26.3.app; xcodebuild -version; swift --version 2>&1 | head -2
+          curl -sSfL -o /tmp/omvll.tgz https://github.com/open-obfuscator/o-mvll/releases/download/1.7.0/omvll_v1-7-0_macos_2026-06-02T08_58_07.tar.gz
+          echo "808aa194dd09bbd8038defc1dbbf6f25d942519317e48942b2f398adcfed5896  /tmp/omvll.tgz" | shasum -a 256 -c
+          mkdir -p "$HOME/omvll" && tar xzf /tmp/omvll.tgz -C "$HOME/omvll"; ls "$HOME/omvll"
+          printf 'OMVLL_PYTHONPATH: %s\nOMVLL_CONFIG: %s\n' "$HOME/omvll/Python-3.10.7/Lib" "$PWD/Obfuscation/omvll_config.py" | tee omvll.yml "$HOME/omvll/omvll.yml"
+          brew install -q xcodegen
+          node -e 'const {publicKey}=require("crypto").generateKeyPairSync("rsa",{modulusLength:3072});require("fs").writeFileSync("Protected/resource-key.json",JSON.stringify({kid:"test",publicKey:publicKey.export({type:"spki",format:"der"}).toString("base64")}))'
+          node .github/scripts/seal_rules.mjs Protected/rules.json Protected/resource-key.json Protected/rules.sealed
+          xcodegen generate -q
+      - name: Kit tests, optimised, at every level
+        run: |
+          PLUG="$HOME/omvll/omvll-xcode.dylib"; best=0
+          for level in 0 1 2 3; do
+            echo $level > Obfuscation/level.txt; rm -f /tmp/omvll-count-*; rm -rf .build
+            flags=(-Xswiftc -enable-testing -Xswiftc -DDEBUG); [ $level = 0 ] || flags+=(-Xswiftc -Xfrontend -Xswiftc -load-pass-plugin=$PLUG)
+            s=$(date +%s); swift build -c release --build-tests "${flags[@]}" > b.log 2>&1; rc=$?; e=$(( $(date +%s)-s ))
+            echo "LEVEL $level build rc=$rc seconds=$e changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | tr '\n' ';')"
+            [ $rc = 0 ] || { grep -E "error|rror:|Stack dump|omvll|assert|signal" b.log | cut -c1-300 | head -15; continue; }
+            s=$(date +%s); swift test -c release --skip-build "${flags[@]}" > t.log 2>&1; rc=$?; e=$(( $(date +%s)-s ))
+            echo "LEVEL $level tests rc=$rc seconds=$e $(grep -E 'Executed [0-9]+ tests' t.log | tail -1)"
+            grep -E "error: -|: error:|signal|Fatal" t.log | cut -c1-260 | sort -u | head -12
+            [ $rc = 0 ] && [ $level -gt $best ] && best=$level
+          done
+          echo $best > Obfuscation/level.txt; echo "BEST $best"
+      - name: Release app for iPhone, plain and changed
+        run: |
+          set -o pipefail; PLUG="$HOME/omvll/omvll-xcode.dylib"; best=$(cat Obfuscation/level.txt)
+          for v in plain changed; do
+            [ $v = changed ] && [ "$best" = 0 ] && break
+            F=""; [ $v = plain ] || F="OTHER_SWIFT_FLAGS=-Xfrontend -load-pass-plugin=$PLUG"
+            rm -f /tmp/omvll-count-*; s=$(date +%s)
+            xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-$v ${F:+"$F"} \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 > x.log 2>&1; rc=$?
+            echo "APP $v rc=$rc seconds=$(( $(date +%s)-s )) bytes=$(stat -f %z build-$v/Build/Products/Release-iphoneos/SmartCode.app/SmartCode 2>/dev/null) changed: $(cat /tmp/omvll-count-*.txt 2>/dev/null | tr '\n' ';')"
+            grep -E "error:|Stack dump" x.log | cut -c1-300 | sort -u | head
+          done
+      - name: Starts in the simulator
+        run: |
+          best=$(cat Obfuscation/level.txt); [ "$best" = 0 ] && { echo "nothing to start"; exit 0; }
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1]['udid'])")
+          xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -destination "id=$ID" -derivedDataPath simbuild "OTHER_SWIFT_FLAGS=-Xfrontend -load-pass-plugin=$HOME/omvll/omvll-xcode.dylib" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head
+          xcrun simctl bootstatus "$ID" -b >/dev/null
+          APP=simbuild/Build/Products/Release-iphonesimulator/SmartCode.app
+          bash .github/scripts/drop_static_framework.sh "$APP"; codesign -s - -f "$APP"; xcrun simctl install "$ID" "$APP"
+          for run in 1 2; do
+            xcrun simctl launch --terminate-running-process "$ID" app.smartcode.ios | tee launch.txt; sleep 25
+            kill -0 "$(awk '{print $2}' launch.txt)" 2>/dev/null && echo "RUNNING after 25 s (start $run)" || { echo "ENDED after start $run"; ls -t ~/Library/Logs/DiagnosticReports/SmartCode* | head -1 | xargs head -c 5000; exit 1; }
           done
