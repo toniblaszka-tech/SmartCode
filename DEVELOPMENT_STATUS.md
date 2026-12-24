@@ -858,6 +858,7 @@ Chat: Schloss sich die Tastatur, während die Antwort kurz pausierte, galt das a
 7. Danach Artifacts, Agenten, Voice, Automatisierungen, Performance und Benchmark (siehe Abschnitt 1).
 
 ## 6. Letzter erfolgreicher Build
+- iOS: `b47eb06` → `build-135` (Zugangshilfe, Nutzungsbedingungen; 244/244 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `e31ebeb` → `build-133` (Arbeitsanzeige, Theme der Denkstärke; 244/244 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `48b1a70` → `build-131` (Sitzung, Chat-Scrolling, Denkstärke; 231/231 Logik-Tests, IPA geprüft, Details in `TEST_RESULTS.md`).
 - iOS: `a2f4764` → `build-124` (Closed Beta; 197/197 Kit-Tests, reduzierte UI-Suite, IPA geprüft).
@@ -869,8 +870,9 @@ Chat: Schloss sich die Tastatur, während die Antwort kurz pausierte, galt das a
 - Server-CI `6a8f07f`: nach Neustart grün. Der erste Lauf war an einer Runner-Störung gescheitert.
 
 ## 7. Nächster konkreter Arbeitsschritt
-1. Rückmeldung vom echten iPhone zu `build-133`: Arbeitsanzeige mit echten Anbietern, Websuche, DeepSearch, Agenten, Theme-Wechsel; Start nach längerer Pause.
-2. Server-Deploy durch den Inhaber: ohne ihn kommen die Zusammenfassungen nicht auf andere Geräte (Feld `activity`), außerdem offen seit `build-131` die Sitzungsreparatur auf dem Server.
+1. Rückmeldung vom echten iPhone zu `build-135`: Zugangshilfe mit einem Testkonto durchspielen; Arbeitsanzeige mit echten Anbietern, Websuche, DeepSearch, Agenten, Theme-Wechsel; Start nach längerer Pause.
+2. Server-Deploy durch den Inhaber: ohne ihn funktionieren Zugangshilfe und neue Bedingungen nicht, und die Protokolle enthalten weiter die Links. Außerdem kommen die Zusammenfassungen nicht auf andere Geräte (Feld `activity`), außerdem offen seit `build-131` die Sitzungsreparatur auf dem Server.
 3. Seltener Neuaufbau aller Chat-Zeilen (siehe `TEST_RESULTS.md`): Ursache suchen, sobald eine Messung sie zeigt.
 4. „AttributeGraph: cycle detected“ beim Start (Debug).
-5. Danach Abschnitt 5.
+5. Anmeldung: „Konto erstellen“ hat eine kleine Tippfläche, und ein Tipp beim Laden kann verloren gehen (im Test einmal gesehen).
+6. Danach Abschnitt 5.

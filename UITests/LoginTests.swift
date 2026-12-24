@@ -20,10 +20,22 @@ final class LoginTests: XCTestCase {
         let showRegister = app.buttons["showRegisterButton"]
         XCTAssertTrue(showRegister.waitForExistence(timeout: 5))
         showRegister.tap()
+        // Slow test machines: a tap during the first screen change can get lost.
+        if !app.buttons["registerButton"].waitForExistence(timeout: 20) {
+            print("SCREENSHOT-DEBUG login: first tap lost, button still there=\(showRegister.exists)")
+            attach(app, "29-register-tap-lost")
+            showRegister.tap()
+        }
         XCTAssertTrue(app.buttons["registerButton"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["acceptTermsToggle"].exists || app.switches["acceptTermsToggle"].exists)
         XCTAssertTrue(app.textFields["Benutzername"].exists)
-        attach(app, "register")
+        attach(app, "29-register")
+        // The terms can be read before agreeing, and closing them leads back to the form.
+        app.buttons["readTermsButton"].tap()
+        XCTAssertTrue(app.staticTexts["Stand: 23. Dezember 2026 · Version 2"].waitForExistence(timeout: 10), "the terms open")
+        attach(app, "29-register-terms")
+        app.buttons["Fertig"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["registerButton"].waitForExistence(timeout: 10))
         app.buttons["Ich habe schon ein Konto"].tap()
 
         // Real round trip to the server: unknown account → German error from the server

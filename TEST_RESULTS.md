@@ -20,6 +20,15 @@ Sicherung/Wiederherstellung, Rollback und Upgrade von zwei alten Versionen grün
 | Links und Anmeldecodes nicht mehr im API-Protokoll (Test) und nicht mehr im Caddy-Protokoll (mit Caddy 2.8.4 und 2.10.2 nachgestellt, auch bei Fehlern) | ✓ |
 | Tastatur schließt in einer Schreibpause: Chat läuft weiter mit (neuer Test; vorher in 1 von 3 Läufen hängen geblieben) | ✓ |
 
+**Release `build-135`** (Commit `b47eb06`): Logik-Tests 244/244, Backend-, Sicherheits- und Server-Pipelines grün. IPA heruntergeladen: Bundle-ID, Build-Nummer, SHA-256 und Tag-Commit stimmen; kein Testcode, keine Schlüssel.
+Der Herkunftsnachweis ist auf GitHub hinterlegt, seine Signatur wurde hier nicht nachgerechnet (Netzsperre).
+CodeQL hatte „Anmeldesperre aufheben“ als von Eingaben abhängig gemeldet; es hat jetzt eine eigene Adresse, keine Ausnahme eingetragen.
+
+**Oberflächentests des Release-Laufs** (`51468955586`, langsamer Intel-Mac): 13 bestanden, darunter Zugangshilfe, Beta-Codes, Sitzung und Denkstärke; **6 fehlgeschlagen**:
+- 5 × Arbeitsanzeige (`WorkSummaryTests`): Der Test-Roboter war auf diesem Rechner zu langsam, die Schritte waren schon vorbei. Auf macOS 26 (ARM) mit demselben Chat-Code alle bestanden (Commit `bd144fd`).
+- 1 × Anmeldung: Der erste Tipp auf „Konto erstellen“ ging verloren, während der Bildschirm lud. Der erweiterte Test (Registrierung öffnen, Bedingungen lesen und schließen, echte Serverantwort)
+  besteht auf macOS 15 und macOS 26 (Lauf `51485390659`); auf macOS 26 war dabei ein zweiter Tipp nötig.
+
 **Nicht getestet:** echtes iPhone; Versand über den echten E-Mail-Dienst; der Produktionsserver (Ausrollen macht der Inhaber). Die Nutzungsbedingungen sind nicht anwaltlich geprüft.
 
 ## 23.12.2026 (Nachmittag) – Theme der Denkstärke und neue Arbeitsanzeige
