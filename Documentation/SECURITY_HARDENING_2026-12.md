@@ -1,0 +1,80 @@
+# SmartCode – Sicherheitsupdate für den Beta-Release (Dezember 2026)
+
+Dieses Dokument beschreibt, was im Sicherheitsupdate umgesetzt wurde, was bewusst **nicht** umgesetzt wurde, und
+welche Informationen sich aus der über SideStore verteilten IPA weiterhin auslesen lassen. Keine erfundenen Werte,
+keine vorgetäuschte FairPlay-Verschlüsselung.
+
+## Grundlage (unverändert, hier zur Einordnung)
+
+Die App gilt als **nicht vertrauenswürdig**: Jede IPA lässt sich laden, zerlegen, verändern und mit einer kostenlosen
+Apple-ID neu signieren. Deshalb entscheidet ausschließlich der Server über Identität, Rolle, Beta-Zugang, Funktionen
+und Limits (`Backend/src/betaRoutes.ts`, Tests in `Backend/test/beta.test.ts`). Eine manipulierte App kann nur, was
+dieses Konto ohnehin darf. Das ist der eigentliche Schutz – clientseitige Prüfungen sind nur eine zweite Schicht.
+
+## Umgesetzt
+
+### 1. Härtung des ausgelieferten Programmcodes
+- **Reflection-Metadaten ohne Namen** (`SWIFT_REFLECTION_METADATA_LEVEL = without-names`): Die Struktur, die SwiftUI
+  und SwiftData brauchen, bleibt erhalten, aber Typ- und Feldnamen stehen nicht mehr im Binary. Werkzeuge wie
+  `class-dump` oder Laufzeit-Reflection zeigen die internen Namen nicht mehr.
+- **Keine Debug-Symbole**, kein dSYM (`GCC_GENERATE_DEBUGGING_SYMBOLS = NO`, `DEBUG_INFORMATION_FORMAT = dwarf`),
+  lokale Symbole beim Linken entfernt (`-Xlinker -x`), toter Code entfernt (`DEAD_CODE_STRIPPING`), zusätzlich zu den
+  schon vorhandenen `STRIP_*`-Einstellungen.
+- Die Pipeline prüft am fertigen Binary, dass einige unserer Typnamen (z. B. `VaultedCredentialStore`, `BetaGate`)
+  **nicht** mehr als Zeichenkette vorkommen, und bricht die Veröffentlichung sonst ab (`.github/workflows/ios-build.yml`).
+
+### 2. Lokale Daten verschlüsselt
+- iOS verschlüsselt alle Dateien der App bereits im Ruhezustand. `Security/LocalProtection.swift` macht diese Zusage
+  für die Datenbank (Chats, Projekte, Memory, Agenten) **ausdrücklich** und bindet sie an die Klasse „nach dem ersten
+  Entsperren“, inklusive der SQLite-Begleitdateien (`-wal`, `-shm`). So kann eine künftige Änderung des System-Standards
+  sie nicht unbemerkt abschwächen.
+- „Nach dem ersten Entsperren“ statt „vollständig“ ist Absicht: Die App synchronisiert im Hintergrund und muss dafür
+  bei gesperrtem Gerät schreiben können. Diese Klasse schützt gegen das Auslesen des ausgeschalteten Geräts.
+- API-Schlüssel, Anmelde-Tokens und Anbieter-Tokens liegen **nicht** in diesen Dateien, sondern im iOS-Schlüsselbund,
+  nur auf diesem Gerät (`Security/KeychainStore.swift`).
+
+### 3. Sensible Funktionen auf dem Server
+Schon vorher serverseitig und dort geblieben: Anmeldung, Rollen, Beta-Freischaltung, Verschlüsselung der Anbieter- und
+SSH-Zugänge (AES-256-GCM, an Konto und Eintrag gebunden), Server Connect, Websuche mit Server-Schlüsseln. In der IPA
+liegt kein Geheimnis, das sich verlagern ließe. Der einzige Rest, der zwangsläufig auf dem Gerät läuft, ist der Chat
+mit **eigenen** API-Schlüsseln des Nutzers direkt zum Anbieter – das ist der Schlüssel des Nutzers zu seinem eigenen
+Konto und kann nicht auf unseren Server verlagert werden, ohne seine Schlüssel dorthin zu übertragen.
+
+### 4. Serverseitige Absicherung unabhängig vom Client
+Unverändert und getestet: Jede geschützte `/v1`-Route läuft nach der Anmeldung durch das Gate; Rollen und Besitz
+kommen nur aus der Datenbank; abgelehnte Verwaltungszugriffe werden protokolliert; kurzlebige Zugriffstokens mit
+Rotation und Wiederverwendungs-Erkennung (ein erneut gesendetes altes Token beendet die Sitzung); Rate-Limits pro
+Adresse und Konto; Einmal-Codes nur einmal einlösbar (Transaktion mit Zeilensperre). HTTPS erzwungen (HSTS, Caddy).
+
+## Bewusst nicht umgesetzt (mit Begründung)
+
+- **FairPlay-/IPA-Verschlüsselung:** Nur der App Store kann das. Mit SideStore technisch nicht möglich – wird nicht
+  vorgetäuscht. `CryptID 0` und „nicht verschlüsselt“ im Dateiprüfer sind bei dieser Verteilung normal.
+- **App Attest / DeviceCheck:** Brauchen eine App-ID mit bezahltem Entwicklerkonto; SideStore signiert mit wechselnder
+  kostenloser ID neu. Nicht zuverlässig nutzbar, daher aus.
+- **Prüfung der eigenen Signatur, Jailbreak- und Debugger-Erkennung, die die App beendet:** Durch das Neusignieren ist
+  **jede** SideStore-Installation „verändert“. Eine solche Prüfung würde ehrliche Beta-Tester aussperren (Fehlalarme),
+  während ein Angreifer sie in Minuten aus dem Binary entfernt. Der Schutz liegt deshalb bewusst auf dem Server, der
+  nicht umgangen werden kann. Das entspricht der im `THREAT_MODEL.md` festgehaltenen Linie.
+
+## Was weiterhin aus der IPA auslesbar ist (ehrlich)
+
+- **Die Server-Adresse** (`api.aloune.com`) steht als Klartext in `Info.plist`. Das ist kein Geheimnis, sondern ein
+  öffentlicher, durch Anmeldung geschützter Endpunkt.
+- **Der Programmablauf** ist aus dem Maschinencode rekonstruierbar (disassemblieren). Verschleierung erschwert das,
+  verhindert es nicht. Es stehen aber keine Geheimnisse darin.
+- **Oberflächentexte** (jetzt Deutsch und Englisch) sind als Zeichenketten lesbar – unkritisch.
+- **Öffentliche OAuth-Client-IDs** der Anbieter, falls im Build gesetzt – IDs sind öffentlich; die zugehörigen Secrets
+  liegen nur auf dem Server.
+
+Nicht auslesbar: private API-Schlüssel, Server-Passwörter, administrative Zugangsdaten, OAuth-Client-Secrets – sie sind
+nicht Teil der App. Die Pipeline sucht vor jeder Veröffentlichung nach typischen Secret-Mustern und bricht sonst ab.
+
+## Notwendige Serverkonfiguration
+- `ADMIN_SECOND_FACTOR=true` in `/etc/smartcode/.env`, wenn Verwaltungsaktionen zusätzlich einen frischen zweiten
+  Faktor verlangen sollen (Entscheidung des Inhabers; derzeit aus).
+- `deploy/security-check.sh` einmal auf dem VPS einrichten, damit das Security Center die Host-Härtung anzeigt.
+
+## Analyse der fertigen IPA
+Die tatsächliche Analyse des Release-Builds (Mach-O, Code-Signatur, Secret-Suche, SideStore-Kompatibilität) wird nach
+dem Build in `TEST_RESULTS.md` mit echten Werten eingetragen – keine simulierten Ergebnisse.
