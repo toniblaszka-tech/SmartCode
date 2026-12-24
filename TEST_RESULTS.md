@@ -2,6 +2,21 @@
 
 Nur, was tatsächlich gelaufen ist.
 
+## 24.12.2026 – Sprache (Englisch als Standard, Umschalter)
+
+Backend: **144 bestanden, 1 übersprungen**; Server-Pipeline `51554568066` grün. iPhone-Simulator macOS 15:
+
+| Fall | Ergebnis |
+|---|---|
+| Erster Start auf deutschem iPhone ist Englisch; Tipp auf 🇩🇪 stellt sofort um, ohne Neustart | ✓ |
+| Auswahl bleibt nach Neustart; Flaggen auch über den Nutzungsbedingungen; Umschalten in Einstellungen › Sprache | ✓ |
+| Texte aus App und Kit, eingesetzte Werte und Datumsangaben wechseln mit | ✓ |
+| Servermeldungen und Webseiten auf Englisch; ohne Angabe weiter Deutsch; Inhalte von Nutzern bleiben unverändert | ✓ |
+| Kein deutscher Servertext ohne Übersetzung (Test durchsucht den Quelltext) | ✓ |
+| Alle übrigen Logik- und Oberflächentests | ✓ |
+
+**Nicht getestet:** echtes iPhone, echte E-Mails, Diktat in beiden Sprachen.
+
 ## 24.12.2026 – Zugangshilfe, Nutzungsbedingungen, saubere Protokolle
 
 Backend lokal mit echter Postgres, Redis und sshd: **139 bestanden, 1 übersprungen** (braucht einen echten OpenAI-Schlüssel). Server-Pipeline `51446977156` auf dem Zweig: Neuinstallation, HTTPS über Caddy,
