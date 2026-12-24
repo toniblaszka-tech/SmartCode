@@ -6,7 +6,7 @@ import SwiftUI
 struct AccessHelpLink: Decodable, Equatable { var url: String; var expiresAt: String }
 
 enum AccessHelpAction: String {
-    case password, email, twoFactor, verify, unlock, revokeLinks
+    case password, email, twoFactor, verify
     var linkTitle: String {
         switch self {
         case .email: String(localized: "New e-mail address")
@@ -142,10 +142,10 @@ struct AccessHelpDetailView: View {
             }
             SCSection {
                 if tester.isLoginLocked {
-                    Button(String(localized: "Lift sign-in lock")) { run(String(localized: "The sign-in lock is lifted.")) { try await api.help(tester.userId, .unlock) } }
+                    Button(String(localized: "Lift sign-in lock")) { run(String(localized: "The sign-in lock is lifted.")) { try await api.liftSignInLock(tester.userId) } }
                 }
                 Button(String(localized: "End all sessions")) { run(String(localized: "Signed out on all devices.")) { try await api.endSessions(tester.userId) } }
-                Button(String(localized: "Make open links invalid")) { run(String(localized: "Open links no longer work.")) { try await api.help(tester.userId, .revokeLinks) } }
+                Button(String(localized: "Make open links invalid")) { run(String(localized: "Open links no longer work.")) { try await api.revokeLinks(tester.userId) } }
                 if showsBetaAccess {
                     NavigationLink(String(localized: "Change beta access")) { BetaTesterDetailView(tester: tester, showsHelp: false) { await reload(api) } }
                 }
@@ -163,7 +163,7 @@ struct AccessHelpDetailView: View {
     }
 
     private func mail(_ api: BetaAdminAPI, _ action: AccessHelpAction) {
-        run(String(localized: "E-mail sent to \(tester.email).")) { try await api.help(tester.userId, action, mail: true) }
+        run(String(localized: "E-mail sent to \(tester.email).")) { try await api.helpByMail(tester.userId, action) }
     }
 
     private func run(_ message: String?, _ work: @escaping () async throws -> Void) {

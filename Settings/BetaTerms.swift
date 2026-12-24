@@ -30,7 +30,7 @@ struct BetaTermsText: View {
             Text(verbatim: "\(n)").font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(theme.accent).frame(width: 24, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(text).font(.footnote).foregroundStyle(theme.textPrimary.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.footnote).foregroundStyle((theme.textPrimary ?? Color.primary).opacity(0.85)).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)

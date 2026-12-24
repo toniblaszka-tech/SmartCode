@@ -30,7 +30,7 @@ const HELP: Record<"password" | "email" | "twoFactor", { purpose: TokenPurpose; 
 };
 
 const body = z.object({
-  action: z.enum(["password", "email", "twoFactor", "verify", "unlock", "revokeLinks"]),
+  action: z.enum(["password", "email", "twoFactor", "verify"]),
   /** mail: to the address of the account. link: shown to the owner, who hands it over. */
   deliver: z.enum(["mail", "link"]).default("link"),
 });
@@ -40,27 +40,39 @@ export function registerAccessHelpRoutes(app: FastifyInstance, deps: AccessHelpD
   const { accounts } = deps;
   const base = deps.publicUrl.replace(/\/$/, "");
 
-  app.post("/v1/admin/accounts/:userId/help", deps.limit(30, "1 hour"), async (req, reply) => {
-    const a = await deps.requireAdmin(req, reply, true); if (!a) return;
+  /** Every request here: the owner, for somebody else's existing account. Has answered itself when it returns null. */
+  async function target(req: FastifyRequest, reply: FastifyReply) {
+    const a = await deps.requireAdmin(req, reply, true); if (!a) return null;
     const userId = (req.params as { userId: string }).userId;
-    const parsed = body.safeParse(req.body);
-    if (!parsed.success || !z.string().uuid().safeParse(userId).success) return reply.code(400).send({ error: "Ungültige Eingabe." });
-    const { action, deliver } = parsed.data;
+    if (!z.string().uuid().safeParse(userId).success) { await reply.code(400).send({ error: "Ungültige Eingabe." }); return null; }
     const user = await accounts.findUserById(userId);
-    if (!user) return reply.code(404).send({ error: "Konto nicht gefunden." });
-    if ((await accounts.adminRole(userId)) === "owner") return reply.code(403).send({ error: "Für dein eigenes Konto nutze Einstellungen › Konto." });
-    const audit = (what: string) => deps.audit(`user:${a.user.id}`, `access.help.${what}`, userId);
+    if (!user) { await reply.code(404).send({ error: "Konto nicht gefunden." }); return null; }
+    if ((await accounts.adminRole(userId)) === "owner") {
+      await reply.code(403).send({ error: "Für dein eigenes Konto nutze Einstellungen › Konto." }); return null;
+    }
+    return { userId, user, audit: (what: string) => deps.audit(`user:${a.user.id}`, `access.help.${what}`, userId) };
+  }
 
-    if (action === "unlock") {
-      await accounts.clearLoginFailures(userId);
-      await audit("unlock");
-      return { ok: true };
-    }
-    if (action === "revokeLinks") {
-      await accounts.revokeTokens(userId);
-      await audit("links.revoked");
-      return { ok: true };
-    }
+  app.post("/v1/admin/accounts/:userId/unlock", deps.limit(30, "1 hour"), async (req, reply) => {
+    const t = await target(req, reply); if (!t) return reply;
+    await accounts.clearLoginFailures(t.userId);
+    await t.audit("unlock");
+    return { ok: true };
+  });
+
+  app.post("/v1/admin/accounts/:userId/links/revoke", deps.limit(30, "1 hour"), async (req, reply) => {
+    const t = await target(req, reply); if (!t) return reply;
+    await accounts.revokeTokens(t.userId);
+    await t.audit("links.revoked");
+    return { ok: true };
+  });
+
+  app.post("/v1/admin/accounts/:userId/help", deps.limit(30, "1 hour"), async (req, reply) => {
+    const t = await target(req, reply); if (!t) return reply;
+    const { userId, user, audit } = t;
+    const parsed = body.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Ungültige Eingabe." });
+    const { action, deliver } = parsed.data;
     if (action === "twoFactor" && !user.twoFactor) return reply.code(409).send({ error: "Dieses Konto hat keine Zwei-Faktor-Anmeldung." });
     if (action === "verify" && user.emailVerified) return reply.code(409).send({ error: "Die E-Mail-Adresse ist schon bestätigt." });
 

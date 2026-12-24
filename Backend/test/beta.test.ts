@@ -329,6 +329,10 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       // Owner only: not the person, not an administrator, not anonymous. Never for the owner's own account.
       expect((await help(lena.id, { action: "password" }, lena.token)).statusCode).toBe(403);
       expect((await help(lena.id, { action: "password" }, admin.token)).statusCode).toBe(403);
+      for (const path of ["unlock", "links/revoke"]) {
+        for (const who of [lena.token, admin.token]) expect((await t.req("POST", `/v1/admin/accounts/${admin.id}/${path}`, who, {})).statusCode).toBe(403);
+        expect((await t.req("POST", `/v1/admin/accounts/${owner.id}/${path}`, owner.token, {})).statusCode).toBe(403);
+      }
       expect((await t.app.inject({ method: "POST", url: `/v1/admin/accounts/${lena.id}/help`, payload: { action: "password" } })).statusCode).toBe(401);
       expect((await help(owner.id, { action: "password" })).statusCode).toBe(403);
       expect((await help(lena.id, { action: "delete" })).statusCode).toBe(400);
@@ -389,10 +393,10 @@ describe.skipIf(!DB)("closed beta (Postgres)", () => {
       await t.pool.query("UPDATE users SET locked_until = now() + interval '10 minutes', email_verified_at = NULL WHERE id = $1", [lena.id]);
       const row = async () => (await t.req("GET", "/v1/admin/beta/testers?q=lena", owner.token)).json().testers[0];
       expect(await row()).toMatchObject({ emailVerified: false, twoFactor: false, lockedUntil: expect.any(String) });
-      expect((await help(lena.id, { action: "unlock" })).statusCode).toBe(200);
+      expect((await t.req("POST", `/v1/admin/accounts/${lena.id}/unlock`, owner.token, {})).statusCode).toBe(200);
       expect((await row()).lockedUntil).toBeNull();
       const back = tokenOf((await help(lena.id, { action: "password" })).json().url);
-      expect((await help(lena.id, { action: "revokeLinks" })).statusCode).toBe(200);
+      expect((await t.req("POST", `/v1/admin/accounts/${lena.id}/links/revoke`, owner.token, {})).statusCode).toBe(200);
       expect((await form("/auth/reset", { t: back, password: PW, confirm: PW })).statusCode).toBe(400);
       const last = tokenOf((await help(lena.id, { action: "password" })).json().url);
       expect((await form("/auth/reset", { t: last, password: PW, confirm: PW })).statusCode).toBe(200);

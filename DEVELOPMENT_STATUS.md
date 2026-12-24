@@ -821,7 +821,7 @@ Der Server meldet `features: ["activity"]`; ältere Server ignorieren das Feld, 
 Beta-Zugang fehlt/abgelaufen/gesperrt). Pro Person einmalige Links (60 Min.) zum Weitergeben: neues Passwort, neue E-Mail-Adresse, Zwei-Faktor ausschalten. Dazu: Link per E-Mail, Bestätigung erneut senden,
 Anmeldesperre aufheben, alle Sitzungen beenden, offene Links ungültig machen.
 
-Server (`Backend/src/accessHelp.ts`, `POST /v1/admin/accounts/:id/help`, nur Rolle `owner`, 30/Stunde, Protokoll ohne Link):
+Server (`Backend/src/accessHelp.ts`, `POST /v1/admin/accounts/:id/help`, `…/unlock`, `…/links/revoke`, nur Rolle `owner`, 30/Stunde, Protokoll ohne Link):
 - Der Inhaber sieht oder setzt nie ein Passwort. Eigene Zwecke `reset_help`, `email_help`, `2fa_help`: ein weitergegebener Link beweist kein Postfach und bestätigt deshalb keine E-Mail-Adresse.
 - Neue E-Mail-Adresse gilt erst nach Bestätigung im neuen Postfach. Zwei-Faktor-Link verlangt das Passwort. Das eigene Inhaberkonto ist ausgenommen.
 - Bestätigte Adressen bekommen eine Nachricht, sobald ein Link erstellt wird. Bei jeder Adressänderung wird die alte Adresse informiert, alte Reset-Links werden ungültig.

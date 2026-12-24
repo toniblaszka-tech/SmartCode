@@ -134,8 +134,10 @@ struct BetaAdminAPI {
     func setRole(_ id: String, admin: Bool) async throws { let _: OK = try await call("/v1/admin/beta/testers/\(id)/role", method: "PUT", json: ["role": admin ? "admin" : nil]) }
 
     // Access help (owner only)
-    func help(_ id: String, _ action: AccessHelpAction, mail: Bool = false) async throws {
-        let _: OK = try await call("/v1/admin/accounts/\(id)/help", method: "POST", json: ["action": action.rawValue, "deliver": mail ? "mail" : "link"])
+    func liftSignInLock(_ id: String) async throws { let _: OK = try await call("/v1/admin/accounts/\(id)/unlock", method: "POST", json: [:]) }
+    func revokeLinks(_ id: String) async throws { let _: OK = try await call("/v1/admin/accounts/\(id)/links/revoke", method: "POST", json: [:]) }
+    func helpByMail(_ id: String, _ action: AccessHelpAction) async throws {
+        let _: OK = try await call("/v1/admin/accounts/\(id)/help", method: "POST", json: ["action": action.rawValue, "deliver": "mail"])
     }
     func helpLink(_ id: String, _ action: AccessHelpAction) async throws -> AccessHelpLink {
         try await call("/v1/admin/accounts/\(id)/help", method: "POST", json: ["action": action.rawValue, "deliver": "link"])
