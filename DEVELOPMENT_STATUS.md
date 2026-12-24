@@ -852,7 +852,7 @@ E-Mails folgen der App-Sprache (`PATCH /v1/me`). Ein Test sucht im Quelltext nac
 Beschreibung: `Documentation/SECURITY_HARDENING_2026-12.md`, Abschnitte 1b und 1c. Interne Anweisungen ändern: `Protected/rules.json` (Schlüsselnamen in `Core/ProtectedRules.swift`).
 **Vor dem ersten Release nötig:** Server ausrollen; `deploy.sh` gibt am Ende „App-Schlüssel (öffentlich): <kid>:<base64>“ aus. Diesen Wert als `Protected/resource-key.json` (`{"kid":…,"publicKey":…}`) einchecken.
 Ohne die Datei bricht der iOS-Build absichtlich ab. Geht `keys/resources.json` auf dem Server verloren, lassen sich ausgelieferte Apps nach einer Neuinstallation nicht mehr freischalten (neuer Build nötig).
-**O-MVLL:** offen. Swift wird ab Xcode 26 unterstützt (`-load-pass-plugin`), für unser Xcode 26.3 passen 1.6.0/1.7.0. Der Probelauf wartet auf die Zustimmung des Inhabers.
+**O-MVLL:** geprüft, nicht im Release. Verschlüsselte Texte und umgebauter Ablauf beschädigen Anmeldung und Anbieter (2 Testfehler, 1 Absturz); Einzelheiten in `Documentation/SECURITY_HARDENING_2026-12.md`, Abschnitt 5.
 
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat

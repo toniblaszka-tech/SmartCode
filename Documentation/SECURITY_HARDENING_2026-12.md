@@ -63,6 +63,20 @@ kommen nur aus der Datenbank; abgelehnte Verwaltungszugriffe werden protokollier
 Rotation und Wiederverwendungs-Erkennung (ein erneut gesendetes altes Token beendet die Sitzung); Rate-Limits pro
 Adresse und Konto; Einmal-Codes nur einmal einlösbar (Transaktion mit Zeilensperre). HTTPS erzwungen (HSTS, Caddy).
 
+### 5. O-MVLL geprüft (24.12.2026), nicht im Release
+
+Auf Zustimmung des Inhabers getrennt getestet (Zweig `obf-probe`, Lauf mit Job `159645310982`): offizielles Release 1.7.0, Prüfsumme festgelegt, Xcode 26.3 / Swift 6.2.4, ohne Geheimnisse, ohne Veröffentlichung.
+
+| Stufe | Ergebnis |
+|---|---|
+| 0 unverändert (optimiert) | 248 Tests, 0 Fehler |
+| 1 Arithmetik | 248 Tests, 0 Fehler; ganze App baut und startet zweimal im Simulator; Programm 14,6 → 16,8 MB |
+| 2 dazu Texte (214 Funktionen) | **2 Fehler**: OAuth-Rücksprungadresse leer (`MCPOAuthTests`), Anbieter gilt als nicht verbunden (`AnthropicProviderTests`) |
+| 3 dazu umgebauter Ablauf (2.374 Funktionen) | **Absturz** (Signal 10) in den `Scene3D`-Tests |
+
+Lesbare Texte in Stufe 1: 8.324 vorher, 8.324 nachher. Die Stufen, die wirklich Texte und Ablauf verbergen, beschädigen also Anmeldung und Anbieter. Die funktionierende Stufe verändert nur Rechenschritte
+und brächte eine fremde Binärdatei in den Release-Build. Deshalb nicht aufgenommen. Erneut prüfen, wenn eine neuere O-MVLL-Version oder ein neueres Xcode verwendet wird: Zweig `obf-probe` anpassen und pushen.
+
 ## Bewusst nicht umgesetzt (mit Begründung)
 
 - **FairPlay-/IPA-Verschlüsselung:** Nur der App Store kann das. Mit SideStore technisch nicht möglich – wird nicht

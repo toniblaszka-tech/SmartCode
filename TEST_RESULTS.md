@@ -17,6 +17,7 @@ Backend **149 bestanden, 1 übersprungen**; Server-Pipeline `51609279924` grün 
 
 Weitere Fälle: falscher Schlüssel, veränderte Datei und vertauschte Kennung werden abgelehnt; Klartext wird nicht anstelle der verschlüsselten Datei angenommen; Schlüssel nur für Konten mit gültigem Zugang
 (ohne Anmeldung, ohne Beta, gesperrt, widerrufen, abgelaufen: abgelehnt); Texte Zeichen für Zeichen identisch mit Build 139.
+**O-MVLL 1.7.0** (Probelauf, Job `159645310982`): Arithmetik 248 Tests ohne Fehler, Texte 2 Fehler, Ablauf Absturz; nicht übernommen.
 **Offen:** Freischaltung der Release-App am echten Server, Installation mit SideStore, echtes iPhone.
 
 ## 24.12.2026 – Sicherheitsupdate (Build 139)
