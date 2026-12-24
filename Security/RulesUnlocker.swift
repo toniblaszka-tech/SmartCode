@@ -44,7 +44,7 @@ final class RulesUnlocker {
         guard rules.sealedFile != nil else { return }
         if sync.phase.needsSignIn { return forget() }
         guard let s = beta.status, s.signedIn else { return }
-        if s.hasAccess || s.isPrivileged { await ensure() } else { forget() }
+        if s.isPrivileged || s.hasAccess == true { await ensure() } else if s.hasAccess == false { forget() }
     }
 
     func forget() {
