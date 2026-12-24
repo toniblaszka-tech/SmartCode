@@ -120,7 +120,14 @@ jobs:
           if grep -aqE -- '-seed-linked-accounts|-session-test|SessionTestServer|StreamDemoProvider|lena\.beispiel@example\.org' Payload/SmartCode.app/SmartCode; then echo "::error::Test code in release IPA"; exit 1; fi
           if nm -a Payload/SmartCode.app/SmartCode 2>/dev/null | grep -qE ' (SO|OSO|FUN) '; then echo "::error::Debug symbols in release IPA"; exit 1; fi
           find Payload -name '*.dSYM' -o -name '*.map' -o -name '*.xctest' | grep . && { echo "::error::Build leftovers in IPA"; exit 1; } || true
-          echo "IPA check passed"
+          # Reflection metadata without names: Swift type/field NAMES must not be readable in the binary.
+          # (SWIFT_REFLECTION_METADATA_LEVEL=without-names). Check a few of our own type names.
+          BIN=Payload/SmartCode.app/SmartCode
+          leaked=$(strings -a "$BIN" | grep -aoE 'VaultedCredentialStore|BetaGate|AccessHelpView|SmartCodeAuthView|LocalProtection' | sort -u | tr '\n' ' ')
+          [ -z "$leaked" ] || { echo "::error::Reflection names still in the binary: $leaked"; exit 1; }
+          # No dSYM symbol names shipped, and local symbols stripped.
+          nm -a "$BIN" 2>/dev/null | grep -qE ' t _\$s' && { echo "::error::Local Swift symbols not stripped"; exit 1; } || true
+          echo "IPA check passed (secrets, debug, reflection names)"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: ipa, path: "SmartCode.ipa*", if-no-files-found: error }

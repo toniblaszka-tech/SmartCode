@@ -92,8 +92,11 @@ struct AccountSpace: Equatable {
         guard let storeURL else { return Persistence.makeContainer(inMemory: true) }
         try? FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if kind == .legacy { return Persistence.makeContainer(inMemory: false) }
+        LocalProtection.pinContents(of: storeURL.deletingLastPathComponent())
         do {
-            return try ModelContainer(for: Persistence.schema, configurations: ModelConfiguration(schema: Persistence.schema, url: storeURL))
+            let container = try ModelContainer(for: Persistence.schema, configurations: ModelConfiguration(schema: Persistence.schema, url: storeURL))
+            LocalProtection.pin(storeURL)   // again: the store files exist only after the container opened them
+            return container
         } catch {
             return Persistence.makeContainer(inMemory: true)
         }

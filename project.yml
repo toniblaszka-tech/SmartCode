@@ -30,6 +30,13 @@ settings:
       STRIP_SWIFT_SYMBOLS: YES
       COPY_PHASE_STRIP: YES
       SWIFT_COMPILATION_MODE: wholemodule
+      # Harden the shipped binary against reading it back (class-dump, reflection, strings):
+      SWIFT_REFLECTION_METADATA_LEVEL: without-names   # keeps the metadata SwiftUI/SwiftData need, drops type and field NAMES
+      GCC_GENERATE_DEBUGGING_SYMBOLS: NO               # no debug info compiled into release objects
+      DEBUG_INFORMATION_FORMAT: dwarf                  # no separate dSYM that would carry symbol names
+      DEAD_CODE_STRIPPING: YES
+      OTHER_LDFLAGS: [-Xlinker, -x]                    # strip local symbols at link time as well
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
 
 targets:
   SmartCodeKit:
