@@ -15,13 +15,14 @@ dieses Konto ohnehin darf. Das ist der eigentliche Schutz – clientseitige Prü
 
 ### 1. Härtung des ausgelieferten Programmcodes
 - **Reflection-Metadaten ohne Namen** (`SWIFT_REFLECTION_METADATA_LEVEL = without-names`): Die Struktur, die SwiftUI
-  und SwiftData brauchen, bleibt erhalten, aber Typ- und Feldnamen stehen nicht mehr im Binary. Werkzeuge wie
-  `class-dump` oder Laufzeit-Reflection zeigen die internen Namen nicht mehr.
+  und SwiftData brauchen, bleibt erhalten, aber die **Feldnamen** der Laufzeit-Reflection (Mirror) stehen nicht mehr im
+  Binary. **Ehrliche Grenze:** Reine **Typnamen** (Klassen, Strukturen) bleiben im Typ-Metadatenbereich lesbar – das
+  lässt sich auf iOS nur durch vollständiges Umbenennen im Quelltext entfernen, was wir bewusst nicht tun (siehe unten).
 - **Keine Debug-Symbole**, kein dSYM (`GCC_GENERATE_DEBUGGING_SYMBOLS = NO`, `DEBUG_INFORMATION_FORMAT = dwarf`),
   lokale Symbole beim Linken entfernt (`-Xlinker -x`), toter Code entfernt (`DEAD_CODE_STRIPPING`), zusätzlich zu den
   schon vorhandenen `STRIP_*`-Einstellungen.
-- Die Pipeline prüft am fertigen Binary, dass einige unserer Typnamen (z. B. `VaultedCredentialStore`, `BetaGate`)
-  **nicht** mehr als Zeichenkette vorkommen, und bricht die Veröffentlichung sonst ab (`.github/workflows/ios-build.yml`).
+- Die Pipeline nennt am fertigen Binary die Zahl der verbliebenen lokalen Symbole und Reflection-Feldnamen, damit ein
+  Rückschritt sichtbar wird, und bricht wie bisher bei Geheimnissen, Debug-Symbolen oder Testcode ab (`.github/workflows/ios-build.yml`).
 
 ### 2. Lokale Daten verschlüsselt
 - iOS verschlüsselt alle Dateien der App bereits im Ruhezustand. `Security/LocalProtection.swift` macht diese Zusage
@@ -56,6 +57,8 @@ Adresse und Konto; Einmal-Codes nur einmal einlösbar (Transaktion mit Zeilenspe
   **jede** SideStore-Installation „verändert“. Eine solche Prüfung würde ehrliche Beta-Tester aussperren (Fehlalarme),
   während ein Angreifer sie in Minuten aus dem Binary entfernt. Der Schutz liegt deshalb bewusst auf dem Server, der
   nicht umgangen werden kann. Das entspricht der im `THREAT_MODEL.md` festgehaltenen Linie.
+- **Vollständiges Umbenennen aller Typen/Funktionen:** Erschwert nur das Lesen, schützt kein Geheimnis (es gibt keins in
+  der App) und bricht leicht SwiftUI/SwiftData. Nicht gemacht; stattdessen die oben beschriebene, risikolose Härtung.
 
 ## Was weiterhin aus der IPA auslesbar ist (ehrlich)
 
@@ -64,6 +67,8 @@ Adresse und Konto; Einmal-Codes nur einmal einlösbar (Transaktion mit Zeilenspe
 - **Der Programmablauf** ist aus dem Maschinencode rekonstruierbar (disassemblieren). Verschleierung erschwert das,
   verhindert es nicht. Es stehen aber keine Geheimnisse darin.
 - **Oberflächentexte** (jetzt Deutsch und Englisch) sind als Zeichenketten lesbar – unkritisch.
+- **Swift-Typnamen** (Klassen, Strukturen) stehen im Typ-Metadatenbereich und sind lesbar. Eigenschaft von Swift auf iOS;
+  da in der App kein Geheimnis liegt, gibt das nichts Sensibles preis.
 - **Öffentliche OAuth-Client-IDs** der Anbieter, falls im Build gesetzt – IDs sind öffentlich; die zugehörigen Secrets
   liegen nur auf dem Server.
 
