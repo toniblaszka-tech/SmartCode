@@ -835,6 +835,18 @@ Die App sagt dem Server, welchen Text sie zeigen kann (`terms=2`); ältere Apps 
 `docker-compose.prod.yml` erhöhen, sonst behält der laufende Container die alte Datei.
 Chat: Schloss sich die Tastatur, während die Antwort kurz pausierte, galt das als „Nutzer scrollt hoch“ und der Chat lief nicht mehr mit (`ChatScroll.strayedAt`).
 
+## 4q. Sprache: Englisch als Standard, Umschalter für alle (Auftrag vom 24.12., 09:58)
+
+**App** (`Core/AppLanguage.swift`, `DesignSystem/LanguageText.swift`): Standard ist Englisch, unabhängig von der Sprache des iPhones. Zwei Flaggen (🇬🇧 English, 🇩🇪 Deutsch) oben vor der Anmeldung, auf allen Beta-Startbildschirmen
+und über den Nutzungsbedingungen. Einstellungen › Sprache für jeden. Der Wechsel wirkt sofort ohne Neustart; nur Texte von iOS selbst (Berechtigungsfragen) folgen beim nächsten Start.
+- `String(localized:)`, `Text("…")` und `Date.formatted(date:time:)` sind im App-Modul und im Kit überschrieben und lesen aus `AppLanguage`. Neue Texte brauchen nichts Besonderes. Nicht in `static let` ablegen, sonst bleibt die alte Sprache stehen.
+- Diktat und Vorlesen richten sich bei Englisch weiter nach dem iPhone (sonst würde ein deutsches Diktat englisch erkannt), bei gewähltem Deutsch immer nach Deutsch.
+- Eine Änderung in den iOS-Einstellungen (SmartCode › Sprache) wird beim nächsten Start übernommen.
+
+**Server** (`Backend/src/serverText.ts`): Meldungen, Webseiten hinter E-Mail-Links und Sicherheitsprüfung auch auf Englisch. Die App schickt `Accept-Language`; ohne diesen Wert bleibt es Deutsch (ältere Apps). Links enthalten `l=de|en`.
+E-Mails folgen der App-Sprache (`PATCH /v1/me`). Ein Test sucht im Quelltext nach deutschen Texten ohne Übersetzung. Inhalte von Nutzern werden nie übersetzt.
+**Nur Deutsch bleiben:** Hinweise des Server-Skripts `deploy/security-check.sh` (nur Inhaber) und die Kopfzeile der Tester-CSV.
+
 ## 5. Offene Aufgaben (nächste Schritte in dieser Reihenfolge)
 1. **Kontext (optional später):** Eine Modell-Zusammenfassung der weggelassenen Nachrichten, gespeichert pro Chat
    (`fit(summary:)` ist dafür vorbereitet). Nur mit Kostenhinweis, da es eine zusätzliche Anfrage ist.
