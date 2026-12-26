@@ -1,0 +1,1 @@
+REDUCED suite (Intel runner)
