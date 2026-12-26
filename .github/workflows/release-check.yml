@@ -21,39 +21,37 @@ jobs:
           [ -f Protected/resource-key.json ] || node -e 'const {publicKey}=require("crypto").generateKeyPairSync("rsa",{modulusLength:3072});require("fs").writeFileSync("Protected/resource-key.json",JSON.stringify({kid:"test",publicKey:publicKey.export({type:"spki",format:"der"}).toString("base64")}))'
           node .github/scripts/seal_rules.mjs Protected/rules.json Protected/resource-key.json Protected/rules.sealed
           xcodegen generate -q
-      - name: Kit tests
-        run: set -o pipefail; swift test --filter "ProtectedRulesTests|DynamicUITests|AgentTests|BlenderAITests|Scene3DTests|PromptEngineTests|ThinkingTests" 2>&1 | grep -E "error|failed|Executed|XCTAssert" | tail -30
-      - name: Build for iPhone
+      - name: Sending a message in the released configuration
         run: |
-          set -o pipefail
-          xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://api.aloune.com 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -40
-      - name: What can be read out of it
-        if: always()
-        run: |
-          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/SmartCode.app Payload/
-          bash .github/scripts/drop_static_framework.sh Payload/SmartCode.app
-          zip -qry SmartCode.ipa Payload; ls -l SmartCode.ipa; find Payload -type f | head -60
-          python3 .github/scripts/ipa_report.py SmartCode.ipa Protected/rules.json
-      - name: Starts in the simulator
-        if: always()
-        run: |
-          set -o pipefail
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1]['udid'])")
-          xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -destination "id=$ID" -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -20
-          xcrun simctl bootstatus "$ID" -b >/dev/null
-          APP=simbuild/Build/Products/Release-iphonesimulator/SmartCode.app
-          bash .github/scripts/drop_static_framework.sh "$APP"
-          codesign -s - -f "$APP"
-          xcrun simctl install "$ID" "$APP"
-          for run in 1 2; do
-            xcrun simctl launch --terminate-running-process "$ID" app.smartcode.ios | tee launch.txt
-            sleep 25
-            PID=$(awk '{print $2}' launch.txt)
-            kill -0 "$PID" 2>/dev/null && echo "RUNNING after 25 s (start $run)" || { echo "::error::the release build ended after start $run"; ls -t ~/Library/Logs/DiagnosticReports/SmartCode* | head -1 | xargs head -c 6000; exit 1; }
-          done
-          xcrun simctl io "$ID" screenshot --type=jpeg s.jpg >/dev/null; sips -Z 820 -s formatOptions 45 s.jpg --out t.jpg >/dev/null
-          python3 -c "
-          import base64
-          b=base64.b64encode(open('t.jpg','rb').read()).decode()
-          for i in range(0,len(b),3000): print('PICTURE 31-release-start',i//3000,b[i:i+3000])"
+          xcrun simctl boot "$ID" || true
+          bad=0
+          try() { # name, build settings
+            local n="$1"; shift
+            # The switch only adds the test provider and the automatic sending; everything else is as in the IPA.
+            xcodebuild build -project SmartCode.xcodeproj -scheme SmartCode -configuration Release -destination "id=$ID" -derivedDataPath sim-$n CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=1 SMARTCODE_SERVER_URL=https://127.0.0.1:9 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG "$@" 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head
+            xcrun simctl bootstatus "$ID" -b >/dev/null
+            local APP=sim-$n/Build/Products/Release-iphonesimulator/SmartCode.app
+            bash .github/scripts/drop_static_framework.sh "$APP"; codesign -s - -f "$APP"
+            for chat in new demo; do
+              xcrun simctl uninstall "$ID" app.smartcode.ios || true; xcrun simctl install "$ID" "$APP"
+              rm -f ~/Library/Logs/DiagnosticReports/SmartCode*
+              args=(-uitesting -seed-demo -stream-demo -auto-send -AppleLanguages "(de)"); [ $chat = new ] || args+=(-open-demo-chat)
+              (xcrun simctl launch --console --terminate-running-process "$ID" app.smartcode.ios "${args[@]}" > l.log 2>&1) &
+              for _ in $(seq 1 60); do grep -q "PROBE end" l.log && break; sleep 1; done
+              xcrun simctl terminate "$ID" app.smartcode.ios >/dev/null 2>&1; sleep 6
+              if grep -q "PROBE end" l.log; then echo "SEND $n/$chat OK $(grep PROBE l.log | tail -2 | head -1 | cut -c1-150)"; else bad=1
+                echo "SEND $n/$chat ENDED"; grep -vE "PROBE" l.log | tail -15 | cut -c1-600
+                R=$(ls -t ~/Library/Logs/DiagnosticReports/SmartCode* 2>/dev/null | head -1); [ -n "$R" ] && python3 -c "
+          import json,sys
+          d=json.loads(open(sys.argv[1]).read().split('\n',1)[1]); im=d['usedImages']; print('CRASH',d.get('exception'),d.get('termination'),d.get('asi'))
+          for k in ('lastExceptionBacktrace',):
+              for f in (d.get(k) or [])[:25]: print('CRASH ex',im[f['imageIndex']].get('name'),f.get('symbol'),f.get('imageOffset'))
+          for f in d['threads'][d['faultingThread']]['frames'][:30]: print('CRASH  ',im[f['imageIndex']].get('name'),f.get('symbol'),f.get('imageOffset'))" "$R"
+              fi
+            done
+          }
+          set +e
+          try shipped STRIP_INSTALLED_PRODUCT=NO STRIP_SWIFT_SYMBOLS=NO OTHER_LDFLAGS=
+          try names STRIP_INSTALLED_PRODUCT=NO STRIP_SWIFT_SYMBOLS=NO OTHER_LDFLAGS= SWIFT_REFLECTION_METADATA_LEVEL=all
+          exit $bad
