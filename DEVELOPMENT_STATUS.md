@@ -850,7 +850,7 @@ E-Mails folgen der App-Sprache (`PATCH /v1/me`). Ein Test sucht im Quelltext nac
 ## 4r. Verschlüsselte App-Ressourcen (Auftrag vom 24.12., 15:05)
 
 Beschreibung: `Documentation/SECURITY_HARDENING_2026-12.md`, Abschnitte 1b und 1c. Interne Anweisungen ändern: `Protected/rules.json` (Schlüsselnamen in `Core/ProtectedRules.swift`).
-**Vor dem ersten Release nötig:** Server ausrollen; `deploy.sh` gibt am Ende „App-Schlüssel (öffentlich): <kid>:<base64>“ aus. Diesen Wert als `Protected/resource-key.json` (`{"kid":…,"publicKey":…}`) einchecken.
+**Erledigt am 26.12. (Build 140, Schlüssel `r20261224`).** Bei einem neuen Serverschlüssel: Server ausrollen; `deploy.sh` gibt am Ende „App-Schlüssel (öffentlich): <kid>:<base64>“ aus. Diesen Wert als `Protected/resource-key.json` (`{"kid":…,"publicKey":…}`) einchecken.
 Ohne die Datei bricht der iOS-Build absichtlich ab. Geht `keys/resources.json` auf dem Server verloren, lassen sich ausgelieferte Apps nach einer Neuinstallation nicht mehr freischalten (neuer Build nötig).
 **O-MVLL:** geprüft, nicht im Release. Verschlüsselte Texte und umgebauter Ablauf beschädigen Anmeldung und Anbieter (2 Testfehler, 1 Absturz); Einzelheiten in `Documentation/SECURITY_HARDENING_2026-12.md`, Abschnitt 5.
 

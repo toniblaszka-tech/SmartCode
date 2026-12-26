@@ -2,7 +2,13 @@
 
 Nur, was tatsächlich gelaufen ist.
 
-## 24.12.2026 – Verschlüsselte App-Ressourcen (noch kein Release)
+## 26.12.2026 – Build 140 (verschlüsselte App-Ressourcen)
+
+Lauf `51924804537`, Commit `c04c56d`, SHA-256 `bf0a70c4bb9c4efda749a57223947e779b1d1db3bbfc4a9e5326bcecd462dd8b`. Die von der Release-Seite geladene IPA selbst analysiert (`ipa_report.py`, gleiche Messung für beide):
+lesbare Anweisungen 32 → 0, Funktionsnamen 6.632 → 0, Typdaten 1.166 → 1.175 (Klassennamen bleiben lesbar), Reflection-Namen 217 → 219, Geheimnisse 0, `cryptid` 0, 6,39 MB.
+Release-Prüfung mit echtem Serverschlüssel (`51924542061`): 73 Tests, zwei Starts im Simulator. **Nicht geprüft:** Freischaltung am echten Server, SideStore, echtes iPhone; Herkunftsnachweis (Sigstore von hier nicht erreichbar).
+
+## 24.12.2026 – Verschlüsselte App-Ressourcen
 
 Backend **149 bestanden, 1 übersprungen**; Server-Pipeline `51609279924` grün (Neuinstallation, Upgrades, Rollback). iPhone-Simulator macOS 15 (`51614507130`): alle Logik- und Oberflächentests bestanden.
 **Echte Release-Variante** (`51609176037`, `release-check.yml`): baut, startet zweimal und zeigt die Anmeldung. Messung mit `ipa_report.py`:
